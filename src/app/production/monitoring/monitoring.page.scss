@@ -216,3 +216,13 @@ ion-accordion {
         }
     }
 }
+
+.widget-container {
+    --widget-scale: 0.8;
+}
+
+/* Aplicas la escala a todos los hijos */
+.widget-container>* {
+    transform: scale(var(--widget-scale));
+    transform-origin: top left;
+}

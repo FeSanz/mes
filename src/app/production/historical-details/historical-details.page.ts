@@ -143,14 +143,14 @@ export class HistoricalDetailsPage {
     }
   };
   public summaryMetrics = {
-    firstDate: null as Date | null,
-    lastDate: null as Date | null,
+    firstDate: '' as any,
+    lastDate: '' as any,
     totalRecords: 0,
-    maxValue: null as number | null,
-    maxValueDate: null as any,
-    minValue: null as number | null,
-    minValueDate: null as any,
-    avgValue: null as number | null
+    maxValue: 0 as any,
+    maxValueDate: '' as any,
+    minValue: 0 as any,
+    minValueDate: '' as any,
+    avgValue: 0 as any
   };
   constructor(
     private api: ApiService,
@@ -345,7 +345,7 @@ export class HistoricalDetailsPage {
         avgValue: numericValues.length ? Number((totalSum / numericValues.length).toFixed(2)) : 0
       };
     } else {
-      this.summaryMetrics = { firstDate: null, lastDate: null, totalRecords: 0, maxValue: null, minValue: null, maxValueDate: null, minValueDate: null, avgValue: null };
+      this.summaryMetrics = { firstDate: '', lastDate: '', totalRecords: 0, maxValue: 0, minValue: 0, maxValueDate: '', minValueDate: 0, avgValue: 0 };
     }
 
     // ─── 🛠️ ACTUALIZACIÓN DEL CHART CON Z-CLEANING ───

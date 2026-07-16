@@ -72,7 +72,7 @@
     <div class="date-container" *ngIf="selectedPeriod === 'custom'">
       <div class="date-group">
         <ion-label>Desde</ion-label>
-        <ion-datetime-button datetime="start" color="primary"></ion-datetime-button>
+        <ion-datetime-button datetime="start"></ion-datetime-button>
       </div>
       <div class="date-group">
         <ion-label color="primary">Hasta</ion-label>
@@ -119,7 +119,7 @@
 
       <ion-col size="12" size-lg="2">
 
-        <div *ngIf="summaryMetrics.totalRecords > 0" style="margin-bottom: 10px;">
+        <div style="margin-bottom: 10px;">
 
           <ion-card
             style="margin: 0 0 6px 0; padding: 10px; border-left: 4px solid var(--ion-color-primary); background-color: var(--ion-color-back);">
@@ -213,7 +213,7 @@
               </ion-item>
 
               <ion-item class="setting-item" style="--min-height: 40px; margin-bottom: 0;">
-                <ion-toggle [(ngModel)]="mostrarPuntos" (ionChange)="toggleMarkers()"
+                <ion-toggle [(ngModel)]="mostrarPuntos" (ionChange)="toggleMarkers()" color="secondary"
                   style="--color: var(--ion-color-secondary); color: var(--ion-color-secondary); --checked-color: var(--ion-color-secondary); font-size: 13px;">
                   Mostrar puntos
                 </ion-toggle>

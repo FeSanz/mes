@@ -39,7 +39,7 @@ ion-item-option {
 
         ion-label {
             font-size: 0.75rem;
-            color: var(--ion-color-primary);
+            color: var(--ion-color-secondary);
             font-weight: 600;
         }
     }
@@ -183,4 +183,22 @@ ion-item-option {
 
 ::ng-deep .opened button {
     color: var(--ion-color-dark) !important;
+}
+
+ion-datetime-button::part(native) {
+    background-color: var(--ion-color-medium);
+
+    /* Reducir el tamaño */
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-inline: 8px;
+    /* Controla el espacio de los lados */
+    font-size: 0.85rem;
+    /* Hace la letra un poco más pequeña */
+    height: auto;
+    /* Permite que el botón se encoja al nuevo padding */
+}
+
+ion-toggle::part(label) {
+    color: var(--ion-color-secondary);
 }
