@@ -362,21 +362,47 @@ export class HistoricalDetailsPage {
 
     this.changeDetector.detectChanges();
   }
-  exportTo(format: string) {
-    /*this.api.GetRequestExport(format, this.selectedSensor, this.startDate, this.endDate)
-      .subscribe((blob: Blob) => {
-        // 1. Crear un enlace temporal en el DOM
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Reporte_${format.toUpperCase()}.xlsx`; // Nombre del archivo
+  async exportarPDF() {
+    const sensorObj = this.selectedMachine.sensors.find((s: any) => s.sensor_id === this.selectedSensor);
+    const sensorName = sensorObj ? sensorObj.sensor_name : 'Sensor';
 
-        // 2. Simular clic y limpiar
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-      });*/
+    const safeSensor = sensorName.replace(/[^a-z0-9]/gi, '_');
+    const safeDevice = this.selectedMachine.machine_id.toString().replace(/[^a-z0-9]/gi, '_');
+    const dateRange = `${this.startDate}_al_${this.endDate}`.replace(/[^a-z0-9]/gi, '_');
+
+    const fileName = `Reporte_${safeSensor}_${safeDevice}_${dateRange}.pdf`; // <-- .pdf
+
+    let endpoint = `sensorsData/export?type=pdf&sensor=${this.selectedSensor}&start=${this.startDate}&end=${this.endDate}`;
+
+    if (this.groupByPeriod && this.groupByPeriod !== '') {
+      endpoint += `&period=${this.groupByPeriod}&aggregation=${this.selectedAggregation}`;
+    }
+
+    const data = await this.api.GetRequestExport(endpoint);
+
+    if (data) {
+      let blob: Blob;
+      if (typeof data === 'string') {
+        const byteCharacters = atob(data);
+        const byteNumbers = new Array(byteCharacters.length);
+        for (let i = 0; i < byteCharacters.length; i++) {
+          byteNumbers[i] = byteCharacters.charCodeAt(i);
+        }
+        const byteArray = new Uint8Array(byteNumbers);
+        blob = new Blob([byteArray], { type: 'application/pdf' }); // <-- application/pdf
+      } else {
+        blob = data as Blob;
+      }
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    }
   }
   async exportarExcel() {
     const sensorObj = this.selectedMachine.sensors.find((s: any) => s.sensor_id === this.selectedSensor);

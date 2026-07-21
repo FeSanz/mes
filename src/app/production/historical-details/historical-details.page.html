@@ -249,7 +249,7 @@
               <ion-icon slot="start" name="document-text-outline" color="success"></ion-icon>
               <ion-label>Exportar a Excel</ion-label>
             </ion-item>
-            <ion-item button (click)="exportTo('pdf')" disabled>
+            <ion-item button (click)="exportarPDF()" [disabled]="historyData.length < 1">
               <ion-icon slot="start" name="document-outline" color="danger"></ion-icon>
               <ion-label>Exportar a PDF</ion-label>
             </ion-item>
