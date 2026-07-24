@@ -1,0 +1,139 @@
+ion-select::part(label) {
+  color: var(--ion-color-primary);
+}
+
+ion-toolbar {
+  padding-left: 0.5rem;
+  flex-shrink: 0;
+  position: relative;
+}
+
+ion-card {
+  min-width: 250px;
+  min-height: 450.5px;
+  --background: var(--ion-color-back-shade, #fff);
+  border-radius: 12px;
+
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+    transform: translateY(-2px);
+  }
+}
+
+ion-card-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 390px;
+  padding: 1.5rem 1.5rem 0.5rem;
+}
+
+ion-card-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+
+  ion-icon {
+    font-size: 1.3rem;
+  }
+}
+
+.progress-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 320px;
+
+  &.vertical {
+    flex-direction: row-reverse;
+    align-items: stretch;
+    justify-content: center;
+    height: 220px;
+    max-width: none;
+    gap: 0.75rem;
+  }
+}
+
+.progress-labels-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+
+  &.vertical-labels {
+    flex-direction: column;
+    justify-content: space-between;
+    margin-bottom: 0;
+  }
+}
+
+.min-max-label {
+  font-size: 0.75rem;
+  color: var(--ion-color-medium);
+}
+
+.bar-track {
+  position: relative;
+  width: 100%;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--ion-color-light-shade, rgba(255, 255, 255, 0.08));
+  overflow: visible;
+
+  .vertical & {
+    width: 28px;
+    height: 100%;
+  }
+}
+
+.bar-fill {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 100%;
+  width: 0;
+  border-radius: 11px;
+  transition: width 0.4s ease, height 0.4s ease, background 0.3s ease;
+  box-shadow: 0 0 10px currentColor;
+}
+
+.target-marker {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  background: var(--ion-color-danger, #eb445a);
+  border-radius: 2px;
+}
+
+.value-display {
+  font-size: 1.8rem;
+  font-weight: bold;
+  text-shadow: 0 0 20px currentColor;
+  margin-top: 0.75rem;
+}
+
+.sensor-name {
+  font-size: 0.9rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bar-track {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+::ng-deep .opened {
+  background: var(--ion-color-back) !important;
+}
+
+::ng-deep .opened button {
+  color: var(--ion-color-dark) !important;
+}

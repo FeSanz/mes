@@ -1,0 +1,152 @@
+ion-select::part(label) {
+  color: var(--ion-color-primary);
+}
+
+ion-toolbar {
+  padding-left: 0.5rem;
+  flex-shrink: 0;
+  position: relative;
+}
+
+ion-card {
+  min-width: 250px;
+  min-height: 450.5px;
+  --background: var(--ion-color-back-shade, #fff);
+  border-radius: 12px;
+
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+    transform: translateY(-2px);
+  }
+}
+
+ion-card-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+
+  ion-icon {
+    font-size: 1.3rem;
+  }
+}
+
+.feed-content {
+  min-height: 390px;
+  max-height: 550px;
+  overflow-y: auto;
+  padding: 0.5rem 1rem 1rem;
+}
+
+.alerts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  thead th {
+    text-align: left;
+    color: var(--ion-color-medium);
+    font-weight: 600;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    position: sticky;
+    top: 0;
+    background: var(--ion-color-back-shade, #fff);
+  }
+
+  tbody td {
+    padding: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+
+.status-cell {
+  text-align: center;
+
+  ion-icon {
+    font-size: 1.1rem;
+  }
+}
+
+.area-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ion-color-medium);
+
+  &.area-danger {
+    background: rgba(var(--ion-color-danger-rgb, 235, 68, 90), 0.15);
+    color: var(--ion-color-danger);
+  }
+
+  &.area-primary {
+    background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.15);
+    color: var(--ion-color-primary);
+  }
+
+  &.area-success {
+    background: rgba(var(--ion-color-success-rgb, 45, 211, 111), 0.15);
+    color: var(--ion-color-success);
+  }
+
+  &.area-warning {
+    background: rgba(var(--ion-color-warning-rgb, 255, 196, 9), 0.15);
+    color: var(--ion-color-warning);
+  }
+}
+
+.elapsed-cell {
+  font-variant-numeric: tabular-nums;
+  color: var(--ion-color-medium);
+
+  &.is-live {
+    color: var(--ion-color-dark);
+    font-weight: 600;
+  }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 340px;
+  color: var(--ion-color-medium);
+
+  ion-icon {
+    font-size: 2rem;
+    opacity: 0.5;
+  }
+}
+
+::ng-deep .opened {
+  background: var(--ion-color-back) !important;
+}
+
+::ng-deep .opened button {
+  color: var(--ion-color-dark) !important;
+}

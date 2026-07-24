@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import {
   NgApexchartsModule,
   ApexChart,
@@ -9,9 +9,6 @@ import {
   ApexLegend,
   ApexGrid
 } from "ng-apexcharts";
-import { AlertsService } from 'src/app/services/alerts.service';
-import { ApiService } from 'src/app/services/api.service';
-import { PermissionsService } from 'src/app/services/permissions.service';
 
 type ApexXAxis = {
   type?: "category" | "datetime" | "numeric";
@@ -47,22 +44,12 @@ export interface data {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [NgApexchartsModule]
 })
-export class SimpleColumnBarComponent implements OnInit {
+export class SimpleColumnBarComponent implements OnChanges {
 
   @Input() data: data = {};
   @ViewChild("columnChart", { static: false }) chart: ChartComponent | undefined;
   public chartOptions: ChartOptions;
-  organizationSelected: string | any = '';
-  userData: any = {};
-  company: any = {}
-  constructor(
-    private alerts: AlertsService,
-    private apiService: ApiService,
-    public permissions: PermissionsService,
-    private changeDetector: ChangeDetectorRef) {
-    this.userData = JSON.parse(String(localStorage.getItem("userData")));
-    this.company = this.userData.Company
-    this.organizationSelected = this.userData.Company.Organizations[1];
+  constructor() {
     this.chartOptions = {
       series: [
         {
@@ -81,12 +68,7 @@ export class SimpleColumnBarComponent implements OnInit {
       },
       chart: {
         height: 350,
-        type: "bar",
-        events: {
-          click: function (chart, w, e) {
-            // console.log(chart, w, e)
-          }
-        }
+        type: "bar"
       },
       colors: [
         "#008FFB",  // Azul
@@ -138,9 +120,6 @@ export class SimpleColumnBarComponent implements OnInit {
       }
     };
   }
-  ngOnInit() {
-  }
-
   updateChart() {
     const nombres = Object.keys(this.data);
     const valores = Object.values(this.data);

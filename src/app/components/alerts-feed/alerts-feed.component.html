@@ -1,0 +1,112 @@
+<ion-card [ngStyle]="widgetData.borderFlag == 'Y' ? {'border': '.2px solid ' + widgetData.color} : {}">
+  <ion-toolbar [ngStyle]="{'--background': widgetData.color}">
+    <ion-buttons slot="end">
+      <ion-button title="Mover" cdkDragHandle class="drag-handle">
+        <ion-icon slot="icon-only" name="move-outline" [ngStyle]="{'color': widgetTextColor}"></ion-icon>
+      </ion-button>
+      <ion-button id="popover-spline-${{data['dashboard_id']}}" title="Opciones">
+        <ion-icon slot="icon-only" name="ellipsis-vertical" [ngStyle]="{'color': widgetTextColor}"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-card-title [ngStyle]="{'color': widgetTextColor}">{{widgetData.name}} </ion-card-title>
+  </ion-toolbar>
+
+  <ion-card-content class="feed-content">
+    <table class="alerts-table" *ngIf="items.length; else emptyState">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Falla</th>
+          <th>Máquina</th>
+          <th>Área</th>
+          <th>Tiempo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let item of items">
+          <td class="status-cell" [title]="getStatusMeta(item.status).label">
+            <ion-icon [name]="getStatusMeta(item.status).icon" [color]="getStatusMeta(item.status).color"></ion-icon>
+          </td>
+          <td [title]="item.name">{{ item.name }}</td>
+          <td [title]="item.machine_name">{{ item.machine_name || '-' }}</td>
+          <td>
+            <span class="area-pill" [ngClass]="'area-' + getAreaColor(item.area)">{{ item.area || '-' }}</span>
+          </td>
+          <td class="elapsed-cell" [class.is-live]="item.status != 'completed'">{{ getElapsed(item) }}</td>
+        </tr>
+      </tbody>
+    </table>
+    <ng-template #emptyState>
+      <div class="empty-state">
+        <ion-icon name="hourglass-outline"></ion-icon>
+        <ion-label color="medium">Sin alertas con los filtros seleccionados</ion-label>
+      </div>
+    </ng-template>
+  </ion-card-content>
+</ion-card>
+
+<ion-popover trigger="popover-spline-${{data['dashboard_id']}}" [dismissOnSelect]="true" showBackdrop="false">
+  <ng-template>
+    <ion-content>
+      <ion-list>
+        <ion-item [button]="true" [detail]="false" (click)="editChart()">Editar <ion-icon slot="start"
+            name="pencil-outline" color="success"></ion-icon></ion-item>
+        <ion-item [button]="true" [detail]="false" (click)="duplicateChart()">Duplicar <ion-icon slot="start"
+            name="duplicate-outline" color="secondary"></ion-icon></ion-item>
+        <ion-item [button]="true" [detail]="false" (click)="deleteChart()">Eliminar <ion-icon slot="start"
+            name="trash-outline" color="danger"></ion-icon></ion-item>
+      </ion-list>
+    </ion-content>
+  </ng-template>
+</ion-popover>
+
+<ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>Editar widget</ion-title>
+        <ion-buttons slot="end">
+          <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
+            [(ngModel)]="copyWidgetData.color"></ngx-colors>
+          <ion-button (click)="isModalOpen = false">Cerrar</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <ion-item>
+        <ion-input type="text" placeholder="" [(ngModel)]="copyWidgetData.name" style="text-align: right;">
+          <div slot="label"><ion-text color="primary">Nombre:</ion-text></div>
+        </ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label color="primary" slot="start">Tipo:</ion-label>
+        <ion-label slot="end"><strong>Feed de alertas</strong></ion-label>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-toggle [checked]="copyWidgetData.borderFlag == 'Y'"
+          (ionChange)="copyWidgetData.borderFlag = $event.detail.checked ? 'Y' : 'N'">
+          Borde
+        </ion-toggle>
+      </ion-item>
+      <ion-item>
+        <ion-input type="number" placeholder="" [(ngModel)]="copyWidgetData.limit" style="text-align: right;">
+          <div slot="label"><ion-text color="primary">Máximo de registros:</ion-text></div>
+        </ion-input>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-label color="primary">Estados a mostrar:</ion-label>
+      </ion-item>
+      <ion-item lines="none" *ngFor="let opt of statusOptions">
+        <ion-toggle [checked]="copyWidgetData.statuses.includes(opt.value)"
+          (ionChange)="toggleStatus(opt.value)">
+          {{ opt.label }}
+        </ion-toggle>
+      </ion-item>
+      <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+        <ion-fab-button (click)="updateChartDB()">
+          <ion-icon name="checkmark"></ion-icon>
+        </ion-fab-button>
+      </ion-fab>
+    </ion-content>
+  </ng-template>
+</ion-modal>

@@ -1,0 +1,119 @@
+ion-select::part(label) {
+  color: var(--ion-color-primary);
+}
+
+ion-toolbar {
+  padding-left: 0.5rem;
+  flex-shrink: 0;
+  position: relative;
+}
+
+ion-card {
+  min-width: 250px;
+  min-height: 450.5px;
+  --background: var(--ion-color-back-shade, #fff);
+  border-radius: 12px;
+
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+    transform: translateY(-2px);
+  }
+}
+
+ion-card-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+
+  ion-icon {
+    font-size: 1.3rem;
+  }
+}
+
+.availability-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 390px;
+  padding: 1.5rem 1.5rem 0.5rem;
+}
+
+.machine-name {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.ring-svg {
+  width: 220px;
+  height: 220px;
+  margin: 0.5rem 0;
+}
+
+.ring-progress {
+  transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.ring-value {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.ring-label {
+  font-size: 9px;
+  fill: var(--ion-color-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.stats-row {
+  display: flex;
+  justify-content: space-around;
+  width: 100%;
+  max-width: 320px;
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+
+  .stat-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+  }
+
+  .stat-value {
+    font-size: 0.95rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .success-text {
+    color: var(--ion-color-success);
+  }
+
+  .danger-text {
+    color: var(--ion-color-danger);
+  }
+}
+
+::ng-deep .opened {
+  background: var(--ion-color-back) !important;
+}
+
+::ng-deep .opened button {
+  color: var(--ion-color-dark) !important;
+}

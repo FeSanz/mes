@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, SimpleChanges, ViewChild, OnDestroy } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, OnChanges, SimpleChanges, ViewChild, OnDestroy } from '@angular/core';
 
 import {
   ChartComponent,
@@ -25,8 +25,9 @@ export type ChartOptions = {
   tooltip: ApexTooltip;
 };
 
-export interface data {
-  [key: string]: any;
+export interface TimelineGroup {
+  name: string;
+  data: any[];
 }
 
 @Component({
@@ -37,9 +38,9 @@ export interface data {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [NgApexchartsModule]
 })
-export class SimpleTimelineComponent implements OnInit, OnDestroy {
+export class SimpleTimelineComponent implements OnInit, OnChanges, OnDestroy {
 
-  @Input() data: data = {};
+  @Input() data: TimelineGroup[] = [];
   @Input() enableRealTimeUpdate: boolean = false; // Habilitar/deshabilitar actualización en tiempo real
   @Input() updateInterval: number = 1000; // Intervalo de actualización en ms (default: 1 minuto)
 
@@ -47,7 +48,6 @@ export class SimpleTimelineComponent implements OnInit, OnDestroy {
   public chartOptions: ChartOptions;
 
   private intervalId: any;
-  private originalData: any[] = []; // Guardamos los datos originales
 
   constructor() {
     this.chartOptions = {
@@ -253,18 +253,13 @@ export class SimpleTimelineComponent implements OnInit, OnDestroy {
    * Actualiza el chart con nuevos datos
    */
   updateChart() {
-    if (this.data) {
-      // Guardar datos originales
-      this.originalData = this.data['map']((group: any) => ({
-        name: group.name,
-        data: group.data
-      }));
+    this.chartOptions.series = this.data.map((group: any) => ({
+      name: group.name,
+      data: group.data
+    }));
 
-      this.chartOptions.series = this.originalData;
-
-      if (this.chart && this.chart.updateSeries) {
-        this.chart.updateSeries(this.chartOptions.series);
-      }
+    if (this.chart && this.chart.updateSeries) {
+      this.chart.updateSeries(this.chartOptions.series);
     }
   }
 
@@ -280,12 +275,5 @@ export class SimpleTimelineComponent implements OnInit, OnDestroy {
         this.stopRealTimeUpdate();
       }
     }
-  }
-
-  /**
-   * Método público para forzar una actualización manual
-   */
-  forceUpdate() {
-    this.updateLastBarsToNow();
   }
 }

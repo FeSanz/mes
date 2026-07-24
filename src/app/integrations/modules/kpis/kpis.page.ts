@@ -1,9 +1,9 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonCol, IonRow, IonGrid, IonButton, IonButtons, IonIcon, RefresherCustomEvent, IonRefresher, IonRefresherContent } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { menuOutline, timeOutline, hammerOutline, pencilOutline, checkmarkOutline, trashOutline, eyeOutline, checkmarkCircle, logIn, playOutline, pauseOutline } from 'ionicons/icons';
+import { menuOutline, timeOutline, hammerOutline, pencilOutline, checkmarkOutline, trashOutline, eyeOutline, checkmarkCircle, playOutline, pauseOutline } from 'ionicons/icons';
 import { Tag } from "primeng/tag";
 
 import { TableModule } from "primeng/table";
@@ -71,24 +71,20 @@ export class KpisPage {
     public permissions: PermissionsService,
     public changeDetector: ChangeDetectorRef) {
     addIcons({ menuOutline, checkmarkCircle, playOutline, pauseOutline, trashOutline, pencilOutline, eyeOutline, hammerOutline, checkmarkOutline, timeOutline });
+    this.LoadFilters();
+  }
+
+  LoadFilters() {
     this.userData = JSON.parse(String(localStorage.getItem("userData")));
-    this.organizationSelected = localStorage.getItem("organizationSelected") ? JSON.parse(localStorage.getItem("organizationSelected") || '{}') : this.userData.Company.Organizations[0]
+    this.organizationSelected = localStorage.getItem("organizationSelected") ? JSON.parse(localStorage.getItem("organizationSelected") || '{}') : this.userData.Company?.Organizations?.[0]
     localStorage.getItem("dateRange") ? this.dateRange = localStorage.getItem("dateRange") : null
     this.SetDate()
-    if (this.dateRange == "custom") {
-      this.showDateTime = true
-    }
+    this.showDateTime = this.dateRange == "custom"
   }
 
   handleRefresh(event: RefresherCustomEvent) {
     setTimeout(() => {
-      this.userData = JSON.parse(String(localStorage.getItem("userData")));
-      this.organizationSelected = localStorage.getItem("organizationSelected") ? JSON.parse(localStorage.getItem("organizationSelected") || '{}') : this.userData.Company.Organizations[0]
-      localStorage.getItem("dateRange") ? this.dateRange = localStorage.getItem("dateRange") : null
-      this.SetDate()
-      if (this.dateRange == "custom") {
-        this.showDateTime = true
-      }
+      this.LoadFilters();
       this.ionViewDidEnter()
       event.target.complete();
     }, 10);
@@ -217,19 +213,6 @@ export class KpisPage {
   OnFilterGlobal(event: Event, table: any) {
     const target = event.target as HTMLInputElement;
     table.filterGlobal(target.value, 'contains');
-  }
-  GetDataDB(item: any) {
-    let query = this.dateRange == 'custom' ? ('alertsIntervalBetween/' + item.MachineId + '/' + this.startDate?.toISOString().split('T')[0] + '/' + this.endDate?.toISOString().split('T')[0]) : ('alertsInterval/' + item.MachineId + '/' + this.dateRange)
-    this.apiService.GetRequestRender(query).then((response: any) => {
-      if (response.errorsExistFlag == true) {
-        //this.alerts.Info(response.message);
-      } else {
-        const hours = this.dateRange === 'custom' ? this.getDateRangeFromOption('custom', this.startDate, this.endDate) : this.getDateRangeFromOption(this.dateRange);
-        const timeLineRes = this.generateSeparateTimelineData(response.items || [], item.Name, item.Status, hours.start, hours.end)
-        this.timeLineData = [...this.timeLineData, timeLineRes[0]]
-        this.barsData = [...this.barsData, timeLineRes[0]]
-      }
-    })
   }
   ViewDetails(item: any) {
     let query = this.dateRange == 'custom' ? ('alertsIntervalBetween/' + item.MachineId + '/' + this.startDate?.toISOString().split('T')[0] + '/' + this.endDate?.toISOString().split('T')[0]) : ('alertsInterval/' + item.MachineId + '/' + this.dateRange)
@@ -524,39 +507,5 @@ export class KpisPage {
     }];
   }
 
-  mergeDowntimeIntervals(intervals: Array<{ start: Date; end: Date; alerts: any[] }>): Array<{ start: Date; end: Date; alerts: any[] }> {
-    if (intervals.length === 0) return [];
-
-    const sorted = [...intervals].sort((a, b) => a.start.getTime() - b.start.getTime());
-    const merged: Array<{ start: Date; end: Date; alerts: any[] }> = [{
-      start: sorted[0].start,
-      end: sorted[0].end,
-      alerts: [...sorted[0].alerts]
-    }];
-
-    for (let i = 1; i < sorted.length; i++) {
-      const current = sorted[i];
-      const last = merged[merged.length - 1];
-
-      // Si los intervalos se superponen o están contiguos, combinarlos
-      if (current.start.getTime() <= last.end.getTime()) {
-        // Extender el fin si el actual termina después
-        if (current.end.getTime() > last.end.getTime()) {
-          last.end = current.end;
-        }
-        // Agregar las alertas del intervalo actual
-        last.alerts.push(...current.alerts);
-      } else {
-        // No hay superposición, agregar como nuevo intervalo
-        merged.push({
-          start: current.start,
-          end: current.end,
-          alerts: [...current.alerts]
-        });
-      }
-    }
-
-    return merged;
-  }
   protected readonly ToggleMenu = ToggleMenu;
 }

@@ -2,11 +2,6 @@ ion-select::part(label) {
     color: var(--ion-color-secondary);
 }
 
-// Estilo para el botón de borrar al deslizar
-ion-item-option {
-    width: 80px;
-}
-
 .filter-bar {
     --background: transparent;
     padding: 10px;
@@ -45,27 +40,6 @@ ion-item-option {
     }
 }
 
-// Ajustar el botón de borrar para que no ocupe tanto espacio
-.action-btn {
-    --padding-start: 0;
-    --padding-end: 0;
-    height: 30px;
-    width: 30px;
-    margin: 0;
-}
-
-.search-container {
-    padding: 10px;
-    margin-bottom: 10px;
-
-    input {
-        width: 100%;
-        padding: 10px;
-        border: 1px solid var(--ion-color-medium-tint);
-        border-radius: 8px;
-    }
-}
-
 :host ::ng-deep {
     .p-datatable {
 
@@ -88,22 +62,6 @@ ion-item-option {
             >td {
                 border-bottom: 1px solid var(--ion-color-step-150);
                 padding: 10px 16px;
-            }
-        }
-    }
-
-    // Estilo elegante para el buscador
-    .search-container {
-        .p-inputtext {
-            background: var(--ion-color-step-100);
-            border: 1px solid var(--ion-color-step-200);
-            color: var(--ion-text-color);
-            border-radius: 12px;
-            padding: 12px;
-            width: 100%;
-
-            &::placeholder {
-                color: var(--ion-color-step-400);
             }
         }
     }
@@ -158,8 +116,13 @@ ion-item-option {
 .setting-item {
     --padding-start: 0;
     --inner-padding-end: 0;
-    margin-bottom: 12px;
+    --min-height: 40px;
+    margin-bottom: 4px;
     background: transparent;
+
+    &:last-child {
+        margin-bottom: 0;
+    }
 
     ion-select,
     ion-range,
@@ -169,9 +132,173 @@ ion-item-option {
     }
 }
 
+.setting-select {
+    --color: var(--ion-color-secondary);
+    color: var(--ion-color-secondary);
+    font-size: 13px;
+}
+
+.setting-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    &.setting-row--between {
+        justify-content: space-between;
+    }
+}
+
+.setting-label {
+    color: var(--ion-color-secondary);
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.setting-range {
+    --bar-background-active: var(--ion-color-secondary);
+    --knob-background: var(--ion-color-secondary);
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.setting-toggle {
+    --color: var(--ion-color-secondary);
+    color: var(--ion-color-secondary);
+    --checked-color: var(--ion-color-secondary);
+    font-size: 13px;
+}
+
+.kpi-stack {
+    margin-bottom: 10px;
+}
+
+.kpi-card {
+    margin: 0 0 6px 0;
+    padding: 10px;
+    border-radius: 8px;
+    border-left: 4px solid var(--ion-color-primary);
+    background-color: var(--ion-color-back);
+    transition: box-shadow 0.15s ease;
+
+    &:last-child {
+        margin-bottom: 0;
+    }
+
+    &:hover {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    &.kpi-card--warning {
+        border-left-color: var(--ion-color-warning);
+    }
+
+    &.kpi-card--success {
+        border-left-color: var(--ion-color-success);
+    }
+}
+
+.kpi-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    color: var(--ion-color-medium);
+    margin: 0 0 4px 0;
+}
+
+.kpi-value {
+    font-weight: bold;
+    margin: 2px 0 0 0;
+    color: var(--ion-color-dark);
+
+    &.kpi-value--stack {
+        font-size: 1.4rem;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    &.kpi-value--success {
+        font-size: 1.3rem;
+        color: var(--ion-color-success);
+    }
+}
+
+.kpi-subtext {
+    font-size: 0.75rem;
+    font-weight: normal;
+    color: var(--ion-color-medium);
+}
+
+.kpi-limits-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--ion-color-dark);
+}
+
+.chart-settings-panel {
+    background-color: var(--ion-color-back);
+    margin: 0;
+    border-radius: 8px;
+
+    ion-card-content {
+        padding-top: 0;
+    }
+
+    ion-list {
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+}
+
 // En pantallas móviles colapsará abajo automáticamente gracias al sistema responsivo de grid.
-@media (max-width: 991px) {
+// El row estira ambas columnas a la misma altura; el panel de ajustes
+// y la tarjeta de la gráfica se reparten ese alto por igual.
+.details-row {
+    align-items: stretch;
+}
+
+.chart-col {
+    display: flex;
+
+    .chart-card {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+
+        apx-chart {
+            flex: 1;
+            display: block;
+            width: 100%;
+            min-height: 0; // permite que el chart se achique dentro del flex sin desbordar
+        }
+    }
+}
+
+.side-col {
+    display: flex;
+    flex-direction: column;
+
     .chart-settings-panel {
+        flex: 1;
+    }
+}
+
+@media (max-width: 991px) {
+    .chart-col,
+    .side-col {
+        display: block;
+    }
+
+    // En una sola columna la gráfica ya no hereda el alto por flex-stretch,
+    // así que necesita un alto propio para poder renderizarse (chart.height: '100%').
+    .chart-card {
+        height: 424px;
+    }
+
+    .chart-settings-panel {
+        flex: none;
         margin-left: 0;
         margin-top: 16px;
     }
@@ -201,4 +328,43 @@ ion-datetime-button::part(native) {
 
 ion-toggle::part(label) {
     color: var(--ion-color-secondary);
+}
+
+.cell-ellipsis {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cell-dash {
+    color: var(--ion-color-medium);
+    font-style: italic;
+}
+
+.aggregated-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.aggregated-badge {
+    font-size: 11px;
+}
+
+.aggregated-text {
+    font-size: 0.95rem;
+}
+
+.comment-cell {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    display: block;
+}
+
+.row-action-btn {
+    margin: 0;
+    --opacity: 0.5;
 }

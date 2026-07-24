@@ -1,20 +1,19 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, IonCol, IonGrid, IonList, IonItem, IonCard, IonCardContent, IonCardHeader,
-  IonSelectOption, IonSelect, IonItemOption, IonItemOptions, IonItemSliding, IonItemGroup, IonDatetime, IonModal, IonDatetimeButton, IonPopover, IonRange, IonToggle, IonBadge
+  IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, IonCol, IonGrid, IonList, IonItem, IonCard, IonCardContent,
+  IonCardSubtitle, IonCardTitle, IonSelectOption, IonSelect, IonDatetime, IonModal, IonDatetimeButton, IonPopover, IonRange, IonToggle, IonBadge
 } from '@ionic/angular/standalone';
 import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
-import { menuOutline, timeOutline, hammerOutline, hourglassOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, closeOutline, documentOutline, textOutline, mailOutline, save, refreshOutline } from 'ionicons/icons';
+import { menuOutline, timeOutline, hammerOutline, hourglassOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, closeOutline, documentOutline, textOutline, mailOutline, refreshOutline } from 'ionicons/icons';
 import { addIcons } from 'ionicons';
-import { ActivatedRoute } from '@angular/router';
 import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext'; // Necesario para el buscador
-import { ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels, ApexTooltip, ApexStroke, NgApexchartsModule, ChartType, ChartComponent } from "ng-apexcharts";
+import { ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels, ApexTooltip, ApexStroke, NgApexchartsModule } from "ng-apexcharts";
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Select } from 'primeng/select';
 import { FloatLabel } from "primeng/floatlabel"
@@ -40,9 +39,8 @@ export type ChartOptions = {
   styleUrls: ['./historical-details.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [NgApexchartsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, TableModule, MultiSelectModule, Select, IonCard, IonCardContent, IonCardHeader, IonToggle, IonRange,
-    IonCol, IonGrid, IonList, IonItem, IonSelectOption, IonSelect, IonItemOption, IonItemOptions, IonItemSliding, IonItemGroup, IonDatetime, IonModal, IonDatetimeButton, InputTextModule, IonPopover, FloatLabel, NgxColorsModule, CustomTooltipDirective, IonBadge
-
+  imports: [NgApexchartsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, TableModule, MultiSelectModule, Select, IonCard, IonCardContent, IonCardSubtitle, IonCardTitle, IonToggle, IonRange,
+    IonCol, IonGrid, IonList, IonItem, IonSelectOption, IonSelect, IonDatetime, IonModal, IonDatetimeButton, InputTextModule, IonPopover, FloatLabel, NgxColorsModule, CustomTooltipDirective, IonBadge
   ]
 })
 export class HistoricalDetailsPage {
@@ -69,13 +67,18 @@ export class HistoricalDetailsPage {
   groupByPeriod: string = '';       // Por defecto "Sin lapso"
   selectedAggregation: string = 'avg'; // Cálculo por defecto cuando se active
   mostrarPuntos: boolean = false;
+  mostrarGrid: boolean = true;
+  animacionesActivas: boolean = false;
+  rellenoDegradado: boolean = false;
+  tooltipOscuro: boolean = true;
+  alturaGrafica: number = 424;
   // Define el tipo para evitar errores de compilación (si usas TypeScript estricto)
   public chartOptions: any = {
     series: [{ name: 'Sensor Data', data: [] }], // Se inicializa vacío
     chart: {
       type: 'area', // Tu valor por defecto inicial (puedes cambiarlo a 'line')
       stacked: false,
-      height: 424,
+      height: '100%', // Ocupa todo el alto de su tarjeta; "alturaGrafica" solo fija el mínimo del contenedor
       zoom: {
         enabled: true,
         type: 'x',
@@ -93,17 +96,9 @@ export class HistoricalDetailsPage {
     colors: ['#3880ff'], // Color inicial de la gráfica (azul primario de Ionic)
 
     dataLabels: { enabled: false },
-    markers: { size: 0 },/*
-    fill: {
-      type: 'gradient',
-      gradient: {
-        shadeIntensity: 1,
-        inverseColors: false,
-        opacityFrom: 0.5,
-        opacityTo: 0,
-        stops: [0, 90, 100],
-      },
-    },*/
+    markers: { size: 0 },
+    grid: { show: true },
+    fill: { type: 'solid' },
     yaxis: {
       labels: {
         show: true,
@@ -156,7 +151,6 @@ export class HistoricalDetailsPage {
     private api: ApiService,
     public alerts: AlertsService,
     public permissions: PermissionsService,
-    private route: ActivatedRoute,
     private changeDetector: ChangeDetectorRef
   ) {
     this.userData = JSON.parse(String(localStorage.getItem("userData") || '{}'));
@@ -362,7 +356,7 @@ export class HistoricalDetailsPage {
 
     this.changeDetector.detectChanges();
   }
-  async exportarPDF() {
+  private buildExportFileName(extension: string): string {
     const sensorObj = this.selectedMachine.sensors.find((s: any) => s.sensor_id === this.selectedSensor);
     const sensorName = sensorObj ? sensorObj.sensor_name : 'Sensor';
 
@@ -370,83 +364,59 @@ export class HistoricalDetailsPage {
     const safeDevice = this.selectedMachine.machine_id.toString().replace(/[^a-z0-9]/gi, '_');
     const dateRange = `${this.startDate}_al_${this.endDate}`.replace(/[^a-z0-9]/gi, '_');
 
-    const fileName = `Reporte_${safeSensor}_${safeDevice}_${dateRange}.pdf`; // <-- .pdf
+    return `Reporte_${safeSensor}_${safeDevice}_${dateRange}.${extension}`;
+  }
 
-    let endpoint = `sensorsData/export?type=pdf&sensor=${this.selectedSensor}&start=${this.startDate}&end=${this.endDate}`;
+  private buildExportEndpoint(type: 'pdf' | 'excel'): string {
+    let endpoint = `sensorsData/export?type=${type}&sensor=${this.selectedSensor}&start=${this.startDate}&end=${this.endDate}`;
 
     if (this.groupByPeriod && this.groupByPeriod !== '') {
       endpoint += `&period=${this.groupByPeriod}&aggregation=${this.selectedAggregation}`;
     }
 
-    const data = await this.api.GetRequestExport(endpoint);
+    return endpoint;
+  }
 
-    if (data) {
-      let blob: Blob;
-      if (typeof data === 'string') {
-        const byteCharacters = atob(data);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        blob = new Blob([byteArray], { type: 'application/pdf' }); // <-- application/pdf
-      } else {
-        blob = data as Blob;
+  private downloadExportedFile(data: string | Blob, fileName: string, mimeType: string) {
+    let blob: Blob;
+    if (typeof data === 'string') {
+      const byteCharacters = atob(data);
+      const byteNumbers = new Array(byteCharacters.length);
+      for (let i = 0; i < byteCharacters.length; i++) {
+        byteNumbers[i] = byteCharacters.charCodeAt(i);
       }
+      const byteArray = new Uint8Array(byteNumbers);
+      blob = new Blob([byteArray], { type: mimeType });
+    } else {
+      blob = data;
+    }
 
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+  }
+
+  async exportarPDF() {
+    const data = await this.api.GetRequestExport(this.buildExportEndpoint('pdf'));
+    if (data) {
+      this.downloadExportedFile(data, this.buildExportFileName('pdf'), 'application/pdf');
     }
   }
+
   async exportarExcel() {
-    const sensorObj = this.selectedMachine.sensors.find((s: any) => s.sensor_id === this.selectedSensor);
-    const sensorName = sensorObj ? sensorObj.sensor_name : 'Sensor';
-
-    // Limpieza para el nombre del archivo
-    const safeSensor = sensorName.replace(/[^a-z0-9]/gi, '_');
-    const safeDevice = this.selectedMachine.machine_id.toString().replace(/[^a-z0-9]/gi, '_');
-    const dateRange = `${this.startDate}_al_${this.endDate}`.replace(/[^a-z0-9]/gi, '_');
-
-    const fileName = `Reporte_${safeSensor}_${safeDevice}_${dateRange}.xlsx`;
-
-    // 1. NUEVO: Agregamos las variables de agrupación a la URL del Endpoint
-    let endpoint = `sensorsData/export?type=excel&sensor=${this.selectedSensor}&start=${this.startDate}&end=${this.endDate}`;
-
-    if (this.groupByPeriod && this.groupByPeriod !== '') {
-      endpoint += `&period=${this.groupByPeriod}&aggregation=${this.selectedAggregation}`;
-    }
-
-    const data = await this.api.GetRequestExport(endpoint);
-
+    const data = await this.api.GetRequestExport(this.buildExportEndpoint('excel'));
     if (data) {
-      let blob: Blob;
-      if (typeof data === 'string') {
-        const byteCharacters = atob(data);
-        const byteNumbers = new Array(byteCharacters.length);
-        for (let i = 0; i < byteCharacters.length; i++) {
-          byteNumbers[i] = byteCharacters.charCodeAt(i);
-        }
-        const byteArray = new Uint8Array(byteNumbers);
-        blob = new Blob([byteArray], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      } else {
-        blob = data as Blob;
-      }
-
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+      this.downloadExportedFile(data, this.buildExportFileName('xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     }
+  }
+
+  sendEmail() {
+    // Lógica para preparar el reporte y enviarlo
   }
   onPeriodChange() {
     const now = new Date();
@@ -531,61 +501,70 @@ export class HistoricalDetailsPage {
     // Ejecutamos la consulta automática con el nuevo rango calculado
     this.loadHistory();
   }
-  // Función para manejar el cambio y cerrar
-  onDateChange(type: 'start' | 'end', modal: IonModal) {
-    // 1. Cierra el modal
+  onDateChange(modal: IonModal) {
     modal.dismiss();
-
-    // 2. Recarga los datos
     this.loadHistory();
   }
-  sendEmail() {
-    // Lógica para preparar el reporte y enviarlo
+  private buildFillOption(gradient: boolean) {
+    return gradient
+      ? { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 90, 100] } }
+      : { type: 'solid' };
   }
+
+  private refreshChart(patch: Record<string, any>) {
+    this.chartOptions = { ...this.chartOptions, ...patch };
+    this.saveChartPreferences();
+    this.changeDetector.detectChanges();
+  }
+
   updateChartSettings() {
-    this.chartOptions = {
-      ...this.chartOptions,
+    this.refreshChart({
       chart: { ...this.chartOptions.chart },
       stroke: { ...this.chartOptions.stroke }
-    };
-
-    this.saveChartPreferences();
-
-    this.changeDetector.detectChanges();
+    });
   }
 
   toggleMarkers() {
-    this.chartOptions = {
-      ...this.chartOptions,
-      markers: {
-        size: this.mostrarPuntos ? 5 : 0
-      }
-    };
-
-    // 💾 Guardamos el cambio en LocalStorage
-    this.saveChartPreferences();
-
-    this.changeDetector.detectChanges();
+    this.refreshChart({ markers: { size: this.mostrarPuntos ? 5 : 0 } });
   }
-  cambiarColorGrafico(event: any) {
-    const nuevoColor = event.target.value;
-    this.chartOptions = {
-      ...this.chartOptions,
-      colors: [nuevoColor]
-    };
-    this.changeDetector.detectChanges();
+
+  toggleGrid() {
+    this.refreshChart({ grid: { show: this.mostrarGrid } });
   }
+
+  toggleAnimations() {
+    this.refreshChart({ chart: { ...this.chartOptions.chart, animations: { enabled: this.animacionesActivas } } });
+  }
+
+  toggleGradientFill() {
+    this.refreshChart({ fill: this.buildFillOption(this.rellenoDegradado) });
+  }
+
+  toggleTooltipTheme() {
+    this.refreshChart({ tooltip: { ...this.chartOptions.tooltip, theme: this.tooltipOscuro ? 'dark' : 'light' } });
+  }
+
+  updateChartHeight() {
+    // El alto real de la gráfica lo define el layout flex (chart.height: '100%');
+    // este valor solo fija la altura mínima del contenedor.
+    this.refreshChart({});
+  }
+
   saveChartPreferences() {
     const preferences = {
       type: this.chartOptions.chart.type,
       curve: this.chartOptions.stroke.curve,
       width: this.chartOptions.stroke.width,
       color: this.chartOptions.colors[0],
-      mostrarPuntos: this.mostrarPuntos
+      mostrarPuntos: this.mostrarPuntos,
+      mostrarGrid: this.mostrarGrid,
+      animacionesActivas: this.animacionesActivas,
+      rellenoDegradado: this.rellenoDegradado,
+      tooltipOscuro: this.tooltipOscuro,
+      alturaGrafica: this.alturaGrafica
     };
 
     localStorage.setItem('mes_chart_prefs', JSON.stringify(preferences));
-    const savedPrefs = localStorage.getItem('mes_chart_prefs');
   }
   // 2. Recupera las opciones y las aplica al objeto chartOptions
   loadChartPreferences() {
@@ -599,9 +578,18 @@ export class HistoricalDetailsPage {
       this.chartOptions.stroke.width = preferences.width || 3;
       this.chartOptions.colors = [preferences.color || '#3880ff'];
       this.mostrarPuntos = preferences.mostrarPuntos ?? false;
+      this.mostrarGrid = preferences.mostrarGrid ?? true;
+      this.animacionesActivas = preferences.animacionesActivas ?? false;
+      this.rellenoDegradado = preferences.rellenoDegradado ?? false;
+      this.tooltipOscuro = preferences.tooltipOscuro ?? true;
+      this.alturaGrafica = preferences.alturaGrafica || 424;
 
-      // Sincronizamos el tamaño de los marcadores (puntos) basados en la preferencia
+      // Sincronizamos las opciones derivadas con las preferencias cargadas
       this.chartOptions.markers.size = this.mostrarPuntos ? 5 : 0;
+      this.chartOptions.grid = { show: this.mostrarGrid };
+      this.chartOptions.chart.animations = { enabled: this.animacionesActivas };
+      this.chartOptions.tooltip.theme = this.tooltipOscuro ? 'dark' : 'light';
+      this.chartOptions.fill = this.buildFillOption(this.rellenoDegradado);
     }
   }
   protected readonly ToggleMenu = ToggleMenu;

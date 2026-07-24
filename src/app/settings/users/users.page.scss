@@ -19,3 +19,115 @@ ion-input::part(label) {
     display: flex;
     flex-direction: column;
 }
+
+/******************************* Tabla: celda de usuario *******************************/
+.results-count {
+    font-size: 0.85rem;
+    color: var(--ion-color-medium);
+    text-align: center;
+    white-space: nowrap;
+}
+
+.user-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.user-cell-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.user-cell-name {
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.user-cell-email {
+    font-size: 0.78rem;
+    color: var(--ion-color-medium);
+}
+
+.user-avatar {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.user-avatar-lg {
+    width: 56px;
+    height: 56px;
+    font-size: 1.1rem;
+}
+
+.text-muted {
+    color: var(--ion-color-medium);
+    font-style: italic;
+    font-size: 0.85rem;
+}
+
+.org-chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.org-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-weight: 500;
+}
+
+.org-chip-overflow {
+    cursor: default;
+}
+
+/******************************* Modal *******************************/
+.modal-user-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1.25rem 1rem 1rem;
+}
+
+.modal-user-preview-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 1.1rem 0 0.35rem 1rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ion-color-primary);
+
+    ion-icon {
+        font-size: 1rem;
+    }
+}
+
+.modal-org-chip-list {
+    padding: 0.6rem 1rem 5.5rem;
+
+    .org-chip ion-icon {
+        cursor: pointer;
+        font-size: 1rem;
+    }
+}

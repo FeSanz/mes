@@ -1,0 +1,87 @@
+ion-select::part(label) {
+  color: var(--ion-color-primary);
+}
+
+ion-toolbar {
+  padding-left: 0.5rem;
+  flex-shrink: 0;
+  position: relative;
+}
+
+ion-card {
+  min-width: 250px;
+  min-height: 450.5px;
+  --background: var(--ion-color-back-shade, #fff);
+  border-radius: 12px;
+
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+
+  &:hover {
+    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
+    transform: translateY(-2px);
+  }
+}
+
+ion-card-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+
+  ion-icon {
+    font-size: 1.3rem;
+  }
+}
+
+.sparkline-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 390px;
+  padding: 1.5rem 1.5rem 0.5rem;
+}
+
+.value-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.value-display {
+  font-size: 2rem;
+  font-weight: bold;
+  text-shadow: 0 0 20px currentColor;
+
+  .uom {
+    font-size: 1rem;
+    font-weight: normal;
+  }
+}
+
+.trend-icon {
+  font-size: 1.4rem;
+}
+
+.sensor-name {
+  font-size: 0.9rem;
+}
+
+.spark-svg {
+  width: 100%;
+  max-width: 320px;
+  height: 90px;
+  margin-top: 0.5rem;
+}
+
+::ng-deep .opened {
+  background: var(--ion-color-back) !important;
+}
+
+::ng-deep .opened button {
+  color: var(--ion-color-dark) !important;
+}

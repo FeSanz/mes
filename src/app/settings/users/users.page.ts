@@ -7,7 +7,10 @@ import { EndpointsService } from 'src/app/services/endpoints.service';
 import { ApiService } from 'src/app/services/api.service';
 import { TableModule } from 'primeng/table';
 import { addIcons } from 'ionicons';
-import { ellipsisVerticalOutline, chevronForwardOutline, checkmarkOutline, addOutline, trashOutline, pauseSharp, pencilOutline, menuOutline, peopleOutline } from 'ionicons/icons';
+import {
+  ellipsisVerticalOutline, chevronForwardOutline, checkmarkOutline, addOutline, trashOutline, pauseSharp, pencilOutline, menuOutline, peopleOutline,
+  closeCircleOutline, personOutline, mailOutline, lockClosedOutline, shieldCheckmarkOutline, businessOutline
+} from 'ionicons/icons';
 import { CardModule } from 'primeng/card';
 import { TagModule } from 'primeng/tag';
 import { ButtonModule } from 'primeng/button';
@@ -19,6 +22,20 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { PermissionsService } from 'src/app/services/permissions.service';
 import { ToggleMenu } from 'src/app/models/design';
+
+const ROLE_LABELS: Record<string, string> = {
+  SuperAdmin: 'Super Administrador',
+  Admin: 'Administrador',
+  Viewer: 'Visualizador',
+  Andon: 'Andon'
+};
+
+const ROLE_COLORS: Record<string, string> = {
+  SuperAdmin: 'danger',
+  Admin: 'primary',
+  Viewer: 'medium',
+  Andon: 'warning'
+};
 
 @Component({
   selector: 'app-users',
@@ -60,7 +77,10 @@ export class UsersPage implements OnInit {
     private api: ApiService,
     private changeDetector: ChangeDetectorRef,
     private alerts: AlertsService) {
-    addIcons({menuOutline,peopleOutline,pencilOutline,checkmarkOutline,trashOutline,addOutline,ellipsisVerticalOutline,chevronForwardOutline});
+    addIcons({
+      menuOutline, peopleOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, ellipsisVerticalOutline, chevronForwardOutline,
+      closeCircleOutline, personOutline, mailOutline, lockClosedOutline, shieldCheckmarkOutline, businessOutline
+    });
     const user = JSON.parse(String(localStorage.getItem("userData")))
     this.company = user.Company
 
@@ -76,10 +96,10 @@ export class UsersPage implements OnInit {
     /*const orgsIds = this.company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
     console.log(orgsIds);*/
     this.apiService.GetRequestRender('users?company_id=' + this.company.CompanyId).then((response: any) => {
-      //console.log(response.errorsExistFlag);
       if (!response.errorsExistFlag) {
         this.users = response.items
         this.apiService.GetRequestRender('organizations/' + this.company.CompanyId).then((responseOrg: any) => {
+          console.log(responseOrg)
           this.organizations = responseOrg.items.map((org: any) => ({
             ...org,
             OrganizationId: Number(org.OrganizationId)
@@ -90,6 +110,22 @@ export class UsersPage implements OnInit {
         }
       }
     });
+  }
+  roleLabel(role: string): string {
+    return ROLE_LABELS[role] || role || 'Sin rol';
+  }
+  roleColor(role: string): string {
+    return ROLE_COLORS[role] || 'medium';
+  }
+  getInitials(name: string): string {
+    if (!name) return '?';
+    return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || '?';
+  }
+  overflowOrgNames(orgs: any[]): string {
+    return orgs.slice(3).map(org => org.org_name || org.org_code).join(', ');
+  }
+  firstOrgs(orgs: any[]): any[] {
+    return (orgs || []).slice(0, 3);
   }
   OnFilterGlobal(event: Event, table: any) {
     const target = event.target as HTMLInputElement;

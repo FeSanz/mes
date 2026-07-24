@@ -1,0 +1,122 @@
+<ion-card [ngStyle]="widgetData.borderFlag == 'Y' ? {'border': '.2px solid ' + widgetData.color} : {}">
+  <ion-toolbar [ngStyle]="{'--background': widgetData.color}">
+    <ion-buttons slot="end">
+      <ion-button title="Mover" cdkDragHandle class="drag-handle">
+        <ion-icon slot="icon-only" name="move-outline" [ngStyle]="{'color': widgetTextColor}"></ion-icon>
+      </ion-button>
+      <ion-button id="popover-spline-${{data['dashboard_id']}}" title="Opciones">
+        <ion-icon slot="icon-only" name="ellipsis-vertical" [ngStyle]="{'color': widgetTextColor}"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-card-title [ngStyle]="{'color': widgetTextColor}">{{widgetData.name}} </ion-card-title>
+  </ion-toolbar>
+
+  <ion-card-content class="table-content">
+    <table class="sensor-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Sensor</th>
+          <th>Valor</th>
+          <th>Última lectura</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let sensor of widgetData.sensors">
+          <td><span class="status-dot" [style.background]="getRowColor(sensor)"></span></td>
+          <td [title]="sensor.sensor_name">{{ sensor.sensor_name }}</td>
+          <td class="value-cell" [style.color]="getRowColor(sensor)">{{ sensor.value | number:'1.0-2' }} {{ sensor.uom || '' }}</td>
+          <td class="date-cell">{{ sensor.date_time | date: 'hh:mm a dd/MM/yyyy' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </ion-card-content>
+</ion-card>
+
+<ion-popover trigger="popover-spline-${{data['dashboard_id']}}" [dismissOnSelect]="true" showBackdrop="false">
+  <ng-template>
+    <ion-content>
+      <ion-list>
+        <ion-item [button]="true" [detail]="false" (click)="editChart()">Editar <ion-icon slot="start"
+            name="pencil-outline" color="success"></ion-icon></ion-item>
+        <ion-item [button]="true" [detail]="false" (click)="duplicateChart()">Duplicar <ion-icon slot="start"
+            name="duplicate-outline" color="secondary"></ion-icon></ion-item>
+        <ion-item [button]="true" [detail]="false" (click)="deleteChart()">Eliminar <ion-icon slot="start"
+            name="trash-outline" color="danger"></ion-icon></ion-item>
+      </ion-list>
+    </ion-content>
+  </ng-template>
+</ion-popover>
+
+<ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar color="primary">
+        <ion-title>Editar widget</ion-title>
+        <ion-buttons slot="end">
+          <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
+            [(ngModel)]="copyWidgetData.color"></ngx-colors>
+          <ion-button (click)="isModalOpen = false">Cerrar</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <ion-item>
+        <ion-input type="text" placeholder="" [(ngModel)]="copyWidgetData.name" style="text-align: right;">
+          <div slot="label"><ion-text color="primary">Nombre:</ion-text></div>
+        </ion-input>
+      </ion-item>
+      <ion-item>
+        <ion-label color="primary" slot="start">Tipo:</ion-label>
+        <ion-label slot="end"><strong>Tabla de sensores</strong></ion-label>
+      </ion-item>
+      <ion-item lines="none">
+        <ion-toggle [checked]="copyWidgetData.borderFlag == 'Y'"
+          (ionChange)="copyWidgetData.borderFlag = $event.detail.checked ? 'Y' : 'N'">
+          Borde
+        </ion-toggle>
+      </ion-item>
+      <ion-item-sliding *ngFor="let sensor of copyWidgetData.sensors; let i = index">
+        <ion-item>
+          <ion-select label="Máquina:" color="primary" [(ngModel)]="sensor.machine_id" label-placement="floating"
+            interface="popover">
+            <ion-select-option *ngFor="let mach of machines" [value]="mach.machine_id">
+              {{ mach.machine_name }}
+            </ion-select-option>
+          </ion-select>
+          <ion-select label="Sensor:" color="primary" [(ngModel)]="sensor.sensor_id" label-placement="floating"
+            interface="popover" (ionChange)="onSensorChange($event, sensor)">
+            <ion-select-option *ngFor="let s of getSensorsForMachine(sensor.machine_id)" [value]="s.sensor_id">
+              {{ s.sensor_name }}
+            </ion-select-option>
+          </ion-select>
+          <ion-input type="text" placeholder="UoM" [(ngModel)]="sensor.uom" style="text-align: right; max-width: 80px;">
+          </ion-input>
+        </ion-item>
+        <ion-item>
+          <ion-input type="text" placeholder="" [(ngModel)]="sensor.min" style="text-align: right;">
+            <div slot="label"><ion-text color="primary">Mínimo:</ion-text></div>
+          </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
+            [(ngModel)]="sensor.minColor" style="margin-left: 10px;"></ngx-colors>
+          <ion-input type="text" placeholder="" [(ngModel)]="sensor.max" style="text-align: right; margin-left: 10px;">
+            <div slot="label"><ion-text color="primary">Máximo:</ion-text></div>
+          </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
+            [(ngModel)]="sensor.maxColor" style="margin-left: 10px;"></ngx-colors>
+        </ion-item>
+        <ion-item-options side="end">
+          <ion-item-option color="danger" (click)="removeSensor(sensor)">
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+          </ion-item-option>
+        </ion-item-options>
+      </ion-item-sliding>
+      <div class="ion-text-center" style="margin-top: 10px;">
+        <ion-button fill="outline" (click)="addNewSensor()">Agregar sensor</ion-button>
+      </div>
+      <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+        <ion-fab-button (click)="updateChartDB()">
+          <ion-icon name="checkmark"></ion-icon>
+        </ion-fab-button>
+      </ion-fab>
+    </ion-content>
+  </ng-template>
+</ion-modal>

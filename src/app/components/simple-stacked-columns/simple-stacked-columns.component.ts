@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import {
   ApexAxisChartSeries,
   ApexChart,
@@ -11,7 +11,8 @@ import {
   ApexFill,
   NgApexchartsModule
 } from "ng-apexcharts";
-export interface data {
+export interface FaultCountByMachine {
+  MachineName: string;
   [key: string]: any;
 }
 export type ChartOptions = {
@@ -33,9 +34,9 @@ export type ChartOptions = {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [NgApexchartsModule]
 })
-export class SimpleStackedColumnsComponent implements OnInit {
+export class SimpleStackedColumnsComponent implements OnChanges {
 
-  @Input() data: data = {};
+  @Input() data: FaultCountByMachine[] = [];
   @ViewChild("stackedColumsChart", { static: false }) chart: ChartComponent | undefined;
   public chartOptions: ChartOptions;
   constructor(
@@ -106,52 +107,47 @@ export class SimpleStackedColumnsComponent implements OnInit {
 
   }
   updateChart() {
-    if (this.data) {
-      // Obtener TODOS los tipos de fallas únicas de TODOS los registros
-      const allFaultTypes = new Set<string>();
-      this.data['forEach']((item: any) => {
-        Object.keys(item).forEach(key => {
-          if (key !== 'MachineName') {
-            allFaultTypes.add(key);
-          }
-        });
+    // Obtener TODOS los tipos de fallas únicas de TODOS los registros
+    const allFaultTypes = new Set<string>();
+    this.data.forEach((item: any) => {
+      Object.keys(item).forEach(key => {
+        if (key !== 'MachineName') {
+          allFaultTypes.add(key);
+        }
       });
-      const faultTypes = Array.from(allFaultTypes);
+    });
+    const faultTypes = Array.from(allFaultTypes);
 
-      // Si no hay tipos de fallas, crear un placeholder
-      const categories = faultTypes.length > 0 ? faultTypes : ['Sin fallas'];
+    // Si no hay tipos de fallas, crear un placeholder
+    const categories = faultTypes.length > 0 ? faultTypes : ['Sin fallas'];
 
-      // Transformar los datos al formato de ApexCharts
-      this.chartOptions.series = this.data['map']((item: any) => ({
-        name: item.MachineName,
-        data: faultTypes.length > 0
-          ? faultTypes['map']((faultType: string) => item[faultType] || 0)
-          : [0] // Si no hay áreas, mostrar 0
-      }));
+    // Transformar los datos al formato de ApexCharts
+    this.chartOptions.series = this.data.map((item: any) => ({
+      name: item.MachineName,
+      data: faultTypes.length > 0
+        ? faultTypes.map((faultType: string) => item[faultType] || 0)
+        : [0] // Si no hay áreas, mostrar 0
+    }));
 
-      // Actualizar las categorías del eje X
-      this.chartOptions.xaxis = {
-        ...this.chartOptions.xaxis,
-        categories: categories
-      };
+    // Actualizar las categorías del eje X
+    this.chartOptions.xaxis = {
+      ...this.chartOptions.xaxis,
+      categories: categories
+    };
 
-      // Actualizar el gráfico si ya existe
-      if (this.chart && this.chart.updateOptions) {
-        this.chart.updateOptions({
-          series: this.chartOptions.series,
-          xaxis: {
-            categories: categories
-          }
-        });
-      }
-      this.changeDetector.detectChanges();
+    // Actualizar el gráfico si ya existe
+    if (this.chart && this.chart.updateOptions) {
+      this.chart.updateOptions({
+        series: this.chartOptions.series,
+        xaxis: {
+          categories: categories
+        }
+      });
     }
+    this.changeDetector.detectChanges();
   }
 
   ngOnChanges(changes: SimpleChanges) {
     this.updateChart();
-  }
-  ngOnInit() {
-
   }
 }

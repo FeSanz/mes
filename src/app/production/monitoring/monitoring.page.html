@@ -63,6 +63,30 @@
               (remove)="removeWidget(widget.jsonParams.dashboard_id)"
               (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
             </app-numeric>
+            <app-progress-bar class="widget-scaled" *ngSwitchCase="'progressbar'" [data]="widget.jsonParams"
+              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
+              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
+            </app-progress-bar>
+            <app-sensor-table class="widget-scaled" *ngSwitchCase="'table'" [data]="widget.jsonParams"
+              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
+              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
+            </app-sensor-table>
+            <app-alerts-feed class="widget-scaled" *ngSwitchCase="'alerts'" [data]="widget.jsonParams"
+              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
+              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
+            </app-alerts-feed>
+            <app-sparkline class="widget-scaled" *ngSwitchCase="'sparkline'" [data]="widget.jsonParams"
+              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
+              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
+            </app-sparkline>
+            <app-availability-card class="widget-scaled" *ngSwitchCase="'availability'" [data]="widget.jsonParams"
+              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
+              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
+            </app-availability-card>
+            <app-plant-map class="widget-scaled" *ngSwitchCase="'plantmap'" [data]="widget.jsonParams"
+              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
+              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
+            </app-plant-map>
           </ng-container>
         </div>
       </ion-col>
@@ -116,8 +140,86 @@
             <ion-select-option value="watertank">Nivel</ion-select-option>
             <ion-select-option value="counter">Counter</ion-select-option>
             <ion-select-option value="number">Número</ion-select-option>
+            <ion-select-option value="progressbar">Barra de progreso</ion-select-option>
+            <ion-select-option value="table">Tabla de sensores</ion-select-option>
+            <ion-select-option value="alerts">Feed de alertas</ion-select-option>
+            <ion-select-option value="sparkline">Sparkline</ion-select-option>
+            <ion-select-option value="availability">Disponibilidad</ion-select-option>
+            <ion-select-option value="plantmap">Mapa de planta</ion-select-option>
           </ion-select>
         </ion-item>
+        <ion-item *ngIf="newWidgetData.widgetType == 'sparkline'">
+          <ion-select label="Ventana de tiempo:" color="primary" [(ngModel)]="newWidgetData.dateRange" interface="popover">
+            <ion-select-option value="last1h">Última hora</ion-select-option>
+            <ion-select-option value="today">Hoy</ion-select-option>
+            <ion-select-option value="last24h">Últimas 24h</ion-select-option>
+            <ion-select-option value="last7days">Últimos 7 días</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ng-container *ngIf="newWidgetData.widgetType == 'availability'">
+          <ion-item>
+            <ion-select label="Máquina:" color="primary" [(ngModel)]="newWidgetData.machine_id" label-placement="floating"
+              interface="popover" (ionChange)="ChangeAvailabilityMachine($event)">
+              <ion-select-option *ngFor="let mach of machines" [value]="mach.machine_id">
+                {{ mach.machine_name }}
+              </ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item>
+            <ion-select label="Ventana de tiempo:" color="primary" [(ngModel)]="newWidgetData.windowRange" interface="popover">
+              <ion-select-option value="today">Hoy</ion-select-option>
+              <ion-select-option value="last24h">Últimas 24h</ion-select-option>
+              <ion-select-option value="last7days">Últimos 7 días</ion-select-option>
+              <ion-select-option value="thisMonth">Este mes</ion-select-option>
+            </ion-select>
+          </ion-item>
+        </ng-container>
+        <ion-item *ngIf="newWidgetData.widgetType == 'progressbar'">
+          <ion-select label="Orientación:" color="primary" [(ngModel)]="newWidgetData.orientation" interface="popover">
+            <ion-select-option value="horizontal">Horizontal</ion-select-option>
+            <ion-select-option value="vertical">Vertical</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ng-container *ngIf="newWidgetData.widgetType == 'alerts'">
+          <ion-item>
+            <ion-input type="number" placeholder="" [(ngModel)]="newWidgetData.limit" style="text-align: right;">
+              <div slot="label"><ion-text color="primary">Máximo de registros:</ion-text></div>
+            </ion-input>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-label color="primary">Estados a mostrar:</ion-label>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-toggle [checked]="newWidgetData.statuses.includes('open')"
+              (ionChange)="toggleNewWidgetStatus('open', $event.detail.checked)">
+              Pendiente
+            </ion-toggle>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-toggle [checked]="newWidgetData.statuses.includes('attending')"
+              (ionChange)="toggleNewWidgetStatus('attending', $event.detail.checked)">
+              Atender
+            </ion-toggle>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-toggle [checked]="newWidgetData.statuses.includes('assigned')"
+              (ionChange)="toggleNewWidgetStatus('assigned', $event.detail.checked)">
+              En espera
+            </ion-toggle>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-toggle [checked]="newWidgetData.statuses.includes('in_progress')"
+              (ionChange)="toggleNewWidgetStatus('in_progress', $event.detail.checked)">
+              Reparando
+            </ion-toggle>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-toggle [checked]="newWidgetData.statuses.includes('completed')"
+              (ionChange)="toggleNewWidgetStatus('completed', $event.detail.checked)">
+              Finalizada
+            </ion-toggle>
+          </ion-item>
+        </ng-container>
         <ion-item *ngIf="newWidgetData.widgetType == 'chart'">
           <ion-select label="Estilo:" color="primary" [(ngModel)]="newWidgetData.chartType" interface="popover">
             <ion-select-option value="area">Area</ion-select-option>
@@ -263,6 +365,7 @@
             Borde
           </ion-toggle>
         </ion-item>
+        <ng-container *ngIf="newWidgetData.widgetType != 'alerts' && newWidgetData.widgetType != 'availability' && newWidgetData.widgetType != 'plantmap'">
         <ion-item-sliding *ngFor="let sensor of newWidgetData.sensors; let i = index" lines="full">
           <ion-item>
             <ion-select label="Dispositivo:" color="primary" [(ngModel)]="sensor.machine_id" label-placement="floating"
@@ -279,14 +382,14 @@
             </ion-select>
             <ion-input type="text" placeholder="UoM" [(ngModel)]="sensor.uom"
               style="text-align: right; max-width: 80px;"
-              *ngIf="newWidgetData.widgetType == 'thermo' || newWidgetData.widgetType == 'onoff' || newWidgetData.widgetType == 'gauge' || newWidgetData.widgetType == 'watertank' || newWidgetData.widgetType == 'counter' || newWidgetData.widgetType == 'number'">
+              *ngIf="newWidgetData.widgetType == 'thermo' || newWidgetData.widgetType == 'onoff' || newWidgetData.widgetType == 'gauge' || newWidgetData.widgetType == 'watertank' || newWidgetData.widgetType == 'counter' || newWidgetData.widgetType == 'number' || newWidgetData.widgetType == 'progressbar' || newWidgetData.widgetType == 'table' || newWidgetData.widgetType == 'sparkline'">
             </ion-input>
             <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" style="margin-left: 10px;"
-              *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff' && newWidgetData.widgetType != 'heatmap'"
+              *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff' && newWidgetData.widgetType != 'heatmap' && newWidgetData.widgetType != 'progressbar' && newWidgetData.widgetType != 'table'"
               [(ngModel)]="sensor.color"></ngx-colors>
           </ion-item>
           <ion-item-options side="end"
-            *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff'">
+            *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff' && newWidgetData.widgetType != 'progressbar' && newWidgetData.widgetType != 'sparkline'">
             <ion-item-option color="danger" (click)="removeSensor(sensor)">
               <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
             </ion-item-option>
@@ -302,7 +405,7 @@
             </div>
           </ion-item>
           <ion-item
-            *ngIf="newWidgetData.widgetType == 'thermo' || newWidgetData.widgetType == 'gauge' || newWidgetData.widgetType == 'watertank'">
+            *ngIf="newWidgetData.widgetType == 'thermo' || newWidgetData.widgetType == 'gauge' || newWidgetData.widgetType == 'watertank' || newWidgetData.widgetType == 'progressbar' || newWidgetData.widgetType == 'table'">
             <ion-input type="text" placeholder="" [(ngModel)]="sensor.min" style="text-align: right;">
               <div slot="label"><ion-text color="primary">Mínimo:</ion-text></div>
             </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
@@ -313,7 +416,13 @@
             </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
               [(ngModel)]="sensor.maxColor" style="margin-left: 10px;"></ngx-colors>
           </ion-item>
+          <ion-item *ngIf="newWidgetData.widgetType == 'progressbar'">
+            <ion-input type="number" placeholder="Opcional" [(ngModel)]="sensor.target" style="text-align: right;">
+              <div slot="label"><ion-text color="primary">Meta (target):</ion-text></div>
+            </ion-input>
+          </ion-item>
         </ion-item-sliding>
+        </ng-container>
         <div *ngIf="newWidgetData.widgetType == 'heatmap'">
           <ion-item-sliding *ngFor="let rule of newWidgetData.rules; let i = index">
             <ion-item>
@@ -341,7 +450,7 @@
           </ion-item-sliding>
         </div>
         <div class="ion-text-center"
-          *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff' && newWidgetData.widgetType != 'counter' && newWidgetData.widgetType != 'heatmap'">
+          *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff' && newWidgetData.widgetType != 'counter' && newWidgetData.widgetType != 'heatmap' && newWidgetData.widgetType != 'progressbar' && newWidgetData.widgetType != 'alerts' && newWidgetData.widgetType != 'sparkline' && newWidgetData.widgetType != 'availability' && newWidgetData.widgetType != 'plantmap'">
           <ion-button fill="outline" (click)="addNewSensor()">Agregar sensor</ion-button>
         </div>
         <div class="ion-text-center" *ngIf="newWidgetData.widgetType == 'heatmap'">

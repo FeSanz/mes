@@ -1,4 +1,4 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnInit, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, CUSTOM_ELEMENTS_SCHEMA, Input, OnChanges, SimpleChanges, ViewChild } from '@angular/core';
 import { NgApexchartsModule, ChartComponent } from 'ng-apexcharts';
 import {
   ApexNonAxisChartSeries,
@@ -33,7 +33,7 @@ export interface data {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [NgApexchartsModule]
 })
-export class SimpleDonutComponent implements OnInit {
+export class SimpleDonutComponent implements OnChanges {
 
   @ViewChild("donutChart", { static: false }) chart: ChartComponent | undefined;
   public chartOptions: ChartOptions;
@@ -97,8 +97,6 @@ export class SimpleDonutComponent implements OnInit {
     };
   }
 
-  ngOnInit() {
-  }
   updateChart() {
     if (this.data['Runtime']) {
       this.chartOptions.series = [this.data['Data'].runtimePercentage,
@@ -150,6 +148,13 @@ export class SimpleDonutComponent implements OnInit {
       }
     } else {
       this.chartOptions.series = []
+      this.chartOptions.labels = []
+      if (this.chart && this.chart.updateOptions) {
+        this.chart.updateOptions({
+          series: this.chartOptions.series,
+          labels: this.chartOptions.labels
+        });
+      }
     }
   }
 

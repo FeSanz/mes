@@ -117,7 +117,7 @@
                     [severity]="item.Status === 'No Signal' ? 'warn' : item.Status === 'Downtime' ? 'danger' : item.Status === 'Runtime' ? 'success' : 'danger'"></p-tag>
                 </td>
                 <td class="td-center action-cell">
-                  <ion-icon *ngIf="selectedRowMachine == item" name="checkmark-circle" class="checkmark-icon"
+                  <ion-icon *ngIf="selectedRowMachine === item" name="checkmark-circle" class="checkmark-icon"
                     color="success"></ion-icon>
                 </td>
                 <ion-ripple-effect></ion-ripple-effect>

@@ -23,6 +23,12 @@ import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-
 import { PermissionsService } from 'src/app/services/permissions.service';
 import { ResizeEvent, ResizableModule } from 'angular-resizable-element';
 import { NumericComponent } from 'src/app/components/numeric/numeric.component';
+import { ProgressBarComponent } from 'src/app/components/progress-bar/progress-bar.component';
+import { SensorTableComponent } from 'src/app/components/sensor-table/sensor-table.component';
+import { AlertsFeedComponent } from 'src/app/components/alerts-feed/alerts-feed.component';
+import { SparklineComponent } from 'src/app/components/sparkline/sparkline.component';
+import { AvailabilityCardComponent } from 'src/app/components/availability-card/availability-card.component';
+import { PlantMapComponent } from 'src/app/components/plant-map/plant-map.component';
 import { ToggleMenu } from 'src/app/models/design';
 
 export interface SensorData {
@@ -44,7 +50,7 @@ export type ChartOptions = {
   styleUrls: ['./monitoring.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, FormsModule, GaugeComponent, ChartsComponent, HeatmapComponent, CounterComponent, NumericComponent, ThermometerComponent, OnoffComponent, WaterTankComponent, NgxColorsModule,
+  imports: [CommonModule, FormsModule, GaugeComponent, ChartsComponent, HeatmapComponent, CounterComponent, NumericComponent, ThermometerComponent, OnoffComponent, WaterTankComponent, ProgressBarComponent, SensorTableComponent, AlertsFeedComponent, SparklineComponent, AvailabilityCardComponent, PlantMapComponent, NgxColorsModule,
     IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
     IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle]
 })
@@ -238,6 +244,13 @@ export class MonitoringPage {
       this.newWidgetData.shades = 'N'
       this.newWidgetData.yMax = ''
       this.newWidgetData.yMin = ''
+      this.newWidgetData.orientation = 'horizontal'
+      this.newWidgetData.statuses = ['open', 'attending', 'assigned', 'in_progress']
+      this.newWidgetData.limit = 8
+      this.newWidgetData.dateRange = 'last1h'
+      this.newWidgetData.windowRange = 'today'
+      this.newWidgetData.machine_id = this.machines[0].machine_id
+      this.newWidgetData.machine_name = this.machines[0].machine_name
       this.newWidgetData.rules = [{
         from: 0,
         to: 100,
@@ -261,6 +274,13 @@ export class MonitoringPage {
         this.newWidgetData.shades = 'N'
         this.newWidgetData.yMax = ''
         this.newWidgetData.yMin = ''
+        this.newWidgetData.orientation = 'horizontal'
+        this.newWidgetData.statuses = ['open', 'attending', 'assigned', 'in_progress']
+        this.newWidgetData.limit = 8
+        this.newWidgetData.dateRange = 'last1h'
+        this.newWidgetData.windowRange = 'today'
+        this.newWidgetData.machine_id = this.machines[0].machine_id
+        this.newWidgetData.machine_name = this.machines[0].machine_name
         this.newWidgetData.sensors[0].machine_id = this.machines[0].machine_id
         this.newWidgetData.sensors[0].sensor_id = this.machines[0].sensors[0].sensor_id
         this.newWidgetData.rules = [{
@@ -288,7 +308,7 @@ export class MonitoringPage {
       "index": Number(this.widgets.length) + 1,
       "name": this.newWidgetData.name,
       "border_flag": this.newWidgetData.borderFlag,
-      "dateRange": 'last7days',
+      "dateRange": this.newWidgetData.widgetType == 'sparkline' ? this.newWidgetData.dateRange : 'last7days',
       "dashboard_group_id": this.id,
       "parameters": {
         "widgetType": this.newWidgetData.widgetType,
@@ -304,7 +324,13 @@ export class MonitoringPage {
         yMax: this.newWidgetData.yMax,
         yMin: this.newWidgetData.yMin,
         selectedIcon: this.newWidgetData.selectedIcon,
-        showNumber: this.newWidgetData.showNumber
+        showNumber: this.newWidgetData.showNumber,
+        orientation: this.newWidgetData.orientation,
+        statuses: this.newWidgetData.statuses,
+        limit: this.newWidgetData.limit,
+        windowRange: this.newWidgetData.windowRange,
+        machine_id: this.newWidgetData.machine_id,
+        machine_name: this.newWidgetData.machine_name
       },
       "created_by": this.user.UserId,
       "updated_by": this.user.UserId
@@ -376,6 +402,17 @@ export class MonitoringPage {
     const selectedSensor = this.getSensorsForMachine(sensor.machine_id).find((s: any) => s.sensor_id === sensor.sensor_id);
     sensor.sensor_name = selectedSensor.sensor_name;
   }
+  ChangeAvailabilityMachine(event: any) {
+    const selectedMachine = this.machines.find((m: any) => m.machine_id === event.detail.value);
+    this.newWidgetData.machine_name = selectedMachine ? selectedMachine.machine_name : '';
+  }
+  toggleNewWidgetStatus(status: string, checked: boolean) {
+    if (checked) {
+      if (!this.newWidgetData.statuses.includes(status)) this.newWidgetData.statuses.push(status)
+    } else {
+      this.newWidgetData.statuses = this.newWidgetData.statuses.filter((s: string) => s != status)
+    }
+  }
   async removeWidget(id: number) {//Eliminar widget
     if (await this.alerts.ShowAlert("¿Deseas eliminar este dashboard?", "Alerta", "Atrás", "Eliminar")) {
       this.api.DeleteRequestRender('dashboards/' + id).then((response: any) => {
@@ -411,7 +448,11 @@ export class MonitoringPage {
       machine_id: "",
       sensor_name: "",
       color: '#' + Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6, '0'),
-      uom: ""
+      uom: "",
+      min: 0,
+      max: 100,
+      minColor: '#ff8300',
+      maxColor: '#198bfd'
     })
   }
   async removeSensor(sensor: any) {

@@ -162,14 +162,29 @@ export class OrganizationsPage implements OnInit {
     };
   } 
   
+  private normalizeCoordinates(org: any) {
+    if (org.Coordinates && typeof org.Coordinates === 'object') {
+      const lng = org.Coordinates.lng;
+      const lat = org.Coordinates.lat;
+
+      // Verificar que lng y lat no sean undefined ni null
+      if (lng != null && lat != null) {
+        org.Coordinates = `(${lng},${lat})`;
+      } else {
+        org.Coordinates = `(${org.Coordinates.x},${org.Coordinates.y})`;
+      }
+    }
+  }
+
   AddOrEditOrganization() {
-    const itemsArray = [this.org];    
+    this.normalizeCoordinates(this.org);
+    const itemsArray = [this.org];
     this.org.WorkMethod = this.WorkMethodFormat(this.org.WorkMethod);
-    if (this.isNewFlag) {           
-        const payload = {          
+    if (this.isNewFlag) {
+        const payload = {
           items: itemsArray
-        };        
-                
+        };
+
         this.apiService.PostRequestRender('organizations', payload).then(async (response: any) => {
           if (response.errorsExistFlag) {
             this.alerts.Info(response.message);
@@ -183,20 +198,8 @@ export class OrganizationsPage implements OnInit {
           }
         });
         this.isModalOpen = false
-    } else {  
+    } else {
       const orgForUpdate = this.org;
-  
-      if (orgForUpdate.Coordinates && typeof orgForUpdate.Coordinates === 'object') {
-        const lng = orgForUpdate.Coordinates.lng;
-        const lat = orgForUpdate.Coordinates.lat;
-
-        // Verificar que lng y lat no sean undefined ni null
-        if (lng != null && lat != null) {
-          orgForUpdate.Coordinates = `(${lng},${lat})`;
-        }else{
-          orgForUpdate.Coordinates = `(${this.org.Coordinates.x},${this.org.Coordinates.y})`;
-        }
-      }          
       this.apiService.PutRequestRender('organizations/' + this.org.OrganizationId, orgForUpdate).then(async (response: any) => {
         if (response.errorsExistFlag) {
           this.alerts.Info(response.message);

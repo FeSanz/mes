@@ -84,7 +84,7 @@
       <ng-template>
         <ion-datetime id="start" presentation="date-time" [(ngModel)]="startDate" locale="es-MX" hourCycle="h12"
           show-default-buttons="true" cancel-text="Cancelar" done-text="Confirmar"
-          (ionChange)="onDateChange('start', modalStart)">
+          (ionChange)="onDateChange(modalStart)">
         </ion-datetime>
       </ng-template>
     </ion-modal>
@@ -93,7 +93,7 @@
       <ng-template>
         <ion-datetime id="end" presentation="date-time" [(ngModel)]="endDate" locale="es-MX" hourCycle="h12"
           show-default-buttons="true" cancel-text="Cancelar" done-text="Confirmar"
-          (ionChange)="onDateChange('end', modalEnd)">
+          (ionChange)="onDateChange(modalEnd)">
         </ion-datetime>
       </ng-template>
     </ion-modal>
@@ -105,105 +105,103 @@
     </ion-buttons>
   </ion-item>
   <ion-grid fixed="false" class="ion-no-padding">
-    <ion-row>
-      <ion-col size="12" size-lg="10">
-        <ion-card>
+    <ion-row class="details-row" [style.minHeight.px]="alturaGrafica">
+      <ion-col size="12" size-lg="10" class="chart-col">
+        <ion-card class="chart-card">
           <apx-chart [series]="chartOptions.series" [chart]="chartOptions.chart" [dataLabels]="chartOptions.dataLabels"
             [markers]="chartOptions.markers" [title]="chartOptions.title" [fill]="chartOptions.fill"
             [theme]="chartOptions.theme" [noData]="chartOptions.noData" [yaxis]="chartOptions.yaxis"
             [xaxis]="chartOptions.xaxis" [tooltip]="chartOptions.tooltip" [stroke]="chartOptions.stroke"
-            [colors]="chartOptions.colors">
+            [grid]="chartOptions.grid" [colors]="chartOptions.colors">
           </apx-chart>
         </ion-card>
       </ion-col>
 
-      <ion-col size="12" size-lg="2">
+      <ion-col size="12" size-lg="2" class="side-col">
 
-        <div style="margin-bottom: 10px;">
+        <div class="kpi-stack">
 
-          <ion-card
-            style="margin: 0 0 6px 0; padding: 10px; border-left: 4px solid var(--ion-color-primary); background-color: var(--ion-color-back);">
-            <ion-card-subtitle
-              style="font-size: 10px; text-transform: uppercase; color: var(--ion-color-medium); margin: 0;">
+          <ion-card class="kpi-card">
+            <ion-card-subtitle class="kpi-label">
               Total de muestras
             </ion-card-subtitle>
-            <ion-card-title
-              style="font-size: 1.4rem; font-weight: bold; margin: 2px 0 0 0; color: var(--ion-color-dark); display: flex; flex-direction: column; gap: 2px;">
+            <ion-card-title class="kpi-value kpi-value--stack">
               {{ summaryMetrics.totalRecords }}
 
-              <span style="font-size: 0.75rem; font-weight: normal; color: var(--ion-color-medium);">
+              <span class="kpi-subtext">
                 Desde {{ summaryMetrics.firstDate | date:'HH:mm a dd/MM/YYYY' }} hasta {{ summaryMetrics.lastDate |
                 date:'HH:mm a dd/MM/YYYY' }}
               </span>
             </ion-card-title>
           </ion-card>
-          <ion-card
-            style="margin: 0 0 6px 0; padding: 10px; border-left: 4px solid var(--ion-color-warning); background-color: var(--ion-color-back);">
-            <ion-card-subtitle
-              style="font-size: 10px; text-transform: uppercase; color: var(--ion-color-medium); margin: 0 0 4px 0;">
+          <ion-card class="kpi-card kpi-card--warning">
+            <ion-card-subtitle class="kpi-label">
               Límites Detectados
             </ion-card-subtitle>
-            <div
-              style="display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--ion-color-dark);">
+            <div class="kpi-limits-row">
               <span appCustomTooltip="{{summaryMetrics.maxValueDate | date:'HH:mm a dd/MM/YYYY'}}">🔺 Max: <strong>{{
                   summaryMetrics.maxValue }}</strong></span>
               <span appCustomTooltip="{{summaryMetrics.minValueDate | date:'HH:mm a dd/MM/YYYY'}}">🔻 Min: <strong>{{
                   summaryMetrics.minValue }}</strong></span>
             </div>
           </ion-card>
-          <ion-card
-            style="margin: 0; padding: 10px; border-left: 4px solid var(--ion-color-success); background-color: var(--ion-color-back);">
-            <ion-card-subtitle
-              style="font-size: 10px; text-transform: uppercase; color: var(--ion-color-medium); margin: 0;">
+          <ion-card class="kpi-card kpi-card--success">
+            <ion-card-subtitle class="kpi-label">
               Promedio Total
             </ion-card-subtitle>
-            <ion-card-title
-              style="font-size: 1.3rem; font-weight: bold; margin: 2px 0 0 0; color: var(--ion-color-success);">
+            <ion-card-title class="kpi-value kpi-value--success">
               {{ summaryMetrics.avgValue }}
             </ion-card-title>
           </ion-card>
         </div>
 
-        <ion-card class="chart-settings-panel" style="background-color: var(--ion-color-back); margin: 0;">
-          <ion-card-content style="padding-top: 0;">
-            <ion-list lines="none" style="padding-top: 0; padding-bottom: 0;">
+        <ion-card class="chart-settings-panel">
+          <ion-card-content>
+            <ion-list lines="none">
 
-              <ion-item class="setting-item" style="--min-height: 40px; margin-bottom: 4px;">
+              <ion-item class="setting-item">
                 <ion-select label="Tipo de gráfico" label-placement="start" [(ngModel)]="chartOptions.chart.type"
-                  (ionChange)="updateChartSettings()"
-                  style="--color: var(--ion-color-secondary); color: var(--ion-color-secondary); font-size: 13px;">
+                  (ionChange)="updateChartSettings()" class="setting-select">
                   <ion-select-option value="line">Línea</ion-select-option>
                   <ion-select-option value="bar">Barras</ion-select-option>
                   <ion-select-option value="area">Área</ion-select-option>
                 </ion-select>
               </ion-item>
 
-              <ion-item class="setting-item" *ngIf="chartOptions.chart.type !== 'bar'"
-                style="--min-height: 40px; margin-bottom: 4px;">
+              <ion-item class="setting-item" *ngIf="chartOptions.chart.type !== 'bar'">
                 <ion-select label="Curvatura" label-placement="start" [(ngModel)]="chartOptions.stroke.curve"
-                  (ionChange)="updateChartSettings()"
-                  style="--color: var(--ion-color-secondary); color: var(--ion-color-secondary); font-size: 13px;">
+                  (ionChange)="updateChartSettings()" class="setting-select">
                   <ion-select-option value="smooth">Suave</ion-select-option>
                   <ion-select-option value="straight">Recta</ion-select-option>
                   <ion-select-option value="stepline">Escalón</ion-select-option>
                 </ion-select>
               </ion-item>
 
-              <ion-item class="setting-item" style="--min-height: 40px; margin-bottom: 4px;">
-                <div style="width: 100%; display: flex; align-items: center; gap: 10px;">
-                  <ion-label style="color: var(--ion-color-secondary); white-space: nowrap; font-size: 13px;">
+              <ion-item class="setting-item">
+                <div class="setting-row">
+                  <ion-label class="setting-label">
                     Grosor
                   </ion-label>
                   <ion-range min="1" max="10" step="1" [(ngModel)]="chartOptions.stroke.width"
-                    (ionChange)="updateChartSettings()"
-                    style="--bar-background-active: var(--ion-color-secondary); --knob-background: var(--ion-color-secondary); padding-top: 0; padding-bottom: 0;">
+                    (ionChange)="updateChartSettings()" class="setting-range">
                   </ion-range>
                 </div>
               </ion-item>
 
-              <ion-item class="setting-item" style="--min-height: 40px; margin-bottom: 4px;">
-                <div style="width: 100%; display: flex; justify-content: space-between; align-items: center;">
-                  <ion-label style="color: var(--ion-color-secondary); font-size: 13px;">
+              <ion-item class="setting-item">
+                <div class="setting-row">
+                  <ion-label class="setting-label">
+                    Alto
+                  </ion-label>
+                  <ion-range min="250" max="700" step="10" [(ngModel)]="alturaGrafica"
+                    (ionChange)="updateChartHeight()" class="setting-range">
+                  </ion-range>
+                </div>
+              </ion-item>
+
+              <ion-item class="setting-item">
+                <div class="setting-row setting-row--between">
+                  <ion-label class="setting-label">
                     Color
                   </ion-label>
                   <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
@@ -212,10 +210,38 @@
                 </div>
               </ion-item>
 
-              <ion-item class="setting-item" style="--min-height: 40px; margin-bottom: 0;">
+              <ion-item class="setting-item">
                 <ion-toggle [(ngModel)]="mostrarPuntos" (ionChange)="toggleMarkers()" color="secondary"
-                  style="--color: var(--ion-color-secondary); color: var(--ion-color-secondary); --checked-color: var(--ion-color-secondary); font-size: 13px;">
+                  class="setting-toggle">
                   Mostrar puntos
+                </ion-toggle>
+              </ion-item>
+
+              <ion-item class="setting-item">
+                <ion-toggle [(ngModel)]="mostrarGrid" (ionChange)="toggleGrid()" color="secondary"
+                  class="setting-toggle">
+                  Mostrar cuadrícula
+                </ion-toggle>
+              </ion-item>
+
+              <ion-item class="setting-item" *ngIf="chartOptions.chart.type !== 'line'">
+                <ion-toggle [(ngModel)]="rellenoDegradado" (ionChange)="toggleGradientFill()" color="secondary"
+                  class="setting-toggle">
+                  Relleno degradado
+                </ion-toggle>
+              </ion-item>
+
+              <ion-item class="setting-item">
+                <ion-toggle [(ngModel)]="animacionesActivas" (ionChange)="toggleAnimations()" color="secondary"
+                  class="setting-toggle">
+                  Animaciones
+                </ion-toggle>
+              </ion-item>
+
+              <ion-item class="setting-item">
+                <ion-toggle [(ngModel)]="tooltipOscuro" (ionChange)="toggleTooltipTheme()" color="secondary"
+                  class="setting-toggle">
+                  Tooltip oscuro
                 </ion-toggle>
               </ion-item>
 
@@ -227,11 +253,6 @@
 
     </ion-row>
   </ion-grid>
-  <!--apx-chart [series]="chartOptions.series" [chart]="chartOptions.chart" [dataLabels]="chartOptions.dataLabels"
-    [markers]="chartOptions.markers" [title]="chartOptions.title" [fill]="chartOptions.fill"
-    [theme]="chartOptions.theme" [noData]="chartOptions.noData" [yaxis]="chartOptions.yaxis"
-    [xaxis]="chartOptions.xaxis" [tooltip]="chartOptions.tooltip">
-    </apx-chart-->
   <div class="search-actions-container">
     <input pInputText type="text" (input)="dt.filterGlobal($any($event.target).value, 'contains')"
       placeholder="Buscar valor o id" class="search-input" />
@@ -283,7 +304,7 @@
           Detalle / Comentario
         </th>
 
-        <th style="width: 100px;" class="ion-text-center" style="width: 10%;">
+        <th style="width: 10%;" class="ion-text-center">
           Acción
         </th>
       </tr>
@@ -291,9 +312,9 @@
 
     <ng-template pTemplate="body" let-item>
       <tr>
-        <td class="ion-text-start" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+        <td class="ion-text-start cell-ellipsis">
           <span *ngIf="item.sensor_data_id">{{ item.sensor_data_id }}</span>
-          <span *ngIf="!item.sensor_data_id" style="color: var(--ion-color-medium); font-style: italic;">-</span>
+          <span *ngIf="!item.sensor_data_id" class="cell-dash">-</span>
         </td>
 
         <td class="ion-text-center">
@@ -305,22 +326,20 @@
         </td>
 
         <td class="ion-text-center">
-          <span *ngIf="!item.sensor_data_id"
-            style="display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px;">
-            <ion-badge color="secondary" mode="ios" style="font-size: 11px;">{{selectedAggregation}}</ion-badge>
-            <span style="font-size: 0.95rem;">Lapso de: <strong>{{ item.date_time | date:'HH:mm a' }}</strong> a
+          <span *ngIf="!item.sensor_data_id" class="aggregated-info">
+            <ion-badge color="secondary" mode="ios" class="aggregated-badge">{{selectedAggregation}}</ion-badge>
+            <span class="aggregated-text">Lapso de: <strong>{{ item.date_time | date:'HH:mm a' }}</strong> a
               <strong>{{ item.date_time_end | date:'HH:mm a dd/MM/YYYY' }}</strong></span>
           </span>
 
-          <span *ngIf="item.sensor_data_id"
-            style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block;">
+          <span *ngIf="item.sensor_data_id" class="comment-cell">
             {{ item.comment || '-' }}
           </span>
         </td>
 
         <td class="ion-text-center">
           <ion-button fill="clear" [color]="item.sensor_data_id ? 'danger' : 'medium'"
-            (click)="item.sensor_data_id ? deleteData(item) : null" style="margin: 0; --opacity: 0.5;"
+            (click)="item.sensor_data_id ? deleteData(item) : null" class="row-action-btn"
             [appCustomTooltip]="item.sensor_data_id ? 'Eliminar registro' : 'Los datos agrupados no se pueden eliminar'">
             <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
           </ion-button>

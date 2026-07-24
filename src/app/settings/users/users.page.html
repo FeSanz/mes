@@ -32,7 +32,7 @@
         <ng-template pTemplate="caption">
           <div class="table-caption">
             <p-button [outlined]="true" icon="pi pi-filter-slash" label="Limpiar" (click)="ClearFilter(dtUsers)" />
-            <div></div> <!-- Spacer -->
+            <span class="results-count">{{ users.length }} usuario{{ users.length === 1 ? '' : 's' }}</span>
             <p-iconField iconPosition="left">
               <p-inputIcon>
                 <i class="pi pi-search"></i>
@@ -44,11 +44,8 @@
         </ng-template>
         <ng-template #header>
           <tr>
-            <!--th style="width: 4rem">
-              <p-tableHeaderCheckbox />
-            </th-->
             <th pSortableColumn="name">
-              <div class="flex justify-between items-center">Nombre <p-sortIcon field="name" />
+              <div class="flex justify-between items-center">Usuario <p-sortIcon field="name" />
                 <p-columnFilter type="text" field="name" display="menu" class="ml-auto" />
               </div>
             </th>
@@ -72,39 +69,49 @@
                 <p-columnFilter type="text" field="organizations" display="menu" class="ml-auto" />
               </div>
             </th>
-            <th pSortableColumn="enabled_flag">
-              <div class="flex justify-between items-center">
-                <p-sortIcon field="enabled_flag" />
-              </div>
+            <th pSortableColumn="enabled_flag" class="td-center" style="width: 6.5rem">
+              <div class="flex justify-center items-center">Estado</div>
             </th>
+            <th style="width: 3.5rem"></th>
           </tr>
         </ng-template>
         <ng-template #body let-item let-rowIndex="rowIndex">
           <tr>
-            <!--td>
-              <p-tableCheckbox [value]="item" />
-            </td-->
-            <td>{{ item.name }}</td>
-            <td>{{ item.role }}</td>
+            <td>
+              <div class="user-cell">
+                <span class="user-avatar" [ngStyle]="{'background-color': 'var(--ion-color-' + roleColor(item.role) + ')'}">
+                  {{ getInitials(item.name) }}
+                </span>
+                <div class="user-cell-info">
+                  <span class="user-cell-name">{{ item.name }}</span>
+                  <span class="user-cell-email" *ngIf="isSmallScreen">{{ item.email }}</span>
+                </div>
+              </div>
+            </td>
+            <td><ion-badge [color]="roleColor(item.role)">{{ roleLabel(item.role) }}</ion-badge></td>
             <td *ngIf="!isSmallScreen"><span>{{ item.email }}</span> </td>
             <td *ngIf="!isSmallScreen">{{ item.type }}</td>
             <td *ngIf="!isSmallScreen">
-              <ng-container *ngIf="item.organizations?.length; else noOrgs">
-                <span *ngFor="let org of item.organizations; let last = last">
-                  {{ org.org_name }}<span *ngIf="!last">, </span>
-                </span>
-              </ng-container>
-              <ng-template #noOrgs>Sin organizaciones</ng-template>
+              <div class="org-chip-list" *ngIf="item.organizations?.length; else noOrgs">
+                <ion-badge color="medium" class="org-chip" *ngFor="let org of firstOrgs(item.organizations)">
+                  {{ org.org_code || org.org_name }}
+                </ion-badge>
+                <ion-badge color="light" class="org-chip org-chip-overflow" *ngIf="item.organizations.length > 3"
+                  [title]="overflowOrgNames(item.organizations)">
+                  +{{ item.organizations.length - 3 }}
+                </ion-badge>
+              </div>
+              <ng-template #noOrgs><span class="text-muted">Sin organizaciones</span></ng-template>
             </td>
-            <td>
-              <ion-buttons>
-                <ion-toggle [checked]="item.enabled_flag == 'Y'" [disabled]="permissions.isViewer()"
-                  (ionChange)="ChangeUserStatus($event, item)">
-                </ion-toggle>
-                <ion-button (click)="OpenAsEditUser(item)" *ngIf="!permissions.isViewer()">
-                  <ion-icon color="success" slot="icon-only" name="pencil-outline"></ion-icon>
-                </ion-button>
-              </ion-buttons>
+            <td class="td-center">
+              <ion-toggle [checked]="item.enabled_flag == 'Y'" [disabled]="permissions.isViewer()"
+                (ionChange)="ChangeUserStatus($event, item)">
+              </ion-toggle>
+            </td>
+            <td class="td-center">
+              <ion-button fill="clear" size="small" (click)="OpenAsEditUser(item)" *ngIf="!permissions.isViewer()">
+                <ion-icon color="success" slot="icon-only" name="pencil-outline"></ion-icon>
+              </ion-button>
             </td>
           </tr>
         </ng-template>
@@ -123,29 +130,17 @@
         </ion-toolbar>
       </ion-header>
       <ion-content>
-        <!--ion-item>
-          <ion-select label="Tipo:" [(ngModel)]="user.type" required interface="popover">
-            <ion-select-option value="USER">USER</ion-select-option>
-            <ion-select-option value="ANDON">ANDON</ion-select-option>
-          </ion-select>
-        </ion-item-->
-        <ion-item>
-          <ion-select label="Rol:" [(ngModel)]="user.role" required interface="popover" [disabled]="!permissions.isSuperAdmin()">
-            <ion-select-option value="Viewer">Viewer</ion-select-option>
-            <ion-select-option value="Admin">Admin</ion-select-option>
-            <ion-select-option value="Andon">Andon</ion-select-option>
-            <ion-select-option value="SuperAdmin">SuperAdmin</ion-select-option>            
-          </ion-select>
-        </ion-item>
-        <!--ion-item>
-          <ion-select label="Nivel:" [(ngModel)]="user.level" required interface="popover">
-            <ion-select-option [value]="1">1</ion-select-option>
-            <ion-select-option [value]="2">2</ion-select-option>
-            <ion-select-option [value]="3">3</ion-select-option>
-            <ion-select-option [value]="4">4</ion-select-option>
-            <ion-select-option [value]="5">5</ion-select-option>
-          </ion-select>
-        </ion-item-->
+        <div class="modal-user-preview">
+          <span class="user-avatar user-avatar-lg" [ngStyle]="{'background-color': 'var(--ion-color-' + roleColor(user.role) + ')'}">
+            {{ getInitials(user.name) }}
+          </span>
+          <span class="modal-user-preview-name">{{ user.name || 'Nuevo usuario' }}</span>
+          <ion-badge [color]="roleColor(user.role)">{{ roleLabel(user.role) }}</ion-badge>
+        </div>
+
+        <div class="section-title">
+          <ion-icon name="person-outline"></ion-icon> Información personal
+        </div>
         <ion-item>
           <ion-input placeholder="Nombre" [(ngModel)]="user.name" name="name" required>
             <div slot="label"><ion-text color="primary">Nombre:</ion-text></div>
@@ -156,6 +151,10 @@
             <div slot="label"><ion-text color="primary">E-mail:</ion-text></div>
           </ion-input>
         </ion-item>
+
+        <div class="section-title">
+          <ion-icon name="lock-closed-outline"></ion-icon> Seguridad
+        </div>
         <ion-item>
           <ion-input placeholder="Contraseña" [(ngModel)]="user.password" name="password" type="password" required>
             <div slot="label"><ion-text color="primary">Contraseña:</ion-text>
@@ -163,18 +162,29 @@
             <ion-input-password-toggle slot="end"></ion-input-password-toggle>
           </ion-input>
         </ion-item>
-        <!--ion-item>
-          <ion-input placeholder="RFID" [(ngModel)]="user.rfid" name="rfid" type="number">
-            <div slot="label"><ion-text color="primary">RFID:</ion-text></div>
-          </ion-input>
-        </ion-item-->
+
+        <div class="section-title">
+          <ion-icon name="shield-checkmark-outline"></ion-icon> Permisos y acceso
+        </div>
         <ion-item>
+          <ion-select label="Rol:" [(ngModel)]="user.role" required interface="popover" [disabled]="!permissions.isSuperAdmin()">
+            <ion-select-option value="Viewer">Viewer</ion-select-option>
+            <ion-select-option value="Admin">Admin</ion-select-option>
+            <ion-select-option value="Andon">Andon</ion-select-option>
+            <ion-select-option value="SuperAdmin">SuperAdmin</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-item lines="none">
           <ion-toggle [checked]="user.enabled_flag == 'Y'"
             (ionChange)="user.enabled_flag = $event.detail.checked ? 'Y' : 'N'">
             Activo:</ion-toggle>
         </ion-item>
+
+        <div class="section-title">
+          <ion-icon name="business-outline"></ion-icon> Organizaciones
+        </div>
         <ion-item>
-          <ion-select label="Organizaciones:" placeholder="Seleccione las organizaciones"
+          <ion-select label="Agregar:" placeholder="Seleccione las organizaciones"
             [(ngModel)]="user.organizations" [multiple]="true" interface="popover" [compareWith]="compareOrganizations">
             <ion-select-option *ngFor="let org of organizations"
               [value]="{ org_id: org.OrganizationId, org_code: org.Code, org_name: org.Name }">
@@ -182,6 +192,13 @@
             </ion-select-option>
           </ion-select>
         </ion-item>
+        <div class="org-chip-list modal-org-chip-list" *ngIf="user.organizations?.length">
+          <ion-badge color="medium" class="org-chip" *ngFor="let org of user.organizations">
+            {{ org.org_code || org.org_name }}
+            <ion-icon name="close-circle-outline" (click)="removeOrganization(org)"></ion-icon>
+          </ion-badge>
+        </div>
+
         <ion-fab slot="fixed" vertical="bottom" horizontal="end">
           <ion-fab-button (click)="isNewFlag ? AddNewUser() : UpdateUser()" color="success">
             <ion-icon name="checkmark-outline"></ion-icon>
