@@ -30,3 +30,40 @@
 :host ::ng-deep .p-dialog-maximized .p-dialog-content {
     height: calc(100vh - 150px) !important;
 }
+
+.coordinates-section {
+    margin-top: 8px;
+    padding: 8px 4px 4px;
+}
+
+.coordinates-title {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+}
+
+.coordinates-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.coordinates-input {
+    flex: 1 1 120px;
+    min-width: 110px;
+}
+
+.coordinates-status {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.8rem;
+}
+
+.coordinates-status-ok {
+    color: var(--ion-color-success, #2dd36f);
+}
+
+.coordinates-status-warn {
+    color: var(--ion-color-warning, #ffc409);
+}

@@ -172,22 +172,51 @@
       </ion-item>
       <ion-item>
         <ion-label color="primary">
-          Método de trabajo:          
+          Método de trabajo:
         </ion-label>
-        <p-select 
+        <p-select
           slot="end"
-          [options]="types" 
-          [(ngModel)]="org.WorkMethod" 
-          placeholder="Seleccione una opción" 
-          [showClear]="true" 
-          appendTo="body">                    
+          [options]="types"
+          [(ngModel)]="org.WorkMethod"
+          placeholder="Seleccione una opción"
+          [showClear]="true"
+          appendTo="body">
         </p-select>
       </ion-item>
-      <!-- <ion-item>
-        <ion-input placeholder="Coordenadas" [(ngModel)]="org.Coordinates" name="Coordinates" required readonly>
-          <div slot="label"><ion-text color="primary">Coordenadas:</ion-text></div>
-        </ion-input>
-      </ion-item> -->
+
+      <div class="coordinates-section">
+        <ion-text color="primary" class="coordinates-title">Coordenadas:</ion-text>
+        <div class="coordinates-row">
+          <ion-item class="coordinates-input">
+            <ion-input type="number" placeholder="Latitud" [(ngModel)]="manualLat" name="manualLat">
+              <div slot="label"><ion-text color="medium">Lat.</ion-text></div>
+            </ion-input>
+          </ion-item>
+          <ion-item class="coordinates-input">
+            <ion-input type="number" placeholder="Longitud" [(ngModel)]="manualLng" name="manualLng">
+              <div slot="label"><ion-text color="medium">Lng.</ion-text></div>
+            </ion-input>
+          </ion-item>
+          <p-button
+            icon="pi pi-check"
+            [outlined]="true"
+            severity="info"
+            label="Fijar"
+            (click)="ApplyManualCoordinates()" />
+          <p-button
+            icon="pi pi-map"
+            [outlined]="true"
+            severity="secondary"
+            label="Mapa"
+            (click)="openLocationSelector()" />
+        </div>
+        <small *ngIf="isCoordinatesValid" class="coordinates-status coordinates-status-ok">
+          Coordenadas fijadas: {{ org.Coordinates.lat | number:'1.4-6' }}, {{ org.Coordinates.lng | number:'1.4-6' }}
+        </small>
+        <small *ngIf="!isCoordinatesValid" class="coordinates-status coordinates-status-warn">
+          Sin coordenadas: ingréselas manualmente o selecciónelas en el mapa
+        </small>
+      </div>
     </div>
 
     <!-- Footer con botones -->
@@ -195,8 +224,8 @@
 
       <p-button label="Cancelar" severity="danger" (click)="isModalOpen = false; RefreshTables();" />
 
-      <p-button [disabled]="!org?.Code?.trim() || !org?.Name?.trim() || !org?.Location?.trim() || 
-          !org?.WorkMethod?.trim()" label="Guardar" severity="success"
+      <p-button [disabled]="!org?.Code?.trim() || !org?.Name?.trim() || !org?.Location?.trim() ||
+          !org?.WorkMethod?.trim() || !isCoordinatesValid" label="Guardar" severity="success"
         (click)="AddOrEditOrganization()" />
 
     </ng-template>

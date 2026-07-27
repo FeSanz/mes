@@ -6,7 +6,7 @@ import {
   RefresherCustomEvent, IonRefresher, IonRefresherContent, IonMenuButton, IonCardContent, IonPopover, IonList, IonModal, IonInput, IonCol, IonGrid, IonRow, IonSelect, IonSelectOption, IonChip, PopoverController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addCircleOutline, checkmarkOutline, copyOutline, documentOutline, flashOutline, hardwareChipOutline, speedometerOutline, sunnyOutline, thermometerOutline, trashOutline, waterOutline, ellipsisVertical, pencilOutline, helpOutline, menu, menuOutline, addOutline, closeCircleOutline, openOutline } from 'ionicons/icons';
+import { addCircleOutline, checkmarkOutline, copyOutline, documentOutline, flashOutline, hardwareChipOutline, speedometerOutline, sunnyOutline, thermometerOutline, trashOutline, waterOutline, ellipsisVertical, pencilOutline, helpOutline, menu, menuOutline, addOutline, closeCircleOutline, openOutline, keyOutline } from 'ionicons/icons';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { Clipboard } from '@capacitor/clipboard';
@@ -58,7 +58,7 @@ export class DevicesPage implements OnInit {
     private popoverCtrl: PopoverController,
     public permissions: PermissionsService,
     private changeDetector: ChangeDetectorRef) {
-    addIcons({ openOutline, closeCircleOutline, menuOutline, hardwareChipOutline, ellipsisVertical, addCircleOutline, pencilOutline, trashOutline, copyOutline, addOutline, checkmarkOutline, documentOutline, thermometerOutline, waterOutline, speedometerOutline, sunnyOutline, flashOutline, helpOutline });
+    addIcons({ openOutline, closeCircleOutline, menuOutline, hardwareChipOutline, ellipsisVertical, addCircleOutline, pencilOutline, trashOutline, copyOutline, addOutline, checkmarkOutline, documentOutline, thermometerOutline, waterOutline, speedometerOutline, sunnyOutline, flashOutline, helpOutline, keyOutline });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
   }
 
@@ -98,6 +98,23 @@ export class DevicesPage implements OnInit {
         }, {})
       ).sort((a: any, b: any) => a.organization_name.localeCompare(b.organization_name));
     })
+  }
+  getLastSeen(machine: any): number | null {
+    if (!machine.sensors?.length) return null;
+    const times = machine.sensors
+      .map((sensor: any) => sensor.last_date_time ? new Date(sensor.last_date_time).getTime() : null)
+      .filter((time: number | null): time is number => time !== null && !isNaN(time));
+    return times.length ? Math.max(...times) : null;
+  }
+  deviceStatus(machine: any): { label: string, color: string, pulse: boolean } {
+    if (machine.is_active === 'N') {
+      return { label: 'Desactivado', color: 'medium', pulse: false };
+    }
+    const lastSeen = this.getLastSeen(machine);
+    if (lastSeen !== null && (Date.now() - lastSeen) < 10 * 60 * 1000) {
+      return { label: 'En línea', color: 'success', pulse: true };
+    }
+    return { label: 'Sin señal', color: 'warning', pulse: false };
   }
   convertirFormulaABloques(formula: string): any[] {
     if (!formula) return [];

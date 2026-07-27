@@ -35,6 +35,7 @@ import {
   IonReorderGroup,
   ItemReorderEventDetail,
   IonText,
+  IonBadge,
 } from '@ionic/angular/standalone';
 
 import { NavController } from '@ionic/angular';
@@ -47,7 +48,7 @@ import {
   gitNetworkOutline, closeOutline, barChartOutline, pieChartOutline, addOutline, checkmark, pencilOutline, trashOutline,
   reorderThreeOutline, reorderTwoOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline,
   cashOutline, notificationsOutline, calendarOutline, buildOutline, addCircleOutline, createOutline, albumsOutline,
-  layersOutline, cloudUploadOutline, barcodeOutline
+  layersOutline, cloudUploadOutline, barcodeOutline, pricetagOutline, businessOutline
 } from 'ionicons/icons';
 
 import { FormsModule } from '@angular/forms';
@@ -71,7 +72,7 @@ import { Device } from '@capacitor/device';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge]
 })
 export class AppComponent implements OnInit {
   darkMode = false
@@ -105,7 +106,8 @@ export class AppComponent implements OnInit {
       reorderTwoOutline, trashOutline, addOutline, cubeOutline, hardwareChipOutline, hammerOutline, warningOutline, podiumOutline,
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
       person, homeOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline, cashOutline, notificationsOutline, calendarOutline,
-      buildOutline, addCircleOutline, createOutline, albumsOutline, layersOutline, cloudUploadOutline, barcodeOutline
+      buildOutline, addCircleOutline, createOutline, albumsOutline, layersOutline, cloudUploadOutline, barcodeOutline,
+      pricetagOutline, businessOutline
     });
 
     const isLogged = localStorage.getItem('isLogged') == 'true' ? true : false

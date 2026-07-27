@@ -75,6 +75,8 @@ export class OrganizationsPage implements OnInit {
   ]  
   
   selectedCoords: any = null;
+  manualLat: number | null = null;
+  manualLng: number | null = null;
   private map: any;
   private marker: any;
   private isMapInitialized: boolean = false;
@@ -158,10 +160,61 @@ export class OrganizationsPage implements OnInit {
       Location: '',
       WorkMethod: '',
       BuId: null,
-      Coordinates: null    
+      Coordinates: null
     };
-  } 
-  
+    this.manualLat = null;
+    this.manualLng = null;
+  }
+
+  // Extrae {lat, lng} de los distintos formatos en los que puede venir Coordinates (objeto {lat,lng}, punto {x,y} de Postgres, o string "(x,y)")
+  private parseCoordinates(coordinates: any): { lat: number, lng: number } | null {
+    if (!coordinates) return null;
+
+    if (typeof coordinates === 'object') {
+      if (coordinates.lat != null && coordinates.lng != null) {
+        return { lat: Number(coordinates.lat), lng: Number(coordinates.lng) };
+      }
+      if (coordinates.x != null && coordinates.y != null) {
+        return { lat: Number(coordinates.y), lng: Number(coordinates.x) };
+      }
+      return null;
+    }
+
+    if (typeof coordinates === 'string') {
+      const parts = coordinates.replace('(', '').replace(')', '').split(',');
+      if (parts.length === 2 && !isNaN(Number(parts[0])) && !isNaN(Number(parts[1]))) {
+        return { lng: Number(parts[0]), lat: Number(parts[1]) };
+      }
+    }
+
+    return null;
+  }
+
+  get isCoordinatesValid(): boolean {
+    const coords = this.org?.Coordinates;
+    return coords?.lat != null && coords?.lng != null && !isNaN(coords.lat) && !isNaN(coords.lng);
+  }
+
+  // Aplica las coordenadas capturadas manualmente en los inputs de latitud/longitud
+  async ApplyManualCoordinates() {
+    if (this.manualLat == null || this.manualLng == null || isNaN(this.manualLat) || isNaN(this.manualLng)) {
+      this.alerts.Warning('Ingrese una latitud y longitud válidas');
+      return;
+    }
+    if (this.manualLat < -90 || this.manualLat > 90 || this.manualLng < -180 || this.manualLng > 180) {
+      this.alerts.Warning('Las coordenadas están fuera de rango');
+      return;
+    }
+
+    this.org.Coordinates = { lat: this.manualLat, lng: this.manualLng };
+    this.org.Location = await this.getAddressFromCoords(this.manualLat, this.manualLng) as string;
+
+    if (this.isMapInitialized && this.map) {
+      this.placeMarker(this.manualLat, this.manualLng);
+      this.map.setView([this.manualLat, this.manualLng], 15);
+    }
+  }
+
   private normalizeCoordinates(org: any) {
     if (org.Coordinates && typeof org.Coordinates === 'object') {
       const lng = org.Coordinates.lng;
@@ -177,6 +230,10 @@ export class OrganizationsPage implements OnInit {
   }
 
   AddOrEditOrganization() {
+    if (!this.isCoordinatesValid) {
+      this.alerts.Warning('Debe fijar las coordenadas de la organización, manualmente o seleccionando un punto en el mapa');
+      return;
+    }
     this.normalizeCoordinates(this.org);
     const itemsArray = [this.org];
     this.org.WorkMethod = this.WorkMethodFormat(this.org.WorkMethod);
@@ -259,16 +316,20 @@ export class OrganizationsPage implements OnInit {
   }
 
   EditOrganization(org: any) {
-    this.org = org;
+    this.org = { ...org };
+    const coords = this.parseCoordinates(org.Coordinates);
+    this.org.Coordinates = coords;
+    this.manualLat = coords?.lat ?? null;
+    this.manualLng = coords?.lng ?? null;
     this.isNewFlag = false
     this.isModalOpen = true
-    this.changeDetector.detectChanges()  
+    this.changeDetector.detectChanges()
     if (this.org.WorkMethod = 'PROCESOS') {
       this.org.WorkMethod = 'PROCESS_MANUFACTURING'
     } else if (this.org.WorkMethod = 'DISCRETA'){
       this.org.WorkMethod = 'DISCRETE_MANUFACTURING'
     }
-  }  
+  }
 
   formatPoint(point: any): string {
     if (!point) return '';
@@ -301,12 +362,19 @@ export class OrganizationsPage implements OnInit {
 
   // Inicializar el mapa
   initializeMap() {
+    const existingCoords = this.parseCoordinates(this.org.Coordinates);
+
     // Verificar si el mapa ya está inicializado
     if (this.isMapInitialized && this.map) {
       // Si ya está inicializado, solo actualizar el tamaño y la vista
       setTimeout(() => {
         this.map.invalidateSize();
-        this.map.setView([19.4326, -99.1332], 10);
+        if (existingCoords) {
+          this.placeMarker(existingCoords.lat, existingCoords.lng);
+          this.map.setView([existingCoords.lat, existingCoords.lng], 15);
+        } else {
+          this.map.setView([19.4326, -99.1332], 10);
+        }
       }, 100);
       return;
     }
@@ -325,8 +393,10 @@ export class OrganizationsPage implements OnInit {
     }
 
     try {
-      // Configuración inicial del mapa
-      this.map = L.map('map').setView([19.4326, -99.1332], 10);
+      // Configuración inicial del mapa: si la organización ya tiene coordenadas, centrar ahí
+      this.map = existingCoords
+        ? L.map('map').setView([existingCoords.lat, existingCoords.lng], 15)
+        : L.map('map').setView([19.4326, -99.1332], 10);
 
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap contributors'
@@ -339,6 +409,10 @@ export class OrganizationsPage implements OnInit {
 
       this.isMapInitialized = true;
 
+      if (existingCoords) {
+        this.placeMarker(existingCoords.lat, existingCoords.lng);
+      }
+
       const mapContainer = document.getElementById('map');
       if (mapContainer) {
         this.resizeObserver = new ResizeObserver(() => {
@@ -348,36 +422,41 @@ export class OrganizationsPage implements OnInit {
             }
           }, 100);
         });
-        
+
         this.resizeObserver.observe(mapContainer);
       }
-      
+
     } catch (error) {
       console.error('Error initializing map:', error);
     }
-    
+
+  }
+
+  // Coloca (o reemplaza) el marcador en el mapa
+  private placeMarker(lat: number, lng: number) {
+    if (this.marker) {
+      this.map.removeLayer(this.marker);
+    }
+
+    this.marker = L.marker([lat, lng])
+      .addTo(this.map)
+      .bindPopup(`Coordenadas: ${lat.toFixed(6)}, ${lng.toFixed(6)}`)
+      .openPopup();
   }
 
   // Manejar clic en el mapa
   async handleMapClick(e: any) {
     const { lat, lng } = e.latlng;
-    
+
     // Guardar coordenadas seleccionadas
     this.selectedCoords = { lat, lng };
-    
-    // Limpiar marcador anterior y agregar nuevo
-    if (this.marker) {
-      this.map.removeLayer(this.marker);
-    }
-    
-    this.marker = L.marker([lat, lng])
-      .addTo(this.map)
-      .bindPopup(`Coordenadas: ${lat.toFixed(6)}, ${lng.toFixed(6)}`)
-      .openPopup();
+    this.manualLat = lat;
+    this.manualLng = lng;
+
+    this.placeMarker(lat, lng);
 
     // Actualizar la ubicación en el formulario
     this.org.Location = await this.getAddressFromCoords(lat, lng);
-    // this.org.Coordinates = `(${lng},${lat})`;
     this.org.Coordinates = {
       lng: lng,
       lat: lat
@@ -388,11 +467,12 @@ export class OrganizationsPage implements OnInit {
   async confirmSelection() {
     if (this.selectedCoords) {
       this.org.Location = await this.getAddressFromCoords(this.selectedCoords.lat, this.selectedCoords.lng);
-      // this.org.Coordinates = `(${this.selectedCoords.lng},${this.selectedCoords.lat})`;
       this.org.Coordinates = {
         lng: this.selectedCoords.lng,
         lat: this.selectedCoords.lat
       }
+      this.manualLat = this.selectedCoords.lat;
+      this.manualLng = this.selectedCoords.lng;
       this.isMapOpen = false;
     }
   }
