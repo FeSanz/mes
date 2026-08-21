@@ -228,43 +228,61 @@
               </ion-row>
               <ion-row>
                 <ion-col size="12">
-                  <div class="formula-toolbar" style="margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px;">
-                    <ion-chip outline="true" (click)="insertarEnFormula(' + ', sensor)" appCustomTooltip="suma">+</ion-chip>
-                    <ion-chip outline="true" (click)="insertarEnFormula(' - ', sensor)" appCustomTooltip="resta">-</ion-chip>
-                    <ion-chip outline="true" (click)="insertarEnFormula(' * ', sensor)" appCustomTooltip="multiplicación">*</ion-chip>
-                    <ion-chip outline="true" (click)="insertarEnFormula(' / ', sensor)" appCustomTooltip="división">/</ion-chip>
-                    <ion-chip outline="true"
-                      (click)="insertarEnFormula('map(X, 0, 1023, 0, 100)', sensor)" appCustomTooltip="map">MAP</ion-chip>
-                    <ion-chip outline="true" (click)="insertarEnFormula('sensor_value', sensor)" appCustomTooltip="valor del sensor">sensor_value</ion-chip>
+                  <div class="formula-editor">
+                    <div class="formula-toolbar">
+                      <div class="toolbar-group">
+                        <span class="toolbar-group-label">Operadores</span>
+                        <div class="toolbar-group-items">
+                          <ion-chip outline="true" (click)="insertarEnFormula(' + ', sensor)" appCustomTooltip="suma">+</ion-chip>
+                          <ion-chip outline="true" (click)="insertarEnFormula(' - ', sensor)" appCustomTooltip="resta">-</ion-chip>
+                          <ion-chip outline="true" (click)="insertarEnFormula(' * ', sensor)" appCustomTooltip="multiplicación">*</ion-chip>
+                          <ion-chip outline="true" (click)="insertarEnFormula(' / ', sensor)" appCustomTooltip="división">/</ion-chip>
+                        </div>
+                      </div>
+                      <div class="toolbar-group">
+                        <span class="toolbar-group-label">Funciones y valores</span>
+                        <div class="toolbar-group-items">
+                          <ion-chip outline="true" color="tertiary"
+                            (click)="insertarEnFormula('map(X, 0, 1023, 0, 100)', sensor)"
+                            appCustomTooltip="Reescala el valor del sensor a otro rango">MAP</ion-chip>
+                          <ion-chip outline="true" color="warning" (click)="insertarEnFormula('sensor_value', sensor)"
+                            appCustomTooltip="valor del sensor">sensor_value</ion-chip>
 
-                    <div class="input-group">
-                      <input type="number" #numInput placeholder="0">
-                      <button class="add-btn" (click)="insertarNumero(numInput, sensor)">
-                        <ion-icon name="add-outline"></ion-icon>
-                      </button>
+                          <div class="input-group">
+                            <input type="number" #numInput placeholder="0">
+                            <button class="add-btn" (click)="insertarNumero(numInput, sensor)" appCustomTooltip="agregar número">
+                              <ion-icon name="add-outline"></ion-icon>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div class="formula-block-editor" (mousedown)="$event.stopPropagation()"
-                    (touchstart)="$event.stopPropagation()">
+                    <div class="formula-block-editor" (mousedown)="$event.stopPropagation()"
+                      (touchstart)="$event.stopPropagation()">
 
-                    <div cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event, sensor)"
-                      class="block-container">
+                      <div cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event, sensor)"
+                        class="block-container">
 
-                      <ion-chip cdkDrag cdkDragHandle *ngFor="let block of sensor.blocks; let i = index"
-                        class="block-chip" [color]="getBlockColor(block.type)">
+                        <ion-chip cdkDrag cdkDragHandle *ngFor="let block of sensor.blocks; let i = index"
+                          class="block-chip" [class.editable]="isBlockEditable(block)" [color]="getBlockColor(block.type)"
+                          [appCustomTooltip]="isBlockEditable(block) ? 'clic para editar' : ''">
 
-                        <ion-label (click)="manejarClick(sensor, i, $event)">
-                          {{ block.value }}
-                        </ion-label>
+                          <ion-label (click)="isBlockEditable(block) && manejarClick(sensor, i, $event)">
+                            {{ getBlockDisplay(block) }}
+                          </ion-label>
+                          <ion-icon *ngIf="isBlockEditable(block)" name="pencil-outline" class="edit-icon"
+                            (click)="manejarClick(sensor, i, $event)">
+                          </ion-icon>
 
-                        <ion-icon name="close-circle" class="delete-icon"
-                          (click)="$event.stopPropagation(); removerBloque(sensor, i)">
-                        </ion-icon>
-                      </ion-chip>
+                          <ion-icon name="close-circle" class="delete-icon"
+                            (click)="$event.stopPropagation(); removerBloque(sensor, i)">
+                          </ion-icon>
+                        </ion-chip>
 
-                      <div *ngIf="!sensor.blocks || sensor.blocks.length === 0"
-                        style="padding: 10px; color: #999; font-style: italic;">
-                        Arrastra o agrega bloques aquí...
+                        <div class="block-container-empty" *ngIf="!sensor.blocks || sensor.blocks.length === 0">
+                          <ion-icon name="document-outline"></ion-icon>
+                          Arrastra o agrega bloques aquí para construir la fórmula
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -279,22 +297,33 @@
           </ion-item-options>
         </ion-item-sliding>
 
-        <ion-popover #popoverNumber triggerAction="click">
+        <ion-popover #popoverNumber triggerAction="click" class="block-editor-popover">
           <ng-template>
             <ion-content class="ion-padding">
-              <ion-item>
-                <ion-label position="stacked">Editar Valor</ion-label>
-                <ion-input type="number" [(ngModel)]="valorTemporal"></ion-input>
+              <div class="popover-editor-title">
+                <ion-icon name="pencil-outline"></ion-icon> Editar valor numérico
+              </div>
+              <ion-item lines="none">
+                <ion-input type="number" [(ngModel)]="valorTemporal">
+                  <div slot="label"><ion-text color="primary">Valor:</ion-text></div>
+                </ion-input>
               </ion-item>
-              <ion-button expand="block" (click)="guardarNumero()">Guardar</ion-button>
+              <ion-row class="popover-editor-actions">
+                <ion-col><ion-button expand="block" fill="outline" (click)="popoverNumber.dismiss()">Cancelar</ion-button></ion-col>
+                <ion-col><ion-button expand="block" (click)="guardarNumero()">Guardar</ion-button></ion-col>
+              </ion-row>
             </ion-content>
           </ng-template>
         </ion-popover>
 
-        <ion-popover #popoverMap triggerAction="click" (didDismiss)="onPopoverDismiss($event)">
+        <ion-popover #popoverMap triggerAction="click" (didDismiss)="onPopoverDismiss($event)" class="block-editor-popover">
           <ng-template>
             <ion-content class="ion-padding">
-              <ion-item>
+              <div class="popover-editor-title">
+                <ion-icon name="pencil-outline"></ion-icon> Editar bloque MAP
+              </div>
+              <ion-note class="popover-editor-hint">Reescala el valor del sensor de un rango de entrada a un rango de salida.</ion-note>
+              <ion-item lines="none">
                 <ion-label position="stacked">Entrada (Min - Max)</ion-label>
                 <ion-row>
                   <ion-col><ion-input type="number" [(ngModel)]="mapData.inMin" placeholder="0"></ion-input></ion-col>
@@ -302,7 +331,7 @@
                       placeholder="1023"></ion-input></ion-col>
                 </ion-row>
               </ion-item>
-              <ion-item>
+              <ion-item lines="none">
                 <ion-label position="stacked">Salida (Min - Max)</ion-label>
                 <ion-row>
                   <ion-col><ion-input type="number" [(ngModel)]="mapData.outMin" placeholder="0"></ion-input></ion-col>
@@ -310,7 +339,10 @@
                       placeholder="100"></ion-input></ion-col>
                 </ion-row>
               </ion-item>
-              <ion-button expand="block" (click)="guardarMapa()">Guardar</ion-button>
+              <ion-row class="popover-editor-actions">
+                <ion-col><ion-button expand="block" fill="outline" (click)="popoverMap.dismiss()">Cancelar</ion-button></ion-col>
+                <ion-col><ion-button expand="block" (click)="guardarMapa()">Guardar</ion-button></ion-col>
+              </ion-row>
             </ion-content>
           </ng-template>
         </ion-popover>

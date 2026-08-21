@@ -403,14 +403,58 @@ ion-card {
   text-shadow: 0 0 5px rgba(255, 215, 0, 0.5);
 }
 
+.formula-editor {
+  border: 1px solid var(--ion-color-tab-border, rgba(128, 128, 128, 0.25));
+  border-radius: 10px;
+  padding: 0.75rem;
+  background: rgba(128, 128, 128, 0.04);
+}
+
+.formula-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.toolbar-group-label {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ion-color-medium);
+  margin-bottom: 0.3rem;
+}
+
+.toolbar-group-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .block-container {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   min-height: 50px;
   padding: 10px;
   border-radius: 8px;
+  border: 1px dashed var(--ion-color-tab-border, rgba(128, 128, 128, 0.35));
+  background: var(--ion-color-back-shade, #fff);
   overflow-x: auto;
   /* Permite scroll si la fórmula es muy larga */
+}
+
+.block-container-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 10px;
+  color: var(--ion-color-medium);
+  font-style: italic;
+  font-size: 0.85rem;
 }
 
 /* Efecto visual al arrastrar */
@@ -426,22 +470,25 @@ ion-card {
 .input-group {
   display: flex;
   align-items: center;
-  border: 1px solid #ccc;
+  border: 1px solid var(--ion-color-tab-border, rgba(128, 128, 128, 0.35));
   border-radius: 8px;
   overflow: hidden; // Esto hace que parezcan un solo elemento
-  background: #fff;
+  background: var(--ion-color-back-shade, #fff);
 
   input {
     border: none;
     padding: 8px 12px;
     width: 60px;
     outline: none;
+    background: transparent;
+    color: var(--ion-text-color, inherit);
   }
 
   .add-btn {
     background: var(--ion-color-light);
+    color: var(--ion-color-light-contrast);
     border: none;
-    border-left: 1px solid #ccc;
+    border-left: 1px solid var(--ion-color-tab-border, rgba(128, 128, 128, 0.35));
     padding: 0 12px;
     cursor: pointer;
     height: 100%;
@@ -479,10 +526,27 @@ ion-chip {
 
 .block-chip ion-label {
   font-weight: 500;
+}
 
-  // Añadimos un pequeño efecto visual para indicar que es editable
-  &:hover {
-    text-decoration: underline;
+/* Solo los bloques editables (números y MAP) muestran el lápiz y el subrayado al pasar el mouse */
+.block-chip.editable {
+  ion-label {
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .edit-icon {
+    opacity: 0;
+    margin-left: 2px;
+    transition: opacity 0.2s ease-in-out;
+    cursor: pointer;
+  }
+
+  &:hover .edit-icon {
+    opacity: 1;
   }
 }
 
@@ -495,4 +559,29 @@ ion-chip {
   cursor: grab;
   /* Asegura que el touch action se concentre en el chip */
   touch-action: none !important;
+}
+
+/******************************* Popover editor de bloques *******************************/
+.block-editor-popover {
+  --width: 300px;
+}
+
+.popover-editor-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  margin-bottom: 0.5rem;
+}
+
+.popover-editor-hint {
+  display: block;
+  font-size: 0.72rem;
+  margin: 0 0 0.5rem;
+}
+
+.popover-editor-actions {
+  margin-top: 0.5rem;
 }

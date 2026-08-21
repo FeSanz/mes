@@ -119,15 +119,15 @@ export class DevicesPage implements OnInit {
   convertirFormulaABloques(formula: string): any[] {
     if (!formula) return [];
 
-    // Dividimos la fórmula manteniendo los operadores y espacios
-    const tokens = formula.split(/(\+|\-|\*|\/|\(|\)|\s+)/).filter(t => t.trim() !== '');
+    // map(...) se captura como un solo bloque; el resto se tokeniza por separado
+    const tokens = formula.match(/map\([^)]*\)|sensor_value|[+\-*/]|\d+(?:\.\d+)?/g) || [];
 
     return tokens.map(token => {
       let type: 'variable' | 'operator' | 'function' | 'number' = 'number';
 
-      if (['+', '-', '*', '/'].includes(token)) type = 'operator';
-      else if (token.includes('X') || token.toLowerCase().includes('sensor_value')) type = 'variable';
-      else if (token.includes('(')) type = 'function';
+      if (token.startsWith('map(')) type = 'function';
+      else if (token === 'sensor_value') type = 'variable';
+      else if (['+', '-', '*', '/'].includes(token)) type = 'operator';
 
       return {
         id: Date.now().toString() + Math.random(), // ID único
@@ -206,6 +206,7 @@ export class DevicesPage implements OnInit {
     this.machine.sensors.forEach((sensor: any) => {
       sensor.created_by = this.user.UserId;
       sensor.updated_by = this.user.UserId;
+      sensor.formula = (sensor.blocks || []).map((block: any) => block.value).join(' ');
     });
     this.api.PostRequestRender('machines', machineBody).then((response: any) => {
       const machineId = response.result.machine_id;
@@ -346,34 +347,6 @@ export class DevicesPage implements OnInit {
     });
   }
 
-  getTokens(formula: string): string[] {
-    if (!formula) return [];
-    // Expresión regular que separa operadores, paréntesis y funciones
-    return formula.split(/(\+|\-|\*|\/|\(|\)|\,|\s+)/).filter(t => t.trim() !== '');
-  }
-
-  removerToken(sensor: any, tokenIndex: number) {
-    const tokens = this.getTokens(sensor.formula);
-    tokens.splice(tokenIndex, 1);
-    sensor.formula = tokens.join(' ');
-  }
-
-  borrarUltimo(sensor: any) {
-    const tokens = this.getTokens(sensor.formula);
-    tokens.pop();
-    sensor.formula = tokens.join(' ');
-  }
-
-  detectarCambio(event: any, sensor: any) {
-    const input = event.target as HTMLInputElement;
-    const valor = input.value.trim();
-
-    // Si el usuario escribe un operador simple, lo insertamos
-    if (['+', '-', '*', '/'].includes(valor)) {
-      this.insertarEnFormula(valor, sensor);
-      input.value = ''; // Limpiar el input para el siguiente token
-    }
-  }
   drop(event: CdkDragDrop<any[]>, sensor: any) {
     moveItemInArray(sensor.blocks, event.previousIndex, event.currentIndex);
   }
@@ -406,53 +379,49 @@ export class DevicesPage implements OnInit {
     };
     return colors[type] || 'medium';
   }
-  // Función para "desarmar" el bloque MAP y editarlo
-  guardarCambiosMap(bloque: any, inMin: string, inMax: string, outMin: string, outMax: string) {
-    bloque.value = `map(X, ${inMin}, ${inMax}, ${outMin}, ${outMax})`;
-  }
-  @ViewChild('popoverMap') popover!: IonPopover;
   mapData = { inMin: 0, inMax: 1023, outMin: 0, outMax: 100 };
-  // Variable para controlar qué bloque estamos editando
+  // Bloque que se está editando actualmente en un popover
   editingBlock: any = null;
 
-  editarMap(sensor: any, index: number, event: any) {
-    this.editingBlock = sensor.blocks[index];
-
-    // Extraer valores actuales usando regex
-    const match = this.editingBlock.value.match(/map\(X, (\d+), (\d+), (\d+), (\d+)\)/);
-    if (match) {
-      this.mapData = { inMin: match[1], inMax: match[2], outMin: match[3], outMax: match[4] };
-    }
-
-    // Pasamos el evento del click para que el popover sepa dónde aparecer
-    this.popover.present(event);
-  }
-
-
-  // Esta función es opcional, la dejamos vacía si no necesitas limpiar nada al cerrar
   onPopoverDismiss(event: any) {
-    //console.log('Popover cerrado', event);
   }
   @ViewChild('popoverNumber') popoverNumber!: IonPopover;
   @ViewChild('popoverMap') popoverMap!: IonPopover;
 
   valorTemporal: number = 0;
 
-  // Método central para abrir el editor correcto
+  private static readonly MAP_REGEX = /map\(X,\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?),\s*(-?\d+(?:\.\d+)?)\)/;
+
+  isBlockEditable(block: any): boolean {
+    return block.type === 'number' || (block.value && block.value.startsWith('map('));
+  }
+
+  // Muestra el bloque MAP con sus rangos en vez del texto crudo de la fórmula
+  getBlockDisplay(block: any): string {
+    if (block.value && block.value.startsWith('map(')) {
+      const match = block.value.match(DevicesPage.MAP_REGEX);
+      return match ? `MAP  ${match[1]} ↔ ${match[2]}  →  ${match[3]} ↔ ${match[4]}` : 'MAP';
+    }
+    return block.value;
+  }
+
+  // Método central para abrir el editor correcto según el tipo de bloque
   manejarClick(sensor: any, index: number, event: any) {
     const block = sensor.blocks[index];
     this.editingBlock = block;
 
     if (block.type === 'number') {
-      this.valorTemporal = parseInt(block.value);
+      this.valorTemporal = parseFloat(block.value);
       this.popoverNumber.present(event);
-    } else if (block.value.includes('map')) {
-      // Aquí inicializas tu mapData (inMin, etc.) como hicimos antes
+    } else if (block.value.startsWith('map(')) {
+      const match = block.value.match(DevicesPage.MAP_REGEX);
+      this.mapData = match
+        ? { inMin: +match[1], inMax: +match[2], outMin: +match[3], outMax: +match[4] }
+        : { inMin: 0, inMax: 1023, outMin: 0, outMax: 100 };
       this.popoverMap.present(event);
     }
   }
 
-  // Lógica de guardado separada
   guardarNumero() {
     if (this.editingBlock) {
       this.editingBlock.value = this.valorTemporal.toString();
@@ -461,8 +430,9 @@ export class DevicesPage implements OnInit {
   }
 
   guardarMapa() {
-    // Aquí tu lógica anterior para el MAP
-    this.editingBlock.value = `map(X, ${this.mapData.inMin}, ${this.mapData.inMax}, ${this.mapData.outMin}, ${this.mapData.outMax})`;
+    if (this.editingBlock) {
+      this.editingBlock.value = `map(X, ${this.mapData.inMin}, ${this.mapData.inMax}, ${this.mapData.outMin}, ${this.mapData.outMax})`;
+    }
     this.popoverMap.dismiss();
   }
   isDraggingBlock: boolean = false;
