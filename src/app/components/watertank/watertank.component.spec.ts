@@ -1,19 +1,19 @@
 import { ComponentFixture, TestBed, waitForAsync } from '@angular/core/testing';
 import { IonicModule } from '@ionic/angular';
 
-import { WatertankComponent } from './watertank.component';
+import { WaterTankComponent } from './watertank.component';
 
-describe('WatertankComponent', () => {
-  let component: WatertankComponent;
-  let fixture: ComponentFixture<WatertankComponent>;
+describe('WaterTankComponent', () => {
+  let component: WaterTankComponent;
+  let fixture: ComponentFixture<WaterTankComponent>;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [ WatertankComponent ],
+      declarations: [ WaterTankComponent ],
       imports: [IonicModule.forRoot()]
     }).compileComponents();
 
-    fixture = TestBed.createComponent(WatertankComponent);
+    fixture = TestBed.createComponent(WaterTankComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
   }));
