@@ -110,11 +110,7 @@ export class AiService {
    */
   async refrescar(): Promise<boolean> {
     const token = localStorage.getItem('tk') || '';
-    if (token !== this.paraToken) {
-      this.paraToken = token;
-      this.delServidor = null;
-      this.preguntadoEn = 0;
-    }
+    this.olvidarSiCambioLaSesion();
     if (!token || localStorage.getItem('isLogged') != 'true') return false;
 
     // El plazo corre pase lo que pase, tambien si la peticion fallo. Atado a
@@ -126,6 +122,13 @@ export class AiService {
 
     try {
       const response = await this.pedirEstado(token);
+      // La respuesta llega hasta diez segundos despues de pedirla. En ese hueco
+      // cabe un logout y entrar como otro: esta respuesta seria de la sesion
+      // anterior --de otro usuario y quiza de otra compañia-- y estaria pisando
+      // la que si vale. Se tira. Es la misma comprobacion de arriba, pero DESPUES
+      // del await, que es donde cambia el mundo.
+      if (token !== (localStorage.getItem('tk') || '')) return this.habilitado();
+
       // Un 403 aqui es una respuesta, no un fallo: el usuario no tiene
       // organizaciones o la compañia no lo tiene encendido. Boton fuera.
       if (response.status === 403) {
@@ -160,6 +163,23 @@ export class AiService {
   }
 
   /**
+   * Tira la respuesta guardada si ya no es de esta sesion.
+   *
+   * El servicio es `providedIn: 'root'` y sobrevive a un logout, asi que la
+   * respuesta tiene que ir atada al token que la pidio. Lo consultan los dos
+   * caminos --refrescar() y habilitado()-- porque entre que cambia la sesion y
+   * la siguiente llamada a refrescar() hay una ventana en la que habilitado()
+   * contestaba con lo del usuario anterior.
+   */
+  private olvidarSiCambioLaSesion(): void {
+    const token = localStorage.getItem('tk') || '';
+    if (token === this.paraToken) return;
+    this.paraToken = token;
+    this.delServidor = null;
+    this.preguntadoEn = 0;
+  }
+
+  /**
    * Interruptor por compañia. Vive en mes_settings.
    *
    * Fila esperada:  name = 'AI_FLAG', value = 'true', enabled_flag = 'Y', type = 'AI'
@@ -170,6 +190,7 @@ export class AiService {
    */
   habilitado(): boolean {
     if (localStorage.getItem('isLogged') != 'true') return false;
+    this.olvidarSiCambioLaSesion();
     if (this.delServidor !== null) return this.delServidor;
     try {
       const userData = JSON.parse(localStorage.getItem('userData') || '{}');

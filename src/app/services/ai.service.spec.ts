@@ -133,6 +133,38 @@ describe('AiService: cuando se dibuja el boton', () => {
     expect(pedir.calls.count()).withContext('tenia que volver a preguntar').toBe(2);
   });
 
+  // La peticion tarda hasta 10 s. En ese hueco cabe un logout y entrar como otro:
+  // la respuesta que llega es de la sesion anterior --otro usuario, quiza otra
+  // compañia-- y estaba pisando el estado de la nueva.
+  it('una respuesta de la sesion anterior no toca la sesion nueva', async () => {
+    let contestar: (r: any) => void = () => {};
+    contesta(servicio, () => new Promise((res) => { contestar = res; }));
+
+    const enVuelo = servicio.refrescar();                 // se queda colgada
+    localStorage.setItem('tk', 'otro-usuario');           // salio y entro otro
+    contestar({ status: 200, data: { items: { enabled: true } } });
+    await enVuelo;
+
+    // Se mira el estado guardado, no habilitado(): habilitado() tambien tira la
+    // respuesta cuando cambia el token, asi que taparia esto. Lo que se prueba
+    // aqui es que la respuesta vieja NO se llego a guardar.
+    expect((servicio as any).delServidor)
+      .withContext('la respuesta de la sesion anterior se guardo').toBeNull();
+    expect(servicio.habilitado()).toBe(false);
+  });
+
+  // Entre que cambia la sesion y la siguiente llamada a refrescar() hay una
+  // ventana: el componente pinta con habilitado() en cuanto navega.
+  it('habilitado() tambien olvida al cambiar el token, sin esperar a refrescar()', async () => {
+    contesta(servicio, () => respuesta(200, true));
+    await servicio.refrescar();
+    expect(servicio.habilitado()).toBe(true);
+
+    localStorage.setItem('tk', 'otro-usuario');
+    expect(servicio.habilitado())
+      .withContext('siguio contestando con lo del usuario anterior').toBe(false);
+  });
+
   it('sin token no pregunta nada', async () => {
     const pedir = contesta(servicio, () => respuesta(200, true));
     localStorage.removeItem('tk');
