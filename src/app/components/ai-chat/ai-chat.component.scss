@@ -1,0 +1,482 @@
+// Tamaño fijo, esquina inferior derecha. z-index por debajo de los modales de
+// Ionic (~20000) a proposito: un modal abierto tapa la burbuja, no al reves.
+$ancho: 360px;
+$alto: 520px;
+
+// El lanzador va a la MISMA altura que el ion-fab del MES y 12 px a su izquierda,
+// no encima. Ionic pone sus fab en bottom/right = 10px + zona segura; con 20px de
+// margen la burbuja caia justo sobre el fab de pantalla completa del dashboard
+// (46x46 px de solape) y, como se monta despues en el DOM, se quedaba con el
+// clic: el boton del MES dejaba de responder. 10 + 56 de ancho del fab + 12 de
+// separacion = 78.
+//
+// El fab existe en monitoring, devices, settings/users, production-campaign y en
+// una docena de widgets, asi que no era el caso raro de una pantalla.
+$borde: 10px;
+$abajo: calc(#{$borde} + env(safe-area-inset-bottom, 0px));
+$derecha: calc(#{$borde} + env(safe-area-inset-right, 0px));
+$derecha-lanzador: calc(#{$borde} + 56px + 12px + env(safe-area-inset-right, 0px));
+
+// El azul del MENU, no el de Ionic. `--ion-color-primary` en este proyecto es el
+// #0054e9 de fabrica, que no es el azul que se ve en la app: la cabecera del menu
+// usa este degradado (app.component.scss:32). Con el primary de Ionic el asistente
+// destacaba como si fuera de otra aplicacion.
+$marca: #2196f3;
+$degradado: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+
+// Son <button> pelados, no ion-button: el foco del teclado no se ve solo.
+.ai-burbuja,
+.ai-icono,
+.ai-enviar,
+.ai-ampliar {
+  &:focus-visible {
+    outline: 2px solid var(--ion-color-primary-contrast, #fff);
+    outline-offset: 2px;
+  }
+}
+
+.ai-robot {
+  width: 30px;
+  height: 30px;
+  flex: none;
+}
+
+.ai-cabecera .ai-robot {
+  width: 22px;
+  height: 22px;
+}
+
+// Angulo animado para el borde-degradado que gira. `@property` es lo que permite
+// interpolar un <angle> en un keyframe; donde no exista (navegador viejo) el
+// anillo se queda quieto y el boton sigue siendo un boton.
+@property --ai-angulo {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes ai-giro-borde {
+  to { --ai-angulo: 360deg; }
+}
+
+.ai-burbuja {
+  position: fixed;
+  right: $derecha-lanzador;
+  bottom: $abajo;
+  z-index: 999;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.32));
+
+  // Anillo: azul oscuro de base con un destello claro que da la vuelta.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    z-index: 0;
+    background: conic-gradient(from var(--ai-angulo),
+      #0d47a1 0deg,
+      #0d47a1 240deg,
+      #ffffff 315deg,
+      #90caf9 340deg,
+      #0d47a1 360deg);
+    animation: ai-giro-borde 3s linear infinite;
+  }
+
+  // Interior: el azul de la app.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    z-index: 1;
+    background: $degradado;
+    transition: filter 0.3s ease;
+  }
+
+  .ai-robot {
+    position: relative;
+    z-index: 2;
+  }
+
+  &:hover {
+    &::before { animation-duration: 1.2s; }
+    &::after { filter: brightness(1.1); }
+  }
+
+  &:active { transform: scale(0.96); }
+
+  // Quien pidio menos movimiento no quiere un anillo girando en la esquina toda
+  // la sesion.
+  @media (prefers-reduced-motion: reduce) {
+    &::before { animation: none; }
+  }
+}
+
+.ai-panel {
+  position: fixed;
+  right: $derecha;
+  bottom: $abajo;
+  z-index: 999;
+  width: min(#{$ancho}, calc(100vw - 20px - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px)));
+  height: min(#{$alto}, calc(100vh - 30px - env(safe-area-inset-bottom, 0px) - env(safe-area-inset-top, 0px)));
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ion-background-color, #fff);
+  border: 1px solid var(--ion-color-step-150, #e0e0e0);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+.ai-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: $degradado;
+  color: #fff;
+
+  .ai-titulo {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .ai-icono {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+
+    ion-icon {
+      font-size: 20px;
+    }
+  }
+}
+
+.ai-cuerpo {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.ai-vacio {
+  margin: auto 0;
+  text-align: center;
+  color: var(--ion-color-medium);
+  font-size: 13px;
+}
+
+.ai-msg {
+  max-width: 85%;
+  // min-width:0 para que una tabla ancha desplace DENTRO del mensaje en vez de
+  // estirarlo: sin esto el mensaje crece y se sale del panel.
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--ion-color-step-100, #f2f2f2);
+  color: var(--ion-text-color, #000);
+  word-break: break-word;
+}
+
+// Solo lo que escribio el usuario conserva los saltos tal cual: la respuesta del
+// modelo ya viene maquetada en parrafos y listas, y con pre-wrap saldria con el
+// doble de espacio entre lineas.
+.ai-yo .ai-texto {
+  white-space: pre-wrap;
+}
+
+// La respuesta usa el ancho entero. El 85% es para la pregunta, que va a la
+// derecha y se distingue por eso; a una tabla le quitaba 50 px de los 360 que
+// hay, y una tabla de cuatro columnas en 242 px no se lee, se adivina.
+.ai-msg:not(.ai-yo) {
+  max-width: 100%;
+}
+
+// Un mensaje con grafica necesita el ancho entero del panel.
+.ai-con-grafica {
+  max-width: 100%;
+  width: 100%;
+}
+
+.ai-reporte {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 7px 12px;
+  border: 1px solid $marca;
+  border-radius: 8px;
+  background: transparent;
+  color: $marca;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $marca;
+    outline-offset: 2px;
+  }
+
+  ion-icon {
+    font-size: 16px;
+  }
+}
+
+.ai-grafica-titulo {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 2px;
+  // Sitio para el boton de ampliar, que va flotando en la esquina.
+  padding-right: 30px;
+}
+
+// Escondido a la vista, NO al lector de pantalla. `display: none` y
+// `visibility: hidden` lo esconderian de los dos; esto lo saca del flujo y lo
+// deja legible para quien navega con lector.
+.ai-solo-lectores {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ai-grafica {
+  position: relative;
+  margin: 6px 0 0;
+  // ApexCharts mide su contenedor al dibujar; sin esto toma el ancho del texto
+  // y sale una grafica de dos pixeles.
+  width: 100%;
+  overflow: hidden;
+}
+
+.ai-ampliar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--ion-color-step-200, #d0d0d0);
+  border-radius: 6px;
+  background: var(--ion-background-color, #fff);
+  color: $marca;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  ion-icon { font-size: 15px; }
+}
+
+.ai-yo {
+  align-self: flex-end;
+  background: $degradado;
+  color: #fff;
+}
+
+.ai-pensando {
+  padding: 4px 10px;
+}
+
+.ai-pie {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--ion-color-step-150, #e0e0e0);
+
+  textarea {
+    flex: 1;
+    resize: none;
+    max-height: 80px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--ion-color-step-200, #d0d0d0);
+    background: var(--ion-background-color, #fff);
+    color: var(--ion-text-color, #000);
+    font: inherit;
+    font-size: 14px;
+  }
+
+  .ai-enviar {
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 50%;
+    background: $degradado;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+
+    ion-icon {
+      font-size: 18px;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- ampliada
+// Por encima del panel, por debajo de los modales de Ionic (~20000).
+.ai-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 24, 48, 0.55);
+
+  .ai-modal-caja {
+    width: min(900px, 96vw);
+    max-height: 92vh;
+    overflow: auto;
+    border-radius: 14px;
+    background: var(--ion-background-color, #fff);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+  }
+
+  .ai-modal-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: $degradado;
+    color: var(--ion-color-primary-contrast, #fff);
+  }
+
+  .ai-modal-titulo {
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .ai-modal-cerrar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.22);
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+
+    &:hover { background: rgba(255, 255, 255, 0.35); }
+    &:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+    ion-icon { font-size: 17px; }
+  }
+
+  .ai-modal-cuerpo {
+    padding: 12px 14px 6px;
+  }
+}
+
+// ---------------------------------------------------------------- markdown
+// El HTML del markdown entra por [innerHTML] y NO recibe los atributos de
+// encapsulacion del componente, asi que sin ::ng-deep estos estilos no aplican
+// y la tabla sale sin bordes y desbordada.
+:host ::ng-deep .ai-md {
+  p { margin: 0 0 6px; }
+  p:last-child { margin-bottom: 0; }
+
+  ul {
+    margin: 4px 0 6px;
+    padding-left: 18px;
+  }
+
+  li { margin: 1px 0; }
+
+  code {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(128, 128, 128, 0.18);
+    font-family: 'Consolas', monospace;
+    font-size: 0.9em;
+  }
+
+  .ai-md-titulo {
+    margin: 8px 0 2px;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  > .ai-md-titulo:first-child { margin-top: 0; }
+
+  // El panel es angosto. En vez de estrujar las columnas hasta que no se lean,
+  // la tabla conserva su ancho y se desplaza en horizontal DENTRO del mensaje.
+  .ai-md-tabla-caja {
+    margin: 6px 0;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--ion-color-step-200, #d0d0d0);
+    border-radius: 8px;
+  }
+
+  .ai-md-tabla {
+    border-collapse: collapse;
+    width: max-content;   // tan ancha como su contenido...
+    min-width: 100%;      // ...pero al menos llena el mensaje si es chica
+    font-size: 11px;
+    line-height: 1.35;
+
+    th, td {
+      border: 1px solid var(--ion-color-step-200, #d0d0d0);
+      padding: 5px 9px;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+
+    tr > :first-child { border-left: none; }
+    tr > :last-child { border-right: none; }
+    thead tr th { border-top: none; }
+
+    th {
+      background: rgba(33, 150, 243, 0.12);
+      font-weight: 600;
+    }
+
+    tbody tr:nth-child(even) td { background: rgba(128, 128, 128, 0.06); }
+  }
+}

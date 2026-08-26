@@ -1,0 +1,149 @@
+<!-- El robot va como SVG en linea y no como ion-icon: es el mismo dibujo que el
+     asistente de AICM, y ahi el trazo tiene que quedar por ENCIMA del anillo que
+     gira (z-index), cosa que con una fuente de iconos no se controla. -->
+<ng-template #robot>
+  <svg class="ai-robot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <line x1="12" y1="4.6" x2="12" y2="8" />
+    <circle cx="12" cy="3.3" r="1.1" fill="currentColor" stroke="none" />
+    <rect x="4" y="8" width="16" height="11" rx="3" />
+    <line x1="2.2" y1="12" x2="2.2" y2="15" />
+    <line x1="21.8" y1="12" x2="21.8" y2="15" />
+    <circle cx="9" cy="13" r="1.3" fill="currentColor" stroke="none" />
+    <circle cx="15" cy="13" r="1.3" fill="currentColor" stroke="none" />
+    <line x1="9.5" y1="16.2" x2="14.5" y2="16.2" />
+  </svg>
+</ng-template>
+
+<button class="ai-burbuja" #lanzador *ngIf="!abierto" (click)="alternar()"
+  aria-label="Abrir el asistente" title="Asistente">
+  <ng-container *ngTemplateOutlet="robot"></ng-container>
+</button>
+
+<div class="ai-panel" *ngIf="abierto" role="dialog" aria-label="Asistente">
+  <div class="ai-cabecera">
+    <ng-container *ngTemplateOutlet="robot"></ng-container>
+    <span class="ai-titulo">Asistente</span>
+    <!-- Escondido mientras hay una pregunta en vuelo: limpiar a media espera deja
+         entrar la respuesta a una conversacion vacia, y esa respuesta huerfana viaja
+         como historial en el turno siguiente. -->
+    <button class="ai-icono" (click)="limpiar()" *ngIf="mensajes.length && !enviando" aria-label="Limpiar la conversacion" title="Limpiar">Limpiar</button>
+    <button class="ai-icono" (click)="alternar()" aria-label="Cerrar el asistente" title="Cerrar">
+      <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+
+  <!-- aria-live: el lector de pantalla anuncia la respuesta cuando llega, que
+       aparece sola y sin que el foco se mueva. "polite" para no cortar al usuario
+       si sigue escribiendo.
+       (scroll): se apunta si el usuario esta al final ANTES de que llegue nada,
+       para no arrastrarlo hacia abajo mientras relee. -->
+  <div class="ai-cuerpo" #cuerpo (scroll)="alDesplazar()" role="log" aria-live="polite" aria-atomic="false">
+    <p class="ai-vacio" *ngIf="!mensajes.length">
+      Pregúntame por tus órdenes, producción, paros o sensores.<br>
+      Solo veo la información de tu empresa.
+    </p>
+
+    <div class="ai-msg" *ngFor="let m of mensajes" [class.ai-yo]="m.role === 'user'"
+      [class.ai-con-grafica]="m.graficas?.length">
+
+      <!-- Lo que escribio el usuario se pinta TAL CUAL, sin interpretar markdown:
+           si alguien pregunta por un producto que se llama *algo*, quiere ver los
+           asteriscos, no una cursiva. La respuesta del modelo si se renderiza; el
+           escapado va dentro de aHtml(). -->
+      <div class="ai-texto" *ngIf="m.role === 'user'">{{ m.content }}</div>
+      <div class="ai-texto ai-md" *ngIf="m.role !== 'user'" [innerHTML]="m.html"></div>
+
+      <button class="ai-reporte" *ngIf="m.reporte" (click)="bajarReporte(m)" [disabled]="m.bajando"
+        [attr.aria-label]="'Descargar ' + m.reporte.titulo + ' en PDF'">
+        <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+        <span>{{ m.bajando ? 'Generando...' : 'Descargar PDF' }}</span>
+      </button>
+
+      <figure class="ai-grafica" *ngFor="let g of m.graficas">
+        <figcaption class="ai-grafica-titulo">{{ g.titulo }}</figcaption>
+
+        <!-- Una grafica de 300 px dentro de un chat se mira, no se lee. El boton
+             la vuelve a montar en grande y ahi si con zoom. -->
+        <button class="ai-ampliar" (click)="ampliar(g, $event)"
+          [attr.aria-label]="'Ampliar ' + g.titulo" title="Ampliar">
+          <ion-icon name="expand-outline" aria-hidden="true"></ion-icon>
+        </button>
+
+        <!-- El dibujo se esconde del lector de pantalla: lo que lee es la tabla
+             de abajo, que trae los mismos numeros. -->
+        <div aria-hidden="true">
+          <apx-chart [series]="g.series" [chart]="g.chart" [xaxis]="g.xaxis" [yaxis]="g.yaxis"
+            [stroke]="g.stroke" [dataLabels]="g.dataLabels" [legend]="g.legend"></apx-chart>
+        </div>
+
+        <!-- El div, no la tabla: a un <table> el width:1px le da igual, no
+             encoge por debajo de su contenido y la "tabla escondida" ocupaba
+             380x400 px de la pantalla. -->
+        <div class="ai-solo-lectores">
+        <table>
+          <caption>{{ g.titulo }}</caption>
+          <tr><th *ngFor="let h of g.tabla.encabezados" scope="col">{{ h }}</th></tr>
+          <tr *ngFor="let f of g.tabla.filas">
+            <th scope="row">{{ f[0] }}</th>
+            <td *ngFor="let v of f.slice(1)">{{ v }}</td>
+          </tr>
+        </table>
+        </div>
+      </figure>
+    </div>
+
+    <div class="ai-msg ai-pensando" *ngIf="enviando">
+      <ion-spinner name="dots" aria-label="Pensando"></ion-spinner>
+    </div>
+  </div>
+
+  <div class="ai-pie">
+    <textarea #entrada [(ngModel)]="texto" (keydown)="teclado($event)" [disabled]="enviando" rows="1"
+      maxlength="2000" aria-label="Tu pregunta" placeholder="Escribe tu pregunta..."></textarea>
+    <button class="ai-enviar" (click)="enviar()" [disabled]="enviando || !texto.trim()"
+      aria-label="Enviar">
+      <ion-icon name="send-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+</div>
+
+<!-- Grafica ampliada. Fuera del panel a proposito: si viviera dentro heredaria
+     su overflow:hidden y saldria recortada. -->
+<div class="ai-modal" *ngIf="graficaAmpliada" (click)="cerrarAmpliada()"
+  role="dialog" aria-modal="true" [attr.aria-label]="graficaAmpliada.titulo">
+  <div class="ai-modal-caja" #modalCaja (click)="$event.stopPropagation()" (keydown)="teclaEnBarra($event)">
+    <div class="ai-modal-cabecera">
+      <span class="ai-modal-titulo">{{ graficaAmpliada.titulo }}</span>
+      <button class="ai-modal-cerrar" #cerrarModal (click)="cerrarAmpliada()" aria-label="Cerrar">
+        <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+        Cerrar
+      </button>
+    </div>
+
+    <!-- Sin aria-hidden en el contenedor: aqui dentro vive la barra de
+         herramientas, que SI hay que anunciar y por la que se puede tabular. Lo
+         que se esconde del lector es el dibujo, y lo hace accesibilizarBarra()
+         sobre el propio <svg>, porque ese lo pinta ApexCharts. -->
+    <div class="ai-modal-cuerpo">
+      <apx-chart [series]="graficaAmpliada.series" [chart]="graficaAmpliada.chart"
+        [xaxis]="graficaAmpliada.xaxis" [yaxis]="graficaAmpliada.yaxis"
+        [stroke]="graficaAmpliada.stroke" [dataLabels]="graficaAmpliada.dataLabels"
+        [legend]="graficaAmpliada.legend"></apx-chart>
+
+      <!-- Los mismos numeros, para quien no ve el dibujo. La tabla del panel se
+           queda detras del modal y con aria-modal="true" es como si no
+           existiera, asi que el modal necesita la suya. -->
+      <div class="ai-solo-lectores">
+        <table>
+          <caption>{{ graficaAmpliada.titulo }}</caption>
+          <tr><th *ngFor="let h of graficaAmpliada.tabla.encabezados" scope="col">{{ h }}</th></tr>
+          <tr *ngFor="let f of graficaAmpliada.tabla.filas">
+            <th scope="row">{{ f[0] }}</th>
+            <td *ngFor="let v of f.slice(1)">{{ v }}</td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

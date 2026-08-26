@@ -394,5 +394,9 @@
       </ng-template>
     </ion-modal>
   </ion-split-pane>
+
+  <!-- Asistente IA: fuera del split-pane y del ngSwitch de los tableros.
+       Se enciende por compañia desde mes_settings (AI_FLAG). -->
+  <app-ai-chat *ngIf="aiHabilitado && showMenu"></app-ai-chat>
 </ion-app>
 <p-toast></p-toast>

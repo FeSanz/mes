@@ -54,6 +54,8 @@ import {
 import { FormsModule } from '@angular/forms';
 import { ApiService } from './services/api.service';
 import { EndpointsService } from './services/endpoints.service';
+import { AiService } from './services/ai.service';
+import { AiChatComponent } from './components/ai-chat/ai-chat.component';
 import { CommonModule } from '@angular/common';
 import { PermissionsService } from './services/permissions.service';
 
@@ -72,7 +74,7 @@ import { Device } from '@capacitor/device';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, AiChatComponent]
 })
 export class AppComponent implements OnInit {
   darkMode = false
@@ -90,6 +92,9 @@ export class AppComponent implements OnInit {
   isModalOpen = false
   user: any = {}
   showMenu = false;
+  // Interruptor por compañia del asistente IA (mes_settings -> AI_FLAG).
+  // Se recalcula al navegar, que es cuando puede haber cambiado la sesion.
+  aiHabilitado = false;
   editDashOrder = false
   constructor(
     private router: Router,
@@ -100,6 +105,7 @@ export class AppComponent implements OnInit {
     private navCtrl: NavController,
     public permissions: PermissionsService,
     private changeDetector: ChangeDetectorRef,
+    private ai: AiService,
   ) {
     addIcons({
       ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
@@ -121,6 +127,7 @@ export class AppComponent implements OnInit {
       this.user = {};
     }
 
+    this.aiHabilitado = this.ai.habilitado();
     isLogged ? this.username = String(localStorage.getItem('user') || "No user") : "Inicie sesión"
     const theme = localStorage.getItem('theme');
 
@@ -137,6 +144,7 @@ export class AppComponent implements OnInit {
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         this.showMenu = !event.url.includes('login');
+        this.aiHabilitado = this.ai.habilitado();
       }
     });
     this.initializeApp()
