@@ -79,16 +79,98 @@ export class AiService {
       : 'https://iot-services-rd-ww45.onrender.com/api';
 
   /**
-   * Interruptor por compañia. Vive en mes_settings y llega en el login dentro de
-   * userData.Company.Settings -- sin endpoint nuevo y sin migracion de esquema.
+   * La ultima respuesta de GET /ai/enabled. null = el servidor todavia no ha
+   * contestado en esta sesion, y manda lo que llego en el login.
+   *
+   * Atado al token: este servicio es `providedIn: 'root'` y sobrevive a un
+   * logout. Sin esto, saliendo de una compañia con el bot encendido y entrando
+   * en otra que lo tiene apagado --sin recargar la pagina-- el boton seguia
+   * dibujado hasta que venciera el plazo de abajo.
+   */
+  private delServidor: boolean | null = null;
+  private paraToken = '';
+  private preguntadoEn = 0;
+
+  /** Cada cuanto se le vuelve a preguntar al servidor, como mucho. */
+  private static readonly CADA_MS = 5 * 60 * 1000;
+
+  /**
+   * Le pregunta al servidor si el bot esta encendido, y se queda con la
+   * respuesta. Nunca lanza.
+   *
+   * Existe porque el login NO es el unico momento en que esto cambia: AI_FLAG
+   * se enciende en la base y el servidor lo aplica en el siguiente turno,
+   * mientras que userData.Company.Settings se queda con la foto del login. Sin
+   * esto, encender el bot en una compañia le pedia a todos sus usuarios volver
+   * a entrar para ver la burbuja.
+   *
+   * Se llama al navegar, asi que se limita sola: una peticion cada CADA_MS, no
+   * una por pantalla. Si falla, se queda con lo que ya tenia -- un parpadeo de
+   * red no es motivo para quitarle el boton a nadie.
+   */
+  async refrescar(): Promise<boolean> {
+    const token = localStorage.getItem('tk') || '';
+    if (token !== this.paraToken) {
+      this.paraToken = token;
+      this.delServidor = null;
+      this.preguntadoEn = 0;
+    }
+    if (!token || localStorage.getItem('isLogged') != 'true') return false;
+
+    // El plazo corre pase lo que pase, tambien si la peticion fallo. Atado a
+    // "todavia no ha contestado", un servidor caido daba una peticion por cada
+    // navegacion; y no contestar deja el boton como estaba, que es lo de antes.
+    const ahora = Date.now();
+    if (ahora - this.preguntadoEn < AiService.CADA_MS) return this.habilitado();
+    this.preguntadoEn = ahora;
+
+    try {
+      const response = await this.pedirEstado(token);
+      // Un 403 aqui es una respuesta, no un fallo: el usuario no tiene
+      // organizaciones o la compañia no lo tiene encendido. Boton fuera.
+      if (response.status === 403) {
+        this.delServidor = false;
+      } else if (response.status >= 200 && response.status <= 202) {
+        this.delServidor = response.data?.items?.enabled === true;
+      }
+      // Cualquier otro codigo --401, 5xx, un proxy de por medio-- no dice nada
+      // del interruptor. No se toca lo que hay. El 401 lo cierra el chat, que
+      // es donde hay una conversacion en la que avisar; aqui no.
+    } catch (e) {
+      // Sin red. Idem.
+    }
+    return this.habilitado();
+  }
+
+  /**
+   * La peticion, y nada mas. Aparte por un motivo practico: CapacitorHttp es un
+   * Proxy de registerPlugin() y spyOn() no lo agarra --el espia se instala sin
+   * quejarse y el servicio sigue llamando al de verdad--, asi que la prueba
+   * sustituye ESTO. Lo que hay que probar es lo de arriba: quien manda entre la
+   * foto del login y la respuesta del servidor, el plazo y el cambio de token.
+   */
+  protected async pedirEstado(token: string): Promise<{ status: number; data: any }> {
+    const response: HttpResponse = await CapacitorHttp.get({
+      url: `${this.urlRender}/ai/enabled`,
+      headers: { 'Authorization': 'Bearer ' + token },
+      connectTimeout: 10000,
+      readTimeout: 10000,
+    });
+    return { status: response.status, data: response.data };
+  }
+
+  /**
+   * Interruptor por compañia. Vive en mes_settings.
    *
    * Fila esperada:  name = 'AI_FLAG', value = 'true', enabled_flag = 'Y', type = 'AI'
    *
-   * Ojo: los settings solo se refrescan al iniciar sesion. Encender el bot para
-   * una compañia le pide a sus usuarios volver a entrar.
+   * Manda la respuesta del servidor (refrescar()) si ya la hay; si no, la foto
+   * que llego en el login dentro de userData.Company.Settings. En ese orden y
+   * no al reves: el login es la copia vieja.
    */
   habilitado(): boolean {
     if (localStorage.getItem('isLogged') != 'true') return false;
+    if (this.delServidor !== null) return this.delServidor;
     try {
       const userData = JSON.parse(localStorage.getItem('userData') || '{}');
       const settings = userData?.Company?.Settings;

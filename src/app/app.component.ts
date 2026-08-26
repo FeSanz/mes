@@ -145,6 +145,15 @@ export class AppComponent implements OnInit {
       if (event instanceof NavigationEnd) {
         this.showMenu = !event.url.includes('login');
         this.aiHabilitado = this.ai.habilitado();
+        // Y se le pregunta al servidor, que es el que sabe: AI_FLAG puede
+        // encenderse DESPUES del login, y userData.Company.Settings se queda
+        // con la foto de entonces. refrescar() se limita sola (una peticion
+        // cada pocos minutos), asi que esto no es una peticion por pantalla.
+        this.ai.refrescar().then((si) => {
+          if (si === this.aiHabilitado) return;
+          this.aiHabilitado = si;
+          this.changeDetector.detectChanges();
+        });
       }
     });
     this.initializeApp()
