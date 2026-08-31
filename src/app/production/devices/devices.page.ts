@@ -119,15 +119,18 @@ export class DevicesPage implements OnInit {
   convertirFormulaABloques(formula: string): any[] {
     if (!formula) return [];
 
-    // map(...) se captura como un solo bloque; el resto se tokeniza por separado
-    const tokens = formula.match(/map\([^)]*\)|sensor_value|[+\-*/]|\d+(?:\.\d+)?/g) || [];
+    // map(...) se captura como un solo bloque; el resto se tokeniza por separado.
+    // Los parentesis se CONSERVAN: guardar reconstruye la formula desde los
+    // bloques, y perderlos aqui convertia "(sensor_value + 5) * 2" en
+    // "sensor_value + 5 * 2" -- otro calculo, sin ningun aviso.
+    const tokens = formula.match(/map\([^)]*\)|sensor_value|[+\-*/()]|\d+(?:\.\d+)?/g) || [];
 
     return tokens.map(token => {
       let type: 'variable' | 'operator' | 'function' | 'number' = 'number';
 
       if (token.startsWith('map(')) type = 'function';
       else if (token === 'sensor_value') type = 'variable';
-      else if (['+', '-', '*', '/'].includes(token)) type = 'operator';
+      else if (['+', '-', '*', '/', '(', ')'].includes(token)) type = 'operator';
 
       return {
         id: Date.now().toString() + Math.random(), // ID único
@@ -423,7 +426,9 @@ export class DevicesPage implements OnInit {
   }
 
   guardarNumero() {
-    if (this.editingBlock) {
+    // Campo vacio -> ngModel deja null, y null.toString() reventaba ANTES del
+    // dismiss(): el popover se quedaba abierto. Vacio = no tocar el bloque.
+    if (this.editingBlock && this.valorTemporal !== null && this.valorTemporal !== undefined && `${this.valorTemporal}` !== '') {
       this.editingBlock.value = this.valorTemporal.toString();
     }
     this.popoverNumber.dismiss();
