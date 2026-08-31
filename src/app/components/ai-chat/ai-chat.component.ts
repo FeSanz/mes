@@ -4,8 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { addIcons } from 'ionicons';
-import { closeOutline, sendOutline, documentTextOutline, expandOutline } from 'ionicons/icons';
+import { closeOutline, sendOutline, documentTextOutline, expandOutline, ellipsisVertical, trashOutline } from 'ionicons/icons';
 import { AiGrafica, AiMensaje, AiReporte, AiService } from 'src/app/services/ai.service';
+import { AlertsService } from 'src/app/services/alerts.service';
 
 /**
  * Del formato del backend al de ApexCharts. La traduccion vive aqui a proposito:
@@ -251,6 +252,23 @@ export class AiChatComponent implements AfterViewChecked, OnDestroy {
   enviando = false;
   texto = '';
 
+  // El menu de los tres puntos de la cabecera.
+  menu = false;
+  // Se pone al eliminar, para que la burbuja se vaya sin esperar a recargar.
+  // El estado de verdad es AI_FLAG en el servidor; esto solo lo refleja.
+  oculto = false;
+
+  // "Eliminar" apaga el asistente de la compañia ENTERA, no solo de esta
+  // pantalla. El backend lo reserva a SuperAdmin y contesta 403 al resto, asi
+  // que a los demas ni se les ofrece.
+  readonly puedeEliminar = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('userData') || '{}')?.Role === 'SuperAdmin';
+    } catch {
+      return false;
+    }
+  })();
+
   // Lo que se ofrece con el panel vacio. Cuatro y cortos: una lista larga es un
   // menu, y un menu obliga a leerlo antes de escribir. Cada uno cae en una sola
   // herramienta del backend (panorama, produccion, paros, ordenes), que es lo
@@ -294,8 +312,8 @@ export class AiChatComponent implements AfterViewChecked, OnDestroy {
   // ayer apunta a otra grafica hoy.
   private abrioElModal: HTMLElement | null = null;
 
-  constructor(private ai: AiService) {
-    addIcons({ closeOutline, sendOutline, documentTextOutline, expandOutline });
+  constructor(private ai: AiService, private alerts: AlertsService) {
+    addIcons({ closeOutline, sendOutline, documentTextOutline, expandOutline, ellipsisVertical, trashOutline });
   }
 
   ngAfterViewChecked() {
@@ -326,6 +344,7 @@ export class AiChatComponent implements AfterViewChecked, OnDestroy {
    */
   alternar() {
     this.abierto = !this.abierto;
+    this.menu = false;
     if (this.abierto) { this.pegadoAbajo = true; this.bajar(true); }
     this.enfocar = this.abierto ? 'entrada' : 'lanzador';
   }
@@ -340,6 +359,7 @@ export class AiChatComponent implements AfterViewChecked, OnDestroy {
   @HostListener('document:keydown.escape')
   cerrarConEscape() {
     if (this.graficaAmpliada) { this.cerrarAmpliada(); return; }
+    if (this.menu) { this.menu = false; return; }
     if (this.abierto) this.alternar();
   }
 
@@ -638,6 +658,30 @@ export class AiChatComponent implements AfterViewChecked, OnDestroy {
       this.mensajes.push({ role: 'assistant', content: error, html: aHtml(error) });
       this.bajar();
     }
+  }
+
+  alternarMenu() {
+    this.menu = !this.menu;
+  }
+
+  /**
+   * Mismo gesto que "Eliminar" en el menu de un widget del dashboard, pero el
+   * alcance NO es el mismo y por eso el texto de la confirmacion lo dice: un
+   * widget sale de un tablero, esto quita el asistente de toda la compañia.
+   */
+  async eliminar() {
+    this.menu = false;
+    const seguro = await this.alerts.ShowAlert(
+      '¿Eliminar el asistente para toda la compañía? Dejará de estar disponible para todos sus usuarios.',
+      'Alerta', 'Atrás', 'Eliminar'
+    );
+    if (!seguro) return;
+
+    const error = await this.ai.quitar();
+    if (error) { this.alerts.Error(error); return; }
+    this.abierto = false;
+    this.oculto = true;
+    this.alerts.Success('Asistente eliminado');
   }
 
   limpiar() {

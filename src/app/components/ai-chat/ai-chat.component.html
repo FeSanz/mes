@@ -15,7 +15,7 @@
   </svg>
 </ng-template>
 
-<button class="ai-burbuja" #lanzador *ngIf="!abierto" (click)="alternar()"
+<button class="ai-burbuja" #lanzador *ngIf="!abierto && !oculto" (click)="alternar()"
   aria-label="Abrir el asistente" title="Asistente">
   <ng-container *ngTemplateOutlet="robot"></ng-container>
 </button>
@@ -24,12 +24,25 @@
   <div class="ai-cabecera">
     <ng-container *ngTemplateOutlet="robot"></ng-container>
     <span class="ai-titulo">Asistente</span>
-    <!-- Escondido mientras hay una pregunta en vuelo: limpiar a media espera deja
-         entrar la respuesta a una conversacion vacia, y esa respuesta huerfana viaja
-         como historial en el turno siguiente. -->
-    <button class="ai-icono" (click)="limpiar()" *ngIf="mensajes.length && !enviando" aria-label="Limpiar la conversacion" title="Limpiar">Limpiar</button>
+    <button class="ai-icono" (click)="alternarMenu()" [attr.aria-expanded]="menu"
+      aria-label="Más opciones" title="Opciones">
+      <ion-icon name="ellipsis-vertical" aria-hidden="true"></ion-icon>
+    </button>
     <button class="ai-icono" (click)="alternar()" aria-label="Cerrar el asistente" title="Cerrar">
       <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+
+  <!-- Los tres puntos, como en los widgets del dashboard: lo que no es "cerrar"
+       vive detras del menu y no suelto en la barra. -->
+  <div class="ai-menu" *ngIf="menu" role="menu">
+    <!-- Limpiar se deshabilita (no se esconde) mientras hay una pregunta en vuelo:
+         limpiar a media espera deja entrar la respuesta a una conversacion vacia, y
+         esa respuesta huerfana viaja como historial en el turno siguiente. -->
+    <button role="menuitem" (click)="limpiar(); menu = false"
+      [disabled]="!mensajes.length || enviando">Limpiar conversación</button>
+    <button role="menuitem" class="ai-borrar" (click)="eliminar()" *ngIf="puedeEliminar">
+      <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>Eliminar
     </button>
   </div>
 

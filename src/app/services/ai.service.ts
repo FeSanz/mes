@@ -223,6 +223,27 @@ export class AiService {
    *
    * @returns null si salio bien; el texto del error si no.
    */
+  /**
+   * Quita el asistente de la compañia (DELETE /ai/enabled -> AI_FLAG en false).
+   * Devuelve null si salio bien, o el mensaje de error.
+   *
+   * Solo SuperAdmin: el backend lo exige y contesta 403 al resto. El menu del
+   * chat no le ofrece la opcion a nadie mas, para no enseñar un boton que ya se
+   * sabe que va a fallar.
+   */
+  async quitar(): Promise<string | null> {
+    const respuesta: any = await this.api.DeleteRequestRender('ai/enabled');
+    if (!respuesta || respuesta.errorsExistFlag) {
+      return respuesta?.message || 'No se pudo eliminar el asistente';
+    }
+    // La burbuja se dibuja con la respuesta guardada de /ai/enabled. Si no se
+    // tira aqui, el asistente vuelve a aparecer al cambiar de pantalla y no se
+    // va hasta que venza CADA_MS.
+    this.delServidor = false;
+    this.preguntadoEn = 0;
+    return null;
+  }
+
   async descargarReporte(reporte: AiReporte): Promise<string | null> {
     const token = localStorage.getItem('tk');
     if (!token) {
