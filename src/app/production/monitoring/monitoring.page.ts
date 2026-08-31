@@ -445,7 +445,8 @@ export class MonitoringPage {
         provider: this.aiForm.provider,
         api_key: llave,
         model: this.aiForm.model.trim() || undefined,
-        base_url: this.aiForm.base_url.trim() || undefined,
+        // groq y openai resuelven su URL en el servidor; solo ollama la manda
+        base_url: this.aiForm.provider === 'ollama' ? (this.aiForm.base_url.trim() || undefined) : undefined,
       });
       if (error) { this.alerts.Error(error); return; }   // el modal queda abierto
       this.aiCredenciales = await this.ai.credenciales(companyId);
