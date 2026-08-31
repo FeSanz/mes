@@ -255,7 +255,7 @@
           <!-- groq y openai traen URL por defecto en el servidor; solo ollama la exige -->
           <ion-item *ngIf="aiForm.provider === 'ollama'">
             <ion-input type="text" [(ngModel)]="aiForm.base_url"
-              placeholder="http://... de tu servidor Ollama" style="text-align: right;">
+              [placeholder]="credencialDe(aiForm.provider)?.base_url || 'http://... de tu servidor Ollama'" style="text-align: right;">
               <div slot="label"><ion-text color="primary">URL base:</ion-text></div>
             </ion-input>
           </ion-item>
