@@ -1,4 +1,4 @@
-import { aHtml, seVe, siguienteFoco } from './ai-chat.component';
+import { aApex, aHtml, seVe, siguienteFoco } from './ai-chat.component';
 
 /**
  * El renderizador de markdown de la burbuja. Es lo unico del componente con
@@ -54,6 +54,22 @@ describe('aHtml (markdown de la burbuja)', () => {
   it('no revienta con texto vacio ni con null', () => {
     expect(aHtml('')).toBe('');
     expect(aHtml(null as any)).toBe('');
+  });
+
+  // ApexCharts pinta leyenda y titulo del tooltip con innerHTML sin escapar, y
+  // el sanitizador de Angular no ve ese DOM: una maquina llamada <img onerror>
+  // en la base era XSS almacenado. La tabla accesible va interpolada en la
+  // plantilla (escapa sola), asi que ahi el nombre viaja crudo.
+  it('escapa el HTML en lo que entra a ApexCharts, y solo ahi', () => {
+    const cfg = aApex({
+      titulo: 't', tipo: 'barras', unidad: '',
+      eje_x: ['<b>x</b>'],
+      series: [{ nombre: '<img src=x onerror=alert(1)>', datos: [1] }],
+    } as any);
+    expect(cfg.series[0].name).not.toContain('<img');
+    expect(cfg.series[0].name).toContain('&lt;img');
+    expect(cfg.xaxis.categories[0]).not.toContain('<b>');
+    expect(cfg.tabla.encabezados[1]).toContain('<img');   // crudo: lo escapa la plantilla
   });
 
   it('una linea con | pero sin separadora es un parrafo, no una tabla', () => {

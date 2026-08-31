@@ -39,10 +39,16 @@
        (scroll): se apunta si el usuario esta al final ANTES de que llegue nada,
        para no arrastrarlo hacia abajo mientras relee. -->
   <div class="ai-cuerpo" #cuerpo (scroll)="alDesplazar()" role="log" aria-live="polite" aria-atomic="false">
-    <p class="ai-vacio" *ngIf="!mensajes.length">
-      Pregúntame por tus órdenes, producción, paros o sensores.<br>
-      Solo veo la información de tu empresa.
-    </p>
+    <!-- Los atajos son la respuesta a "y ahora que le pregunto": el panel abre
+         vacio y quien no lo ha usado nunca no sabe que se le puede pedir. Cada
+         uno es una pregunta de verdad, de las que el modelo resuelve con una
+         sola herramienta. -->
+    <div class="ai-vacio" *ngIf="!mensajes.length">
+      <p>Pregúntame por tus órdenes, producción, paros o sensores.</p>
+      <div class="ai-atajos">
+        <button *ngFor="let a of ATAJOS" class="ai-atajo" (click)="atajo(a)" [disabled]="enviando">{{ a }}</button>
+      </div>
+    </div>
 
     <div class="ai-msg" *ngFor="let m of mensajes" [class.ai-yo]="m.role === 'user'"
       [class.ai-con-grafica]="m.graficas?.length">
@@ -99,8 +105,9 @@
   </div>
 
   <div class="ai-pie">
-    <textarea #entrada [(ngModel)]="texto" (keydown)="teclado($event)" [disabled]="enviando" rows="1"
-      maxlength="2000" aria-label="Tu pregunta" placeholder="Escribe tu pregunta..."></textarea>
+    <textarea #entrada [(ngModel)]="texto" (keydown)="teclado($event)" (input)="ajustarAlto()"
+      [disabled]="enviando" rows="1" maxlength="2000" aria-label="Tu pregunta"
+      placeholder="Escribe tu pregunta..."></textarea>
     <button class="ai-enviar" (click)="enviar()" [disabled]="enviando || !texto.trim()"
       aria-label="Enviar">
       <ion-icon name="send-outline" aria-hidden="true"></ion-icon>

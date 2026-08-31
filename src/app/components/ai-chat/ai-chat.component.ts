@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { AfterViewChecked, Component, ElementRef, HostListener, ViewChild } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IonIcon, IonSpinner } from '@ionic/angular/standalone';
 import { NgApexchartsModule } from 'ng-apexcharts';
@@ -26,7 +26,24 @@ import { AiGrafica, AiMensaje, AiReporte, AiService } from 'src/app/services/ai.
  * mismo que el color que acaba teniendo el panel. Se lee el color de texto que
  * este puesto, y el fondo se deja transparente para que sea el del mensaje.
  */
-function aApex(g: AiGrafica, alMontar?: () => void) {
+/**
+ * ApexCharts pinta la leyenda y el titulo del tooltip con innerHTML, SIN
+ * escapar (Legend.js / Labels.js de la libreria). El sanitizador de Angular no
+ * interviene: es DOM que crea la libreria, no un binding. Una maquina llamada
+ * `<img onerror=...>` en la base seria XSS almacenado en cuanto alguien pidiera
+ * "grafica la produccion por maquina". Todo texto que entra a ApexCharts pasa
+ * por aqui; la tabla accesible NO -- va interpolada en la plantilla, que ya
+ * escapa sola, y escaparla dos veces mostraria `&lt;`.
+ */
+function escaparParaApex(t: string | number): string {
+  return String(t)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function aApex(g: AiGrafica, alMontar?: () => void) {
   return {
     // El titulo lo pinta la plantilla como <figcaption>, no ApexCharts: asi es
     // texto de la pagina -- se copia, se busca y lo lee un lector de pantalla --
@@ -40,7 +57,7 @@ function aApex(g: AiGrafica, alMontar?: () => void) {
       encabezados: ['', ...g.series.map((s) => s.nombre + (g.unidad ? ` (${g.unidad})` : ''))],
       filas: g.eje_x.map((x, i) => [etiqueta(x), ...g.series.map((s) => s.datos[i])]),
     },
-    series: g.series.map((s) => ({ name: s.nombre, data: s.datos })),
+    series: g.series.map((s) => ({ name: escaparParaApex(s.nombre), data: s.datos })),
     chart: {
       type: (g.tipo === 'barras' ? 'bar' : 'line') as any,
       height: 190,
@@ -52,7 +69,7 @@ function aApex(g: AiGrafica, alMontar?: () => void) {
       events: alMontar ? { mounted: alMontar } : undefined,
     },
     xaxis: {
-      categories: g.eje_x.map((x) => etiqueta(x)),
+      categories: g.eje_x.map((x) => escaparParaApex(etiqueta(x))),
       // Con 30 tramos las etiquetas se pisan: se dejan 6 y se rotan.
       tickAmount: 6,
       labels: { rotate: -45, style: { fontSize: '10px' } },
@@ -223,7 +240,7 @@ export function siguienteFoco<T>(enfocables: T[], activo: T | null, shift: boole
   standalone: true,
   imports: [CommonModule, FormsModule, IonIcon, IonSpinner, NgApexchartsModule],
 })
-export class AiChatComponent implements AfterViewChecked {
+export class AiChatComponent implements AfterViewChecked, OnDestroy {
   @ViewChild('cuerpo') cuerpo?: ElementRef<HTMLDivElement>;
   @ViewChild('entrada') entrada?: ElementRef<HTMLTextAreaElement>;
   @ViewChild('lanzador') lanzador?: ElementRef<HTMLButtonElement>;
@@ -233,6 +250,17 @@ export class AiChatComponent implements AfterViewChecked {
   abierto = false;
   enviando = false;
   texto = '';
+
+  // Lo que se ofrece con el panel vacio. Cuatro y cortos: una lista larga es un
+  // menu, y un menu obliga a leerlo antes de escribir. Cada uno cae en una sola
+  // herramienta del backend (panorama, produccion, paros, ordenes), que es lo
+  // que hace que respondan rapido y sin rodeos.
+  readonly ATAJOS = [
+    '¿Cómo va la planta hoy?',
+    'Producción de esta semana',
+    'Paros de los últimos 7 días',
+    'Órdenes atrasadas',
+  ];
   // Las graficas se guardan ya traducidas: mapearlas en la plantilla las
   // recalcularia en cada ciclo de deteccion de cambios y ApexCharts se
   // redibujaria sin parar. `html` va por lo mismo: el markdown se convierte una
@@ -464,6 +492,13 @@ export class AiChatComponent implements AfterViewChecked {
     destino.click();
   }
 
+  /** Si el componente muere con el modal abierto (un logout navega a /login y
+   *  el *ngIf lo tumba), el observador no puede quedarse vivo. */
+  ngOnDestroy() {
+    this.vigilanteDelMenu?.disconnect();
+    this.vigilanteDelMenu = null;
+  }
+
   cerrarAmpliada() {
     this.vigilanteDelMenu?.disconnect();
     this.vigilanteDelMenu = null;
@@ -537,6 +572,9 @@ export class AiChatComponent implements AfterViewChecked {
     const historial = this.mensajes.slice();
     this.mensajes.push({ role: 'user', content: pregunta });
     this.texto = '';
+    // Vuelve al renglon unico. No vale ajustarAlto(): ngModel aun no ha escrito
+    // el valor vacio en el DOM y scrollHeight seguiria midiendo la pregunta.
+    if (this.entrada) this.entrada.nativeElement.style.height = '';
     this.enviando = true;
     // La pregunta propia baja siempre, haya estado donde haya estado: el usuario
     // acaba de escribirla y espera verla.
@@ -554,6 +592,29 @@ export class AiChatComponent implements AfterViewChecked {
     });
     this.enviando = false;
     this.bajar();
+  }
+
+  /** Un atajo es la pregunta ya escrita: se manda tal cual, sin pasar por el
+   *  campo, que es lo que el usuario espera al pulsar algo que YA es una frase. */
+  atajo(pregunta: string) {
+    if (this.enviando) return;
+    this.texto = pregunta;
+    this.enviar();
+  }
+
+  /**
+   * El campo nace de un renglon y no crecia solo: al escribir el segundo, el
+   * primero se iba hacia arriba y se perdia de vista. Se recalcula el alto con
+   * el contenido, hasta el max-height del CSS, y de ahi en adelante desplaza.
+   *
+   * `field-sizing: content` haria esto en una linea de CSS, pero no existe en el
+   * WebKit de iOS -- o sea en la mitad de los clientes de este MES.
+   */
+  ajustarAlto() {
+    const el = this.entrada?.nativeElement;
+    if (!el) return;
+    el.style.height = 'auto';          // primero encoge: si no, nunca baja
+    el.style.height = `${el.scrollHeight}px`;
   }
 
   // Enter manda, Shift+Enter hace salto de linea.
