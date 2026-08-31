@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { CapacitorHttp, HttpResponse } from '@capacitor/core';
+import { Subject } from 'rxjs';
 import { ApiService } from './api.service';
 
 export interface AiMensaje {
@@ -241,6 +242,59 @@ export class AiService {
     // va hasta que venza CADA_MS.
     this.delServidor = false;
     this.preguntadoEn = 0;
+    return null;
+  }
+
+  /**
+   * Avisa cuando el interruptor cambia SIN navegar. app.component recalcula
+   * aiHabilitado en cada NavigationEnd, pero encender desde el modal de
+   * "Agregar widget" no navega a ningun lado: sin esto, la burbuja no aparece
+   * hasta la siguiente pantalla.
+   */
+  readonly cambio = new Subject<boolean>();
+
+  /** Catalogo de proveedores de LLM (GET /ai/providers). */
+  async proveedores(): Promise<any[]> {
+    const respuesta: any = await this.api.GetRequestRender('ai/providers', false);
+    return Array.isArray(respuesta?.items) ? respuesta.items : [];
+  }
+
+  /** Que llave hay configurada, sin la llave (GET /ai/credentials). */
+  async credenciales(companyId: number): Promise<any[]> {
+    const respuesta: any = await this.api.GetRequestRender('ai/credentials?company_id=' + companyId, false);
+    return Array.isArray(respuesta?.items) ? respuesta.items : [];
+  }
+
+  /**
+   * Guarda o rota la llave del LLM (POST /ai/credentials). La validacion fina
+   * --prefijo, largo, model con llave nueva, base_url de ollama, anti-SSRF--
+   * vive en el backend y sus mensajes llegan legibles; aqui no se duplica.
+   * Devuelve null si salio bien, o el mensaje de error.
+   */
+  async guardarCredencial(datos: { company_id: number; provider: string; api_key: string; model?: string; base_url?: string }): Promise<string | null> {
+    const respuesta: any = await this.api.PostRequestRender('ai/credentials', datos);
+    if (!respuesta || respuesta.errorsExistFlag) {
+      return respuesta?.message || 'No se pudo guardar la llave';
+    }
+    return null;
+  }
+
+  /**
+   * Enciende el asistente de la compañia (POST /ai/enabled). El espejo de
+   * quitar(): al exito la burbuja aparece YA, sin esperar CADA_MS ni navegar.
+   * Devuelve null si salio bien, o el mensaje de error.
+   */
+  async encender(companyId: number): Promise<string | null> {
+    const respuesta: any = await this.api.PostRequestRender('ai/enabled', { company_id: companyId });
+    if (!respuesta || respuesta.errorsExistFlag) {
+      return respuesta?.message || 'No se pudo habilitar el asistente';
+    }
+    // Atado al token actual, o el siguiente habilitado() lo tiraria por sesion
+    // desconocida (olvidarSiCambioLaSesion).
+    this.paraToken = localStorage.getItem('tk') || '';
+    this.delServidor = true;
+    this.preguntadoEn = Date.now();
+    this.cambio.next(true);
     return null;
   }
 

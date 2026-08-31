@@ -124,14 +124,14 @@
         </ion-toolbar>
       </ion-header>
       <ion-content class="ion-padding">
-        <ion-item>
+        <ion-item *ngIf="newWidgetData.widgetType !== 'asistente'">
           <ion-input type="text" placeholder="" [(ngModel)]="newWidgetData.name" style="text-align: right;">
             <div slot="label"><ion-text color="primary">Nombre:</ion-text></div>
           </ion-input>
         </ion-item>
         <ion-item>
           <ion-select label="Tipo de widget:" color="primary" [(ngModel)]="newWidgetData.widgetType"
-            interface="popover">
+            (ionChange)="onWidgetTypeChange()" interface="popover">
             <ion-select-option value="chart">Chart</ion-select-option>
             <ion-select-option value="heatmap">Mapa de calor</ion-select-option>
             <ion-select-option value="thermo">Termómetro</ion-select-option>
@@ -146,6 +146,7 @@
             <ion-select-option value="sparkline">Sparkline</ion-select-option>
             <ion-select-option value="availability">Disponibilidad</ion-select-option>
             <ion-select-option value="plantmap">Mapa de planta</ion-select-option>
+            <ion-select-option value="asistente" *ngIf="permissions.isSuperAdmin()">Asistente IA</ion-select-option>
           </ion-select>
         </ion-item>
         <ion-item *ngIf="newWidgetData.widgetType == 'sparkline'">
@@ -218,6 +219,44 @@
               (ionChange)="toggleNewWidgetStatus('completed', $event.detail.checked)">
               Finalizada
             </ion-toggle>
+          </ion-item>
+        </ng-container>
+        <!-- Asistente IA: no crea widget -- guarda la llave y enciende AI_FLAG
+             para toda la compañia; el chat es la burbuja flotante de siempre -->
+        <ng-container *ngIf="newWidgetData.widgetType === 'asistente'">
+          <ion-item lines="none">
+            <ion-label class="ion-text-wrap" color="medium">
+              El asistente se habilita para toda la compañía y aparece como burbuja flotante en todas las
+              pantallas, no como tarjeta de este tablero.
+            </ion-label>
+          </ion-item>
+          <ion-item>
+            <ion-select label="Proveedor:" color="primary" [(ngModel)]="aiForm.provider" interface="popover">
+              <ion-select-option *ngFor="let p of aiProviders" [value]="p.provider">{{ p.provider }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item *ngIf="credencialDe(aiForm.provider) as cred" lines="none">
+            <ion-label class="ion-text-wrap" color="medium">
+              Llave configurada: {{ cred.provider }} ····{{ cred.last4 }} — deja la llave vacía para conservarla.
+            </ion-label>
+          </ion-item>
+          <ion-item>
+            <ion-input type="password" [(ngModel)]="aiForm.api_key"
+              [placeholder]="credencialDe(aiForm.provider) ? '(conservar la actual)' : ''" style="text-align: right;">
+              <div slot="label"><ion-text color="primary">Llave:</ion-text></div>
+            </ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input type="text" [(ngModel)]="aiForm.model"
+              [placeholder]="credencialDe(aiForm.provider)?.model || 'obligatorio con llave nueva'" style="text-align: right;">
+              <div slot="label"><ion-text color="primary">Modelo:</ion-text></div>
+            </ion-input>
+          </ion-item>
+          <ion-item>
+            <ion-input type="text" [(ngModel)]="aiForm.base_url"
+              placeholder="obligatoria solo para ollama" style="text-align: right;">
+              <div slot="label"><ion-text color="primary">URL base:</ion-text></div>
+            </ion-input>
           </ion-item>
         </ng-container>
         <ion-item *ngIf="newWidgetData.widgetType == 'chart'">
@@ -359,13 +398,13 @@
           </ion-range>
         </div>
         <!--Heatmap END-->
-        <ion-item lines="none">
+        <ion-item lines="none" *ngIf="newWidgetData.widgetType !== 'asistente'">
           <ion-toggle [checked]="newWidgetData.borderFlag == 'Y'"
             (ionChange)="newWidgetData.borderFlag = $event.detail.checked ? 'Y' : 'N'">
             Borde
           </ion-toggle>
         </ion-item>
-        <ng-container *ngIf="newWidgetData.widgetType != 'alerts' && newWidgetData.widgetType != 'availability' && newWidgetData.widgetType != 'plantmap'">
+        <ng-container *ngIf="newWidgetData.widgetType != 'alerts' && newWidgetData.widgetType != 'availability' && newWidgetData.widgetType != 'plantmap' && newWidgetData.widgetType !== 'asistente'">
         <ion-item-sliding *ngFor="let sensor of newWidgetData.sensors; let i = index" lines="full">
           <ion-item>
             <ion-select label="Dispositivo:" color="primary" [(ngModel)]="sensor.machine_id" label-placement="floating"
@@ -450,7 +489,7 @@
           </ion-item-sliding>
         </div>
         <div class="ion-text-center"
-          *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff' && newWidgetData.widgetType != 'counter' && newWidgetData.widgetType != 'heatmap' && newWidgetData.widgetType != 'progressbar' && newWidgetData.widgetType != 'alerts' && newWidgetData.widgetType != 'sparkline' && newWidgetData.widgetType != 'availability' && newWidgetData.widgetType != 'plantmap'">
+          *ngIf="newWidgetData.widgetType != 'thermo' && newWidgetData.widgetType != 'gauge' && newWidgetData.widgetType != 'watertank' && newWidgetData.widgetType != 'onoff' && newWidgetData.widgetType != 'counter' && newWidgetData.widgetType != 'heatmap' && newWidgetData.widgetType != 'progressbar' && newWidgetData.widgetType != 'alerts' && newWidgetData.widgetType != 'sparkline' && newWidgetData.widgetType != 'availability' && newWidgetData.widgetType != 'plantmap' && newWidgetData.widgetType !== 'asistente'">
           <ion-button fill="outline" (click)="addNewSensor()">Agregar sensor</ion-button>
         </div>
         <div class="ion-text-center" *ngIf="newWidgetData.widgetType == 'heatmap'">

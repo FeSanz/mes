@@ -171,4 +171,28 @@ describe('AiService: cuando se dibuja el boton', () => {
     expect(await servicio.refrescar()).toBe(false);
     expect(pedir).not.toHaveBeenCalled();
   });
+
+  // El alta desde "Agregar widget". encender() es el espejo de quitar(): la
+  // burbuja tiene que aparecer YA, sin esperar CADA_MS ni cambiar de pantalla.
+  it('encender() enciende el boton de inmediato y avisa por cambio', async () => {
+    const api = { PostRequestRender: () => Promise.resolve({ errorsExistFlag: false, message: 'Asistente habilitado' }) };
+    const svc = new AiService(api as any);
+    let avisado: boolean | null = null;
+    svc.cambio.subscribe((si) => avisado = si);
+
+    expect(await svc.encender(1)).toBeNull();
+    expect(svc.habilitado()).withContext('el login decia false y no debe mandar ya').toBe(true);
+    expect(avisado).withContext('app.component no se entero').toBe(true as any);
+  });
+
+  it('encender() con error devuelve el mensaje y no toca el boton', async () => {
+    const api = { PostRequestRender: () => Promise.resolve({ errorsExistFlag: true, message: 'Solo un SuperAdmin puede hacer esta configuracion' }) };
+    const svc = new AiService(api as any);
+    let avisado = false;
+    svc.cambio.subscribe(() => avisado = true);
+
+    expect(await svc.encender(1)).toBe('Solo un SuperAdmin puede hacer esta configuracion');
+    expect(svc.habilitado()).withContext('un 403 no puede dibujar la burbuja').toBe(false);
+    expect(avisado).toBe(false);
+  });
 });

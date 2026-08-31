@@ -156,6 +156,12 @@ export class AppComponent implements OnInit {
         });
       }
     });
+    // Encender desde "Agregar widget" no navega: el aviso llega por aqui para
+    // que la burbuja aparezca sin recargar ni cambiar de pantalla.
+    this.ai.cambio.subscribe((si) => {
+      this.aiHabilitado = si;
+      this.changeDetector.detectChanges();
+    });
     this.initializeApp()
     if (this.platform.is('capacitor')) {
       PushNotifications.requestPermissions().then(async result => {

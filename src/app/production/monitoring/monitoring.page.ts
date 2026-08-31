@@ -8,6 +8,7 @@ import {
 import { WebSocketService } from 'src/app/services/web-socket.service';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
+import { AiService } from 'src/app/services/ai.service';
 import { ChartsComponent } from 'src/app/components/charts/charts.component';
 import { NgxColorsModule } from 'ngx-colors';
 import { GaugeComponent } from 'src/app/components/gauge/gauge.component';
@@ -112,11 +113,18 @@ export class MonitoringPage {
     { name: 'pump', file: 'pump.png' },
     { name: 'idea', file: 'idea.png' }
   ];
+  // El tipo "asistente" del catalogo. No es un widget: no crea fila en
+  // mes_dashboards ni tarjeta en el tablero -- guarda la llave del LLM y
+  // enciende AI_FLAG para TODA la compañia; el chat sigue siendo la burbuja.
+  aiProviders: any[] = [];
+  aiCredenciales: any[] = [];
+  aiForm = { provider: 'groq', api_key: '', model: '', base_url: '' };
   constructor(
     private api: ApiService,
     private router: Router,
     private route: ActivatedRoute,
     private alerts: AlertsService,
+    private ai: AiService,
     public permissions: PermissionsService,
     private changeDetector: ChangeDetectorRef) {
     addIcons({ menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline });
@@ -249,8 +257,8 @@ export class MonitoringPage {
       this.newWidgetData.limit = 8
       this.newWidgetData.dateRange = 'last1h'
       this.newWidgetData.windowRange = 'today'
-      this.newWidgetData.machine_id = this.machines[0].machine_id
-      this.newWidgetData.machine_name = this.machines[0].machine_name
+      this.newWidgetData.machine_id = this.machines[0]?.machine_id
+      this.newWidgetData.machine_name = this.machines[0]?.machine_name
       this.newWidgetData.rules = [{
         from: 0,
         to: 100,
@@ -258,8 +266,9 @@ export class MonitoringPage {
         color: "#003699ff"
       }]
 
-      this.newWidgetData.sensors[0].machine_id = this.machines[0].machine_id
-      this.newWidgetData.sensors[0].sensor_id = this.machines[0].sensors[0].sensor_id
+      this.newWidgetData.sensors[0].machine_id = this.machines[0]?.machine_id
+      this.newWidgetData.sensors[0].sensor_id = this.machines[0]?.sensors?.[0]?.sensor_id
+      this.aiForm = { provider: this.aiForm.provider, api_key: '', model: '', base_url: '' }
     } else {
       setTimeout(() => {
         this.newWidgetData.name = "Widget " + (this.widgets.length + 1)
@@ -279,10 +288,10 @@ export class MonitoringPage {
         this.newWidgetData.limit = 8
         this.newWidgetData.dateRange = 'last1h'
         this.newWidgetData.windowRange = 'today'
-        this.newWidgetData.machine_id = this.machines[0].machine_id
-        this.newWidgetData.machine_name = this.machines[0].machine_name
-        this.newWidgetData.sensors[0].machine_id = this.machines[0].machine_id
-        this.newWidgetData.sensors[0].sensor_id = this.machines[0].sensors[0].sensor_id
+        this.newWidgetData.machine_id = this.machines[0]?.machine_id
+        this.newWidgetData.machine_name = this.machines[0]?.machine_name
+        this.newWidgetData.sensors[0].machine_id = this.machines[0]?.machine_id
+        this.newWidgetData.sensors[0].sensor_id = this.machines[0]?.sensors?.[0]?.sensor_id
         this.newWidgetData.rules = [{
           from: 0,
           to: 100,
@@ -302,6 +311,7 @@ export class MonitoringPage {
     return machine ? machine.sensors : [];
   }
   async addNewWidget() {
+    if (this.newWidgetData.widgetType == 'asistente') { await this.guardarAsistente(); return; }
     const body: any = {
       "user_id": this.user.UserId,
       "color": this.newWidgetData.color,
@@ -401,6 +411,49 @@ export class MonitoringPage {
   ChangeSensor(sensor: any) {
     const selectedSensor = this.getSensorsForMachine(sensor.machine_id).find((s: any) => s.sensor_id === sensor.sensor_id);
     sensor.sensor_name = selectedSensor.sensor_name;
+  }
+  // Al elegir "Asistente IA" en el catalogo: proveedores y credencial actual,
+  // una sola vez por sesion de pagina (dos GET chicos, no hace falta spinner).
+  async onWidgetTypeChange() {
+    if (this.newWidgetData.widgetType != 'asistente' || this.aiProviders.length) return;
+    const companyId = this.user?.Company?.CompanyId;
+    [this.aiProviders, this.aiCredenciales] = await Promise.all([
+      this.ai.proveedores(),
+      this.ai.credenciales(companyId)
+    ]);
+    const activa = this.aiCredenciales[0];
+    if (activa) this.aiForm.provider = activa.provider;
+    this.changeDetector.detectChanges();
+  }
+  credencialDe(provider: string) {
+    return this.aiCredenciales.find((c: any) => c.provider === provider);
+  }
+  // El "guardar" del tipo asistente: llave a la boveda (si se capturo) y
+  // AI_FLAG encendido. NO crea widget: el chat es la burbuja de siempre.
+  async guardarAsistente() {
+    const companyId = this.user?.Company?.CompanyId;
+    const llave = this.aiForm.api_key.trim();
+    const previa = this.credencialDe(this.aiForm.provider);
+    if (!llave && !previa) {
+      // Encender sin credencial deja un chat que solo sabe dar error.
+      this.alerts.Error('Captura la llave del proveedor antes de encender el asistente');
+      return;
+    }
+    if (llave) {   // llave vacia + credencial previa = conservar la que hay
+      const error = await this.ai.guardarCredencial({
+        company_id: companyId,
+        provider: this.aiForm.provider,
+        api_key: llave,
+        model: this.aiForm.model.trim() || undefined,
+        base_url: this.aiForm.base_url.trim() || undefined,
+      });
+      if (error) { this.alerts.Error(error); return; }   // el modal queda abierto
+      this.aiCredenciales = await this.ai.credenciales(companyId);
+    }
+    const error = await this.ai.encender(companyId);
+    if (error) { this.alerts.Error(error); return; }
+    this.alerts.Success('Asistente habilitado para la compañía');
+    this.setOpen(false);
   }
   ChangeAvailabilityMachine(event: any) {
     const selectedMachine = this.machines.find((m: any) => m.machine_id === event.detail.value);
