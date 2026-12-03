@@ -1,0 +1,95 @@
+# Frontend (`mes`)
+
+Angular 19 standalone (sin NgModules) + Ionic 8 + Capacitor 7. UI mezcla Ionic + PrimeNG 19. Gráficas: ApexCharts (`ng-apexcharts`) principalmente; `chart.js` y `uplot` están instalados. Mapas: Leaflet. Drag & drop: Angular CDK; resize: `angular-resizable-element`.
+
+Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
+
+## Shell de la app
+
+- `app.component.*` — split-pane con menú lateral; lista y CRUD de **grupos de dashboards** (`dashboardsGroup/*`), reordenamiento, navegación a `/monitoring/:groupId`, selector de organización.
+- `AuthGuard` — `localStorage.isLogged === 'true'`.
+- `models/design.ts` — `ToggleMenu()` para el split-pane.
+
+## Rutas (`app.routes.ts`)
+
+| Ruta | Página | Área |
+|---|---|---|
+| `login`, `setup-page`, `select-location-modal` | Login, alta inicial (código de verificación), selección de ubicación | Acceso (sin guard) |
+| `monitoring/:groupId` | `MonitoringPage` — dashboard de widgets | IoT / Dashboards |
+| `devices` | Máquinas y sensores con último valor | IoT |
+| `historical-details` | Histórico por sensor, agregaciones, export Excel/PDF | IoT |
+| `alerts`, `alert-history`, `failures` | Andon/mantenimiento: alertas activas, histórico, catálogo de fallas | Mantenimiento |
+| `events` | Reglas de eventos (WIP) | IoT |
+| `kpis` | KPIs (disponibilidad, MTTR, MTBF…) por máquina/recurso | Mantenimiento |
+| `fusion_connection` | Configurar conexión a Oracle Fusion | ERP |
+| `organizations`, `shifts`, `resources`, `items`, `wo`, `wc` | Módulos de sincronización con Fusion | ERP |
+| `production-campaign` | Campañas de producción / secuencia de OTs | ERP |
+| `fusion_production`, `costs` | Monitoreo de producción y costos | ERP |
+| `dispatch_transaction`, `movil` | Transacciones de despacho (web / móvil) | ERP |
+| `settings`, `settings/users`, `settings/user`, `verification-codes` | Configuración, usuarios, perfil, códigos | Admin |
+| `machines`, `RegOrganizations`, `RegShifts`, `work-centers`, `work-orders`, `RegItems`, `grid-data` | Registros (catálogos locales) | Admin |
+| `test` | Página de pruebas | — |
+
+## Servicios (`src/app/services/`)
+
+| Servicio | Notas |
+|---|---|
+| `ApiService` | Todo HTTP vía **CapacitorHttp** (no `HttpClient`, intencional por CORS en nativo). `Get/Post/Put/Patch/DeleteRequestRender`, `Post/Get/PutRequestRenderQuiet` (sin toasts; devuelven `{status, data}`; solo 401/440 hacen logout), `getRenderBaseUrl()`, `GetRequestExport`, `*Fusion` (paginación automática de 500). 401/440 → logout. |
+| `WebSocketService` | `SuscribeById(params, typews, onMessage)` abre **un WebSocket nuevo por llamada**. Tipos: `sensor`, `alerts`, `events`, `workorders-new`, `workorders-advance`. Los widgets de sensor ya no lo usan directo. |
+| `RealtimeService` | Un solo WebSocket compartido para sensores (`sensor-subscribe`/`sensor-unsubscribe`), reconexión con backoff, conteo de referencias. En componentes: `private rt = inject(RealtimeService).scope(inject(DestroyRef))` → `rt.sensor(id, cb)`, `rt.clear()`; se libera solo al destruirse. Emergencia: `localStorage.realtimeMode='legacy'`. |
+| `DashboardDataService` | Agrupa en lote las cargas de widgets (`latestOne`, `latestMany`, `series`, `heatmap`) hacia `POST dashboards/data` devolviendo la forma de los endpoints viejos; si falla, usa el endpoint viejo. `catalog(orgId)` cachea `machinesAndSensorsByOrganizations` 60 s. Emergencia: `localStorage.dashboardBatch='off'`. |
+| `AssetsService` | Imágenes de widgets: `upload(file, orgId)` comprime a WebP y hace `POST assets` → `{ key }`; `url(key)` = `<api>/assets/<key>` (público, sirve en `<img>`); `download(key, nombre)` exporta al equipo. Usa `ApiService.getRenderBaseUrl()`. |
+| `AlertsService` | Toasts PrimeNG, loading Ionic, diálogos de confirmación. |
+| `CredentialsService` / `EndpointsService` | Host/credenciales Fusion y catálogo de endpoints con `{n}`. |
+| `PermissionsService` | `isAdmin/isSuperAdmin/isViewer/isAndon/isAccessManager/canEdit`. |
+
+## Componentes de widget (`src/app/components/`)
+
+Ver detalle en [dashboards-actual.md](dashboards-actual.md). Ya no se importan en la página: los carga `widget-registry.ts` bajo demanda; cada uno expone `@Output() edit` (si alguien lo escucha, su "Editar" delega al editor genérico). Además de los widgets del dashboard hay componentes "simple-*" (`simple-column-bar`, `simple-donut`, `simple-heatmap`, `simple-stacked-columns`, `simple-timeline`) usados en páginas de KPIs/alertas, sin WebSocket. `map-editor.component.ts/` es un esqueleto sin uso real.
+
+## Widgets (`src/app/widgets/`)
+
+Fase 2 del plan. Todo nuevo tipo de widget se registra aquí.
+
+| Archivo | Rol |
+|---|---|
+| `widget-types.ts` | Tipos: `WidgetDefinition`, `ConfigField` (text, number, color, toggle, select, range, icon, statuses, machine, sensors, rules, annotations), categorías. |
+| `widget-registry.ts` | `WIDGET_REGISTRY` (21 tipos), `getWidgetDefinition`, `widgetsByCategory`. Cada tipo: categoría, icono, `load: () => import(...)`, `fields`, `defaults`, `legacy`, `acceptsRefresh`, `dateRangeOptions`. |
+| `widget-config.ts` | Funciones puras: `normalizeLegacy` (fila BD → widget de página), `createDraft`, `draftFromWidget`, `buildCreateBody`/`buildUpdateBody` (formato BD actual; el update fusiona sobre params existentes), `applyDraftToJsonParams`, `validateDraft`. |
+| `widget-host/` | `<app-widget-host [widget]="jsonParams">`: carga perezosa, pasa `data`/`refreshData`/`preview`, reenvía `remove`/`duplicate`/`edit`. Nueva referencia en `widget` → recrea. |
+| `widget-shell/` | Marco de los widgets nuevos (toolbar con color, menú, estados cargando/vacío/error, handle de arrastre). Opciones `headerless` (menú flotante) y `flush` (sin relleno). |
+| `widget-editor/` | Galería + formulario por pestañas generado desde `fields` + vista previa (host con `preview=true`, `dashboard_id=-1`). Emite `save(draft)`; la página llama al backend. |
+| `metric/`, `indicator/` | Widgets nuevos (OnPush, `DashboardDataService` + `RealtimeService`). |
+| `widget-style.ts` | Estilo personalizado: `STYLE_SPEC` (lista cerrada, igual a la del backend), `sanitizeStyle`, `parseCssText` / `styleToCssText` (modo CSS), `mergeStyles` (tablero → widget), `styleToCss` (clases `ws-*` + variables `--ws-*`), `pageBackground`, `styleWarnings` (contraste). |
+| `style-editor/` | Editor de estilo (campos o CSS) usado en Configuración general (tablero) y en el editor de widgets (Apariencia). Input `value`, output `styleChange` (ya validado). |
+| `content/` | Widgets de contenido sin datos: `banner-`, `text-`, `image-`, `clock-`, `separator-widget`. Utilidades: `mini-markdown.ts` (HTML escapado), `content-utils.ts` (`safeLink`, `safeColor`). |
+| `widget-time.ts` | `rangeFromOption`, `interpolateColor`. |
+| `widget-appearance.ts` | Apariencia: `OrgDashboardSettings` (tema, fondos, encabezado, título, esquinas) + claves del widget `headerStyle`/`titleAlign`/`cardRadius` → `resolveAppearance`. Se aplica con el contenedor `.wa` del host y las reglas de `global.scss`. |
+| `widget-layout.ts` | Fase 3: `readLayout`, `resolveLayouts` (migración en flujo desde `index`/`col_size`), `nextFreeLayout`, constantes de la cuadrícula (12 col, celda 52 px). |
+| `dashboard-grid/` | Fase 3: `<app-dashboard-grid [widgets] [editMode]>` sobre gridstack; Angular dibuja los items y gridstack los posiciona. Emite `layoutChange` (foto completa, solo en 12 col y modo edición) y `resized`. Estilos globales acotados a `.dashboard-grid`. |
+
+**Agregar un tipo**: crear el componente (`@Input() data`, `@Input() preview`, outputs `remove`/`duplicate`/`edit`, usar `WidgetShell`) y añadir su entrada en `WIDGET_REGISTRY` con sus `fields`. No hay que tocar la página ni el editor.
+
+Interruptores: `localStorage.widgetEditor='legacy'` → alta/edición con los modales anteriores; `localStorage.dashboardLayout='legacy'` → fila CDK en vez de la cuadrícula 2D.
+
+## Modelos / utilidades (`src/app/models/`)
+
+`date.format.ts`, `math.operations.ts`, `tables.prime.ts` (config PrimeNG tables), `dispatch.transactions.ts`, `on.hand.ts`, `event-rule.ts` (WIP).
+
+## Tema
+
+`src/global.scss` + `src/theme/*` (variables Ionic, PrimeNG, leaflet, swiper, alertify). Tema PrimeNG configurado en `main.ts`.
+
+
+### Funciones de tablero (Fase 6)
+
+| Archivo | Qué hace |
+|---|---|
+| `widgets/dashboard-range.ts` | Rangos globales, tipos que los soportan, `withDashboardRange()` |
+| `widgets/dashboard-transfer.ts` | Formato `mes-dashboard` v1: `buildExport`, `parseExport`, `collectRefs`, `initialMapping`, `applyMapping` |
+| `widgets/dashboard-snapshot.ts` | Captura PNG (`html-to-image`) y PDF (`jspdf`), descargas |
+| `widgets/dashboard-settings.ts` | Vista del tablero (densidad, recarga) y apariencia del tablero sobre la de la organización |
+| `widgets/dashboard-templates.ts` | Plantillas predefinidas (formato de importación) y `autoAssign` de sensores |
+| `widgets/appearance-fields/` | Controles de apariencia (organización / tablero) |
+
+En `monitoring.page`: `dashRange`, `exportJson/openImport/runImport`, `duplicateDashboard`, `exportImage`, modo TV (`enterKiosk/exitKiosk`, parámetros `kiosk`, `rotate`, `ids`, `range`).

@@ -1,0 +1,132 @@
+# CHANGELOG — mes (frontend)
+
+Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
+
+## 2026-12-03 — Carga sin parpadeo y vista previa del On/Off
+
+- `monitoring.page`: los widgets se muestran cuando ya llegaron los ajustes de organización y tablero (antes se veían sin estilo y luego con estilo). Los ajustes quedan en memoria de la sesión: al volver a un tablero se pintan al instante y se actualizan en segundo plano.
+- `WidgetShell`: input `previewWhileLoading` (contenido atenuado + indicador encima). El On/Off lo usa: muestra su icono con "Cargando…" en vez de un tablero vacío.
+
+## 2026-12-03 — Fase 6b: ajustes por tablero, plantillas, PNG de un widget
+
+- **Configuración del tablero** (antes "Configuración general") en pestañas: *Tablero* (densidad, recarga, apariencia propia), *Estilo*, *Organización*, *Colores masivos* (ya sin botón flotante; pide confirmación).
+- `widgets/dashboard-settings.ts` (+ spec): `sanitizeView`, `densityMargin`, `mergeAppearance`. La página pasa `pageAppearance` (organización + tablero) a los widgets.
+- `widgets/appearance-fields/` — controles de apariencia reutilizados por organización y tablero ("Como la organización").
+- Cuadrícula: input `margin` (densidad). Host y cuadrícula: input `reloadKey` (recarga periódica; se pausa al editar o con la pestaña oculta).
+- **Plantillas**: `widgets/dashboard-templates.ts` (+ spec); menú ⋮ → "Nuevo desde plantilla"; sensores asignados en orden del catálogo.
+- **Descargar un widget**: modo selección (clic en el widget, Esc cancela).
+- Fix: las capturas buscan la cuadrícula dentro de la página (Ionic puede conservar otra página de tablero oculta). On/Off con atributos SVG para que salga bien en PNG/PDF.
+- Back: `settings.view` en `PUT /dashboardsGroup/:id/settings` (requiere reiniciar/desplegar el back).
+
+## 2026-12-03 — Fase 6 cerrada: rango global, exportar/importar, duplicar, PNG/PDF, modo TV
+
+- **Rango del tablero**: selector en la barra (solo si hay widgets con rango). `widgets/dashboard-range.ts` (+ spec); el host (`rangeOverride`) recrea solo los widgets cuyo rango cambia. Campo "Ignorar rango del tablero" (`ownRange`) en Serie de tiempo, Mapa de calor, Contador y Sparkline.
+- **Menú ⋮**: Modo TV, Descargar PNG/PDF, Exportar JSON, Importar JSON y Duplicar tablero (estos dos con permiso de edición).
+- **Exportar/importar**: `widgets/dashboard-transfer.ts` (+ spec). Importar valida el archivo, remapea sensores/máquinas (los que faltan se marcan; sin destino se quitan del widget) y agrega debajo o crea tablero nuevo (con su estilo si eres Admin).
+- **PNG/PDF**: `widgets/dashboard-snapshot.ts`; dependencias nuevas `html-to-image` y `jspdf` (import dinámico). PDF en JPEG (~300 KB). Clase `no-export` excluye elementos.
+- **Modo TV**: oculta barra y menú lateral (`body.kiosk-mode`), rota entre tableros sin recargar la página, URL guardable. Esc o "Salir".
+- `app.component` escucha `dashboards:changed` para refrescar el menú tras duplicar/importar.
+- Back: `services/iot/dashboard_transfer.js` (ver CHANGELOG del back). **Requiere reiniciar/desplegar el back** para duplicar e importar.
+
+## 2026-12-03 — Barra del tablero y contraste en tema oscuro
+
+- Barra de `/monitoring/:groupId`: "Agregar widget" redondo con sombra; "Organizar" (icono `move-outline`) reemplaza a `grid-outline` y cambia a "Listo" (verde) al activarse; el lápiz pasa a `settings-outline` ("Configuración del tablero"). En celular solo iconos.
+- Modal de widgets en oscuro: borde y sombra del modal, buscador, tarjetas, chips y vista previa con colores derivados de `--ion-text-color-rgb` (`--we-surface`, `--we-line`, `--we-muted`). Editor de estilo con bordes adaptativos.
+- Nota: las variables oscuras de `theme/variables.scss` siguen dentro de `@media (prefers-color-scheme: dark)` (comportamiento previo, sin cambio).
+
+## 2026-12-03 — Estilo personalizado por tablero y por widget (tipo Ubidots)
+- Sin CSS libre: lista cerrada de propiedades validadas (`widgets/widget-style.ts`, igual que `iot-services-rd/services/iot/style_sanitizer.js`):
+  - fondo (color o degradado con ángulo), texto, texto secundario, fondo y texto del encabezado, borde (color y grosor), esquinas, sombra, tipografía (6 opciones del sistema), tamaño y grosor del título, relleno;
+  - solo para el tablero: fondo de la página (color o degradado).
+  - Colores: `#hex`, `rgb()/rgba()` con rangos válidos o `transparent`. Números con rango. Lo que no valida se descarta y se lista.
+- **Herencia**: organización (apariencia) → **tablero** → **widget**; el más específico gana.
+- **Editor reutilizable** `widgets/style-editor/` con dos modos:
+  - **Campos**: un control por propiedad.
+  - **CSS**: texto `propiedad: valor;` que se convierte al mismo estilo validado. Se rechazan selectores, llaves, `@`, `url()`, y las propiedades no permitidas se listan.
+  - Avisa poco contraste entre texto y fondo.
+- **Tablero**: lápiz → Configuración general → "Estilo de este tablero" (vista previa en vivo; Descartar / Guardar; al cerrar sin guardar se descarta). Se guarda con `PUT dashboardsGroup/:id/settings` en `mes_dashboards_group.settings` (**columna aplicada 2026-12-03**).
+- **Widget**: editor → Apariencia → "Estilo personalizado"; se guarda en `parameters.style` (sin cambio de esquema; vacío = hereda del tablero).
+- Aplicación: el host agrega clases `ws-*` y variables `--ws-*` al contenedor `.wa`; `global.scss` ("Estilo personalizado") las aplica a los 21 tipos sin tocar sus componentes. `radius` del estilo reemplaza a "Esquinas".
+- Requiere reiniciar/desplegar el backend con `dashboard_group_settings.js`; sin él, el editor de tablero queda en "vista previa".
+- Pruebas: 52/52 (nuevas: `widget-style.spec.ts`).
+
+## 2026-12-03 — On/Off y Contador rehechos
+- **On/Off** (`components/onoff/`): plantilla de ~130 KB (vectores convertidos) reemplazada por un componente de ~9 KB con iconos SVG de trazo (`widgets/onoff-icons.ts`, ~3 KB, 13 iconos: encendido, motor, bomba, ventilador, luz, válvula, banda, calor, compresor, alarma, puerta, conexión, estado). Ventilador y bomba giran cuando están encendidos (se desactiva con "reducir movimiento").
+  - Estilos (`variant`): **Icono** (con halo), **Indicador** (círculo de color con medio tono, como el de referencia de Ubidots) y **Etiqueta** (pastilla).
+  - Opcionales nuevos: `onLabel`, `offLabel`, `offColor`, `showValue`, `invert` (encendido bajo el umbral). Se conservan `sensors[0].max` (umbral), `sensors[0].maxColor` (color encendido) y `selectedIcon` (`idea` → `bulb`).
+  - Se adapta a la celda: el icono crece con el espacio y pasa a horizontal cuando la celda es baja.
+- **Contador** (`components/counter/`): antes sumaba en el navegador todas las lecturas crudas del rango y mostraba 6 dígitos fijos que no cabían al achicar.
+  - Ahora el total lo calcula el backend por bucket (`aggregation: sum`, o `min`+`max` para totalizadores) en la petición en lote; el tiempo real suma encima. Cálculos en `counter-math.ts` (con pruebas).
+  - Modo del sensor (`countMode`): **piezas por lectura** (suma) o **total acumulado** del equipo (cuenta lo que creció, incluso con reinicios).
+  - Muestra total, **ritmo por hora**, **meta** opcional con barra de avance y **barras por intervalo** (40). El número se ajusta al ancho (formato compacto "12.5 mil" si no cabe) y oculta detalles en celdas bajas.
+  - Ventana en el editor (columna `date_range`): hoy, última hora, 24 h, esta semana, 7 días, 30 días, este mes. Se recarga sola al cambiar el día/semana/mes y cada 5 min en ventanas móviles. Los valores anteriores `current` y `custom` se leen como "Hoy"; ya no hay selector en el encabezado del widget.
+- Ambos pasan a `WidgetShell` (`legacy: false`): menú, apariencia por organización y vista previa iguales a los widgets nuevos. Con `widgetEditor='legacy'` ya no tienen su modal propio.
+- `DashboardDataService.series` acepta `aggregation`; `rangeFromOption` agrega `thisWeek` y `last30days`; `WidgetShell` oculta de verdad el contenido mientras carga; selector de iconos SVG en el editor; `defaultDateRange` por tipo.
+- Pruebas: 43/43.
+
+## 2026-12-03 — Widgets de contenido: Banner, Texto, Imagen, Reloj, Separador
+- Nueva categoría **Contenido** en la galería (completa el punto 6 del plan: galería con iconos por categoría). Ninguno usa sensores ni hace peticiones de datos.
+  - **Banner**: título, subtítulo, fondo color/degradado (2 colores + ángulo), imagen (cubrir / ajustar / logo junto al texto), oscurecer imagen, color de texto, alineación, enlace opcional.
+  - **Texto**: markdown mínimo seguro (`content/mini-markdown.ts`: escapa todo el HTML; títulos, negrita, cursiva, código, listas).
+  - **Imagen**: ajuste contener/cubrir/estirar, enlace opcional, texto alternativo.
+  - **Reloj**: hora y/o fecha, zona horaria, 24 h, segundos, tamaño, color. El intervalo corre fuera de la zona de Angular.
+  - **Separador**: línea (continua/guiones/puntos/sin línea) con etiqueta opcional; sin tarjeta.
+- **Imágenes**: `services/assets.service.ts` comprime en el navegador a WebP (máx. 1920 px, ≤ 2 MB; GIF tal cual), sube con `POST assets` y guarda solo la clave en `parameters.imageKey`. URL pública `<api>/assets/<key>`. Botón **Descargar** (exportar) en el editor.
+- Editor: campos nuevos `image` (subir / cambiar / descargar / quitar) y `textarea`.
+- `WidgetShell`: opciones `headerless` (sin barra de título; menú ⋮ flotante al pasar el cursor) y `flush` (sin relleno).
+- Fix: al cambiar de tipo en el editor ya no se heredan claves propias del tipo anterior (p.ej. `textColor` blanco del Banner al pasar a Texto). `changeDraftType` conserva solo las claves comunes.
+- Enlaces solo `http(s)://` o rutas internas (`/monitoring/3`); colores solo hex (`content/content-utils.ts`).
+- Pruebas: 38/38 (nuevas: `mini-markdown.spec.ts`, `content-utils.spec.ts`, cambio de tipo).
+- Requiere el backend con `POST/GET /api/assets` y la tabla `mes_assets` (**ya creada** el 2026-12-03).
+
+## 2026-12-03 — Textos de UI más cortos
+- Indicaciones reducidas al mínimo (barra de modo edición, modal de apariencia, vista previa del editor, descripciones de la galería). Criterio: etiquetas cortas, sin párrafos en pantalla; lo explicativo va en `docs/`.
+
+## 2026-12-03 — Apariencia de widgets y de la organización; fixes
+- **Por widget** (editor → pestaña Apariencia): encabezado con color / sin color, título a la izquierda / centrado, esquinas (rectas a 20 px). Claves nuevas en `parameters`: `headerStyle`, `titleAlign`, `cardRadius`; sin ellas el widget hereda de la organización.
+- **Por organización** (lápiz → "Configuración general" → Apariencia de la organización): tema claro/oscuro, fondo del dashboard, fondo de widgets y los mismos tres valores por defecto. Vista previa en vivo; se guarda con `PUT organizations/:id/dashboard-settings`. Columna `mes_organizations.dashboard_settings` **ya aplicada** (2026-12-03); requiere reiniciar el backend con el código nuevo.
+- Implementación: `widgets/widget-appearance.ts` (resolución org → widget) + contenedor `.wa` en `widget-host` + reglas en `global.scss` ("Apariencia de widgets") que ajustan los 14 widgets anteriores sin modificarlos.
+- **Botón "Agregar widget"** siempre visible en la barra (Admin/SuperAdmin), no solo en modo edición.
+- **Fix NG0100** en `alerts-feed`: el tiempo transcurrido usaba `new Date()` en el template; ahora un reloj `now` que avanza cada segundo.
+- `ApiService.GetRequestRenderQuiet` (aditivo). Pruebas: `widget-appearance.spec.ts` (30/30 total).
+
+## 2026-12-03 — Dashboards Fase 3: cuadrícula 2D (ancho + alto)
+- **Nuevo** `widgets/dashboard-grid/` (gridstack 14): widgets con posición y tamaño libres en 12 columnas; **modo vista** fijo y **modo edición** (botón ▦ en la barra, Admin/SuperAdmin) para arrastrar y estirar desde los bordes; móvil apila en 1 columna.
+- **Nuevo** `widgets/widget-layout.ts`: layout en `parameters.layout` {x,y,w,h}. Dashboards existentes sin layout se acomodan como antes (orden `index`, ancho `col_size`, alto 9 filas ≈ 450 px). Nada se guarda hasta que el usuario mueve algo en modo edición.
+- **Guardado**: `PUT dashboards/layout` en lote (backend nuevo), agrupado 800 ms; si el backend no lo tiene, guarda widget por widget con `PUT dashboards/:id` (conservando todos los params). Altas nuevas nacen con su lugar debajo de todo.
+- **Widgets**: tarjetas actuales llenan su celda (contenido con scroll si no cabe); `chart` y `heatmap` aceptan `fillHeight` (aditivo) y crecen con la celda. `ApiService.PutRequestRenderQuiet` (aditivo).
+- **Interruptor**: `localStorage.dashboardLayout='legacy'` → fila CDK anterior.
+- **Pruebas**: `widget-layout.spec.ts` + anteriores: 26/26. Verificado en navegador con datos simulados (acomodo, estirar → un PUT, modo vista estático, móvil y regreso, interruptor). **No verificado** con datos reales ni guardado contra el backend.
+
+## 2026-12-03 — Fix Fase 2: pantalla congelada al agregar widget y widgets encogidos
+- **Congelamiento**: la galería del editor usaba getters (`filteredCategories`, `fieldsFor`) que devolvían arreglos nuevos en cada detección de cambios → `ngFor` recreaba las tarjetas sin fin y bloqueaba el hilo principal. Ahora son listas en caché + `trackBy` (`widget-editor.component.ts/html`).
+- **Separación entre widgets**: `.widget-container > * { transform: scale(.8) }` de `monitoring.page.scss` antes no tenía efecto (los widgets eran elementos inline); el host nuevo era `display:block` y sí se encogía al 80 % dejando huecos. `app-widget-host` ahora es `display: contents` → mismo layout que antes.
+- Verificado en navegador (dev, datos simulados): abrir galería, filtrar, elegir tipo, pestañas, cerrar, "Editar" desde un widget, tamaño de widgets.
+
+## 2026-12-03 — Dashboards Fase 2: catálogo de widgets, host dinámico y editor genérico
+- **Nuevo** `src/app/widgets/`: `widget-registry.ts` (catálogo con categoría, icono, campos de edición, carga perezosa), `widget-config.ts` (conversión BD ↔ página ↔ borrador, cuerpos POST/PUT), `widget-host/` (reemplaza el `ngSwitch` de la página), `widget-shell/` (marco común de widgets nuevos), `widget-editor/` (galería por categoría + formulario Datos/Apariencia/Avanzado + vista previa en vivo).
+- **Widgets nuevos**: `metric` (valor, unidad, delta y mini-tendencia) e `indicator` (arco/barra/tanque/termómetro con color por rango). Los 14 tipos actuales siguen igual.
+- **Formato en BD sin cambios** (mismas claves de `parameters`, mismos endpoints). Al editar se fusiona sobre los parámetros existentes → ya no se pierden claves (bug de los editores viejos). `updated_by` usa el usuario real.
+- **Widgets actuales**: `@Output() edit` aditivo; si la página lo escucha, su "Editar" abre el editor genérico; si no, abre su modal propio como antes.
+- **Página**: componentes de widget cargados bajo demanda (bundle inicial más chico); editor en `ion-modal.widget-editor-modal`.
+- **Interruptor de emergencia**: `localStorage.widgetEditor='legacy'` → modal de alta y editores por widget anteriores (el render vía host se mantiene).
+- **Pruebas**: `widgets/widget-config.spec.ts` + specs Fase 1: 21/21. Build dev OK. **No verificado visualmente** en un dashboard real.
+
+## 2026-12-03 — Dashboards Fase 1 (front): tiempo real compartido + carga en lote
+- **Nuevo** `services/realtime.service.ts`: un solo WebSocket para todos los sensores (antes uno por sensor por widget), reconexión, conteo de referencias, liberación automática con `DestroyRef` (antes 15 de 20 componentes no cerraban sus sockets).
+- **Nuevo** `services/dashboard-data.service.ts`: agrupa las cargas iniciales de todos los widgets en `POST dashboards/data`; respuestas adaptadas a la forma de los endpoints viejos; fallback automático por request; catálogo de máquinas/sensores en caché 60 s.
+- **Widgets migrados** (solo cambia la línea de petición/suscripción): charts, counter, gauge, heatmap, numeric, onoff, progress-bar, sensor-table, sparkline, thermometer, watertank. `monitoring.page.ts` usa el catálogo en caché. `ApiService.PostRequestRenderQuiet` (aditivo).
+- **Cambio visible**: las gráficas (`chart`) piden `maxPoints=1000` → en rangos largos se ven promedios por intervalo (el CSV del toolbar exporta esos puntos). Para datos crudos: `historical-details`. Ajustable en `CHART_MAX_POINTS`.
+- **Interruptores de emergencia** (sin redeploy): `localStorage.realtimeMode='legacy'`, `localStorage.dashboardBatch='off'`.
+- **Despliegue**: backend primero (si el front llega antes, el batch cae solo a endpoints viejos, pero el WS compartido necesita `sensor-subscribe` → usar `realtimeMode='legacy'` mientras tanto).
+- **Pruebas**: `realtime.service.spec.ts` y `dashboard-data.service.spec.ts` (10/10). La suite completa no compila por specs viejos rotos (`watertank.component.spec.ts`, `auth.guard.spec.ts`), ajenos a este cambio.
+
+## 2026-12-03 — Plan dashboards: punto 1 completado (backend)
+- Sin cambios en el front. Backend: índice compuesto (pendiente de aplicar en Render) y `maxPoints` opcional en `GET /sensorsData`. Ver `iot-services-rd/docs/CHANGELOG.md`.
+
+## 2026-12-03 — Plan: regla de no-ruptura
+- `plan-dashboards.md`: se agrega la "Regla de no-ruptura" (endpoints, ingesta, tablas, JSONB, WS y envelope no cambian; todo es aditivo). Se ajustan los puntos de Fase 1 que podían alterar respuestas existentes (downsampling por defecto, auth, envelope, query única) y `layout` ya no reemplaza `size`/`order`.
+
+## 2026-12-03 — Documentación inicial y plan de dashboards
+- Se crea `docs/` (README, arquitectura-general, frontend, dashboards-actual, plan-dashboards, CHANGELOG). Sin cambios de código.
+- Estado al documentar: módulo Eventos sin commit (`integrations/modules/events/`, `models/event-rule.ts`, cambios en `app.routes.ts`, `app.component.*`, `api.service.ts`).

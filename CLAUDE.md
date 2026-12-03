@@ -76,3 +76,7 @@ User management, verification codes, and "registros" (data registry pages): mach
 ### Theming
 
 Global styles: `src/global.scss` imports from `src/theme/`. Ionic variables in `src/theme/variables.scss`. PrimeNG theme via `@primeng/themes` configured in `src/main.ts`. Leaflet map styles in `src/theme/leaflet.scss`.
+
+## Documentación
+
+Leer primero `docs/README.md` (índice) antes de explorar código: arquitectura, rutas, dashboards y el plan de acción (`docs/plan-dashboards.md`). Backend documentado en `../iot-services-rd/docs/`. Todo cambio relevante se registra en `docs/CHANGELOG.md` y actualiza el doc del área en el mismo commit.
