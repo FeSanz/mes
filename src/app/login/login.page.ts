@@ -69,7 +69,9 @@ export class LoginPage {
         localStorage.setItem("tk", response.token)
         localStorage.setItem("user", this.username)
         localStorage.setItem("userData", JSON.stringify(response.items))//Se guarda la información del usuario
-        localStorage.setItem("pwd", this.password)
+        // La contraseña solo se guarda si se marcó "Recordar" (antes se guardaba siempre)
+        if (this.authRemember) localStorage.setItem("pwd", this.password)
+        else localStorage.removeItem("pwd")
         localStorage.setItem("authRemember", String(this.authRemember))//Recordar usuario
         this.alerts.Success("Bienvenido")
         this.app.SaveLogin(response.items, this.username)

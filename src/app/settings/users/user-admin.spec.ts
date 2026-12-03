@@ -19,12 +19,12 @@ describe('user-admin', () => {
     expect(validateUser({ ...f, orgIds: [] }, false)['orgs']).toBeDefined();
   });
 
-  it('al editar sin contraseña conserva la guardada', () => {
+  it('al editar sin contraseña se manda vacía (el servidor conserva la actual)', () => {
     const f = formFromUser({ user_id: 3, name: ' Ana ', email: 'a@x.com', role: 'Admin', password: 'MTIzNA==', enabled_flag: 'Y',
       organizations: [{ org_id: '2' }, { org_id: 5 }] });
     expect(f.orgIds).toEqual([2, 5]);
     const p = buildUserPayload(f);
-    expect(p.password).toBe('MTIzNA==');
+    expect(p.password).toBe('');
     expect(p.name).toBe('Ana');
     expect(p.organizations).toEqual([{ org_id: 2 }, { org_id: 5 }]);
     expect(buildUserPayload({ ...f, newPassword: 'abcd' }).password).toBe(btoa('abcd'));

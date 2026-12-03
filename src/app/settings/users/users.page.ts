@@ -144,6 +144,11 @@ export class UsersPage implements OnInit {
 
   // ---------------------------------------------------------------- Modal de usuario
   get assignable(): RoleOption[] { return assignableRoles(this.isSuperAdmin); }
+  /** El usuario que se edita es quien tiene la sesión: no puede cambiar su rol, desactivarse ni eliminarse. */
+  get isSelf(): boolean { return !this.isNewUser && Number(this.form.user_id) === this.myUserId; }
+  isMe(u: any): boolean { return Number(u?.user_id) === this.myUserId; }
+  /** Un Admin no edita a un SuperAdmin (el servidor también lo impide). */
+  canEditUser(u: any): boolean { return this.canEdit && (this.isSuperAdmin || u?.role !== 'SuperAdmin'); }
   get errors(): Record<string, string> { return validateUser(this.form, this.isNewUser); }
   get isValid(): boolean { return Object.keys(this.errors).length === 0; }
   err(key: string): string { return this.touched ? (this.errors[key] || '') : ''; }

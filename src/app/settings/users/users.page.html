@@ -78,7 +78,7 @@
         <ng-template #header>
           <tr>
             <th pSortableColumn="name">Usuario <p-sortIcon field="name" /></th>
-            <th pSortableColumn="role">Rol <p-sortIcon field="role" /></th>
+            <th pSortableColumn="role" class="col-role">Rol <p-sortIcon field="role" /></th>
             <th *ngIf="!isSmallScreen">Organizaciones</th>
             <th class="c" style="width: 6rem">Activo</th>
             <th style="width: 3.5rem" *ngIf="canEdit"></th>
@@ -103,11 +103,11 @@
               </div>
             </td>
             <td class="c">
-              <ion-toggle [checked]="u.enabled_flag !== 'N'" [disabled]="!canEdit" aria-label="Activo"
+              <ion-toggle [checked]="u.enabled_flag !== 'N'" [disabled]="!canEditUser(u) || isMe(u)" aria-label="Activo"
                 (ionChange)="changeStatus(u, $event.detail.checked)"></ion-toggle>
             </td>
             <td class="c" *ngIf="canEdit">
-              <ion-button fill="clear" size="small" (click)="openEditUser(u)" aria-label="Editar">
+              <ion-button fill="clear" size="small" (click)="openEditUser(u)" aria-label="Editar" *ngIf="canEditUser(u)">
                 <ion-icon slot="icon-only" name="pencil-outline"></ion-icon>
               </ion-button>
             </td>
@@ -198,7 +198,7 @@
           <legend><ion-icon name="lock-closed-outline"></ion-icon> Acceso</legend>
           <div class="um-grid">
             <ion-select label="Rol" labelPlacement="stacked" fill="outline" interface="popover" [(ngModel)]="form.role"
-              [disabled]="!isSuperAdmin && form.role === 'SuperAdmin'">
+              [disabled]="isSelf || (!isSuperAdmin && form.role === 'SuperAdmin')">
               <ion-select-option *ngFor="let r of assignable" [value]="r.value">{{ r.label }}</ion-select-option>
             </ion-select>
             <ion-input [label]="isNewUser ? 'Contraseña' : 'Nueva contraseña'" labelPlacement="stacked" fill="outline"
@@ -207,10 +207,10 @@
               <ion-input-password-toggle slot="end"></ion-input-password-toggle>
             </ion-input>
           </div>
-          <p class="um-hint">{{ roleOf(form.role).hint }}</p>
+          <p class="um-hint">{{ isSelf ? 'Es tu usuario: tu rol y estado no se cambian aquí.' : roleOf(form.role).hint }}</p>
           <div class="um-switch">
             <span>Usuario activo</span>
-            <ion-toggle [checked]="form.enabled_flag === 'Y'" aria-label="Usuario activo"
+            <ion-toggle [checked]="form.enabled_flag === 'Y'" aria-label="Usuario activo" [disabled]="isSelf"
               (ionChange)="form.enabled_flag = $event.detail.checked ? 'Y' : 'N'"></ion-toggle>
           </div>
         </fieldset>
@@ -240,7 +240,7 @@
       </ion-content>
       <ion-footer class="um-footer">
         <ion-toolbar>
-          <ion-buttons slot="start" *ngIf="!isNewUser">
+          <ion-buttons slot="start" *ngIf="!isNewUser && !isSelf">
             <ion-button color="danger" (click)="deleteUser()">
               <ion-icon slot="start" name="trash-outline"></ion-icon> Eliminar
             </ion-button>

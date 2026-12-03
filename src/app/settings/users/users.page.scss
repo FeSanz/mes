@@ -7,9 +7,10 @@ ion-modal.um-modal {
 }
 
 .um {
-  max-width: 1200px;
+  /* Ocupa el ancho disponible (2K incluido) con márgenes que crecen con la pantalla */
+  max-width: 2200px;
   margin: 0 auto;
-  padding: 16px;
+  padding: clamp(10px, 1.6vw, 32px);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -18,8 +19,12 @@ ion-modal.um-modal {
 /* ---------- Resumen ---------- */
 .um-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 16px);
+}
+
+@media (max-width: 760px) {
+  .um-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .um-stat {
@@ -362,4 +367,14 @@ ion-modal.um-modal {
 @media (max-width: 600px) {
   .um { padding: 10px; }
   .um-search { min-width: 0; flex: 1 1 100%; }
+}
+
+/* Columnas de la tabla: usuario y organizaciones se reparten el espacio; rol, activo y editar con ancho fijo */
+:host ::ng-deep .um-table .p-datatable-table { width: 100%; table-layout: auto; }
+:host ::ng-deep .um-table th.col-role { width: 13rem; }
+@media (min-width: 1600px) {
+  .um-stat b { font-size: 1.7rem; }
+  .um-avatar { width: 40px; height: 40px; }
+  :host ::ng-deep .um-table .p-datatable-tbody > tr > td { padding: 10px 14px; }
+  .um-org-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 }

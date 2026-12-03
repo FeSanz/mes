@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Seguridad de usuarios y Usuarios en 2K
+
+- Al editar un usuario sin escribir contraseña se manda vacía (el backend `65533fa` guarda hashes y conserva la actual). Ya no se usa la contraseña que antes devolvía el servidor.
+- No puedes cambiar tu propio rol, desactivarte ni eliminarte (también lo impide el servidor). Un Admin no ve el botón de editar en un SuperAdmin.
+- Login: la contraseña solo se guarda en el dispositivo si se marca "Recordar" (antes siempre).
+- Usuarios en pantallas grandes: usa todo el ancho (hasta 2200 px), resumen en 4 columnas (2 en celular), columnas repartidas.
+- **Desplegar después del backend** `65533fa`.
+
 ## 2026-12-03 — Menú de tableros con buscador · Usuarios y organizaciones
 
 - **Menú**: buscador de tableros (desde 6 grupos; sin acentos, por nombre u organización) y paginación: la lista no pasa de ~50 % del alto de la ventana (página según el alto). Nombres en una línea con "…". Al reordenar se ven todos.

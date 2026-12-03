@@ -28,7 +28,7 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 | `dispatch_transaction`, `movil` | Transacciones de despacho (web / móvil) | ERP |
 | `settings`, `settings/users`, `settings/user`, `verification-codes` | Configuración, usuarios, perfil, códigos | Admin |
 
-**Usuarios (`settings/users`)**: resumen, filtros por rol/estado, tabla y formulario por secciones (Datos · Acceso · Organizaciones). Pestaña *Organizaciones* (solo SuperAdmin): crear organización y elegir miembros (`/admin/organizations`); tras guardar refresca `userData.Company` con `/admin/company`. Lógica pura en `settings/users/user-admin.ts` (+ spec). Al editar, contraseña vacía = no cambia (se manda la guardada).
+**Usuarios (`settings/users`)**: resumen, filtros por rol/estado, tabla y formulario por secciones (Datos · Acceso · Organizaciones). Pestaña *Organizaciones* (solo SuperAdmin): crear organización y elegir miembros (`/admin/organizations`); tras guardar refresca `userData.Company` con `/admin/company`. Lógica pura en `settings/users/user-admin.ts` (+ spec). Al editar, contraseña vacía = no cambia (se manda vacía; el backend guarda hashes). Tu propio usuario: sin cambiar rol, estado ni eliminar.
 | `machines`, `RegOrganizations`, `RegShifts`, `work-centers`, `work-orders`, `RegItems`, `grid-data` | Registros (catálogos locales) | Admin |
 | `test` | Página de pruebas | — |
 

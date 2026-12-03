@@ -37,8 +37,6 @@ export interface UserForm {
   enabled_flag: 'Y' | 'N';
   /** Contraseña escrita en el formulario (vacía al editar = se conserva). */
   newPassword: string;
-  /** Contraseña guardada (tal como la devuelve el servidor), para conservarla al editar. */
-  storedPassword?: string;
   orgIds: number[];
 }
 
@@ -54,12 +52,11 @@ export function validateUser(f: UserForm, isNew: boolean): Record<string, string
 }
 
 /**
- * Cuerpo para POST/PUT /users. La contraseña viaja en base64 (como antes).
- * Al editar sin escribir contraseña se manda la guardada: funciona con el backend anterior y con el nuevo
- * (que además conserva la actual si llega vacía).
+ * Cuerpo para POST/PUT /users. La contraseña viaja en base64 (como en el login) y el servidor guarda su hash.
+ * Al editar sin escribir contraseña se manda vacía: el servidor conserva la actual.
  */
 export function buildUserPayload(f: UserForm) {
-  const password = f.newPassword ? btoa(f.newPassword) : (f.storedPassword || '');
+  const password = f.newPassword ? btoa(f.newPassword) : '';
   return {
     role: f.role,
     name: f.name.trim(),
@@ -80,7 +77,6 @@ export function formFromUser(u: any): UserForm {
     type: u.type || 'USER',
     enabled_flag: u.enabled_flag === 'N' ? 'N' : 'Y',
     newPassword: '',
-    storedPassword: u.password || '',
     orgIds: (u.organizations || []).map((o: any) => Number(o.org_id)).filter((n: number) => n > 0),
   };
 }
