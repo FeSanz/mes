@@ -22,7 +22,7 @@ export interface GridLayoutItem extends GridLayout { dashboard_id: number; }
  * Los items los dibuja Angular (*ngFor); gridstack solo los posiciona (makeWidget/removeWidget).
  */
 import { WidgetStyle } from '../widget-style';
-import { SCALE_STEPS, canScale, contentZoom, readScale, stepScale } from '../widget-scale';
+import { SCALE_STEPS, canFit, canScale, contentZoom, readScale, stepScale } from '../widget-scale';
 
 @Component({
   selector: 'app-dashboard-grid',
@@ -99,7 +99,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   private columnObserver?: ResizeObserver;
   private lastColumn = GRID_COLUMNS;
 
-  /** Ajuste a la caja por widget (≤ 1): se reduce el contenido que no cabe (solo con escala "Normal"). */
+  /** Ajuste a la caja por widget (≤ 1): se reduce el contenido que no cabe, a lo alto o a lo ancho. */
   private fit = new Map<number, number>();
   private fitTimers: any[] = [];
 
@@ -112,7 +112,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       const h = this.cellHeight;
       this.zone.runOutsideAngular(() => this.grid?.cellHeight(h));
       this.onResized();
-      this.scheduleFit(true);
+      this.refitSoon();
     }
     if ((changes['widgets'] || changes['reloadKey']) && this.grid) this.scheduleFit();
     if (changes['margin'] && this.grid && !changes['margin'].firstChange) {
@@ -141,7 +141,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       grid.on('resizestop', () => { this.onResized(); this.scheduleFit(true); });
       this.lastColumn = grid.getColumn();
       // Al volver de 1 columna (móvil) a 12, gridstack no siempre restaura el acomodo exacto → se reaplica.
-      this.columnObserver = new ResizeObserver(() => setTimeout(() => this.checkColumn()));
+      this.columnObserver = new ResizeObserver(() => setTimeout(() => { this.checkColumn(); this.onWidthChange(); }));
       this.columnObserver.observe(this.gridEl.nativeElement);
     });
     this.syncItems();
@@ -151,6 +151,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
 
   ngOnDestroy() {
     this.fitTimers.forEach(t => clearTimeout(t));
+    clearTimeout(this.refitTimer);
     this.itemsSub?.unsubscribe();
     this.columnObserver?.disconnect();
     clearTimeout(this.resizeTimer);
@@ -176,9 +177,28 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     this.scheduleFit();
   }
 
+  private lastWidth = 0;
+  private refitTimer: any = null;
+
+  /** La cuadrícula cambió de ancho (ventana, menú lateral, pantalla): se recalcula el ajuste desde cero. */
+  private onWidthChange() {
+    const width = this.gridEl?.nativeElement.clientWidth || 0;
+    if (Math.abs(width - this.lastWidth) < 4) return;
+    this.lastWidth = width;
+    this.refitSoon();
+  }
+
+  /** Recalcula desde cero cuando el tamaño ya se asentó (ancho y alto de fila cambian con unos ms de diferencia). */
+  private refitSoon() {
+    this.fitTimers.forEach(t => clearTimeout(t));
+    clearTimeout(this.refitTimer);
+    this.refitTimer = setTimeout(() => this.scheduleFit(true, true), 400);
+  }
+
   /** El contenido llega después (datos, gráficas): se revisa varias veces tras cada cambio. */
-  private scheduleFit(reset = false) {
-    if (reset) this.fit.clear();
+  private scheduleFit(reset = false, now = false) {
+    if (reset && this.fit.size) { this.fit.clear(); this.cdr.detectChanges(); }
+    if (now) requestAnimationFrame(() => this.runFit());
     this.fitTimers.forEach(t => clearTimeout(t));
     this.fitTimers = [300, 1500, 4000].map(ms => setTimeout(() => this.runFit(), ms));
   }
@@ -196,12 +216,14 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     for (const ref of this.items) {
       const el = ref.nativeElement;
       const w = byId.get(Number(el.getAttribute('gs-id')));
-      if (!w || !this.scalable(w) || this.scaleOf(w) !== 100) continue;
+      if (!w || !this.scalable(w) || !canFit(w.jsonParams?.['widgetType'])) continue;
       const content = el.querySelector('.grid-stack-item-content');
       const body = content && this.bodyOf(content);
-      if (!body || !body.clientHeight || !body.scrollHeight) continue;
-      const ratio = body.clientHeight / body.scrollHeight;
-      if (ratio >= 0.99) continue;
+      if (!body || !body.clientHeight || !body.scrollHeight || !body.clientWidth || !body.scrollWidth) continue;
+      // Lo que no quepa a lo alto o a lo ancho: así no queda barra de desplazamiento dentro del widget.
+      // Basta 1 px de más para que aparezca la barra.
+      if (body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1) continue;
+      const ratio = Math.min(body.clientHeight / body.scrollHeight, body.clientWidth / body.scrollWidth);
       const prev = this.fit.get(w.id) ?? 1;
       const next = Math.max(0.5, Math.floor(prev * ratio * 100) / 100);
       if (next < prev) { this.fit.set(w.id, next); changed = true; }

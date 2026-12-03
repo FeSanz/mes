@@ -118,3 +118,11 @@
 .dashboard-grid .grid-stack-item-content ion-card.shell > .shell-body {
   zoom: var(--wz, 1);
 }
+
+/* Mapa de planta (Leaflet, sin zoom): el mapa llena su caja en lugar de un alto mínimo fijo (sin scroll interno). */
+.dashboard-grid app-plant-map :is(.map-content, .map-container, .empty-state) {
+  min-height: 0;
+}
+.dashboard-grid app-plant-map .map-container {
+  min-height: 80px;
+}

@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Sin scroll dentro de los widgets
+
+- El ajuste a la caja ahora mide alto **y ancho**, cuenta desde 1 px de desborde y aplica también con escala manual.
+- Se recalcula desde cero cuando cambia el ancho de la cuadrícula (ventana, menú lateral, celular) o el alto de fila, esperando a que el tamaño se asiente (antes podía quedarse pequeño tras agrandar la ventana).
+- Tablas, alertas y texto no se encogen para caber (son listas que deben desplazarse).
+- Mapa de planta: el mapa llena su caja (sin alto mínimo fijo).
+- Probado: 1920×1080, 1366×768, 1024×700 y 375×812 → 0 de 19 widgets con scroll interno.
+
 ## 2026-12-03 — Widgets que se adaptan a la pantalla y contraste de controles
 
 - **Fila adaptable**: el alto de fila de la cuadrícula baja en pantallas con poca altura (52 px desde ~1150 px de alto, mínimo 32 px). En HD caben más filas. Tablero → Configuración → *Tamaño*: "Ajustar a la pantalla" (por defecto) o "Tamaño fijo" (`settings.view.fit`).

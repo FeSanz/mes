@@ -1,4 +1,4 @@
-import { canScale, contentZoom, readScale, responsiveCellHeight, scaleValue, stepScale } from './widget-scale';
+import { canFit, canScale, contentZoom, readScale, responsiveCellHeight, scaleValue, stepScale } from './widget-scale';
 import { GRID_CELL_HEIGHT } from './widget-layout';
 
 describe('widget-scale', () => {
@@ -20,6 +20,9 @@ describe('widget-scale', () => {
     expect(canScale('chart')).toBeFalse();
     expect(contentZoom('chart', 50, 32)).toBe(1);
     expect(canScale('gauge')).toBeTrue();
+    expect(canFit('gauge')).toBeTrue();
+    expect(canFit('table')).toBeFalse();
+    expect(canFit('chart')).toBeFalse();
   });
 
   it('pasos de escala', () => {

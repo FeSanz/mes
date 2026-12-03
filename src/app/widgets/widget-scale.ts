@@ -6,6 +6,8 @@ import { SelectOption } from './widget-types';
  *  - Fila adaptable: el alto de fila de la cuadrícula baja en pantallas con poca altura (HD), así cabe más.
  *  - Zoom automático: el contenido se reduce en la misma proporción que la fila, para que se vea igual pero más chico.
  *  - Escala manual por widget (`parameters.contentScale`, % sobre lo anterior): p. ej. un termómetro menos alto.
+ *  - Ajuste a la caja: si el contenido no cabe (alto o ancho), la cuadrícula lo reduce hasta caber; se recalcula
+ *    al cambiar el tamaño de la ventana o de la cuadrícula (así no hay scroll dentro del widget).
  * Se usa CSS `zoom` (afecta el acomodo, no solo el dibujo), así el contenido realmente ocupa menos.
  */
 
@@ -13,6 +15,10 @@ import { SelectOption } from './widget-types';
 const NO_ZOOM = new Set(['chart', 'heatmap', 'sparkline', 'plantmap', 'image', 'separator']);
 
 export const canScale = (type: string | undefined | null) => !!type && !NO_ZOOM.has(type);
+
+/** Listas que deben desplazarse (tablas, alertas, texto largo): no se encogen para caber, solo se escalan. */
+const NO_FIT = new Set(['table', 'alerts', 'text']);
+export const canFit = (type: string | undefined | null) => canScale(type) && !NO_FIT.has(type as string);
 
 export const SCALE_STEPS = [50, 60, 70, 80, 90, 100, 110, 120, 135, 150];
 
