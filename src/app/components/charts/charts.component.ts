@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef } from '@angular/core';
 import { NgModel } from '@angular/forms';
 import {
   IonCard, IonCardHeader, IonText, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonItemOption, IonItemOptions,
@@ -10,6 +10,8 @@ import { NgxColorsModule } from 'ngx-colors';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from 'src/app/services/api.service';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { DashboardDataService, CHART_MAX_POINTS } from 'src/app/services/dashboard-data.service';
 import { EndpointsService } from 'src/app/services/endpoints.service';
 import { addIcons } from 'ionicons';
 import { copyOutline, duplicateOutline, ellipsisVertical, moveOutline, pencilOutline, trashOutline } from 'ionicons/icons';
@@ -43,11 +45,19 @@ export type ChartOptions = {
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class ChartsComponent implements OnInit {
+  /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  private rt = inject(RealtimeService).scope(inject(DestroyRef));
+  /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
+  private dataSvc = inject(DashboardDataService);
   @ViewChild("splineChart", { static: false }) chart: ChartComponent | undefined;
   @Input() data: SplineData = {};
   @Input() refreshData: boolean = false;
+  /** Fase 3: dentro de la cuadrícula 2D la gráfica ocupa todo el alto de su celda (si no, 350 px como siempre). */
+  @Input() fillHeight = false;
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
   public chartOptions: ChartOptions;
   widgetData: any = {}
   copyWidgetData: any = {}
@@ -55,7 +65,6 @@ export class ChartsComponent implements OnInit {
   isModalOpen = false;
   showChart: boolean = true;
 
-  private conexionesLocales: { [sensorId: string]: WebSocket } = {};
   isPaused = false;
   customStartDate = '2025-07-10T13:34:49';
   customEndDate = '2025-07-10T13:34:49';
@@ -157,6 +166,7 @@ export class ChartsComponent implements OnInit {
   }
 
   ngOnInit() {
+    if (this.fillHeight && this.chartOptions?.chart) (this.chartOptions.chart as any).height = '100%';
     this.widgetData = this.data
     this.initializeChart();
   }
@@ -182,9 +192,7 @@ export class ChartsComponent implements OnInit {
     const sensors = this.widgetData.sensors;
     const sensorIDsString = sensors.map((sensor: any) => sensor.sensor_id).join(',');
     try {
-      const response: any = await this.api.GetRequestRender(
-        `sensorsData/?sensors=${sensorIDsString}&start=${startStr}&end=${endStr}`, false
-      );
+      const response: any = await this.dataSvc.series(sensorIDsString.split(','), startStr, endStr, { maxPoints: CHART_MAX_POINTS });
       const data = response.items.map((sensor: any) => {
         const colorObj = sensors.find((s: any) => s.sensor_id == sensor.sensor_id);
         return {
@@ -301,15 +309,10 @@ export class ChartsComponent implements OnInit {
   }
   startSubscriptions() {
     const sensores = this.widgetData.sensors;
-    for (const sensor_id in this.conexionesLocales) {
-      if (this.conexionesLocales[sensor_id]) {
-        this.conexionesLocales[sensor_id].close();
-        delete this.conexionesLocales[sensor_id];
-      }
-    }
+    this.rt.clear(); // libera suscripciones previas (antes: cerraba un WebSocket por sensor)
     sensores.forEach((sensor: any) => {
       const sensor_id = sensor.sensor_id;
-      this.ws.SuscribeById({ sensor_id }, "sensor", (data) => {
+      this.rt.sensor(sensor_id, (data) => {
         if (this.isPaused) return;
         const timestamp = new Date(data.data.time).getTime();
         const { start } = this.getDateRangeFromOption(this.widgetData.dateRange);
@@ -323,23 +326,11 @@ export class ChartsComponent implements OnInit {
             this.ajustarYaxis();
           }
         }
-      }).then((ws: any) => {
-        this.conexionesLocales[sensor_id] = ws;
-      }).catch(err => {
-        console.error('Error suscribiendo a sensor', sensor_id, err);
       });
     });
   }
   stopSubscriptions() {
-    for (const sensorId in this.conexionesLocales) {
-      const ws = this.conexionesLocales[sensorId];
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        //console.log("unsuscribed");
-        ws.send(JSON.stringify({ type: 'unsuscribe', sensor_id: sensorId }));
-        ws.close();
-      }
-    }
-    this.conexionesLocales = {};
+    this.rt.clear();
   }
   UpdateNow() {
     this.nowDate = this.formatLocalISO(new Date())
@@ -413,8 +404,9 @@ export class ChartsComponent implements OnInit {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.widgetData.organization_id).then((response: any) => {
+    this.dataSvc.catalog(this.widgetData.organization_id).then((response: any) => {
       this.machines = response.items
       this.isModalOpen = true;
       //this.newWidgetData.machine = response.data[0].MachineId + ""

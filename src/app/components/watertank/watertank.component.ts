@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA, LOCALE_ID, Output, EventEmitter, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA, LOCALE_ID, Output, EventEmitter, ChangeDetectorRef, inject, DestroyRef } from '@angular/core';
 import { BehaviorSubject, Observable, interval, Subscription } from 'rxjs';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import {
@@ -10,6 +10,8 @@ import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { EndpointsService } from 'src/app/services/endpoints.service';
 import { ApiService } from 'src/app/services/api.service';
 import { checkmark, ellipsisVertical, moveOutline, pencilOutline, trashOutline, handLeftOutline } from 'ionicons/icons';
@@ -42,6 +44,10 @@ export interface ThermoData {
   ]
 })
 export class WaterTankComponent implements OnInit {
+  /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  private rt = inject(RealtimeService).scope(inject(DestroyRef));
+  /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
+  private dataSvc = inject(DashboardDataService);
 
   public waterLevelSubject = new BehaviorSubject<number>(750);
   public waterLevel$ = this.waterLevelSubject.asObservable();
@@ -60,6 +66,8 @@ export class WaterTankComponent implements OnInit {
   }
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
   copyWidgetData: any = {}
   isModalOpen = false;
   lastDate: any = ""
@@ -160,7 +168,7 @@ export class WaterTankComponent implements OnInit {
     this.GetSensorValue()
   }
   GetSensorValue() {
-    this.api.GetRequestRender('sensorData/' + this.widgetData.sensors[0].sensor_id, false).then((response: any) => {
+    this.dataSvc.latestOne(this.widgetData.sensors[0].sensor_id).then((response: any) => {
       const lastValue = response.items.data[0].value
       this.lastDate = response.items.data[0].time
       //this.temperatureSubject.next(lastValue);
@@ -169,13 +177,11 @@ export class WaterTankComponent implements OnInit {
     })
   }
   startSubscriptions() {
-    this.ws.SuscribeById({ sensor_id: this.widgetData.sensors[0].sensor_id }, "sensor", (response) => {
+    this.rt.clear();
+    this.rt.sensor(this.widgetData.sensors[0].sensor_id, (response) => {
       const lastValue = response.data.value
       this.lastDate = response.data.time
       this.updateWaterLevel(lastValue);
-    }).then((ws) => {
-    }).catch(err => {
-      console.log(err);
     });
   }
   private initializeWaterLevel() {
@@ -195,9 +201,10 @@ export class WaterTankComponent implements OnInit {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
     //console.log(this.copyWidgetData.widgetType);
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.widgetData.organization_id).then((response: any) => {
+    this.dataSvc.catalog(this.widgetData.organization_id).then((response: any) => {
       this.machines = response.items
       this.isModalOpen = true;
     })

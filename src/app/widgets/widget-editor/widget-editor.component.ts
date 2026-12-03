@@ -1,0 +1,344 @@
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import {
+  IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
+  IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner,
+} from '@ionic/angular/standalone';
+import { NgxColorsModule } from 'ngx-colors';
+import { addIcons } from 'ionicons';
+import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline } from 'ionicons/icons';
+import { AssetsService } from 'src/app/services/assets.service';
+import { CATEGORY_LABELS, ConfigField, EditorTab, WidgetDefinition } from '../widget-types';
+import { getWidgetDefinition, widgetsByCategory } from '../widget-registry';
+import {
+  WidgetDraft, applyDraftToJsonParams, changeDraftType, createDraft, newSensor, randomColor, sensorConfig, validateDraft,
+} from '../widget-config';
+import { WidgetHostComponent } from '../widget-host/widget-host.component';
+import { INHERIT, OrgDashboardSettings, withOrgDefaults } from '../widget-appearance';
+import { WidgetStyle } from '../widget-style';
+import { StyleEditorComponent } from '../style-editor/style-editor.component';
+
+/**
+ * Editor genérico de widgets (alta y edición). Todo se genera desde el catálogo:
+ *  - paso 1 (solo alta): galería de tipos por categoría con icono y búsqueda,
+ *  - paso 2: formulario por pestañas (Datos / Apariencia / Avanzado) + vista previa en vivo.
+ * Emite `save` con el borrador; la página hace la llamada al backend.
+ */
+@Component({
+  selector: 'app-widget-editor',
+  standalone: true,
+  templateUrl: './widget-editor.component.html',
+  styleUrls: ['./widget-editor.component.scss'],
+  host: { class: 'ion-page' },
+  imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent,
+    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
+    IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class WidgetEditorComponent implements OnChanges, OnDestroy {
+  @Input() mode: 'create' | 'edit' = 'create';
+  /** Borrador inicial en modo edición (draftFromWidget). */
+  @Input() initialDraft: WidgetDraft | null = null;
+  /** Catálogo machinesAndSensorsByOrganizations. */
+  @Input() machines: any[] = [];
+  @Input() existingCount = 0;
+  @Input() organizationId: any = null;
+  @Input() saving = false;
+  /** Ajustes generales de la organización (para la vista previa y la opción "Como la organización"). */
+  @Input() orgSettings: OrgDashboardSettings | null = null;
+  /** Estilo del tablero (vista previa con lo que el widget hereda). */
+  @Input() dashboardStyle: WidgetStyle | null = null;
+
+  @Output() save = new EventEmitter<WidgetDraft>();
+  @Output() cancel = new EventEmitter<void>();
+
+  readonly categories = widgetsByCategory();
+  readonly categoryLabels = CATEGORY_LABELS;
+  step: 'gallery' | 'form' = 'gallery';
+  tab: EditorTab = 'datos';
+  search = '';
+  categoryFilter: string = 'all';
+  draft: WidgetDraft | null = null;
+  def: WidgetDefinition | undefined;
+  validationError: string | null = null;
+  previewParams: Record<string, any> | null = null;
+  private previewTimer: any = null;
+
+  constructor(private cdr: ChangeDetectorRef, private assets: AssetsService) {
+    addIcons({ addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline });
+  }
+
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['mode'] || changes['initialDraft']) {
+      if (this.mode === 'edit' && this.initialDraft) {
+        this.setDraft(this.initialDraft);
+        this.step = 'form';
+      } else if (this.mode === 'create') {
+        this.draft = null;
+        this.def = undefined;
+        this.step = 'gallery';
+      }
+    }
+  }
+
+  ngOnDestroy() { clearTimeout(this.previewTimer); }
+
+  // ------------------------------------------------------------- galería
+
+  /**
+   * Lista filtrada en caché. Antes era un getter que devolvía arreglos nuevos en cada ciclo de
+   * detección de cambios: ngFor destruía y recreaba las tarjetas (ion-icon) sin parar y la
+   * pantalla se congelaba.
+   */
+  filteredCategories = this.computeGallery();
+
+  setCategory(category: string) {
+    this.categoryFilter = category;
+    this.refreshGallery();
+  }
+
+  refreshGallery() {
+    this.filteredCategories = this.computeGallery();
+  }
+
+  private computeGallery() {
+    const q = (this.search || '').trim().toLowerCase();
+    return widgetsByCategory()
+      .filter(g => this.categoryFilter === 'all' || g.category === this.categoryFilter)
+      .map(g => ({
+        ...g,
+        items: g.items.filter(d => !q || d.label.toLowerCase().includes(q) || d.description.toLowerCase().includes(q)),
+      }))
+      .filter(g => g.items.length > 0);
+  }
+
+  pickType(def: WidgetDefinition) {
+    const draft = this.draft ? changeDraftType(this.draft, def.type) : createDraft(def.type, this.machines, this.existingCount);
+    this.setDraft(draft);
+    this.step = 'form';
+    this.tab = 'datos';
+  }
+
+  backToGallery() {
+    this.step = 'gallery';
+    this.previewParams = null;
+  }
+
+  // ------------------------------------------------------------- formulario
+
+  private setDraft(draft: WidgetDraft) {
+    this.draft = draft;
+    this.def = getWidgetDefinition(draft.type);
+    this.fieldsByTab = {};
+    for (const f of this.def?.fields || []) (this.fieldsByTab[f.tab] ||= []).push(f);
+    this.validationError = null;
+    this.schedulePreview(0);
+  }
+
+  /** Campos por pestaña en caché (mismo motivo que filteredCategories: referencias estables). */
+  private fieldsByTab: Record<string, ConfigField[]> = {};
+  fieldsFor(tab: EditorTab): ConfigField[] {
+    return this.fieldsByTab[tab] || [];
+  }
+
+  hasTab(tab: EditorTab): boolean {
+    // Datos (nombre) y Apariencia (color/borde) siempre tienen campos comunes.
+    return tab !== 'avanzado' || this.fieldsFor('avanzado').length > 0;
+  }
+
+  /** Llamar tras cualquier cambio del formulario. */
+  changed() {
+    this.validationError = null;
+    this.schedulePreview();
+  }
+
+  toggleValue(key: string, checked: boolean) {
+    if (!this.draft) return;
+    this.draft.params[key] = checked ? 'Y' : 'N';
+    this.changed();
+  }
+
+  // sensores
+  get sensorsCfg() { return sensorConfig(this.def); }
+  get sensors(): any[] { return this.draft?.params['sensors'] || []; }
+  sensorsForMachine(machineId: any): any[] {
+    return this.machines.find(m => m.machine_id == machineId)?.sensors || [];
+  }
+  onMachineChange(sensor: any) {
+    const first = this.sensorsForMachine(sensor.machine_id)[0];
+    sensor.sensor_id = first?.sensor_id ?? '';
+    sensor.sensor_name = first?.sensor_name ?? '';
+    this.changed();
+  }
+  onSensorChange(sensor: any) {
+    const s = this.sensorsForMachine(sensor.machine_id).find((x: any) => x.sensor_id == sensor.sensor_id);
+    sensor.sensor_name = s?.sensor_name ?? '';
+    this.changed();
+  }
+  addSensor() {
+    if (!this.draft) return;
+    this.draft.params['sensors'] = [...this.sensors, newSensor(this.machines)];
+    this.changed();
+  }
+  removeSensor(index: number) {
+    if (!this.draft || this.sensors.length <= 1) return;
+    this.draft.params['sensors'] = this.sensors.filter((_, i) => i !== index);
+    this.changed();
+  }
+
+  // máquina (availability)
+  onWidgetMachineChange() {
+    if (!this.draft) return;
+    const m = this.machines.find(x => x.machine_id == this.draft!.params['machine_id']);
+    this.draft.params['machine_name'] = m?.machine_name ?? '';
+    this.changed();
+  }
+
+  // estados (alerts)
+  hasStatus(value: string): boolean { return (this.draft?.params['statuses'] || []).includes(value); }
+  toggleStatus(value: string, checked: boolean) {
+    if (!this.draft) return;
+    const set = new Set<string>(this.draft.params['statuses'] || []);
+    checked ? set.add(value) : set.delete(value);
+    this.draft.params['statuses'] = [...set];
+    this.changed();
+  }
+
+  // reglas (heatmap) — misma lógica que el modal anterior
+  get rules(): any[] { return this.draft?.params['rules'] || []; }
+  addRule() {
+    if (!this.draft) return;
+    const last = this.rules[this.rules.length - 1];
+    const from = last ? Number(last.to) : 0;
+    this.draft.params['rules'] = [...this.rules, { from, to: from + 20, name: 'Regla ' + (this.rules.length + 1), color: randomColor() }];
+    this.changed();
+  }
+  removeRule(index: number) {
+    if (!this.draft || index === 0) return;
+    const rules = this.rules.filter((_, i) => i !== index);
+    for (let i = 1; i < rules.length; i++) rules[i].from = rules[i - 1].to;
+    this.draft.params['rules'] = rules;
+    this.changed();
+  }
+  onRuleToChange(index: number) {
+    const rules = this.rules;
+    const rule = rules[index];
+    if (Number(rule.to) <= Number(rule.from)) rule.to = Number(rule.from) + 1;
+    if (index < rules.length - 1) rules[index + 1].from = Number(rule.to);
+    this.changed();
+  }
+
+  // anotaciones (chart)
+  get annotations(): any[] { return this.draft?.params['annotations'] || []; }
+  addAnnotation() {
+    if (!this.draft) return;
+    const last = this.annotations[this.annotations.length - 1];
+    this.draft.params['annotations'] = [...this.annotations, {
+      text: 'Anotación ' + (this.annotations.length + 1), y: last ? Number(last.y) + 100 : 1000, y2: null, borderColor: randomColor(),
+    }];
+    this.changed();
+  }
+  removeAnnotation(index: number) {
+    if (!this.draft) return;
+    this.draft.params['annotations'] = this.annotations.filter((_, i) => i !== index);
+    this.changed();
+  }
+
+  // imágenes (Banner, Imagen): se suben al elegirlas; en parameters solo queda la clave
+  uploadingKey: string | null = null;
+  uploadError: Record<string, string> = {};
+  imageUrl(key: string): string | null { return this.assets.url(this.draft?.params[key]); }
+
+  async onImagePicked(key: string, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || !this.draft) return;
+    this.uploadingKey = key;
+    delete this.uploadError[key];
+    const res = await this.assets.upload(file, this.organizationId);
+    this.uploadingKey = null;
+    if (res.asset && this.draft) {
+      this.draft.params[key] = res.asset.key;
+      this.changed();
+    } else {
+      this.uploadError[key] = res.error || 'No se pudo subir';
+    }
+    this.cdr.markForCheck();
+  }
+
+  removeImage(key: string) {
+    if (!this.draft) return;
+    delete this.draft.params[key];
+    this.changed();
+  }
+
+  downloadImage(key: string) {
+    const k = this.draft?.params[key];
+    if (k) this.assets.download(k, this.draft?.name || 'imagen');
+  }
+
+  // ------------------------------------------------------------- vista previa / guardar
+
+  private schedulePreview(delay = 700) {
+    clearTimeout(this.previewTimer);
+    this.previewTimer = setTimeout(() => {
+      if (!this.draft) { this.previewParams = null; return; }
+      const dateRange = this.mode === 'create' && !this.def?.dateRangeOptions ? 'last7days' : this.draft.dateRange;
+      // Nueva referencia → el host recrea el widget con la configuración actual.
+      this.previewParams = applyDraftToJsonParams(
+        { dashboard_id: -1, organization_id: this.organizationId },
+        { ...this.draft, dateRange });
+      this.cdr.markForCheck();
+    }, delay);
+  }
+
+  submit() {
+    if (!this.draft) return;
+    this.validationError = validateDraft(this.draft);
+    if (this.validationError) return;
+    this.save.emit(this.draft);
+  }
+
+  // ------------------------------------------------------------- apariencia (común a todos los tipos)
+  readonly radiusOptions = [
+    { value: '0', label: 'Rectas' }, { value: '4', label: 'Poco redondeadas (4 px)' },
+    { value: '8', label: 'Redondeadas (8 px)' }, { value: '12', label: 'Redondeadas (12 px)' },
+    { value: '20', label: 'Muy redondeadas (20 px)' },
+  ];
+
+  /** Valor actual (string) de una clave de apariencia del widget; 'inherit' si no la define. */
+  appearance(key: 'headerStyle' | 'titleAlign' | 'cardRadius'): string {
+    const v = this.draft?.params[key];
+    return v === undefined || v === null || v === '' ? INHERIT : String(v);
+  }
+
+  setAppearance(key: 'headerStyle' | 'titleAlign' | 'cardRadius', value: string) {
+    if (!this.draft) return;
+    if (value === INHERIT) delete this.draft.params[key];
+    else this.draft.params[key] = key === 'cardRadius' ? Number(value) : value;
+    this.changed();
+  }
+
+  orgLabel(key: 'headerStyle' | 'titleAlign' | 'cardRadius'): string {
+    const o = withOrgDefaults(this.orgSettings);
+    if (key === 'headerStyle') return o.headerStyle === 'none' ? 'sin color' : 'con color';
+    if (key === 'titleAlign') return o.titleAlign === 'center' ? 'centrado' : 'a la izquierda';
+    return o.cardRadius === 0 ? 'rectas' : o.cardRadius + ' px';
+  }
+
+  /** Estilo propio del widget (parameters.style); vacío = hereda el del tablero. */
+  get widgetStyle(): WidgetStyle { return this.draft?.params['style'] || {}; }
+  setWidgetStyle(style: WidgetStyle) {
+    if (!this.draft) return;
+    if (Object.keys(style).length) this.draft.params['style'] = style;
+    else delete this.draft.params['style'];
+    this.changed();
+  }
+
+  trackByIndex(i: number) { return i; }
+  trackByCategory(_: number, g: { category: string }) { return g.category; }
+  trackByType(_: number, d: WidgetDefinition) { return d.type; }
+  trackByKey(i: number, f: ConfigField) { return (f as any).key ?? f.kind + i; }
+}

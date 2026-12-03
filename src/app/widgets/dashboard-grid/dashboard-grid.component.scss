@@ -1,0 +1,84 @@
+/* ViewEncapsulation.None: todo va bajo .dashboard-grid para no afectar otras páginas. */
+
+.dashboard-grid {
+  min-height: 120px;
+}
+
+.dashboard-grid > .grid-stack-item > .grid-stack-item-content {
+  overflow: hidden;
+}
+
+/* El widget (host display:contents → componente → tarjeta) ocupa toda la celda */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * {
+  display: block;
+  height: 100%;
+}
+
+/* Widgets actuales: su tarjeta llena la celda; si el contenido es más alto, se desplaza dentro */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card {
+  height: 100%;
+  min-height: 0 !important;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  transform: none !important;
+}
+
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card > ion-toolbar {
+  flex: 0 0 auto;
+}
+
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card > :not(ion-toolbar):not(ion-modal):not(ion-popover) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Gráficas con fillHeight: el contenedor de ApexCharts toma todo el alto disponible */
+.dashboard-grid apx-chart {
+  display: block;
+  height: 100%;
+}
+
+/* Widgets nuevos (WidgetShell): sin margen propio, la cuadrícula ya separa */
+.dashboard-grid app-widget-shell .shell {
+  margin: 0;
+  height: 100%;
+}
+
+/* Tarjetas de estado del host (cargando / error) */
+.dashboard-grid .host-state {
+  margin: 0;
+  height: 100%;
+}
+
+/* Arrastrar: en la cuadrícula se arrastra desde todo el widget (modo edición), no desde el asa CDK */
+.dashboard-grid .drag-handle,
+.dashboard-grid .drag-handle-btn {
+  display: none !important;
+}
+
+/* Modo edición */
+.dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content {
+  outline: 2px dashed var(--ion-color-primary-tint, #4c8dff);
+  outline-offset: -2px;
+  cursor: move;
+}
+
+.dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content > app-widget-host {
+  pointer-events: auto;
+}
+
+.dashboard-grid .grid-stack-placeholder > .placeholder-content {
+  background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.12);
+  border: 2px dashed var(--ion-color-primary, #3880ff);
+  border-radius: 12px;
+}
+
+.dashboard-grid .ui-resizable-se {
+  opacity: 0;
+}
+
+.dashboard-grid.dg-edit .ui-resizable-se {
+  opacity: 1;
+}

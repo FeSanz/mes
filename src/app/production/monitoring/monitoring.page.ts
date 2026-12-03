@@ -1,35 +1,55 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonItem, IonButton, IonSelectOption, IonAccordion, IonAccordionGroup,
-  IonText, IonModal, IonInput, IonSelect, IonLoading, IonRippleEffect, IonToggle
+  IonText, IonModal, IonInput, IonSelect, IonLoading, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
+  IonPopover, IonList, IonCheckbox, IonSpinner
 } from '@ionic/angular/standalone';
 import { WebSocketService } from 'src/app/services/web-socket.service';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
-import { ChartsComponent } from 'src/app/components/charts/charts.component';
 import { NgxColorsModule } from 'ngx-colors';
-import { GaugeComponent } from 'src/app/components/gauge/gauge.component';
-import { HeatmapComponent } from 'src/app/components/heatmap/heatmap.component';
-import { WaterTankComponent } from 'src/app/components/watertank/watertank.component';
-import { CounterComponent } from 'src/app/components/counter/counter.component';
-import { ThermometerComponent } from 'src/app/components/thermometer/thermometer.component';
-import { OnoffComponent } from 'src/app/components/onoff/onoff.component';
 import { addIcons } from 'ionicons';
-import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline, menuOutline, trashOutline, pencilOutline, duplicateOutline } from 'ionicons/icons';
+import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline, menuOutline, trashOutline, pencilOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
+  calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
+  scanOutline, albumsOutline, pulseOutline, calculatorOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PermissionsService } from 'src/app/services/permissions.service';
 import { ResizeEvent, ResizableModule } from 'angular-resizable-element';
-import { NumericComponent } from 'src/app/components/numeric/numeric.component';
-import { ProgressBarComponent } from 'src/app/components/progress-bar/progress-bar.component';
-import { SensorTableComponent } from 'src/app/components/sensor-table/sensor-table.component';
-import { AlertsFeedComponent } from 'src/app/components/alerts-feed/alerts-feed.component';
-import { SparklineComponent } from 'src/app/components/sparkline/sparkline.component';
-import { AvailabilityCardComponent } from 'src/app/components/availability-card/availability-card.component';
-import { PlantMapComponent } from 'src/app/components/plant-map/plant-map.component';
 import { ToggleMenu } from 'src/app/models/design';
+import { DashboardDataService } from 'src/app/services/dashboard-data.service';
+import { WidgetHostComponent } from 'src/app/widgets/widget-host/widget-host.component';
+import { WidgetEditorComponent } from 'src/app/widgets/widget-editor/widget-editor.component';
+import {
+  WidgetDraft, normalizeLegacy, draftFromWidget, buildCreateBody, buildUpdateBody, applyDraftToJsonParams,
+} from 'src/app/widgets/widget-config';
+import { DashboardGridComponent, GridLayoutItem } from 'src/app/widgets/dashboard-grid/dashboard-grid.component';
+import { nextFreeLayout, readLayout, sameLayout } from 'src/app/widgets/widget-layout';
+
+/**
+ * Ajustes de organización y de tablero ya consultados (memoria de la sesión): al volver a un tablero se
+ * pintan al instante con el último valor y se actualizan en segundo plano. Evita ver los widgets primero
+ * sin estilo y luego con estilo.
+ */
+const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; settings?: any }>();
+
+/** Ancho inicial (de 12) de los widgets de contenido al crearlos. */
+const CONTENT_WIDTH: Record<string, number> = { banner: 12, separator: 12, clock: 3 };
+import { OrgDashboardSettings, withOrgDefaults } from 'src/app/widgets/widget-appearance';
+import { WidgetStyle, pageBackground, sanitizeStyle } from 'src/app/widgets/widget-style';
+import { StyleEditorComponent } from 'src/app/widgets/style-editor/style-editor.component';
+import { DASHBOARD_RANGES, isDashboardRange, supportsDashboardRange } from 'src/app/widgets/dashboard-range';
+import {
+  DashboardExport, TransferRef, applyMapping, bottomOf, buildExport, collectRefs, fileSafe, initialMapping, parseExport,
+} from 'src/app/widgets/dashboard-transfer';
+import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
+import {
+  DENSITY_OPTIONS, DashboardView, REFRESH_OPTIONS, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
+} from 'src/app/widgets/dashboard-settings';
+import { DASHBOARD_TEMPLATES, DashboardTemplate, autoAssign } from 'src/app/widgets/dashboard-templates';
+import { AppearanceFieldsComponent } from 'src/app/widgets/appearance-fields/appearance-fields.component';
 
 export interface SensorData {
   [key: string]: any;
@@ -50,9 +70,10 @@ export type ChartOptions = {
   styleUrls: ['./monitoring.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, FormsModule, GaugeComponent, ChartsComponent, HeatmapComponent, CounterComponent, NumericComponent, ThermometerComponent, OnoffComponent, WaterTankComponent, ProgressBarComponent, SensorTableComponent, AlertsFeedComponent, SparklineComponent, AvailabilityCardComponent, PlantMapComponent, NgxColorsModule,
+  imports: [CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
     IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
-    IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle]
+    IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
+    IonPopover, IonList, IonCheckbox, IonSpinner]
 })
 export class MonitoringPage {
   sensorData: SensorData[] = [];
@@ -106,6 +127,25 @@ export class MonitoringPage {
     organization_name: ""
   }
   shouldRefresh = false;
+  /** Editor genérico (Fase 2). `localStorage.widgetEditor = 'legacy'` vuelve a los modales anteriores. */
+  useNewEditor = localStorage.getItem('widgetEditor') !== 'legacy';
+  editor: { open: boolean; mode: 'create' | 'edit'; draft: WidgetDraft | null; widget: any; saving: boolean } =
+    { open: false, mode: 'create', draft: null, widget: null, saving: false };
+  /** Cuadrícula 2D (Fase 3). `localStorage.dashboardLayout = 'legacy'` vuelve a la fila CDK anterior. */
+  useGrid = localStorage.getItem('dashboardLayout') !== 'legacy';
+  editLayout = false;
+  layoutStatus = '';
+  dashboardLoaded = false;
+  @ViewChild('grid') gridCmp?: DashboardGridComponent;
+  private pendingLayout: GridLayoutItem[] | null = null;
+  private layoutTimer: any = null;
+  private layoutBatchUnavailable = false;
+  /** Apariencia general de la organización (guardada) y borrador del modal general (vista previa en vivo). */
+  orgSettings: OrgDashboardSettings = {};
+  private savedOrgSettings: OrgDashboardSettings = {};
+  orgSettingsDraft = withOrgDefaults(null);
+  orgSettingsAvailable = true;
+  savingOrgSettings = false;
   id: any = null
   availableIcons = [
     { name: 'motor', file: 'motor.png' },
@@ -118,13 +158,25 @@ export class MonitoringPage {
     private route: ActivatedRoute,
     private alerts: AlertsService,
     public permissions: PermissionsService,
-    private changeDetector: ChangeDetectorRef) {
-    addIcons({ menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline });
+    private changeDetector: ChangeDetectorRef,
+    private dataSvc: DashboardDataService,
+    private location: Location,
+    private hostEl: ElementRef<HTMLElement>) {
+    addIcons({ menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
+      calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
+      scanOutline, albumsOutline, pulseOutline, calculatorOutline });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
     const nav = this.router.getCurrentNavigation();
     const state: any = nav?.extras?.state;
 
     this.id = this.route.snapshot.paramMap.get('groupId');
+    this.readKioskParams();
+    this.dashRange = this.initialRange();
+    // Si Angular reutiliza la página al cambiar de tablero (/monitoring/:id), se recarga aquí.
+    this.route.paramMap.subscribe(pm => {
+      const gid = pm.get('groupId');
+      if (gid && this.id && gid !== String(this.id)) this.switchDashboard(gid, false);
+    });
     this.general.color = '#' + Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6, '0')
     this.general.sensorColor = '#' + Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6, '0')
     this.general.borderFlag = 'N'
@@ -166,36 +218,29 @@ export class MonitoringPage {
   }
   ionViewDidEnter() {
     this.GetDasboards()
+    if (this.kioskFromUrl && !this.kiosk) this.enterKiosk(false);
   }
   GetDasboards() {
-    this.api.GetRequestRender('dashboards/group/' + this.id + '?user_id=' + this.user.UserId, false).then((response: any) => {
+    const id = String(this.id);
+    // Los ajustes del tablero se piden en paralelo; los widgets se muestran cuando ya hay estilo (sin parpadeo).
+    const dashSettings = this.loadDashboardSettings();
+    this.api.GetRequestRender('dashboards/group/' + this.id + '?user_id=' + this.user.UserId, false).then(async (response: any) => {
       if (response.errorsExistFlag === true) {
         this.api.LogOut()
         return
       }
+      if (String(this.id) !== id) return;            // se cambió de tablero mientras cargaba
       this.dashboardData = response.dashboardData
-      this.widgets = response.items.map((item: any, index: number) => ({
-        index: index,
-        id: item.dashboard_id,
-        name: item.name,
-        colSize: item.col_size || 4,
-        previewWidth: undefined,
-        colSizePreview: undefined,
-        jsonParams: {
-          ...item.parameters,
-          dateRange: item.date_range,
-          borderFlag: item.border_flag,
-          dashboard_id: item.dashboard_id,
-          organization_id: item.organization_id,
-          name: item.name,
-          color: item.color,
-        }
-      }));
-      setTimeout(() => {
-        this.simulateResizeForAllWidgets();
-      }, 100);
+      await Promise.all([dashSettings, this.loadOrgSettings(this.dashboardData?.organization_id)]);
+      if (String(this.id) !== id) return;
+      this.widgets = response.items.map((item: any, index: number) => normalizeLegacy(item, index));
+      this.dashboardLoaded = true;
+      // La cuadrícula 2D no necesita el resize simulado (gridstack calcula los anchos).
+      if (!this.useGrid) setTimeout(() => this.simulateResizeForAllWidgets(), 100);
       this.changeDetector.detectChanges()
-      this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.dashboardData.organization_id, false).then((response: any) => {
+      // Al entrar al dashboard se refresca el catálogo; los modales de edición de widgets reusan la caché.
+      this.dataSvc.invalidateCatalog(this.dashboardData.organization_id)
+      this.dataSvc.catalog(this.dashboardData.organization_id, false).then((response: any) => {
         if (response.items.length > 0) {
           this.machines = response.items
           this.newWidgetData.machine = response.items[0].machineId + ""
@@ -227,6 +272,324 @@ export class MonitoringPage {
         this.onResizeEnd(null, widget);
       }, 10);
     });
+  }
+  // ---------------------------------------------------------------- Editor genérico (Fase 2)
+  async openCreator() {
+    await this.ensureCatalog();
+    this.editor = { open: true, mode: 'create', draft: null, widget: null, saving: false };
+    this.changeDetector.detectChanges();
+  }
+  async openEditor(widget: any) {
+    await this.ensureCatalog();
+    this.editor = { open: true, mode: 'edit', draft: draftFromWidget(widget.jsonParams), widget, saving: false };
+    this.changeDetector.detectChanges();
+  }
+  closeEditor() {
+    if (!this.editor.open) return;
+    this.editor = { open: false, mode: 'create', draft: null, widget: null, saving: false };
+    this.changeDetector.detectChanges();
+  }
+  private async ensureCatalog() {
+    if (this.machines?.length || !this.dashboardData?.organization_id) return;
+    const response: any = await this.dataSvc.catalog(this.dashboardData.organization_id, false);
+    if (response?.items?.length) this.machines = response.items;
+  }
+  async saveEditor(draft: WidgetDraft) {
+    if (this.editor.saving) return;
+    this.editor.saving = true;
+    try {
+      if (this.editor.mode === 'create') {
+        if (this.useGrid) {
+          // El widget nuevo nace con su lugar en la cuadrícula (debajo de todo).
+          const existing = (this.gridCmp?.snapshot() || []).map(({ x, y, w, h }) => ({ x, y, w, h }));
+          draft = { ...draft, params: { ...draft.params, layout: nextFreeLayout(existing, draft.type, draft.type === 'chart' || draft.type === 'heatmap' ? 6 : (CONTENT_WIDTH[draft.type] ?? 4)) } };
+        }
+        const body = buildCreateBody(draft, { groupId: this.id, userId: this.user.UserId, index: Number(this.widgets.length) + 1 });
+        const response: any = await this.api.PostRequestRender('dashboards', body);
+        if (!response || response.errorsExistFlag || response.existError || response.error) {
+          this.alerts.Error(response?.message || response?.error || 'No se pudo crear el widget');
+          return;
+        }
+        this.closeEditor();
+        this.alerts.Success('Widget agregado');
+        this.GetDasboards();
+      } else {
+        const widget = this.editor.widget;
+        const response: any = await this.api.PutRequestRender('dashboards/' + widget.id, buildUpdateBody(draft, this.user.UserId));
+        if (!response || response.errorsExistFlag || response.existError || response.error) {
+          this.alerts.Error(response?.message || response?.error || 'No se pudo guardar el widget');
+          return;
+        }
+        if (draft.dateRange !== widget.jsonParams.dateRange && widget.jsonParams.dateRange !== undefined) {
+          await this.api.PutRequestRender('dashboards/dateRange', { dashboard_id: widget.id, dateRange: draft.dateRange }, false);
+        }
+        // Nueva referencia → el host recrea el widget con la configuración guardada.
+        widget.jsonParams = applyDraftToJsonParams(widget.jsonParams, draft);
+        widget.name = draft.name;
+        this.closeEditor();
+        this.alerts.Success('Widget actualizado');
+      }
+    } finally {
+      this.editor.saving = false;
+      this.changeDetector.detectChanges();
+    }
+  }
+  // ---------------------------------------------------------------- Cuadrícula 2D (Fase 3)
+  get canEditLayout(): boolean {
+    return this.permissions.canEdit();
+  }
+  toggleEditLayout() {
+    this.editLayout = !this.editLayout;
+    if (!this.editLayout) this.flushLayout();
+    this.layoutStatus = '';
+  }
+  ionViewWillLeave() {
+    this.flushLayout();
+    this.editLayout = false;
+    if (this.kiosk) this.exitKiosk(false);
+    clearInterval(this.refreshTimer);
+    this.refreshTimer = null;
+    this.cancelPick();
+  }
+  /** La cuadrícula avisa en cada cambio; se guarda con un pequeño retraso para agrupar movimientos. */
+  onLayoutChange(items: GridLayoutItem[]) {
+    this.pendingLayout = items;
+    this.layoutStatus = 'Cambios sin guardar…';
+    clearTimeout(this.layoutTimer);
+    this.layoutTimer = setTimeout(() => this.flushLayout(), 800);
+  }
+  private async flushLayout() {
+    clearTimeout(this.layoutTimer);
+    const items = this.pendingLayout;
+    this.pendingLayout = null;
+    if (!items?.length) return;
+    // Solo los que cambiaron respecto a lo guardado (los migrados sin layout siempre cuentan).
+    const byId = new Map<number, any>(this.widgets.map((w: any) => [w.id, w]));
+    const changed = items.filter(i => byId.has(i.dashboard_id) && !sameLayout(readLayout(byId.get(i.dashboard_id).jsonParams), i));
+    if (!changed.length) { this.layoutStatus = 'Guardado'; return; }
+    this.layoutStatus = 'Guardando…';
+    const ok = await this.saveLayout(changed, byId);
+    this.layoutStatus = ok ? 'Guardado' : 'No se pudo guardar el acomodo';
+    if (!ok) this.alerts.Error('No se pudo guardar el acomodo de los widgets, intente más tarde.');
+    this.changeDetector.detectChanges();
+  }
+  private async saveLayout(changed: GridLayoutItem[], byId: Map<number, any>): Promise<boolean> {
+    const apply = (i: GridLayoutItem) => {
+      // Se actualiza en sitio (sin nueva referencia) para no recrear el widget.
+      const w = byId.get(i.dashboard_id);
+      if (w) { w.jsonParams.layout = { x: i.x, y: i.y, w: i.w, h: i.h }; w.colSize = i.w; }
+    };
+    if (!this.layoutBatchUnavailable) {
+      const res = await this.api.PutRequestRenderQuiet('dashboards/layout', { dashboard_group_id: Number(this.id), items: changed });
+      if (res && res.status >= 200 && res.status < 300 && !res.data?.errorsExistFlag) {
+        changed.forEach(apply);
+        return true;
+      }
+      // Backend sin el endpoint nuevo todavía → guardar widget por widget con el PUT de siempre.
+      // (En el backend anterior la URL cae en PUT /dashboards/:id con id='layout' → 500 sin modificar nada.)
+      const legacyBackend = res?.status === 404 || (res?.status === 500 && res.data?.error === 'Error al actualizar dashboard');
+      if (legacyBackend) this.layoutBatchUnavailable = true;
+      else return false;
+    }
+    let allOk = true;
+    for (const i of changed) {
+      const w = byId.get(i.dashboard_id);
+      if (!w) continue;
+      const draft = draftFromWidget(w.jsonParams);
+      draft.params['layout'] = { x: i.x, y: i.y, w: i.w, h: i.h };
+      const res = await this.api.PutRequestRenderQuiet('dashboards/' + w.id, buildUpdateBody(draft, this.user.UserId));
+      if (res && res.status >= 200 && res.status < 300 && !res.data?.errorsExistFlag) apply(i);
+      else allOk = false;
+    }
+    return allOk;
+  }
+  // ---------------------------------------------------------------- Apariencia de la organización
+  get dashboardBackground(): string | null {
+    const page = pageBackground(this.dashboardStyleDraft);
+    if (page) return page;
+    const o = withOrgDefaults(this.pageAppearance);
+    return o.dashboardBg || (o.theme === 'dark' ? '#15181d' : null);
+  }
+
+  // ---------------------------------------------------------------- Estilo del tablero (mes_dashboards_group.settings)
+  /** Estilo que heredan los widgets (sin las claves de página). */
+  dashboardStyle: WidgetStyle = {};
+  /** Borrador del editor (incluye fondo de página); vista previa en vivo. */
+  dashboardStyleDraft: WidgetStyle = {};
+  dashboardSettingsAvailable = true;
+  savingDashboardSettings = false;
+  private savedDashboardSettings: { appearance: OrgDashboardSettings; style: WidgetStyle; view: DashboardView } = { appearance: {}, style: {}, view: {} };
+  /** Apariencia propia del tablero (borrador; claves ausentes = como la organización). */
+  dashAppearanceDraft: OrgDashboardSettings = {};
+  /** Densidad y recarga (borrador con vista previa). */
+  dashViewDraft: DashboardView = {};
+  /** Organización + tablero: lo que reciben los widgets. */
+  pageAppearance: OrgDashboardSettings = {};
+  readonly densityOptions = DENSITY_OPTIONS;
+  readonly refreshOptions = REFRESH_OPTIONS;
+  gridMargin = densityMargin(undefined);
+  reloadKey = 0;
+  private refreshTimer: any = null;
+  settingsTab: 'board' | 'style' | 'org' | 'bulk' = 'board';
+
+  private recomputeAppearance() {
+    this.pageAppearance = mergeAppearance(this.orgSettings, this.dashAppearanceDraft);
+  }
+
+  private parseGroupSettings(s: any) {
+    return { appearance: compactAppearance(s?.appearance), style: s?.style || {}, view: sanitizeView(s?.view) };
+  }
+
+  setDashAppearance(a: OrgDashboardSettings) {
+    this.dashAppearanceDraft = compactAppearance(a);
+    this.recomputeAppearance();
+    this.changeDetector.detectChanges();
+  }
+
+  setDashView(key: keyof DashboardView, value: any) {
+    this.dashViewDraft = sanitizeView({ ...this.dashViewDraft, [key]: value });
+    this.applyView();
+  }
+
+  /** Aplica densidad y recarga periódica (del borrador). */
+  private applyView() {
+    this.gridMargin = densityMargin(this.dashViewDraft.density);
+    clearInterval(this.refreshTimer);
+    this.refreshTimer = null;
+    const sec = this.dashViewDraft.refreshSec || 0;
+    if (sec > 0) {
+      this.refreshTimer = setInterval(() => {
+        // no recargar mientras se edita o si la pestaña no está visible
+        if (document.hidden || this.editLayout || this.editor.open || this.isGeneralModalOpen) return;
+        this.reloadKey++;
+        this.changeDetector.detectChanges();
+      }, sec * 1000);
+    }
+    this.changeDetector.detectChanges();
+  }
+
+  /** Descarta los borradores de tablero (estilo, apariencia y vista). */
+  resetDashboardSettings() {
+    this.dashAppearanceDraft = { ...this.savedDashboardSettings.appearance };
+    this.dashViewDraft = { ...this.savedDashboardSettings.view };
+    this.recomputeAppearance();
+    this.applyView();
+    this.resetDashboardStyle();
+  }
+
+  /** GET con memoria: si hay valor guardado se usa ya y se refresca en segundo plano (re-aplica solo si cambió). */
+  private async cachedSettings(key: string, url: string, apply: (v: { ok: boolean; available?: boolean; settings?: any }) => void) {
+    const fetched = this.api.GetRequestRenderQuiet(url).then(res => {
+      const v = res && res.status === 200 && !res.data?.errorsExistFlag
+        ? { ok: true, available: res.data.available !== false, settings: res.data.settings }
+        : { ok: false };
+      if (v.ok) SETTINGS_CACHE.set(key, v);
+      return v;
+    });
+    const cached = SETTINGS_CACHE.get(key);
+    if (cached) {
+      apply(cached);
+      fetched.then(v => {
+        if (v.ok && JSON.stringify(v) !== JSON.stringify(cached) && !this.isGeneralModalOpen) { apply(v); this.changeDetector.detectChanges(); }
+      });
+      return;
+    }
+    apply(await fetched);
+  }
+
+  private async loadDashboardSettings() {
+    if (!this.id) return;
+    const id = String(this.id);
+    await this.cachedSettings('dash:' + id, 'dashboardsGroup/' + id + '/settings', v => {
+      if (String(this.id) !== id) return;
+      // sin el endpoint (backend viejo): solo vista previa
+      this.dashboardSettingsAvailable = v.ok && v.available !== false;
+      this.savedDashboardSettings = this.parseGroupSettings(v.ok ? v.settings : null);
+      this.resetDashboardSettings();
+    });
+  }
+
+  setDashboardStyle(style: WidgetStyle) {
+    this.dashboardStyleDraft = style;
+    this.dashboardStyle = sanitizeStyle(style, 'widget').style; // sin pageBg*: eso solo pinta el fondo de la página
+    this.changeDetector.detectChanges();
+  }
+
+  resetDashboardStyle() {
+    this.setDashboardStyle(sanitizeStyle(this.savedDashboardSettings.style, 'dashboard').style);
+  }
+
+  async saveDashboardSettings() {
+    if (!this.id || this.savingDashboardSettings) return;
+    this.savingDashboardSettings = true;
+    try {
+      const settings = { appearance: this.dashAppearanceDraft, style: this.dashboardStyleDraft, view: this.dashViewDraft };
+      const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/settings', { settings });
+      if (res && res.status === 200 && !res.data?.errorsExistFlag) {
+        this.savedDashboardSettings = this.parseGroupSettings(res.data.settings);
+        SETTINGS_CACHE.set('dash:' + this.id, { ok: true, available: true, settings: res.data.settings });
+        this.resetDashboardSettings();
+        this.alerts.Success('Tablero guardado');
+      } else {
+        if (res?.status === 409 || res?.status === 404) this.dashboardSettingsAvailable = false;
+        this.alerts.Error(res?.data?.message || 'No se pudo guardar el tablero');
+      }
+    } finally {
+      this.savingDashboardSettings = false;
+      this.changeDetector.detectChanges();
+    }
+  }
+  private async loadOrgSettings(orgId: any) {
+    if (!orgId) return;
+    await this.cachedSettings('org:' + orgId, 'organizations/' + orgId + '/dashboard-settings', v => {
+      // Backend sin el endpoint (no desplegado) → valores por defecto, sin guardar.
+      this.orgSettingsAvailable = v.ok && v.available !== false;
+      this.savedOrgSettings = (v.ok && v.settings) || {};
+      this.resetOrgSettingsDraft();
+    });
+  }
+  setOrgSettings(a: OrgDashboardSettings) {
+    this.orgSettingsDraft = withOrgDefaults({ ...this.orgSettingsDraft, ...a });
+    this.orgSettings = { ...this.orgSettingsDraft };
+    this.recomputeAppearance();
+    this.changeDetector.detectChanges();
+  }
+  setOrgSetting(key: keyof OrgDashboardSettings, value: any) {
+    (this.orgSettingsDraft as any)[key] = key === 'cardRadius' ? Number(value) : value ?? '';
+    this.orgSettings = { ...this.orgSettingsDraft }; // nueva referencia → los widgets se actualizan al momento
+    this.recomputeAppearance();
+    this.changeDetector.detectChanges();
+  }
+  resetOrgSettingsDraft() {
+    this.orgSettingsDraft = withOrgDefaults(this.savedOrgSettings);
+    this.orgSettings = { ...this.savedOrgSettings };
+    this.recomputeAppearance();
+    this.changeDetector.detectChanges();
+  }
+  async saveOrgSettings() {
+    const orgId = this.dashboardData?.organization_id;
+    if (!orgId || this.savingOrgSettings) return;
+    this.savingOrgSettings = true;
+    try {
+      const res = await this.api.PutRequestRenderQuiet('organizations/' + orgId + '/dashboard-settings', { settings: this.orgSettingsDraft });
+      if (res && res.status === 200 && !res.data?.errorsExistFlag) {
+        this.savedOrgSettings = res.data.settings || { ...this.orgSettingsDraft };
+        SETTINGS_CACHE.set('org:' + orgId, { ok: true, available: true, settings: this.savedOrgSettings });
+        this.resetOrgSettingsDraft();
+        this.alerts.Success('Apariencia guardada');
+      } else {
+        if (res?.status === 409) this.orgSettingsAvailable = false;
+        this.alerts.Error(res?.data?.message || 'No se pudo guardar la apariencia');
+      }
+    } finally {
+      this.savingOrgSettings = false;
+      this.changeDetector.detectChanges();
+    }
+  }
+  pulseRefresh() {
+    this.shouldRefresh = true;
+    setTimeout(() => { this.shouldRefresh = false; this.changeDetector.detectChanges(); }, 100);
+    this.changeDetector.detectChanges();
   }
   setOpen(isOpen: boolean) {
     this.isModalOpen = isOpen;
@@ -693,6 +1056,11 @@ export class MonitoringPage {
       this.exitFullScreen();
     }
   }
+  /** Colores masivos: confirma porque reescribe color y borde de todos los widgets. */
+  async applyBulkColors() {
+    const ok = await this.alerts.ShowAlert(`Se cambiará el color de los ${this.widgets.length} widgets.`, 'Colores masivos', 'Cancelar', 'Aplicar');
+    if (ok) this.UpdateAllColors();
+  }
   UpdateAllColors() {
     this.widgets.forEach((widget: any) => {
       // Color para cada widget
@@ -728,5 +1096,343 @@ export class MonitoringPage {
       }
     })
   }
+  // ---------------------------------------------------------------- Rango global (Fase 6)
+  readonly dashboardRanges = DASHBOARD_RANGES;
+  /** '' = cada widget usa su rango. Se recuerda por tablero en este equipo. */
+  dashRange = '';
+  private urlRange: string | null = null;
+
+  private initialRange(): string {
+    if (this.urlRange !== null) return this.urlRange;
+    const saved = localStorage.getItem('dashRange:' + this.id) || '';
+    return isDashboardRange(saved) ? saved : '';
+  }
+
+  get hasRangeWidgets(): boolean {
+    return (this.widgets || []).some((w: any) => supportsDashboardRange(w.jsonParams?.widgetType));
+  }
+
+  setDashRange(value: string) {
+    this.dashRange = isDashboardRange(value) ? value : '';
+    if (this.dashRange) localStorage.setItem('dashRange:' + this.id, this.dashRange);
+    else localStorage.removeItem('dashRange:' + this.id);
+    if (this.kiosk) this.updateKioskUrl();
+  }
+
+  /** Cambia de tablero sin salir de la página (rotación del modo TV, duplicar). */
+  switchDashboard(id: any, updateUrl = true) {
+    this.flushLayout();
+    this.id = String(id);
+    this.widgets = [];
+    this.dashboardLoaded = false;
+    this.dashboardStyle = {};
+    this.dashboardStyleDraft = {};
+    if (!this.kiosk) this.dashRange = this.initialRange();
+    this.GetDasboards();
+    if (updateUrl) this.kiosk ? this.updateKioskUrl() : this.location.replaceState('/monitoring/' + this.id);
+  }
+
+  // ---------------------------------------------------------------- Exportar / importar / duplicar (Fase 6)
+  busy = '';
+  moreOpen = false;
+  moreEvent: any = null;
+
+  private get layoutFn() {
+    return this.gridCmp ? (w: any) => this.gridCmp!.layoutOf(w) : undefined;
+  }
+
+  exportJson() {
+    const data = buildExport(this.dashboardData?.group_name, this.widgets, this.dashboardStyle, this.layoutFn);
+    downloadText(JSON.stringify(data, null, 2), fileSafe(this.dashboardData?.group_name) + '.json');
+  }
+
+  importState: {
+    open: boolean; fileName: string; data: DashboardExport | null; refs: TransferRef[]; mapping: Record<string, string>;
+    target: 'append' | 'new'; newName: string; error: string; saving: boolean; source: 'file' | 'template'; templateId: string;
+  } = { open: false, fileName: '', data: null, refs: [], mapping: {}, target: 'append', newName: '', error: '', saving: false, source: 'file', templateId: '' };
+  readonly templates = DASHBOARD_TEMPLATES;
+
+  openImport(source: 'file' | 'template' = 'file') {
+    this.importState = { open: true, fileName: '', data: null, refs: [], mapping: {}, target: source === 'template' ? 'new' : 'append',
+      newName: '', error: '', saving: false, source, templateId: '' };
+    this.sensorOptions = this.buildSensorOptions();
+  }
+
+  /** Carga una plantilla como si fuera un archivo; los sensores se asignan en orden del catálogo. */
+  useTemplate(t: DashboardTemplate) {
+    const st = this.importState;
+    const data = t.build();
+    st.templateId = t.id;
+    st.error = '';
+    st.data = data;
+    st.newName = data.name;
+    st.refs = collectRefs(data.widgets);
+    st.mapping = autoAssign(st.refs, this.machines);
+  }
+
+  async onImportFile(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const st = this.importState;
+    st.fileName = file.name;
+    st.error = '';
+    st.data = null;
+    if (file.size > 2 * 1024 * 1024) { st.error = 'Archivo muy grande (máx. 2 MB)'; return; }
+    const { data, error } = parseExport(await file.text());
+    if (!data) { st.error = error || 'Archivo inválido'; return; }
+    st.data = data;
+    st.newName = data.name;
+    st.refs = collectRefs(data.widgets);
+    st.mapping = initialMapping(st.refs, this.machines);
+    this.sensorOptions = this.buildSensorOptions();
+    this.changeDetector.detectChanges();
+  }
+
+  get importPending(): number {
+    return this.importState.refs.filter(r => !this.importState.mapping[r.kind + ':' + r.id]).length;
+  }
+
+  /** Opciones de sensores del catálogo: "Máquina · Sensor". */
+  sensorOptions: { value: string; label: string }[] = [];
+  private buildSensorOptions(): { value: string; label: string }[] {
+    const out: { value: string; label: string }[] = [];
+    for (const m of this.machines || []) for (const s of m.sensors || []) out.push({ value: String(s.sensor_id), label: `${m.machine_name} · ${s.sensor_name}` });
+    return out;
+  }
+
+  async runImport() {
+    const st = this.importState;
+    if (!st.data || st.saving) return;
+    st.saving = true;
+    st.error = '';
+    try {
+      let groupId = this.id;
+      let offset = 0;
+      if (st.target === 'new') {
+        const created: any = await this.api.PostRequestRenderQuiet('dashboardsGroup', {
+          group_name: (st.newName || st.data.name).slice(0, 200), description: '', created_by: this.user.UserId,
+          organization_id: this.dashboardData.organization_id,
+        });
+        groupId = created?.data?.items?.dashboard_group_id;
+        if (!groupId) throw new Error('No se pudo crear el tablero');
+      } else {
+        offset = bottomOf(this.widgets.map((w: any) => this.gridCmp?.layoutOf(w)));
+      }
+      const widgets = applyMapping(st.data.widgets, st.mapping, this.machines, offset);
+      const res: any = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + groupId + '/import', { widgets });
+      if (res?.status !== 201) throw new Error(res?.data?.message || 'No se pudo importar');
+      if (st.target === 'new' && st.data.style && this.isAdmin) {
+        await this.api.PutRequestRenderQuiet('dashboardsGroup/' + groupId + '/settings', { settings: { style: st.data.style } });
+      }
+      st.open = false;
+      this.alerts.Success(`${res.data.created} widgets importados`);
+      if (st.target === 'new') {
+        window.dispatchEvent(new CustomEvent('dashboards:changed'));
+        this.router.navigateByUrl('/monitoring/' + groupId);
+      } else {
+        this.GetDasboards();
+      }
+    } catch (e: any) {
+      st.error = e?.message || 'No se pudo importar';
+    } finally {
+      st.saving = false;
+      this.changeDetector.detectChanges();
+    }
+  }
+
+  get isAdmin(): boolean {
+    return this.permissions.isAdmin() || this.permissions.isSuperAdmin();
+  }
+
+  async duplicateDashboard() {
+    const ok = await this.alerts.ShowAlert('Se creará una copia con todos sus widgets.', 'Duplicar tablero', 'Cancelar', 'Duplicar');
+    if (!ok) return;
+    this.busy = 'duplicate';
+    const res: any = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/duplicate', {});
+    this.busy = '';
+    const newId = res?.data?.group?.dashboard_group_id;
+    if (res?.status !== 201 || !newId) { this.alerts.Error(res?.data?.message || 'No se pudo duplicar'); return; }
+    this.alerts.Success('Tablero duplicado');
+    window.dispatchEvent(new CustomEvent('dashboards:changed'));
+    this.router.navigateByUrl('/monitoring/' + newId);
+  }
+
+  // ---------------------------------------------------------------- PNG / PDF (Fase 6)
+  async exportImage(kind: 'png' | 'pdf') {
+    // Dentro de esta página: Ionic puede conservar otra página de tablero oculta en el DOM.
+    const el = this.hostEl.nativeElement.querySelector('.dashboard-grid') as HTMLElement | null;
+    if (!el || this.busy) return;
+    this.busy = kind;
+    const wasEditing = this.editLayout;
+    this.editLayout = false;
+    this.changeDetector.detectChanges();
+    try {
+      const snap = await captureElement(el, this.captureBackground());
+      const name = `${fileSafe(this.dashboardData?.group_name)}_${new Date().toISOString().slice(0, 10)}`;
+      if (kind === 'png') downloadDataUrl(snap.dataUrl, name + '.png');
+      else await snapshotToPdf(snap, name + '.pdf', `${this.dashboardData?.group_name} - ${new Date().toLocaleString()}`);
+    } catch (e) {
+      console.error('[export]', e);
+      this.alerts.Error('No se pudo generar el archivo');
+    } finally {
+      this.busy = '';
+      this.editLayout = wasEditing;
+      this.changeDetector.detectChanges();
+    }
+  }
+
+  /** Fondo para las capturas: el del tablero o el de la app. */
+  private captureBackground(): string {
+    return this.dashboardBackground
+      || getComputedStyle(document.body).getPropertyValue('--ion-background-color').trim() || '#ffffff';
+  }
+
+  // ---------------------------------------------------------------- PNG de un widget (Fase 6b)
+  picking = false;
+  private pickHandler: ((e: Event) => void) | null = null;
+  private pickGrid: HTMLElement | null = null;
+
+  /** Modo selección: el siguiente clic sobre un widget lo descarga como PNG (funciona con todos los tipos). */
+  startPick() {
+    const grid = this.hostEl.nativeElement.querySelector('.dashboard-grid') as HTMLElement | null;
+    if (!grid || this.busy) return;
+    this.cancelPick();
+    this.editLayout = false;
+    this.picking = true;
+    this.pickGrid = grid;
+    this.pickHandler = (e: Event) => {
+      const item = (e.target as HTMLElement)?.closest?.('.grid-stack-item') as HTMLElement | null;
+      e.preventDefault();
+      e.stopPropagation();
+      if (item) this.captureWidget(item);
+    };
+    // fase de captura: el clic no llega a los menús/botones del widget
+    setTimeout(() => grid.addEventListener('click', this.pickHandler!, true));
+    this.changeDetector.detectChanges();
+  }
+
+  cancelPick() {
+    if (this.pickGrid && this.pickHandler) this.pickGrid.removeEventListener('click', this.pickHandler, true);
+    this.pickGrid = null;
+    this.pickHandler = null;
+    if (this.picking) { this.picking = false; this.changeDetector.detectChanges(); }
+  }
+
+  private async captureWidget(item: HTMLElement) {
+    const content = item.querySelector('.grid-stack-item-content') as HTMLElement | null;
+    const id = item.getAttribute('gs-id');
+    const w = this.widgets.find((x: any) => String(x.id) === id);
+    this.cancelPick();
+    if (!content) return;
+    this.busy = 'png';
+    this.changeDetector.detectChanges();
+    try {
+      const snap = await captureElement(content, this.captureBackground());
+      downloadDataUrl(snap.dataUrl, `${fileSafe(w?.jsonParams?.name || 'widget')}_${new Date().toISOString().slice(0, 10)}.png`);
+    } catch (e) {
+      console.error('[export]', e);
+      this.alerts.Error('No se pudo generar el archivo');
+    } finally {
+      this.busy = '';
+      this.changeDetector.detectChanges();
+    }
+  }
+
+  // ---------------------------------------------------------------- Modo TV / kiosco (Fase 6)
+  kiosk = false;
+  kioskIds: string[] = [];
+  kioskSeconds = 60;
+  kioskModal = { open: false, groups: [] as any[], selected: {} as Record<string, boolean>, rotate: true, seconds: 60 };
+  readonly kioskIntervals = [{ value: 30, label: '30 s' }, { value: 60, label: '1 min' }, { value: 120, label: '2 min' }, { value: 300, label: '5 min' }];
+  private kioskFromUrl = false;
+  private kioskTimer: any = null;
+  private kioskFullscreen = false;
+
+  /** /monitoring/7?kiosk=1&rotate=60&ids=7,8,9&range=today — se puede guardar como favorito en la TV. */
+  private readKioskParams() {
+    const q = this.route.snapshot.queryParamMap;
+    this.kioskFromUrl = q.get('kiosk') === '1';
+    const range = q.get('range');
+    this.urlRange = range !== null && isDashboardRange(range) ? range : null;
+    if (!this.kioskFromUrl) return;
+    this.kioskIds = (q.get('ids') || '').split(',').filter(v => /^\d+$/.test(v));
+    const sec = Number(q.get('rotate'));
+    this.kioskSeconds = Number.isFinite(sec) && sec >= 10 ? Math.min(sec, 3600) : 60;
+  }
+
+  async openKioskModal() {
+    const orgId = this.dashboardData?.organization_id;
+    const res: any = await this.api.GetRequestRenderQuiet('dashboardsGroup/byOrganizations?organizations=' + orgId);
+    const groups = res?.data?.items || [];
+    const selected: Record<string, boolean> = {};
+    groups.forEach((g: any) => selected[g.dashboard_group_id] = String(g.dashboard_group_id) === String(this.id));
+    this.kioskModal = { open: true, groups, selected, rotate: groups.length > 1, seconds: this.kioskSeconds };
+    this.changeDetector.detectChanges();
+  }
+
+  startKiosk() {
+    const m = this.kioskModal;
+    const ids = m.rotate ? m.groups.map((g: any) => String(g.dashboard_group_id)).filter((id: string) => m.selected[id]) : [];
+    if (!ids.includes(String(this.id))) ids.unshift(String(this.id));
+    this.kioskIds = ids.length > 1 ? ids : [];
+    this.kioskSeconds = m.seconds;
+    m.open = false;
+    this.enterKiosk(true);
+  }
+
+  enterKiosk(fullscreen: boolean) {
+    this.kiosk = true;
+    this.editLayout = false;
+    document.body.classList.add('kiosk-mode');
+    if (fullscreen && !document.fullscreenElement) { this.kioskFullscreen = true; this.enterFullScreen(); }
+    this.updateKioskUrl();
+    this.scheduleRotation();
+    setTimeout(() => this.pulseRefresh(), 300);
+  }
+
+  exitKiosk(updateUrl = true) {
+    this.kiosk = false;
+    this.kioskFromUrl = false;
+    clearTimeout(this.kioskTimer);
+    this.kioskTimer = null;
+    document.body.classList.remove('kiosk-mode');
+    if (document.fullscreenElement) this.exitFullScreen();
+    this.kioskFullscreen = false;
+    if (updateUrl) this.location.replaceState('/monitoring/' + this.id);
+    setTimeout(() => this.pulseRefresh(), 300);
+  }
+
+  private scheduleRotation() {
+    clearTimeout(this.kioskTimer);
+    if (!this.kiosk || this.kioskIds.length < 2) return;
+    this.kioskTimer = setTimeout(() => {
+      const i = this.kioskIds.indexOf(String(this.id));
+      this.switchDashboard(this.kioskIds[(i + 1) % this.kioskIds.length]);
+      this.scheduleRotation();
+    }, this.kioskSeconds * 1000);
+  }
+
+  private updateKioskUrl() {
+    const q = ['kiosk=1'];
+    if (this.kioskIds.length > 1) q.push('rotate=' + this.kioskSeconds, 'ids=' + this.kioskIds.join(','));
+    if (this.dashRange) q.push('range=' + this.dashRange);
+    this.location.replaceState('/monitoring/' + this.id, q.join('&'));
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.picking) this.cancelPick();
+    else if (this.kiosk) this.exitKiosk();
+  }
+
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange() {
+    this.isFullscreen = !!document.fullscreenElement;
+    // Salir de pantalla completa (Esc del navegador) también termina el modo TV que la abrió.
+    if (!document.fullscreenElement && this.kiosk && this.kioskFullscreen) this.exitKiosk();
+  }
+
   protected readonly ToggleMenu = ToggleMenu;
 }

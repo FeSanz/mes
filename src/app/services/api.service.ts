@@ -260,6 +260,59 @@ export class ApiService {
     }
   }
 
+  /**
+   * POST silencioso: sin loading ni toasts de error (el llamador decide qué hacer, p.ej. un fallback).
+   * Solo 401/440 se tratan como siempre (logout). Devuelve null si falla.
+   */
+  async PostRequestRenderQuiet(endPoint: string, payload: any): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.post({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        data: payload
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (PG quiet):', error);
+      return null;
+    }
+  }
+
+  /** GET sin toasts ni loading. Solo 401/440 cierran sesión. */
+  async GetRequestRenderQuiet(endPoint: string): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.get({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (GET quiet):', error);
+      return null;
+    }
+  }
+
+  /** PUT sin toasts ni loading (para guardados en segundo plano, p.ej. layout). Solo 401/440 cierran sesión. */
+  async PutRequestRenderQuiet(endPoint: string, payload: any): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.put({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        data: payload
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (PUT quiet):', error);
+      return null;
+    }
+  }
+
   async PutRequestRender(endPoint: string, payload: any, show: boolean = true) {
     try {
       if (show) await this.alerts.ShowLoading()
@@ -472,6 +525,10 @@ export class ApiService {
   }
 
   getUrlRender() {
+    return this.urlRender;
+  }
+  /** URL base del backend IoT actual (local o Render), p.ej. para armar URLs de imágenes. */
+  getRenderBaseUrl(): string {
     return this.urlRender;
   }
   setUrlRender(remoteServer: boolean) {

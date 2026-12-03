@@ -134,6 +134,8 @@ export class AppComponent implements OnInit {
     }
 
     isLogged && this.GetDashGroup()
+    // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
+    window.addEventListener('dashboards:changed', () => this.GetDashGroup());
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         this.showMenu = !event.url.includes('login');

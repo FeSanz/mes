@@ -25,6 +25,9 @@
 @use "@ionic/angular/css/text-transformation.css";
 @use "@ionic/angular/css/flex-utils.css";
 
+/* Cuadrícula 2D de dashboards (Fase 3) */
+@use "gridstack/dist/gridstack.min.css";
+
 /**
  * Ionic Dark Mode
  * -----------------------------------------------------
@@ -61,3 +64,232 @@
   box-shadow: 0 4px 6px rgba(0,0,0,0.3);
   border: 1px solid #444;
 }
+/* Editor genérico de widgets (src/app/widgets/widget-editor) */
+/* Modal del editor de widgets: en oscuro, borde y sombra para separarlo del tablero */
+body.dark ion-modal.widget-editor-modal::part(content) {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+}
+body.dark ion-modal.widget-editor-modal ion-searchbar {
+  --background: rgba(255, 255, 255, 0.08);
+  --placeholder-color: rgba(255, 255, 255, 0.6);
+  --icon-color: rgba(255, 255, 255, 0.7);
+}
+
+ion-modal.widget-editor-modal {
+  --width: min(1200px, 94vw);
+  --height: min(860px, 92vh);
+  --border-radius: 12px;
+}
+
+/* =====================================================================
+   Apariencia de widgets (widgets/widget-appearance.ts + widget-host)
+   .wa envuelve cada widget (display: contents). Variables: --wa-radius, --wa-bg.
+   Se usa !important para ganar a los estilos en línea de los widgets anteriores
+   (p.ej. [ngStyle]="{'--background': color}" en su ion-toolbar).
+   ===================================================================== */
+.wa {
+  --wa-text: var(--ion-text-color, #1f2328);
+  --wa-muted: var(--ion-color-medium, #6b7280);
+}
+
+/* Tarjeta principal del widget: la del componente anterior o la del WidgetShell */
+.wa > * > ion-card,
+.wa app-widget-shell > ion-card,
+.wa > ion-card.host-state {
+  border-radius: var(--wa-radius, 12px) !important;
+}
+
+/* Fondo de widget personalizado (de la organización) */
+.wa.wa-custom-bg > * > ion-card,
+.wa.wa-custom-bg app-widget-shell > ion-card {
+  --background: var(--wa-bg) !important;
+  background: var(--wa-bg) !important;
+}
+
+/* ---------- Encabezado sin color ---------- */
+.wa.wa-header-none > * > ion-card > ion-toolbar,
+.wa.wa-header-none app-widget-shell > ion-card > ion-toolbar {
+  --background: transparent !important;
+  --border-width: 0 !important;
+}
+
+.wa.wa-header-none > * > ion-card > ion-toolbar :is(ion-card-title, ion-text, ion-icon, ion-select, ion-label),
+.wa.wa-header-none app-widget-shell > ion-card > ion-toolbar :is(ion-card-title, ion-icon) {
+  color: var(--wa-text) !important;
+}
+
+.wa.wa-header-none > * > ion-card > ion-toolbar ion-icon,
+.wa.wa-header-none app-widget-shell > ion-card > ion-toolbar ion-icon {
+  color: var(--wa-muted) !important;
+}
+
+/* ---------- Título centrado ---------- */
+.wa.wa-title-center > * > ion-card > ion-toolbar > ion-card-title,
+.wa.wa-title-center app-widget-shell > ion-card > ion-toolbar > ion-card-title {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* caja más angosta que el toolbar: deja libres los botones de la derecha y recorta el texto largo */
+  left: 88px;
+  right: 88px;
+  display: block;
+  line-height: var(--wa-toolbar-h, 56px);
+  text-align: center;
+  padding: 0 !important;
+  margin: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wa.wa-title-center app-widget-shell > ion-card > ion-toolbar > ion-card-title {
+  line-height: 44px;
+}
+
+/* En la cuadrícula 2D el botón de mover está oculto: solo queda el menú (⋮) a la derecha */
+.dashboard-grid .wa.wa-title-center > * > ion-card > ion-toolbar > ion-card-title,
+.dashboard-grid .wa.wa-title-center app-widget-shell > ion-card > ion-toolbar > ion-card-title {
+  left: 52px;
+  right: 52px;
+}
+
+/* Encabezados con selector de periodo (serie de tiempo, mapa de calor): se centra en el espacio libre */
+.wa.wa-title-center > * > ion-card > ion-toolbar:has(> ion-select) > ion-card-title,
+.dashboard-grid .wa.wa-title-center > * > ion-card > ion-toolbar:has(> ion-select) > ion-card-title {
+  left: 12px;
+  right: 210px;
+}
+
+/* ---------- Tema oscuro ---------- */
+.wa.wa-dark {
+  --wa-text: #e8eaed;
+  --wa-muted: #9aa0a6;
+}
+
+.wa.wa-dark > * > ion-card,
+.wa.wa-dark app-widget-shell > ion-card,
+.wa.wa-dark > ion-card.host-state {
+  --background: var(--wa-bg, #1f2329) !important;
+  background: var(--wa-bg, #1f2329) !important;
+  --color: var(--wa-text);
+  color: var(--wa-text);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.wa.wa-dark ion-card :is(ion-card-content, td, th, p, span, h1, h2, h3, h4, ion-label:not([color])) {
+  color: var(--wa-text);
+}
+
+.wa.wa-dark ion-card ion-skeleton-text {
+  --background: rgba(255, 255, 255, 0.08);
+}
+
+.wa.wa-dark ion-card :is(ion-item, ion-list) {
+  --background: transparent;
+  --color: var(--wa-text);
+}
+
+/* ApexCharts: textos, rejilla y tooltip legibles en oscuro */
+.wa.wa-dark .apexcharts-text,
+.wa.wa-dark .apexcharts-xaxis-label,
+.wa.wa-dark .apexcharts-yaxis-label {
+  fill: var(--wa-muted) !important;
+}
+
+.wa.wa-dark .apexcharts-legend-text {
+  color: var(--wa-text) !important;
+}
+
+.wa.wa-dark .apexcharts-gridline,
+.wa.wa-dark .apexcharts-grid line {
+  stroke: rgba(255, 255, 255, 0.08) !important;
+}
+
+.wa.wa-dark .apexcharts-tooltip {
+  background: #2a2f36 !important;
+  color: var(--wa-text) !important;
+  border-color: #3a3f46 !important;
+}
+
+.wa.wa-dark .apexcharts-menu {
+  background: #2a2f36 !important;
+  color: var(--wa-text);
+}
+
+/* =====================================================================
+   Estilo personalizado (widgets/widget-style.ts): tablero → widget.
+   Clases ws-* solo cuando la propiedad está definida; valores ya validados.
+   Va después del tema para ganarle (misma especificidad).
+   ===================================================================== */
+.wa.ws-text { --wa-text: var(--ws-text); }
+.wa.ws-muted { --wa-muted: var(--ws-muted); }
+
+.wa.ws-bg > * > ion-card,
+.wa.ws-bg app-widget-shell > ion-card,
+.wa.ws-bg > ion-card.host-state {
+  --background: var(--ws-bg) !important;
+  background: var(--ws-bg) !important;
+}
+
+.wa.ws-text > * > ion-card,
+.wa.ws-text app-widget-shell > ion-card {
+  --color: var(--ws-text);
+  color: var(--ws-text) !important;
+}
+
+.wa.ws-text ion-card :is(ion-card-content, td, th, p, span, h1, h2, h3, h4, ion-label:not([color])) {
+  color: var(--ws-text);
+}
+
+/* Listas/ítems internos (p.ej. "Última actualización") sin fondo propio sobre el fondo personalizado */
+.wa.ws-bg ion-card :is(ion-item, ion-list) { --background: transparent; background: transparent; }
+.wa.ws-text ion-card :is(ion-item, ion-list) { --color: var(--ws-text); }
+
+.wa.ws-text .apexcharts-legend-text { color: var(--ws-text) !important; }
+.wa.ws-muted .apexcharts-text,
+.wa.ws-muted .apexcharts-xaxis-label,
+.wa.ws-muted .apexcharts-yaxis-label { fill: var(--ws-muted) !important; }
+
+.wa.ws-header-bg > * > ion-card > ion-toolbar,
+.wa.ws-header-bg app-widget-shell > ion-card > ion-toolbar {
+  --background: var(--ws-header-bg) !important;
+}
+
+.wa.ws-header-text > * > ion-card > ion-toolbar :is(ion-card-title, ion-text, ion-icon, ion-select, ion-label),
+.wa.ws-header-text app-widget-shell > ion-card > ion-toolbar :is(ion-card-title, ion-icon) {
+  color: var(--ws-header-text) !important;
+}
+
+.wa.ws-border > * > ion-card,
+.wa.ws-border app-widget-shell > ion-card {
+  border: var(--ws-border) !important;
+}
+
+.wa.ws-shadow > * > ion-card,
+.wa.ws-shadow app-widget-shell > ion-card {
+  box-shadow: var(--ws-shadow) !important;
+}
+
+.wa.ws-font > * > ion-card,
+.wa.ws-font app-widget-shell > ion-card {
+  --ion-font-family: var(--ws-font);
+  font-family: var(--ws-font) !important;
+}
+
+.wa.ws-font ion-card :is(ion-card-title, ion-card-content, ion-label, ion-text, ion-select, span, p, td, th) {
+  font-family: var(--ws-font) !important;
+}
+
+.wa.ws-title-size ion-card > ion-toolbar > ion-card-title { font-size: var(--ws-title-size) !important; }
+.wa.ws-title-weight ion-card > ion-toolbar > ion-card-title { font-weight: var(--ws-title-weight) !important; }
+
+.wa.ws-pad > * > ion-card:not(.shell-flush) > ion-card-content,
+.wa.ws-pad app-widget-shell > ion-card:not(.shell-flush) > ion-card-content {
+  padding: var(--ws-pad) !important;
+}
+
+/* Modo TV del tablero (monitoring.page): sin menú lateral aunque el split-pane esté visible */
+body.kiosk-mode ion-split-pane > ion-menu { display: none !important; }
+ion-modal.kiosk-modal { --width: 420px; --height: min(520px, 90vh); --border-radius: 12px; }

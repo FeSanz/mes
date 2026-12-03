@@ -1,4 +1,4 @@
-<ion-header [translucent]="true" style="box-shadow: none !important;">
+<ion-header [translucent]="true" style="box-shadow: none !important;" *ngIf="!kiosk">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-menu-button autoHide="false">
@@ -8,16 +8,94 @@
       </ion-menu-button>
     </ion-buttons>
     <ion-buttons slot="end">
-      <ion-button size="large" (click)="isGeneralModalOpen = true;">
-        <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
+      <!-- Rango global del tablero (Fase 6): solo si hay widgets que usan rango -->
+      <div class="range-pick" *ngIf="hasRangeWidgets" title="Rango de fechas del tablero">
+        <ion-icon name="calendar-outline"></ion-icon>
+        <ion-select interface="popover" aria-label="Rango del tablero" [value]="dashRange" (ionChange)="setDashRange($event.detail.value)">
+          <ion-select-option *ngFor="let r of dashboardRanges" [value]="r.value">{{ r.label }}</ion-select-option>
+        </ion-select>
+      </div>
+      <!-- Fase 3: cuadrícula 2D. Interruptor: localStorage.dashboardLayout = 'legacy' -->
+      <ng-container *ngIf="useGrid && canEditLayout">
+        <ion-button fill="solid" color="primary" shape="round" title="Agregar widget" aria-label="Agregar widget" class="tb-btn add-widget-btn"
+          (click)="useNewEditor ? openCreator() : setOpen(true)">
+          <ion-icon name="add" slot="start"></ion-icon>
+          <span class="tb-label">Agregar widget</span>
+        </ion-button>
+        <!-- Organizar: mover y cambiar tamaño de los widgets -->
+        <ion-button [fill]="editLayout ? 'solid' : 'outline'" [color]="editLayout ? 'success' : undefined" shape="round" class="tb-btn organize-btn"
+          [title]="editLayout ? 'Terminar de organizar' : 'Organizar widgets (mover y cambiar tamaño)'"
+          [attr.aria-pressed]="editLayout" aria-label="Organizar widgets" (click)="toggleEditLayout()">
+          <ion-icon [name]="editLayout ? 'checkmark' : 'move-outline'" slot="start"></ion-icon>
+          <span class="tb-label">{{ editLayout ? 'Listo' : 'Organizar' }}</span>
+        </ion-button>
+      </ng-container>
+      <ion-button size="large" title="Configuración del tablero" aria-label="Configuración del tablero" (click)="isGeneralModalOpen = true;">
+        <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
       </ion-button>
+      <ion-button size="large" title="Más opciones" aria-label="Más opciones" (click)="moreEvent = $event; moreOpen = true">
+        <ion-icon name="ellipsis-vertical" slot="icon-only"></ion-icon>
+      </ion-button>
+      <ion-popover [isOpen]="moreOpen" [event]="moreEvent" (didDismiss)="moreOpen = false" [dismissOnSelect]="true" class="dash-more-pop">
+        <ng-template>
+          <ion-list lines="none">
+            <ion-item button [detail]="false" (click)="openKioskModal()"><ion-icon name="tv-outline" slot="start"></ion-icon>Modo TV</ion-item>
+            <ion-item button [detail]="false" (click)="exportImage('png')" [disabled]="!!busy"><ion-icon name="image-outline" slot="start"></ion-icon>Descargar PNG</ion-item>
+            <ion-item button [detail]="false" (click)="exportImage('pdf')" [disabled]="!!busy"><ion-icon name="document-outline" slot="start"></ion-icon>Descargar PDF</ion-item>
+            <ion-item button [detail]="false" (click)="startPick()" [disabled]="!!busy"><ion-icon name="scan-outline" slot="start"></ion-icon>Descargar un widget</ion-item>
+            <ion-item button [detail]="false" (click)="exportJson()"><ion-icon name="download-outline" slot="start"></ion-icon>Exportar JSON</ion-item>
+            <ng-container *ngIf="canEditLayout">
+              <ion-item button [detail]="false" (click)="openImport()"><ion-icon name="cloud-upload-outline" slot="start"></ion-icon>Importar JSON</ion-item>
+              <ion-item button [detail]="false" (click)="openImport('template')"><ion-icon name="albums-outline" slot="start"></ion-icon>Nuevo desde plantilla</ion-item>
+              <ion-item button [detail]="false" (click)="duplicateDashboard()" [disabled]="!!busy"><ion-icon name="copy-outline" slot="start"></ion-icon>Duplicar tablero</ion-item>
+            </ng-container>
+          </ion-list>
+        </ng-template>
+      </ion-popover>
     </ion-buttons>
     <ion-title>{{dashboardData?.group_name}} - {{dashboardData?.organization_name}}</ion-title>
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
-  <ion-grid class="drag-grid">
+<ion-content [style.--background]="dashboardBackground" [class.kiosk]="kiosk" [class.picking]="picking">
+  <div class="pick-bar no-export" *ngIf="picking">
+    <ion-icon name="scan-outline"></ion-icon> Haz clic en un widget
+    <ion-button size="small" fill="clear" color="light" (click)="cancelPick()">Cancelar</ion-button>
+  </div>
+  <!-- Modo TV: nombre del tablero y salida (visibles al pasar el mouse) -->
+  <div class="kiosk-bar no-export" *ngIf="kiosk">
+    <span>{{ dashboardData?.group_name }}</span>
+    <ion-button size="small" fill="solid" color="dark" (click)="exitKiosk()"><ion-icon name="close-outline" slot="start"></ion-icon>Salir</ion-button>
+  </div>
+  <div class="busy-chip no-export" *ngIf="busy === 'png' || busy === 'pdf'">Generando {{ busy | uppercase }}…</div>
+  <ng-container *ngIf="useGrid">
+    <div class="layout-bar" *ngIf="editLayout">
+      <ion-icon name="move-outline"></ion-icon>
+      Modo edición
+      <span class="layout-status">{{ layoutStatus }}</span>
+    </div>
+    <app-dashboard-grid #grid [widgets]="widgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
+      [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
+      [margin]="gridMargin" [reloadKey]="reloadKey" (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()"
+      (remove)="removeWidget($event)" (duplicate)="duplicateWidget($event)" (edit)="openEditor($event)">
+    </app-dashboard-grid>
+    <div class="dash-pending no-export" *ngIf="!dashboardLoaded"><ion-spinner name="crescent"></ion-spinner></div>
+    <div class="grid-empty" *ngIf="widgets.length === 0 && dashboardLoaded">
+      <ion-card class="add-widget-card ion-activatable ripple-parent" (click)="useNewEditor ? openCreator() : setOpen(true)">
+        <ion-ripple-effect></ion-ripple-effect>
+        <ion-card-content>
+          <div class="add-widget-container">
+            <ion-icon name="add-circle-outline" class="add-icon"></ion-icon>
+            <div class="add-text">
+              <h2>Agregar Widget</h2>
+              <p>Sin widgets</p>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+    </div>
+  </ng-container>
+  <ion-grid class="drag-grid" *ngIf="!useGrid">
     <ion-row cdkDropList (cdkDropListDropped)="onDrop($event)" [cdkDropListData]="widgets"
       cdkDropListOrientation="mixed" class="drag-row">
       <ion-col *ngFor="let widget of widgets; let i = index;" [size]="getResponsiveSize(widget)"
@@ -30,68 +108,15 @@
         <div class="resize-handle resize-handle-right" mwlResizeHandle [resizeEdges]="{ right: true }">
         </div>
         <div class="widget-container">
-          <ng-container [ngSwitch]="widget?.jsonParams?.widgetType">
-            <app-charts class="widget-scaled" *ngSwitchCase="'chart'" [data]="widget.jsonParams" [refreshData]="shouldRefresh"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-charts>
-            <app-heatmap class="widget-scaled" *ngSwitchCase="'heatmap'" [data]="widget.jsonParams" [refreshData]="shouldRefresh"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-heatmap>
-            <app-thermometer class="widget-scaled" *ngSwitchCase="'thermo'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-thermometer>
-            <app-gauge class="widget-scaled" *ngSwitchCase="'gauge'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-gauge>
-            <app-onoff class="widget-scaled" *ngSwitchCase="'onoff'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-onoff>
-            <app-watertank class="widget-scaled" *ngSwitchCase="'watertank'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-watertank>
-            <app-counter class="widget-scaled" *ngSwitchCase="'counter'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-counter>
-            <app-numeric class="widget-scaled"  *ngSwitchCase="'number'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-numeric>
-            <app-progress-bar class="widget-scaled" *ngSwitchCase="'progressbar'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-progress-bar>
-            <app-sensor-table class="widget-scaled" *ngSwitchCase="'table'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-sensor-table>
-            <app-alerts-feed class="widget-scaled" *ngSwitchCase="'alerts'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-alerts-feed>
-            <app-sparkline class="widget-scaled" *ngSwitchCase="'sparkline'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-sparkline>
-            <app-availability-card class="widget-scaled" *ngSwitchCase="'availability'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-availability-card>
-            <app-plant-map class="widget-scaled" *ngSwitchCase="'plantmap'" [data]="widget.jsonParams"
-              (remove)="removeWidget(widget.jsonParams.dashboard_id)"
-              (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)">
-            </app-plant-map>
-          </ng-container>
+          <!-- Fase 2: el tipo de widget se resuelve desde el catálogo (src/app/widgets/widget-registry.ts) -->
+          <app-widget-host class="widget-scaled" [widget]="widget.jsonParams" [refreshData]="shouldRefresh" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle"
+            [interceptEdit]="useNewEditor" (remove)="removeWidget(widget.jsonParams.dashboard_id)"
+            (duplicate)="duplicateWidget(widget.jsonParams.dashboard_id)" (edit)="openEditor(widget)">
+          </app-widget-host>
         </div>
       </ion-col>
       <ion-col size-sm="12" size-md="6" size-lg="4" size-xl="2.5">
-        <ion-card class="add-widget-card ion-activatable ripple-parent" (click)="setOpen(true)">
+        <ion-card class="add-widget-card ion-activatable ripple-parent" (click)="useNewEditor ? openCreator() : setOpen(true)">
           <ion-ripple-effect></ion-ripple-effect>
           <ion-card-content>
             <div class="add-widget-container">
@@ -106,11 +131,20 @@
       </ion-col>
     </ion-row>
   </ion-grid>
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end" *ngIf="!kiosk" class="no-export">
     <ion-fab-button (click)="toggleFullscreen()">
       <ion-icon [name]="isFullscreen ? 'contract-outline' : 'expand-outline'"></ion-icon>
     </ion-fab-button>
   </ion-fab>
+  <!-- Editor genérico de widgets (alta y edición). Interruptor: localStorage.widgetEditor = 'legacy' -->
+  <ion-modal [isOpen]="editor.open" (ionModalDidDismiss)="closeEditor()" class="widget-editor-modal" [focusTrap]="false">
+    <ng-template>
+      <app-widget-editor [mode]="editor.mode" [initialDraft]="editor.draft" [machines]="machines"
+        [existingCount]="widgets.length" [organizationId]="dashboardData?.organization_id" [saving]="editor.saving" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle"
+        (save)="saveEditor($event)" (cancel)="closeEditor()">
+      </app-widget-editor>
+    </ng-template>
+  </ion-modal>
   <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false">
     <ng-template>
       <ion-header>
@@ -464,38 +498,172 @@
       </ion-content>
     </ng-template>
   </ion-modal>
-  <ion-modal [isOpen]="isGeneralModalOpen" (ionModalWillDismiss)="isGeneralModalOpen = false" [focusTrap]="false">
+  <ion-modal [isOpen]="isGeneralModalOpen" (ionModalWillDismiss)="isGeneralModalOpen = false; resetOrgSettingsDraft(); resetDashboardSettings()" class="widget-editor-modal" [focusTrap]="false">
     <ng-template>
       <ion-header>
-        <ion-toolbar color="primary">
-          <ion-title>Configuración general</ion-title>
+        <ion-toolbar>
+          <ion-title>Configuración del tablero</ion-title>
           <ion-buttons slot="end">
             <ion-button (click)="isGeneralModalOpen = false;">Cerrar</ion-button>
           </ion-buttons>
         </ion-toolbar>
+        <ion-toolbar class="settings-tabs">
+          <ion-segment [value]="settingsTab" (ionChange)="settingsTab = $any($event.detail.value)" [scrollable]="true">
+            <ion-segment-button value="board"><ion-label>Tablero</ion-label></ion-segment-button>
+            <ion-segment-button value="style"><ion-label>Estilo</ion-label></ion-segment-button>
+            <ion-segment-button value="org"><ion-label>Organización</ion-label></ion-segment-button>
+            <ion-segment-button value="bulk"><ion-label>Colores masivos</ion-label></ion-segment-button>
+          </ion-segment>
+        </ion-toolbar>
       </ion-header>
       <ion-content class="ion-padding">
-        <ion-item>
-          <ion-label color="primary">Color del encabezado:</ion-label>
-          <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
-            [(ngModel)]="general.color"></ngx-colors>
+        <p class="org-warning" *ngIf="(settingsTab === 'board' || settingsTab === 'style') && !dashboardSettingsAvailable">Vista previa (aún no se puede guardar)</p>
+
+        <!-- Tablero: vista + apariencia propia (sobrescribe a la organización) -->
+        <div *ngIf="settingsTab === 'board'" class="settings-pane">
+          <h3>Vista</h3>
+          <ion-item>
+            <ion-select label="Densidad" interface="popover" [ngModel]="dashViewDraft.density || 'normal'" (ngModelChange)="setDashView('density', $event)">
+              <ion-select-option *ngFor="let o of densityOptions" [value]="o.value">{{ o.label }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-select label="Recargar widgets" interface="popover" [ngModel]="dashViewDraft.refreshSec || 0" (ngModelChange)="setDashView('refreshSec', $event)">
+              <ion-select-option *ngFor="let o of refreshOptions" [value]="o.value">{{ o.label }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <h3>Apariencia de este tablero</h3>
+          <p class="imp-hint">Vacío = como la organización.</p>
+          <app-appearance-fields [inherit]="true" [value]="dashAppearanceDraft" (valueChange)="setDashAppearance($event)"></app-appearance-fields>
+        </div>
+
+        <!-- Estilo personalizado que heredan los widgets -->
+        <div *ngIf="settingsTab === 'style'" class="settings-pane">
+          <app-style-editor scope="dashboard" [value]="dashboardStyleDraft" (styleChange)="setDashboardStyle($event)"></app-style-editor>
+        </div>
+
+        <div class="org-actions" *ngIf="settingsTab === 'board' || settingsTab === 'style'">
+          <ion-button fill="outline" size="small" (click)="resetDashboardSettings()">Descartar</ion-button>
+          <ion-button size="small" [disabled]="savingDashboardSettings || !dashboardSettingsAvailable || !canEditLayout" (click)="saveDashboardSettings()">
+            Guardar tablero
+          </ion-button>
+        </div>
+
+        <!-- Apariencia de la organización (todos sus tableros) -->
+        <div *ngIf="settingsTab === 'org'" class="settings-pane">
+          <p class="org-warning" *ngIf="!orgSettingsAvailable">Vista previa (aún no se puede guardar)</p>
+          <p class="imp-hint">Aplica a todos los tableros de la organización.</p>
+          <app-appearance-fields [value]="orgSettingsDraft" (valueChange)="setOrgSettings($event)"></app-appearance-fields>
+          <div class="org-actions">
+            <ion-button fill="outline" size="small" (click)="resetOrgSettingsDraft()">Descartar</ion-button>
+            <ion-button size="small" [disabled]="savingOrgSettings || !orgSettingsAvailable || !canEditLayout" (click)="saveOrgSettings()">
+              Guardar apariencia
+            </ion-button>
+          </div>
+        </div>
+
+        <!-- Colores masivos (antes: modal "general"): cambia color/borde de todos los widgets -->
+        <div *ngIf="settingsTab === 'bulk'" class="settings-pane">
+          <p class="imp-hint">Cambia el color de todos los widgets de este tablero.</p>
+          <ion-item>
+            <ion-label>Color del encabezado</ion-label>
+            <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" [(ngModel)]="general.color"></ngx-colors>
+          </ion-item>
+          <ion-item>
+            <ion-label>Color de los sensores</ion-label>
+            <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" [(ngModel)]="general.sensorColor"></ngx-colors>
+          </ion-item>
+          <ion-item lines="none">
+            <ion-toggle [checked]="general.borderFlag == 'Y'" (ionChange)="general.borderFlag = $event.detail.checked ? 'Y' : 'N'">Borde</ion-toggle>
+          </ion-item>
+          <div class="org-actions">
+            <ion-button size="small" [disabled]="!canEditLayout" (click)="applyBulkColors()">Aplicar a todos</ion-button>
+          </div>
+        </div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+  <!-- Importar tablero (Fase 6) -->
+  <ion-modal [isOpen]="importState.open" (ionModalDidDismiss)="importState.open = false" class="widget-editor-modal" [focusTrap]="false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ importState.source === 'template' ? 'Nuevo desde plantilla' : 'Importar tablero' }}</ion-title>
+          <ion-buttons slot="end"><ion-button (click)="importState.open = false">Cerrar</ion-button></ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <div class="tpl-grid" *ngIf="importState.source === 'template'">
+          <button type="button" class="tpl-card" *ngFor="let t of templates" [class.active]="importState.templateId === t.id" (click)="useTemplate(t)">
+            <ion-icon [name]="t.icon"></ion-icon>
+            <strong>{{ t.name }}</strong>
+            <span>{{ t.description }}</span>
+          </button>
+        </div>
+        <label class="file-pick" *ngIf="importState.source === 'file'">
+          <input type="file" accept=".json,application/json" (change)="onImportFile($event)">
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          <span>{{ importState.fileName || 'Elegir archivo .json' }}</span>
+        </label>
+        <p class="imp-error" *ngIf="importState.error">{{ importState.error }}</p>
+        <ng-container *ngIf="importState.data as d">
+          <p class="imp-summary"><strong>{{ d.name }}</strong> · {{ d.widgets.length }} widgets</p>
+          <ion-segment [value]="importState.target" (ionChange)="importState.target = $any($event.detail.value)">
+            <ion-segment-button value="append"><ion-label>Agregar aquí</ion-label></ion-segment-button>
+            <ion-segment-button value="new"><ion-label>Tablero nuevo</ion-label></ion-segment-button>
+          </ion-segment>
+          <ion-item *ngIf="importState.target === 'new'">
+            <ion-input label="Nombre" labelPlacement="stacked" [(ngModel)]="importState.newName" maxlength="200"></ion-input>
+          </ion-item>
+          <ng-container *ngIf="importState.refs.length">
+            <h3 class="imp-title">Sensores y máquinas</h3>
+            <p class="imp-hint" *ngIf="importPending">Elige destino para {{ importPending }}. Sin destino se quitan del widget.</p>
+            <div class="imp-row" *ngFor="let r of importState.refs">
+              <span class="imp-from" [class.missing]="!importState.mapping[r.kind + ':' + r.id]">{{ r.label }}</span>
+              <ion-select interface="popover" placeholder="Sin destino" [(ngModel)]="importState.mapping[r.kind + ':' + r.id]">
+                <ion-select-option value="">Sin destino</ion-select-option>
+                <ng-container *ngIf="r.kind === 'sensor'">
+                  <ion-select-option *ngFor="let o of sensorOptions" [value]="o.value">{{ o.label }}</ion-select-option>
+                </ng-container>
+                <ng-container *ngIf="r.kind === 'machine'">
+                  <ion-select-option *ngFor="let m of machines" [value]="'' + m.machine_id">{{ m.machine_name }}</ion-select-option>
+                </ng-container>
+              </ion-select>
+            </div>
+          </ng-container>
+          <ion-button expand="block" class="imp-go" [disabled]="importState.saving" (click)="runImport()">
+            {{ importState.saving ? 'Importando…' : 'Importar' }}
+          </ion-button>
+        </ng-container>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Modo TV (Fase 6) -->
+  <ion-modal [isOpen]="kioskModal.open" (ionModalDidDismiss)="kioskModal.open = false" class="kiosk-modal" [focusTrap]="false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Modo TV</ion-title>
+          <ion-buttons slot="end"><ion-button (click)="kioskModal.open = false">Cerrar</ion-button></ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <ion-item lines="none" *ngIf="kioskModal.groups.length > 1">
+          <ion-toggle [(ngModel)]="kioskModal.rotate">Rotar tableros</ion-toggle>
         </ion-item>
-        <ion-item lines="none">
-          <ion-toggle [checked]="general.borderFlag == 'Y'"
-            (ionChange)="general.borderFlag = $event.detail.checked ? 'Y' : 'N'">
-            Borde:
-          </ion-toggle>
-        </ion-item>
-        <ion-item>
-          <ion-label color="primary">Color del sensor:</ion-label>
-          <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
-            [(ngModel)]="general.sensorColor"></ngx-colors>
-        </ion-item>
-        <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-          <ion-fab-button (click)="UpdateAllColors()">
-            <ion-icon name="checkmark"></ion-icon>
-          </ion-fab-button>
-        </ion-fab>
+        <ng-container *ngIf="kioskModal.rotate && kioskModal.groups.length > 1">
+          <ion-item lines="none">
+            <ion-select label="Cambiar cada" interface="popover" [(ngModel)]="kioskModal.seconds">
+              <ion-select-option *ngFor="let i of kioskIntervals" [value]="i.value">{{ i.label }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item lines="none" *ngFor="let g of kioskModal.groups">
+            <ion-checkbox labelPlacement="end" justify="start" [(ngModel)]="kioskModal.selected[g.dashboard_group_id]">{{ g.group_name }}</ion-checkbox>
+          </ion-item>
+        </ng-container>
+        <p class="imp-hint">Esc para salir.</p>
+        <ion-button expand="block" (click)="startKiosk()"><ion-icon name="tv-outline" slot="start"></ion-icon>Iniciar</ion-button>
       </ion-content>
     </ng-template>
   </ion-modal>

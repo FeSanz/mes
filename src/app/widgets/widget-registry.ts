@@ -1,0 +1,327 @@
+import { addIcons } from 'ionicons';
+import {
+  analyticsOutline, gridOutline, thermometerOutline, powerOutline, speedometerOutline, beakerOutline,
+  calculatorOutline, keypadOutline, barChartOutline, listOutline, notificationsOutline, trendingUpOutline,
+  checkmarkCircleOutline, mapOutline, statsChartOutline, pulseOutline,
+  imageOutline, textOutline, timeOutline, removeOutline, browsersOutline,
+} from 'ionicons/icons';
+import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition } from './widget-types';
+import { ONOFF_ICONS } from './onoff-icons';
+
+addIcons({
+  analyticsOutline, gridOutline, thermometerOutline, powerOutline, speedometerOutline, beakerOutline,
+  calculatorOutline, keypadOutline, barChartOutline, listOutline, notificationsOutline, trendingUpOutline,
+  checkmarkCircleOutline, mapOutline, statsChartOutline, pulseOutline,
+  imageOutline, textOutline, timeOutline, removeOutline, browsersOutline,
+});
+
+const AGGREGATIONS: SelectOption[] = [
+  { value: 'avg', label: 'Promedio' }, { value: 'max', label: 'Valor máximo' }, { value: 'min', label: 'Valor mínimo' },
+  { value: 'median', label: 'Mediana' }, { value: 'sum', label: 'Suma total' }, { value: 'count', label: 'Conteo de muestras' },
+];
+const WINDOWS: SelectOption[] = [
+  { value: 'last1h', label: 'Última hora' }, { value: 'today', label: 'Hoy' },
+  { value: 'last24h', label: 'Últimas 24h' }, { value: 'last7days', label: 'Últimos 7 días' },
+];
+const ALERT_STATUSES: SelectOption[] = [
+  { value: 'open', label: 'Pendiente' }, { value: 'attending', label: 'Atender' }, { value: 'assigned', label: 'En espera' },
+  { value: 'in_progress', label: 'Reparando' }, { value: 'completed', label: 'Finalizada' },
+];
+
+const COUNTER_WINDOWS: SelectOption[] = [
+  { value: 'today', label: 'Hoy' }, { value: 'last1h', label: 'Última hora' }, { value: 'last24h', label: 'Últimas 24 h' },
+  { value: 'thisWeek', label: 'Esta semana' }, { value: 'last7days', label: 'Últimos 7 días' },
+  { value: 'last30days', label: 'Últimos 30 días' }, { value: 'thisMonth', label: 'Este mes' },
+];
+/** Excluye al widget del rango global del tablero (ver dashboard-range.ts). */
+const OWN_RANGE: ConfigField = { kind: 'toggle', key: 'ownRange', label: 'Ignorar rango del tablero', tab: 'datos' };
+const ALIGN: SelectOption[] = [
+  { value: 'left', label: 'Izquierda' }, { value: 'center', label: 'Centro' }, { value: 'right', label: 'Derecha' },
+];
+const TIME_ZONES: SelectOption[] = [
+  { value: '', label: 'La del equipo' }, { value: 'America/Mexico_City', label: 'Centro de México' },
+  { value: 'America/Tijuana', label: 'Tijuana' }, { value: 'America/Hermosillo', label: 'Sonora' },
+  { value: 'America/Cancun', label: 'Cancún' }, { value: 'America/Bogota', label: 'Bogotá' },
+  { value: 'America/New_York', label: 'Nueva York' }, { value: 'America/Los_Angeles', label: 'Los Ángeles' },
+  { value: 'Europe/Madrid', label: 'Madrid' }, { value: 'UTC', label: 'UTC' },
+];
+
+const sensorsField = (label: string, cfg: Extract<ConfigField, { kind: 'sensors' }>['sensors']): ConfigField =>
+  ({ kind: 'sensors', key: 'sensors', label, tab: 'datos', sensors: cfg });
+
+/**
+ * Catálogo de tipos de widget. Agregar un tipo = agregar una entrada aquí
+ * (y su componente). La página, la galería y el editor se generan a partir de esta lista.
+ *
+ * Los campos reflejan exactamente lo que cada widget heredado guarda hoy en `parameters`.
+ */
+export const WIDGET_REGISTRY: WidgetDefinition[] = [
+  // ------------------------------------------------------------ Métricas
+  {
+    type: 'metric', category: 'metricas', label: 'Métrica', icon: 'pulse-outline', defaultColSize: 3,
+    description: 'Valor, variación y tendencia.',
+    load: () => import('./metric/metric-widget.component').then(m => m.MetricWidgetComponent),
+    fields: [
+      sensorsField('Sensor', { multiple: false, uom: true, color: true }),
+      { kind: 'select', key: 'windowRange', label: 'Ventana para variación y tendencia', tab: 'datos', options: WINDOWS },
+      { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 6 },
+      { kind: 'toggle', key: 'showTrend', label: 'Mostrar mini-tendencia', tab: 'apariencia' },
+      { kind: 'toggle', key: 'showDelta', label: 'Mostrar variación', tab: 'apariencia' },
+    ],
+    defaults: () => ({ windowRange: 'last24h', decimals: 1, showTrend: 'Y', showDelta: 'Y' }),
+  },
+  {
+    type: 'number', category: 'metricas', label: 'Número', icon: 'keypad-outline', legacy: true, defaultColSize: 4,
+    description: 'Último valor.',
+    load: () => import('../components/numeric/numeric.component').then(m => m.NumericComponent),
+    fields: [
+      sensorsField('Sensores', { multiple: true, uom: true, color: true }),
+      { kind: 'select', key: 'size', label: 'Tamaño', tab: 'apariencia', options: [
+        { value: '50px', label: 'Pequeño' }, { value: '100px', label: 'Mediano' }, { value: '150px', label: 'Grande' }] },
+    ],
+  },
+  {
+    type: 'counter', category: 'metricas', label: 'Contador', icon: 'calculator-outline', defaultColSize: 3,
+    description: 'Total, ritmo y meta.',
+    load: () => import('../components/counter/counter.component').then(m => m.CounterComponent),
+    fields: [
+      sensorsField('Sensor', { multiple: false, uom: true, color: true }),
+      { kind: 'select', key: 'countMode', label: 'El sensor envía', tab: 'datos', options: [
+        { value: 'sum', label: 'Piezas por lectura (se suman)' }, { value: 'cumulative', label: 'Total acumulado (contador del equipo)' }] },
+      { kind: 'number', key: 'goal', label: 'Meta (opcional)', tab: 'datos', min: 0 },
+      { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 3 },
+      { kind: 'toggle', key: 'showRate', label: 'Ritmo por hora', tab: 'apariencia' },
+      { kind: 'toggle', key: 'showBars', label: 'Barras por intervalo', tab: 'apariencia' },
+      OWN_RANGE,
+    ],
+    defaults: () => ({ countMode: 'sum', goal: '', decimals: 0, showRate: 'Y', showBars: 'Y' }),
+    dateRangeOptions: COUNTER_WINDOWS,
+    defaultDateRange: 'today',
+  },
+  {
+    type: 'sparkline', category: 'metricas', label: 'Sparkline', icon: 'trending-up-outline', legacy: true, defaultColSize: 3,
+    description: 'Valor con tendencia.',
+    load: () => import('../components/sparkline/sparkline.component').then(m => m.SparklineComponent),
+    fields: [sensorsField('Sensor', { multiple: false, uom: true, color: true }), OWN_RANGE],
+    dateRangeOptions: WINDOWS,
+  },
+  {
+    type: 'availability', category: 'metricas', label: 'Disponibilidad', icon: 'checkmark-circle-outline', legacy: true, defaultColSize: 4,
+    description: 'Disponibilidad de máquina.',
+    load: () => import('../components/availability-card/availability-card.component').then(m => m.AvailabilityCardComponent),
+    fields: [
+      { kind: 'machine', key: 'machine_id', label: 'Máquina', tab: 'datos' },
+      { kind: 'select', key: 'windowRange', label: 'Ventana de tiempo', tab: 'datos', options: [
+        { value: 'today', label: 'Hoy' }, { value: 'last24h', label: 'Últimas 24h' },
+        { value: 'last7days', label: 'Últimos 7 días' }, { value: 'thisMonth', label: 'Este mes' }] },
+    ],
+  },
+  // ------------------------------------------------------------ Gráficas
+  {
+    type: 'chart', category: 'graficas', label: 'Serie de tiempo', icon: 'analytics-outline', legacy: true, acceptsRefresh: true, acceptsFill: true, defaultColSize: 6,
+    description: 'Línea, área o barras.',
+    load: () => import('../components/charts/charts.component').then(m => m.ChartsComponent),
+    fields: [
+      sensorsField('Sensores', { multiple: true, color: true }),
+      { kind: 'select', key: 'chartType', label: 'Estilo', tab: 'apariencia', options: [
+        { value: 'area', label: 'Área' }, { value: 'line', label: 'Líneas' }, { value: 'bar', label: 'Barras' }] },
+      { kind: 'number', key: 'yMin', label: 'Eje Y mínimo (opcional)', tab: 'avanzado' },
+      { kind: 'number', key: 'yMax', label: 'Eje Y máximo (opcional)', tab: 'avanzado' },
+      { kind: 'annotations', key: 'annotations', label: 'Anotaciones', tab: 'avanzado' },
+      OWN_RANGE,
+    ],
+  },
+  {
+    type: 'heatmap', category: 'graficas', label: 'Mapa de calor', icon: 'grid-outline', legacy: true, acceptsRefresh: true, acceptsFill: true, defaultColSize: 6,
+    description: 'Día × hora.',
+    load: () => import('../components/heatmap/heatmap.component').then(m => m.HeatmapComponent),
+    fields: [
+      sensorsField('Sensor', { multiple: false }),
+      { kind: 'select', key: 'aggregation', label: 'Tipo de cálculo', tab: 'datos', options: AGGREGATIONS },
+      { kind: 'rules', key: 'rules', label: 'Reglas de color', tab: 'apariencia' },
+      { kind: 'toggle', key: 'showNumber', label: 'Mostrar valor', tab: 'apariencia' },
+      { kind: 'toggle', key: 'border', label: 'Borde en celda', tab: 'apariencia' },
+      { kind: 'toggle', key: 'shades', label: 'Degradado entre reglas', tab: 'apariencia' },
+      { kind: 'range', key: 'radius', label: 'Redondeo de celda', tab: 'apariencia', min: 0, max: 100 },
+      OWN_RANGE,
+    ],
+  },
+  // ------------------------------------------------------------ Indicadores
+  {
+    type: 'indicator', category: 'indicadores', label: 'Indicador', icon: 'speedometer-outline', defaultColSize: 3,
+    description: 'Arco, barra, tanque o termómetro.',
+    load: () => import('./indicator/indicator-widget.component').then(m => m.IndicatorWidgetComponent),
+    fields: [
+      sensorsField('Sensor', { multiple: false, uom: true, minMax: true }),
+      { kind: 'select', key: 'variant', label: 'Estilo', tab: 'apariencia', options: [
+        { value: 'arc', label: 'Arco (gauge)' }, { value: 'bar', label: 'Barra' },
+        { value: 'tank', label: 'Tanque' }, { value: 'thermo', label: 'Termómetro' }] },
+      { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 6 },
+    ],
+    defaults: () => ({ variant: 'arc', decimals: 1 }),
+  },
+  {
+    type: 'gauge', category: 'indicadores', label: 'Gauge', icon: 'speedometer-outline', legacy: true, defaultColSize: 4,
+    description: 'Medidor semicircular.',
+    load: () => import('../components/gauge/gauge.component').then(m => m.GaugeComponent),
+    fields: [sensorsField('Sensor', { multiple: false, uom: true, minMax: true })],
+  },
+  {
+    type: 'thermo', category: 'indicadores', label: 'Termómetro', icon: 'thermometer-outline', legacy: true, defaultColSize: 3,
+    description: 'Escala mín./máx.',
+    load: () => import('../components/thermometer/thermometer.component').then(m => m.ThermometerComponent),
+    fields: [sensorsField('Sensor', { multiple: false, uom: true, minMax: true })],
+  },
+  {
+    type: 'watertank', category: 'indicadores', label: 'Nivel', icon: 'beaker-outline', legacy: true, defaultColSize: 3,
+    description: 'Nivel de tanque.',
+    load: () => import('../components/watertank/watertank.component').then(m => m.WaterTankComponent),
+    fields: [sensorsField('Sensor', { multiple: false, uom: true, minMax: true })],
+  },
+  {
+    type: 'progressbar', category: 'indicadores', label: 'Barra de progreso', icon: 'stats-chart-outline', legacy: true, defaultColSize: 4,
+    description: 'Barra con meta.',
+    load: () => import('../components/progress-bar/progress-bar.component').then(m => m.ProgressBarComponent),
+    fields: [
+      sensorsField('Sensor', { multiple: false, uom: true, minMax: true, target: true }),
+      { kind: 'select', key: 'orientation', label: 'Orientación', tab: 'apariencia', options: [
+        { value: 'horizontal', label: 'Horizontal' }, { value: 'vertical', label: 'Vertical' }] },
+    ],
+  },
+  {
+    type: 'onoff', category: 'indicadores', label: 'On / Off', icon: 'power-outline', defaultColSize: 3,
+    description: 'Encendido / apagado.',
+    load: () => import('../components/onoff/onoff.component').then(m => m.OnoffComponent),
+    fields: [
+      sensorsField('Sensor', { multiple: false, uom: true, onOff: true }),
+      { kind: 'select', key: 'variant', label: 'Estilo', tab: 'apariencia', options: [
+        { value: 'icon', label: 'Icono' }, { value: 'indicator', label: 'Indicador (círculo)' }, { value: 'pill', label: 'Etiqueta' }] },
+      { kind: 'icon', key: 'selectedIcon', label: 'Icono', tab: 'apariencia',
+        options: ONOFF_ICONS.map(i => ({ value: i.value, label: i.label, paths: [...i.paths, ...(i.spinPaths || [])] })) },
+      { kind: 'text', key: 'onLabel', label: 'Texto encendido', tab: 'apariencia' },
+      { kind: 'text', key: 'offLabel', label: 'Texto apagado', tab: 'apariencia' },
+      { kind: 'color', key: 'offColor', label: 'Color apagado', tab: 'apariencia' },
+      { kind: 'toggle', key: 'showValue', label: 'Mostrar valor', tab: 'apariencia' },
+      { kind: 'toggle', key: 'invert', label: 'Encendido bajo el umbral', tab: 'avanzado' },
+    ],
+    defaults: () => ({ variant: 'icon', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', offColor: '#9aa0a6',
+      showValue: 'Y', invert: 'N' }),
+  },
+  // ------------------------------------------------------------ Tablas
+  {
+    type: 'table', category: 'tablas', label: 'Tabla de sensores', icon: 'list-outline', legacy: true, defaultColSize: 6,
+    description: 'Varios sensores.',
+    load: () => import('../components/sensor-table/sensor-table.component').then(m => m.SensorTableComponent),
+    fields: [sensorsField('Sensores', { multiple: true, uom: true, minMax: true })],
+  },
+  {
+    type: 'alerts', category: 'tablas', label: 'Feed de alertas', icon: 'notifications-outline', legacy: true, defaultColSize: 4,
+    description: 'Alertas en vivo.',
+    load: () => import('../components/alerts-feed/alerts-feed.component').then(m => m.AlertsFeedComponent),
+    fields: [
+      { kind: 'number', key: 'limit', label: 'Máximo de registros', tab: 'datos', min: 1, max: 100 },
+      { kind: 'statuses', key: 'statuses', label: 'Estados a mostrar', tab: 'datos', options: ALERT_STATUSES },
+    ],
+  },
+  // ------------------------------------------------------------ Mapas
+  {
+    type: 'plantmap', category: 'mapas', label: 'Mapa de planta', icon: 'map-outline', legacy: true, defaultColSize: 6,
+    description: 'Estado de la planta.',
+    load: () => import('../components/plant-map/plant-map.component').then(m => m.PlantMapComponent),
+    fields: [],
+  },
+  // ------------------------------------------------------------ Contenido (sin datos de sensores)
+  {
+    type: 'banner', category: 'contenido', label: 'Banner', icon: 'browsers-outline', defaultColSize: 12,
+    description: 'Título con fondo.',
+    load: () => import('./content/banner-widget.component').then(m => m.BannerWidgetComponent),
+    fields: [
+      { kind: 'text', key: 'title', label: 'Título', tab: 'datos' },
+      { kind: 'text', key: 'subtitle', label: 'Subtítulo', tab: 'datos' },
+      { kind: 'image', key: 'imageKey', label: 'Imagen (opcional)', tab: 'datos' },
+      { kind: 'text', key: 'link', label: 'Enlace (opcional)', tab: 'datos', placeholder: 'https://… o /monitoring/1' },
+      { kind: 'select', key: 'bgType', label: 'Fondo', tab: 'apariencia', options: [
+        { value: 'color', label: 'Color' }, { value: 'gradient', label: 'Degradado' }] },
+      { kind: 'color', key: 'bgColor', label: 'Color 1', tab: 'apariencia' },
+      { kind: 'color', key: 'bgColor2', label: 'Color 2', tab: 'apariencia' },
+      { kind: 'range', key: 'angle', label: 'Ángulo del degradado', tab: 'apariencia', min: 0, max: 360 },
+      { kind: 'select', key: 'imageMode', label: 'Imagen', tab: 'apariencia', options: [
+        { value: 'cover', label: 'Cubrir' }, { value: 'contain', label: 'Ajustar' }, { value: 'logo', label: 'Logo junto al texto' }] },
+      { kind: 'range', key: 'overlay', label: 'Oscurecer imagen (%)', tab: 'apariencia', min: 0, max: 90 },
+      { kind: 'color', key: 'textColor', label: 'Color del texto', tab: 'apariencia' },
+      { kind: 'select', key: 'align', label: 'Alineación', tab: 'apariencia', options: ALIGN },
+    ],
+    defaults: () => ({ title: 'Planta 1', subtitle: 'Resumen de producción', bgType: 'gradient', bgColor: '#1e3a8a',
+      bgColor2: '#0ea5e9', angle: 120, imageMode: 'cover', overlay: 30, textColor: '#ffffff', align: 'left' }),
+  },
+  {
+    type: 'text', category: 'contenido', label: 'Texto', icon: 'text-outline', defaultColSize: 4,
+    description: 'Notas e instrucciones.',
+    load: () => import('./content/text-widget.component').then(m => m.TextWidgetComponent),
+    fields: [
+      { kind: 'textarea', key: 'text', label: 'Texto', tab: 'datos', rows: 6, placeholder: '# Título\n**negrita**, *cursiva*\n- lista' },
+      { kind: 'toggle', key: 'showTitle', label: 'Mostrar encabezado', tab: 'apariencia' },
+      { kind: 'range', key: 'fontSize', label: 'Tamaño de letra', tab: 'apariencia', min: 10, max: 48 },
+      { kind: 'select', key: 'align', label: 'Alineación', tab: 'apariencia', options: [...ALIGN, { value: 'justify', label: 'Justificado' }] },
+      { kind: 'color', key: 'textColor', label: 'Color del texto', tab: 'apariencia' },
+    ],
+    defaults: () => ({ text: '## Indicaciones\n- Revisar paros\n- **Turno A**: meta 500 pzs', showTitle: 'N', fontSize: 15, align: 'left' }),
+  },
+  {
+    type: 'image', category: 'contenido', label: 'Imagen', icon: 'image-outline', defaultColSize: 4,
+    description: 'Logo, plano o foto.',
+    load: () => import('./content/image-widget.component').then(m => m.ImageWidgetComponent),
+    fields: [
+      { kind: 'image', key: 'imageKey', label: 'Imagen', tab: 'datos' },
+      { kind: 'text', key: 'link', label: 'Enlace (opcional)', tab: 'datos', placeholder: 'https://… o /monitoring/1' },
+      { kind: 'text', key: 'alt', label: 'Descripción (accesibilidad)', tab: 'avanzado' },
+      { kind: 'select', key: 'fit', label: 'Ajuste', tab: 'apariencia', options: [
+        { value: 'contain', label: 'Ajustar' }, { value: 'cover', label: 'Cubrir' }, { value: 'fill', label: 'Estirar' }] },
+      { kind: 'toggle', key: 'showTitle', label: 'Mostrar encabezado', tab: 'apariencia' },
+    ],
+    defaults: () => ({ fit: 'contain', showTitle: 'N' }),
+  },
+  {
+    type: 'clock', category: 'contenido', label: 'Reloj', icon: 'time-outline', defaultColSize: 3,
+    description: 'Hora y fecha.',
+    load: () => import('./content/clock-widget.component').then(m => m.ClockWidgetComponent),
+    fields: [
+      { kind: 'select', key: 'format', label: 'Mostrar', tab: 'datos', options: [
+        { value: 'both', label: 'Hora y fecha' }, { value: 'time', label: 'Solo hora' }, { value: 'date', label: 'Solo fecha' }] },
+      { kind: 'select', key: 'timeZone', label: 'Zona horaria', tab: 'datos', options: TIME_ZONES },
+      { kind: 'toggle', key: 'hour24', label: 'Formato 24 h', tab: 'apariencia' },
+      { kind: 'toggle', key: 'showSeconds', label: 'Segundos', tab: 'apariencia' },
+      { kind: 'range', key: 'clockSize', label: 'Tamaño', tab: 'apariencia', min: 20, max: 120 },
+      { kind: 'color', key: 'textColor', label: 'Color', tab: 'apariencia' },
+      { kind: 'toggle', key: 'showTitle', label: 'Mostrar encabezado', tab: 'apariencia' },
+    ],
+    defaults: () => ({ format: 'both', timeZone: '', hour24: 'Y', showSeconds: 'N', clockSize: 48, showTitle: 'N' }),
+  },
+  {
+    type: 'separator', category: 'contenido', label: 'Separador', icon: 'remove-outline', defaultColSize: 12,
+    description: 'Divide secciones.',
+    load: () => import('./content/separator-widget.component').then(m => m.SeparatorWidgetComponent),
+    fields: [
+      { kind: 'text', key: 'label', label: 'Etiqueta (opcional)', tab: 'datos' },
+      { kind: 'select', key: 'labelAlign', label: 'Etiqueta', tab: 'apariencia', options: [
+        { value: 'center', label: 'Centrada' }, { value: 'left', label: 'A la izquierda' }] },
+      { kind: 'select', key: 'lineStyle', label: 'Línea', tab: 'apariencia', options: [
+        { value: 'solid', label: 'Continua' }, { value: 'dashed', label: 'Guiones' }, { value: 'dotted', label: 'Puntos' }, { value: 'none', label: 'Sin línea' }] },
+      { kind: 'color', key: 'lineColor', label: 'Color', tab: 'apariencia' },
+    ],
+    defaults: () => ({ label: 'Sección', labelAlign: 'center', lineStyle: 'solid', lineColor: '#94a3b8' }),
+  },
+];
+
+const BY_TYPE = new Map(WIDGET_REGISTRY.map(d => [d.type, d]));
+
+export function getWidgetDefinition(type: string | undefined | null): WidgetDefinition | undefined {
+  return type ? BY_TYPE.get(type) : undefined;
+}
+
+export function widgetsByCategory(): { category: WidgetCategory; items: WidgetDefinition[] }[] {
+  const order: WidgetCategory[] = ['metricas', 'graficas', 'tablas', 'mapas', 'indicadores', 'control', 'contenido'];
+  return order
+    .map(category => ({ category, items: WIDGET_REGISTRY.filter(d => d.category === category) }))
+    .filter(group => group.items.length > 0);
+}

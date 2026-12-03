@@ -1,6 +1,6 @@
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output, inject, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader,
@@ -11,6 +11,8 @@ import { addIcons } from 'ionicons';
 import { ellipsisVertical, pencilOutline, trashOutline, checkmark, moveOutline, arrowUpOutline, arrowDownOutline, removeOutline } from 'ionicons/icons';
 import { ApiService } from 'src/app/services/api.service';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 
 export interface SparklineData {
   [key: string]: any;
@@ -28,17 +30,22 @@ const MAX_POINTS = 60;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class SparklineComponent implements OnInit, OnDestroy {
+  /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  private rt = inject(RealtimeService).scope(inject(DestroyRef));
+  /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
+  private dataSvc = inject(DashboardDataService);
   widgetData: any = {}
   copyWidgetData: any = {}
   isModalOpen = false;
   machines: any = []
   history: { value: number, time: string }[] = []
   lastDate: any = ""
-  private wsSub: { ws: WebSocket, unsubscribe: () => void } | null = null;
 
   @Input() data: SparklineData = {};
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
 
   constructor(
     private changeDetector: ChangeDetectorRef,
@@ -51,10 +58,7 @@ export class SparklineComponent implements OnInit, OnDestroy {
     this.initializeConfig();
   }
   ngOnDestroy() {
-    if (this.wsSub) {
-      this.wsSub.unsubscribe();
-      this.wsSub = null;
-    }
+    this.rt.clear();
   }
   private initializeConfig() {
     this.widgetData = this.data
@@ -63,9 +67,7 @@ export class SparklineComponent implements OnInit, OnDestroy {
   }
   loadHistory() {
     const { start, end } = this.getDateRangeFromOption(this.widgetData.dateRange);
-    this.api.GetRequestRender(
-      `sensorsData/?sensors=${this.widgetData.sensors[0].sensor_id}&start=${start.toISOString()}&end=${end.toISOString()}`, false
-    ).then((response: any) => {
+    this.dataSvc.series([this.widgetData.sensors[0].sensor_id], start.toISOString(), end.toISOString()).then((response: any) => {
       const points = response.items?.[0]?.data || [];
       this.history = points.slice(-MAX_POINTS).map((p: any) => ({ value: Number(p.value), time: p.time }));
       if (this.history.length) this.lastDate = this.history[this.history.length - 1].time;
@@ -74,17 +76,12 @@ export class SparklineComponent implements OnInit, OnDestroy {
     })
   }
   startSubscriptions() {
-    if (this.wsSub) {
-      this.wsSub.unsubscribe();
-      this.wsSub = null;
-    }
-    this.ws.SuscribeById({ sensor_id: this.widgetData.sensors[0].sensor_id }, "sensor", (response) => {
+    this.rt.clear();
+    this.rt.sensor(this.widgetData.sensors[0].sensor_id, (response) => {
       this.history = [...this.history, { value: Number(response.data.value), time: response.data.time }].slice(-MAX_POINTS);
       this.lastDate = response.data.time;
       this.changeDetector.detectChanges();
-    }).then((sub) => {
-      this.wsSub = sub;
-    }).catch(err => console.log(err));
+    });
   }
   get currentValue(): number {
     return this.history.length ? this.history[this.history.length - 1].value : 0;
@@ -151,8 +148,9 @@ export class SparklineComponent implements OnInit, OnDestroy {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.widgetData.organization_id).then((response: any) => {
+    this.dataSvc.catalog(this.widgetData.organization_id).then((response: any) => {
       this.machines = response.items
       this.isModalOpen = true;
       this.changeDetector.detectChanges()

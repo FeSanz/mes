@@ -44,6 +44,8 @@ export class AvailabilityCardComponent implements OnInit, OnDestroy {
   @Input() data: AvailabilityCardData = {};
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
 
   constructor(
     private changeDetector: ChangeDetectorRef,
@@ -169,6 +171,7 @@ export class AvailabilityCardComponent implements OnInit, OnDestroy {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
     this.api.GetRequestRender('machinesByOrganizations?organizations=' + this.widgetData.organization_id, false).then((response: any) => {
       this.machines = response.items

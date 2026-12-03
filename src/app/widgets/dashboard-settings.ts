@@ -1,0 +1,51 @@
+import { SelectOption } from './widget-types';
+import { OrgDashboardSettings } from './widget-appearance';
+import { GRID_MARGIN } from './widget-layout';
+
+/**
+ * Ajustes propios de un tablero (mes_dashboards_group.settings), Fase 6b:
+ *  - appearance: sobrescribe la apariencia de la organización solo en este tablero (claves ausentes = heredar).
+ *  - view: densidad de la cuadrícula y recarga periódica de los widgets.
+ * Misma validación que services/iot/dashboard_group_settings.js (sanitizeView).
+ */
+export type Density = 'compact' | 'normal' | 'comfortable';
+
+export interface DashboardView { density?: Density; refreshSec?: number; }
+
+export const DENSITY_OPTIONS: SelectOption[] = [
+  { value: 'compact', label: 'Compacta' }, { value: 'normal', label: 'Normal' }, { value: 'comfortable', label: 'Amplia' },
+];
+
+export const REFRESH_OPTIONS: { value: number; label: string }[] = [
+  { value: 0, label: 'Solo en vivo' }, { value: 30, label: '30 s' }, { value: 60, label: '1 min' },
+  { value: 300, label: '5 min' }, { value: 900, label: '15 min' },
+];
+
+const DENSITY_MARGIN: Record<Density, number> = { compact: 3, normal: GRID_MARGIN, comfortable: 12 };
+
+export function sanitizeView(input: any): DashboardView {
+  const v = input && typeof input === 'object' ? input : {};
+  const out: DashboardView = {};
+  if (DENSITY_OPTIONS.some(o => o.value === v.density)) out.density = v.density;
+  if (REFRESH_OPTIONS.some(o => o.value === Number(v.refreshSec))) out.refreshSec = Number(v.refreshSec);
+  return out;
+}
+
+/** Margen de gridstack (px) según la densidad. */
+export function densityMargin(density: Density | undefined): number {
+  return DENSITY_MARGIN[density || 'normal'] ?? GRID_MARGIN;
+}
+
+/** Apariencia efectiva del tablero: organización + lo que el tablero sobrescribe (solo claves definidas). */
+export function mergeAppearance(org: OrgDashboardSettings | null | undefined, dash: OrgDashboardSettings | null | undefined): OrgDashboardSettings {
+  const out: Record<string, any> = { ...(org || {}) };
+  for (const [k, v] of Object.entries(dash || {})) if (v !== undefined && v !== null && v !== '') out[k] = v;
+  return out;
+}
+
+/** Quita las claves vacías (= heredar) antes de guardar. */
+export function compactAppearance(a: Record<string, any> | null | undefined): OrgDashboardSettings {
+  const out: Record<string, any> = {};
+  for (const [k, v] of Object.entries(a || {})) if (v !== undefined && v !== null && v !== '') out[k] = v;
+  return out;
+}

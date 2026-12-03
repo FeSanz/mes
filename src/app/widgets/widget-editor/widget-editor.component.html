@@ -1,0 +1,288 @@
+<ion-header>
+  <ion-toolbar color="primary">
+    <ion-buttons slot="start" *ngIf="mode === 'create' && step === 'form'">
+      <ion-button (click)="backToGallery()" title="Cambiar tipo">
+        <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>
+      {{ mode === 'edit' ? 'Editar widget' : (step === 'gallery' ? 'Agregar widget' : 'Nuevo: ' + def?.label) }}
+    </ion-title>
+    <ion-buttons slot="end">
+      <ion-button *ngIf="step === 'form'" (click)="submit()" [disabled]="saving">
+        <ion-icon slot="start" name="checkmark"></ion-icon> Guardar
+      </ion-button>
+      <ion-button (click)="cancel.emit()">
+        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <!-- =========================== Paso 1: galería =========================== -->
+  <div *ngIf="step === 'gallery'" class="gallery">
+    <ion-searchbar placeholder="Buscar widget" [(ngModel)]="search" [debounce]="150" (ngModelChange)="search = $event; refreshGallery()"></ion-searchbar>
+    <div class="gallery-filters">
+      <button type="button" class="chip" [class.active]="categoryFilter === 'all'" (click)="setCategory('all')">Todos</button>
+      <button type="button" class="chip" *ngFor="let g of categories" [class.active]="categoryFilter === g.category"
+        (click)="setCategory(g.category)">{{ categoryLabels[g.category] }}</button>
+    </div>
+    <section *ngFor="let group of filteredCategories; trackBy: trackByCategory">
+      <h3 class="gallery-title">{{ categoryLabels[group.category] }}</h3>
+      <div class="gallery-grid">
+        <button type="button" class="gallery-card" *ngFor="let d of group.items; trackBy: trackByType" (click)="pickType(d)">
+          <ion-icon [name]="d.icon"></ion-icon>
+          <span class="gallery-label">{{ d.label }}
+            <ion-badge *ngIf="!d.legacy" color="success">Nuevo</ion-badge>
+          </span>
+          <span class="gallery-desc">{{ d.description }}</span>
+        </button>
+      </div>
+    </section>
+    <p class="gallery-empty" *ngIf="filteredCategories.length === 0">Sin resultados</p>
+  </div>
+
+  <!-- =========================== Paso 2: formulario + vista previa =========================== -->
+  <div *ngIf="step === 'form' && draft && def" class="editor">
+    <div class="editor-form">
+      <ion-segment [(ngModel)]="tab">
+        <ion-segment-button value="datos"><ion-label>Datos</ion-label></ion-segment-button>
+        <ion-segment-button value="apariencia"><ion-label>Apariencia</ion-label></ion-segment-button>
+        <ion-segment-button value="avanzado" *ngIf="hasTab('avanzado')"><ion-label>Avanzado</ion-label></ion-segment-button>
+      </ion-segment>
+
+      <!-- Comunes -->
+      <ng-container *ngIf="tab === 'datos'">
+        <ion-item>
+          <ion-input label="Nombre" labelPlacement="floating" [(ngModel)]="draft.name" (ionInput)="changed()"></ion-input>
+        </ion-item>
+        <ion-item *ngIf="def.dateRangeOptions">
+          <ion-select label="Ventana de tiempo" interface="popover" [(ngModel)]="draft.dateRange" (ionChange)="changed()">
+            <ion-select-option *ngFor="let o of def.dateRangeOptions" [value]="o.value">{{ o.label }}</ion-select-option>
+          </ion-select>
+        </ion-item>
+      </ng-container>
+      <ng-container *ngIf="tab === 'apariencia'">
+        <ion-item>
+          <ion-select label="Encabezado" interface="popover" [ngModel]="appearance('headerStyle')"
+            (ngModelChange)="setAppearance('headerStyle', $event)">
+            <ion-select-option value="inherit">Como la organización ({{ orgLabel('headerStyle') }})</ion-select-option>
+            <ion-select-option value="color">Con color</ion-select-option>
+            <ion-select-option value="none">Sin color</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-item>
+          <ion-select label="Título" interface="popover" [ngModel]="appearance('titleAlign')"
+            (ngModelChange)="setAppearance('titleAlign', $event)">
+            <ion-select-option value="inherit">Como la organización ({{ orgLabel('titleAlign') }})</ion-select-option>
+            <ion-select-option value="left">A la izquierda</ion-select-option>
+            <ion-select-option value="center">Centrado</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-item>
+          <ion-select label="Esquinas" interface="popover" [ngModel]="appearance('cardRadius')"
+            (ngModelChange)="setAppearance('cardRadius', $event)">
+            <ion-select-option value="inherit">Como la organización ({{ orgLabel('cardRadius') }})</ion-select-option>
+            <ion-select-option *ngFor="let r of radiusOptions" [value]="r.value">{{ r.label }}</ion-select-option>
+          </ion-select>
+        </ion-item>
+        <ion-item>
+          <ion-label>Color del encabezado</ion-label>
+          <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" [(ngModel)]="draft.color"
+            (ngModelChange)="changed()"></ngx-colors>
+        </ion-item>
+        <ion-item lines="none">
+          <ion-toggle [checked]="draft.borderFlag === 'Y'" (ionChange)="draft.borderFlag = $event.detail.checked ? 'Y' : 'N'; changed()">
+            Borde
+          </ion-toggle>
+        </ion-item>
+        <details class="style-section" [open]="!!draft.params['style']">
+          <summary>Estilo personalizado</summary>
+          <app-style-editor scope="widget" [value]="widgetStyle" (styleChange)="setWidgetStyle($event)"></app-style-editor>
+        </details>
+      </ng-container>
+
+      <!-- Campos del tipo -->
+      <ng-container *ngFor="let f of fieldsFor(tab); trackBy: trackByKey">
+        <ng-container [ngSwitch]="f.kind">
+
+          <ion-item *ngSwitchCase="'text'">
+            <ion-input [label]="f.label" labelPlacement="floating" [(ngModel)]="draft.params[f.key]" (ionInput)="changed()"></ion-input>
+          </ion-item>
+
+          <ion-item *ngSwitchCase="'textarea'">
+            <ion-textarea [label]="f.label" labelPlacement="floating" [autoGrow]="true" [rows]="$any(f).rows || 4"
+              [placeholder]="$any(f).placeholder || ''" [(ngModel)]="draft.params[f.key]" (ionInput)="changed()"></ion-textarea>
+          </ion-item>
+
+          <div *ngSwitchCase="'image'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="image-field">
+              <div class="image-thumb" *ngIf="imageUrl(f.key) as src; else noImage"><img [src]="src" alt=""></div>
+              <ng-template #noImage><div class="image-thumb empty">Sin imagen</div></ng-template>
+              <div class="image-actions">
+                <ion-button size="small" fill="outline" (click)="file.click()" [disabled]="uploadingKey === f.key">
+                  <ion-spinner *ngIf="uploadingKey === f.key" slot="start" name="crescent"></ion-spinner>
+                  <ion-icon *ngIf="uploadingKey !== f.key" slot="start" name="cloud-upload-outline"></ion-icon>
+                  {{ draft.params[f.key] ? 'Cambiar' : 'Subir' }}
+                </ion-button>
+                <ion-button *ngIf="draft.params[f.key]" size="small" fill="clear" title="Descargar" (click)="downloadImage(f.key)">
+                  <ion-icon slot="icon-only" name="download-outline"></ion-icon>
+                </ion-button>
+                <ion-button *ngIf="draft.params[f.key]" size="small" fill="clear" color="danger" title="Quitar" (click)="removeImage(f.key)">
+                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                </ion-button>
+              </div>
+              <input #file type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" (change)="onImagePicked(f.key, $event)">
+            </div>
+            <ion-note color="danger" *ngIf="uploadError[f.key]">{{ uploadError[f.key] }}</ion-note>
+          </div>
+
+          <ion-item *ngSwitchCase="'number'">
+            <ion-input type="number" [label]="f.label" labelPlacement="floating" [(ngModel)]="draft.params[f.key]"
+              (ionInput)="changed()"></ion-input>
+          </ion-item>
+
+          <ion-item *ngSwitchCase="'color'">
+            <ion-label>{{ f.label }}</ion-label>
+            <ngx-colors ngx-colors-trigger [(ngModel)]="draft.params[f.key]" (ngModelChange)="changed()"></ngx-colors>
+          </ion-item>
+
+          <ion-item *ngSwitchCase="'toggle'" lines="none">
+            <ion-toggle [checked]="draft.params[f.key] === 'Y'" (ionChange)="toggleValue(f.key, $event.detail.checked)">
+              {{ f.label }}
+            </ion-toggle>
+          </ion-item>
+
+          <ion-item *ngSwitchCase="'select'">
+            <ion-select [label]="f.label" interface="popover" [(ngModel)]="draft.params[f.key]" (ionChange)="changed()">
+              <ion-select-option *ngFor="let o of $any(f).options" [value]="o.value">{{ o.label }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <div *ngSwitchCase="'range'" class="field-block">
+            <div class="field-row"><ion-label color="primary">{{ f.label }}</ion-label>
+              <ion-badge>{{ draft.params[f.key] }}</ion-badge></div>
+            <ion-range [min]="$any(f).min" [max]="$any(f).max" [pin]="true" [(ngModel)]="draft.params[f.key]"
+              (ionChange)="changed()"></ion-range>
+          </div>
+
+          <div *ngSwitchCase="'icon'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="icon-picker">
+              <button type="button" *ngFor="let o of $any(f).options" class="icon-option" [title]="o.label || o.value"
+                [class.selected]="draft.params[f.key] === o.value" (click)="draft.params[f.key] = o.value; changed()">
+                <svg *ngIf="o.paths; else pngIcon" viewBox="0 0 24 24" class="icon-svg" [attr.aria-label]="o.label || o.value">
+                  <path *ngFor="let d of o.paths" [attr.d]="d"></path>
+                </svg>
+                <ng-template #pngIcon><img [src]="'assets/icon/' + o.file" [alt]="o.value"></ng-template>
+              </button>
+            </div>
+          </div>
+
+          <div *ngSwitchCase="'statuses'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <ion-item lines="none" *ngFor="let o of $any(f).options">
+              <ion-toggle [checked]="hasStatus(o.value)" (ionChange)="toggleStatus(o.value, $event.detail.checked)">{{ o.label }}</ion-toggle>
+            </ion-item>
+          </div>
+
+          <ion-item *ngSwitchCase="'machine'">
+            <ion-select [label]="f.label" interface="popover" [(ngModel)]="draft.params['machine_id']" (ionChange)="onWidgetMachineChange()">
+              <ion-select-option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+
+          <!-- Sensores -->
+          <div *ngSwitchCase="'sensors'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="sensor-card" *ngFor="let s of sensors; let i = index; trackBy: trackByIndex">
+              <div class="sensor-row">
+                <ion-select label="Dispositivo" labelPlacement="floating" interface="popover" [(ngModel)]="s.machine_id"
+                  (ionChange)="onMachineChange(s)">
+                  <ion-select-option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }}</ion-select-option>
+                </ion-select>
+                <ion-select label="Sensor" labelPlacement="floating" interface="popover" [(ngModel)]="s.sensor_id"
+                  (ionChange)="onSensorChange(s)">
+                  <ion-select-option *ngFor="let x of sensorsForMachine(s.machine_id)" [value]="x.sensor_id">{{ x.sensor_name }}</ion-select-option>
+                </ion-select>
+                <ion-button *ngIf="sensorsCfg?.multiple && sensors.length > 1" fill="clear" color="danger" (click)="removeSensor(i)">
+                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                </ion-button>
+              </div>
+              <div class="sensor-row">
+                <ion-input *ngIf="sensorsCfg?.uom" label="Unidad" labelPlacement="floating" [(ngModel)]="s.uom" (ionInput)="changed()"></ion-input>
+                <div *ngIf="sensorsCfg?.color" class="color-field"><span>Color</span>
+                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.color" (ngModelChange)="changed()"></ngx-colors></div>
+              </div>
+              <div class="sensor-row" *ngIf="sensorsCfg?.minMax">
+                <ion-input type="number" label="Mínimo" labelPlacement="floating" [(ngModel)]="s.min" (ionInput)="changed()"></ion-input>
+                <div class="color-field"><span>Color mín.</span>
+                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.minColor" (ngModelChange)="changed()"></ngx-colors></div>
+                <ion-input type="number" label="Máximo" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
+                <div class="color-field"><span>Color máx.</span>
+                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.maxColor" (ngModelChange)="changed()"></ngx-colors></div>
+              </div>
+              <div class="sensor-row" *ngIf="sensorsCfg?.onOff">
+                <ion-input type="number" label="Apagado menor a" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
+                <div class="color-field"><span>Color encendido</span>
+                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.maxColor" (ngModelChange)="changed()"></ngx-colors></div>
+              </div>
+              <div class="sensor-row" *ngIf="sensorsCfg?.target">
+                <ion-input type="number" label="Meta (opcional)" labelPlacement="floating" [(ngModel)]="s.target" (ionInput)="changed()"></ion-input>
+              </div>
+            </div>
+            <ion-button *ngIf="sensorsCfg?.multiple" fill="outline" size="small" (click)="addSensor()">
+              <ion-icon slot="start" name="add-outline"></ion-icon> Agregar sensor
+            </ion-button>
+          </div>
+
+          <!-- Reglas (heatmap) -->
+          <div *ngSwitchCase="'rules'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="sensor-card" *ngFor="let r of rules; let i = index; trackBy: trackByIndex">
+              <div class="sensor-row">
+                <ion-input label="Etiqueta" labelPlacement="floating" [(ngModel)]="r.name" (ionInput)="changed()"></ion-input>
+                <ion-input type="number" label="Desde" labelPlacement="floating" [(ngModel)]="r.from" [disabled]="i !== 0" (ionInput)="changed()"></ion-input>
+                <ion-input type="number" label="Hasta" labelPlacement="floating" [(ngModel)]="r.to" [debounce]="800" (ionInput)="onRuleToChange(i)"></ion-input>
+                <ngx-colors ngx-colors-trigger [(ngModel)]="r.color" (ngModelChange)="changed()"></ngx-colors>
+                <ion-button *ngIf="i !== 0" fill="clear" color="danger" (click)="removeRule(i)">
+                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+                </ion-button>
+              </div>
+            </div>
+            <ion-button fill="outline" size="small" (click)="addRule()"><ion-icon slot="start" name="add-outline"></ion-icon> Agregar regla</ion-button>
+          </div>
+
+          <!-- Anotaciones (chart) -->
+          <div *ngSwitchCase="'annotations'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="sensor-card" *ngFor="let a of annotations; let i = index; trackBy: trackByIndex">
+              <div class="sensor-row">
+                <ion-input label="Etiqueta" labelPlacement="floating" [(ngModel)]="a.text" (ionInput)="changed()"></ion-input>
+                <ion-input type="number" label="Y" labelPlacement="floating" [(ngModel)]="a.y" (ionInput)="changed()"></ion-input>
+                <ion-input type="number" label="Y2 (opcional)" labelPlacement="floating" [(ngModel)]="a.y2" (ionInput)="changed()"></ion-input>
+                <ngx-colors ngx-colors-trigger [(ngModel)]="a.borderColor" (ngModelChange)="changed()"></ngx-colors>
+                <ion-button fill="clear" color="danger" (click)="removeAnnotation(i)"><ion-icon slot="icon-only" name="trash-outline"></ion-icon></ion-button>
+              </div>
+            </div>
+            <ion-button fill="outline" size="small" (click)="addAnnotation()"><ion-icon slot="start" name="add-outline"></ion-icon> Agregar anotación</ion-button>
+          </div>
+
+        </ng-container>
+      </ng-container>
+
+      <p class="field-empty" *ngIf="tab !== 'datos' && tab !== 'apariencia' && fieldsFor(tab).length === 0">Este widget no tiene opciones avanzadas.</p>
+      <ion-note color="danger" class="validation" *ngIf="validationError">{{ validationError }}</ion-note>
+    </div>
+
+    <div class="editor-preview">
+      <div class="preview-title"><ion-icon name="eye-outline"></ion-icon> Vista previa</div>
+      <div class="preview-frame">
+        <app-widget-host *ngIf="previewParams" [widget]="previewParams" [interceptEdit]="false" [allowRemove]="false" [preview]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle">
+        </app-widget-host>
+      </div>
+    </div>
+  </div>
+</ion-content>
