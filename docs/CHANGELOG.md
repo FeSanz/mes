@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Menú de tableros con buscador · Usuarios y organizaciones
+
+- **Menú**: buscador de tableros (desde 6 grupos; sin acentos, por nombre u organización) y paginación: la lista no pasa de ~50 % del alto de la ventana (página según el alto). Nombres en una línea con "…". Al reordenar se ven todos.
+- **Usuarios** rediseñado: tarjetas de resumen, búsqueda, filtro por rol y estado, tabla limpia, formulario por secciones con validación, botones Guardar/Cancelar/Eliminar al pie. Al editar, la contraseña vacía no se cambia. Solo un SuperAdmin asigna el rol SuperAdmin.
+- **Organizaciones** (pestaña nueva, solo SuperAdmin): tarjetas con miembros; *Nueva organización* (código, nombre, ubicación y método; coordenadas en Registros) y *Miembros* para ligar usuarios. La sesión se actualiza sin volver a entrar. Requiere el backend `316cce2`.
+- `models/list-pager.ts`, `settings/users/user-admin.ts` (+ specs).
+
 ## 2026-12-03 — On/Off: estilo "Piloto realista"
 
 - Nuevo estilo en el editor del On/Off (Apariencia → *Estilo* → Piloto realista): aro metálico, lente de vidrio con reflejo, resplandor al encender y placa grabada con el estado. Apagado = lente oscura del mismo color.

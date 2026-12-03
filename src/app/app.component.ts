@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit } from '@angular/core';
 import { addIcons } from 'ionicons';
 import {
   IonAccordion,
@@ -48,7 +48,8 @@ import {
   gitNetworkOutline, closeOutline, barChartOutline, pieChartOutline, addOutline, checkmark, pencilOutline, trashOutline,
   reorderThreeOutline, reorderTwoOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline,
   cashOutline, notificationsOutline, calendarOutline, buildOutline, addCircleOutline, createOutline, albumsOutline,
-  layersOutline, cloudUploadOutline, barcodeOutline, pricetagOutline, businessOutline
+  layersOutline, cloudUploadOutline, barcodeOutline, pricetagOutline, businessOutline,
+  searchOutline, chevronBackOutline, chevronForwardOutline
 } from 'ionicons/icons';
 
 import { FormsModule } from '@angular/forms';
@@ -63,6 +64,7 @@ import { ActionPerformed, PushNotificationSchema, PushNotifications, Token, } fr
 import { Platform } from '@ionic/angular';
 import { WebSocketService } from './services/web-socket.service';
 import { ToggleMenu } from "./models/design";
+import { filterByText, Page, pageSizeFor, paginate } from './models/list-pager';
 import { ConfirmDialog } from "primeng/confirmdialog";
 import { Device } from '@capacitor/device';
 @Component({
@@ -91,6 +93,10 @@ export class AppComponent implements OnInit {
   user: any = {}
   showMenu = false;
   editDashOrder = false
+  /** Menú de tableros: búsqueda y paginación (la lista ocupa como máximo ~50 % del alto de la ventana). */
+  dashSearch = ''
+  dashPage = 0
+  dashPageSize = pageSizeFor(window.innerHeight)
   constructor(
     private router: Router,
     private api: ApiService,
@@ -107,7 +113,7 @@ export class AppComponent implements OnInit {
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
       person, homeOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline, cashOutline, notificationsOutline, calendarOutline,
       buildOutline, addCircleOutline, createOutline, albumsOutline, layersOutline, cloudUploadOutline, barcodeOutline,
-      pricetagOutline, businessOutline
+      pricetagOutline, businessOutline, searchOutline, chevronBackOutline, chevronForwardOutline
     });
 
     const isLogged = localStorage.getItem('isLogged') == 'true' ? true : false
@@ -262,6 +268,25 @@ export class AppComponent implements OnInit {
     this.saveDashboardOrder()
   }
 
+  @HostListener('window:resize')
+  onMenuResize() {
+    this.dashPageSize = pageSizeFor(window.innerHeight);
+  }
+  /** Grupos visibles en el menú. Al reordenar se muestran todos (sin filtro ni páginas) para mover con los índices reales. */
+  get dashView(): Page<any> {
+    const all = this.dashboardGroups || [];
+    if (this.editDashOrder) return { items: all, page: 0, pages: 1, total: all.length };
+    const found = filterByText<any>(all, this.dashSearch, ['group_name', 'organization_name', 'description']);
+    return paginate(found, this.dashPage, this.dashPageSize);
+  }
+  onDashSearch(value: string) {
+    this.dashSearch = value || '';
+    this.dashPage = 0;
+  }
+  dashGoPage(event: Event, delta: number) {
+    event.stopPropagation();
+    this.dashPage = this.dashView.page + delta;
+  }
   trackByGroup(index: number, item: any): number {
     return item.dashboard_group_id;
   }

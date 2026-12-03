@@ -1,239 +1,285 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonMenuButton, IonFab, IonFabButton, IonModal, IonItem, IonInput, IonSelect, IonSelectOption, IonToggle } from '@ionic/angular/standalone';
-import { AlertsService } from 'src/app/services/alerts.service';
-import { EndpointsService } from 'src/app/services/endpoints.service';
-import { ApiService } from 'src/app/services/api.service';
+import { RouterLink } from '@angular/router';
+import {
+  IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonMenuButton, IonModal, IonInput,
+  IonSelect, IonSelectOption, IonToggle, IonSegment, IonSegmentButton, IonLabel, IonBadge, IonCheckbox, IonFooter,
+  IonInputPasswordToggle, IonSpinner
+} from '@ionic/angular/standalone';
 import { TableModule } from 'primeng/table';
 import { addIcons } from 'ionicons';
 import {
-  ellipsisVerticalOutline, chevronForwardOutline, checkmarkOutline, addOutline, trashOutline, pauseSharp, pencilOutline, menuOutline, peopleOutline,
-  closeCircleOutline, personOutline, mailOutline, lockClosedOutline, shieldCheckmarkOutline, businessOutline
+  addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
+  shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
+  personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline
 } from 'ionicons/icons';
-import { CardModule } from 'primeng/card';
-import { TagModule } from 'primeng/tag';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { DropdownModule } from 'primeng/dropdown';
-import { MultiSelectModule } from 'primeng/multiselect';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
+import { ApiService } from 'src/app/services/api.service';
+import { AlertsService } from 'src/app/services/alerts.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
 import { ToggleMenu } from 'src/app/models/design';
+import { filterByText } from 'src/app/models/list-pager';
+import {
+  ROLE_OPTIONS, RoleOption, UserFilter, UserForm, assignableRoles, buildUserPayload, emptyUserForm, filterUsers,
+  formFromUser, initials, roleOf, toggleId, validateUser
+} from './user-admin';
 
-const ROLE_LABELS: Record<string, string> = {
-  SuperAdmin: 'Super Administrador',
-  Admin: 'Administrador',
-  Viewer: 'Visualizador',
-  Andon: 'Andon'
-};
-
-const ROLE_COLORS: Record<string, string> = {
-  SuperAdmin: 'danger',
-  Admin: 'primary',
-  Viewer: 'medium',
-  Andon: 'warning'
-};
+interface OrgForm {
+  mode: 'new' | 'members';
+  organization_id?: number;
+  code: string;
+  name: string;
+  location: string;
+  work_method: string;
+  userIds: number[];
+}
 
 @Component({
   selector: 'app-users',
   templateUrl: './users.page.html',
   styleUrls: ['./users.page.scss'],
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, FormsModule, TableModule, CardModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton, IonFab, IonFabButton, IonModal,
-    IonButton, IonIcon, IonItem, IonInput, IonSelect, IonSelectOption, IonToggle,
-    TableModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TagModule, DropdownModule,
-    MultiSelectModule]
+  imports: [CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
+    IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonSegment,
+    IonSegmentButton, IonLabel, IonBadge, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
 })
 export class UsersPage implements OnInit {
-  users: any = []
-  rowsPerPage: number = 50;
-  rowsPerPageOptions: number[] = [10, 25, 50];
-  selectedItems: any = []
-  searchValueUsers: string = '';
-  isModalOpen = false;
-  isSmallScreen = false;
-  user: any = {
-    role: 'Admin',
-    name: '',
-    organizations: [],
-    type: 'USER',
-    password: '',
-    email: '',
-    //level: 1,
-    //rfid: null,
-    enabled_flag: 'Y'
-  };
-  isNewFlag = true
-  organizations: any = []
-  availableOrganizations: any[] = [];
-  company: any = {}
-  constructor(private apiService: ApiService, private breakpointObserver: BreakpointObserver,
-    public permissions: PermissionsService,
-    private endPoints: EndpointsService,
-    private api: ApiService,
-    private changeDetector: ChangeDetectorRef,
-    private alerts: AlertsService) {
-    addIcons({
-      menuOutline, peopleOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, ellipsisVerticalOutline, chevronForwardOutline,
-      closeCircleOutline, personOutline, mailOutline, lockClosedOutline, shieldCheckmarkOutline, businessOutline
-    });
-    const user = JSON.parse(String(localStorage.getItem("userData")))
-    this.company = user.Company
-
-    this.breakpointObserver.observe([Breakpoints.Handset])
-      .subscribe(result => {
-        this.isSmallScreen = result.matches;
-      });
-  }
-  ngOnInit() {
-    this.GetUsers();
-  }
-  GetUsers() {
-    /*const orgsIds = this.company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
-    console.log(orgsIds);*/
-    this.apiService.GetRequestRender('users?company_id=' + this.company.CompanyId).then((response: any) => {
-      if (!response.errorsExistFlag) {
-        this.users = response.items
-        this.apiService.GetRequestRender('organizations/' + this.company.CompanyId).then((responseOrg: any) => {
-          console.log(responseOrg)
-          this.organizations = responseOrg.items.map((org: any) => ({
-            ...org,
-            OrganizationId: Number(org.OrganizationId)
-          }));
-        })
-        if (this.users) {
-          this.users = this.users.map((item: any) => ({ ...item, selected: false }));
-        }
-      }
-    });
-  }
-  roleLabel(role: string): string {
-    return ROLE_LABELS[role] || role || 'Sin rol';
-  }
-  roleColor(role: string): string {
-    return ROLE_COLORS[role] || 'medium';
-  }
-  getInitials(name: string): string {
-    if (!name) return '?';
-    return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() || '').join('') || '?';
-  }
-  overflowOrgNames(orgs: any[]): string {
-    return orgs.slice(3).map(org => org.org_name || org.org_code).join(', ');
-  }
-  firstOrgs(orgs: any[]): any[] {
-    return (orgs || []).slice(0, 3);
-  }
-  OnFilterGlobal(event: Event, table: any) {
-    const target = event.target as HTMLInputElement;
-    table.filterGlobal(target.value, 'contains');
-  }
-  compareOrganizations = (o1: any, o2: any): boolean => {
-    return o1?.org_id === o2?.org_id;
-  };
-  ClearFilter(table: any) {
-    table.clear();
-    this.searchValueUsers = '';
-  }
-  AddNewUser() {
-    this.user.password = btoa(this.user.password)
-    this.api.PostRequestRender('users', this.user).then((response: any) => {
-      this.user.user_id = response.user_id
-      this.isModalOpen = false
-      this.users.push(this.user)
-      this.resetUser()
-
-      this.changeDetector.detectChanges()
-    })
-  }
-  UpdateUser() {
-    this.user.password = btoa(this.user.password)
-    this.api.PutRequestRender('users/' + this.user.user_id, this.user).then((response: any) => {
-      if (response.errorsExistFlag) {
-        this.alerts.Info(response.message);
-      } else {
-        this.alerts.Success("Usuario actualizado")
-        this.isModalOpen = false
-        this.GetUsers()
-        this.resetUser()
-        this.changeDetector.detectChanges()
-      }
-    })
-  }
-  addNewOrganization() {
-    const selectedOrgIds = this.user.organizations.map((org: any) => org.org_id);
-    const availableOrg = this.organizations.find((org: any) =>
-      !selectedOrgIds.includes(org.OrganizationId)
-    );
-    this.user.organizations.push({ org_id: availableOrg.OrganizationId });
-  }
-  removeOrganization(org: any): void {
-    const index = this.user.organizations.indexOf(org);
-    if (index > -1) {
-      this.user.organizations.splice(index, 1);
-    }
-  }
-  /*get hasAvailableOrganizations(): boolean {
-    const selectedOrgIds = this.user.organizations.map((org: any) => org.org_id);
-    return this.organizations.some((org: any) => !selectedOrgIds.includes(org.OrganizationId));
-  }
-  getAvailableOrganizations(currentOrgId?: string): any[] {
-    const selectedOrgIds = this.user.organizations.map((org: any) => org.org_id).filter((id: string) => id !== currentOrgId);
-    return this.organizations.filter((org: any) =>
-      !selectedOrgIds.includes(org.OrganizationId)
-    );
-  }*/
-  OpenAsEditUser(user: any) {
-    this.isNewFlag = false
-    this.user = JSON.parse(JSON.stringify(user))
-    this.user.password = atob(user.password)
-    this.isModalOpen = true;
-  }
-  OpenAsNewUser() {
-    this.resetUser()
-    this.isNewFlag = true
-    this.user.organizations = [{ org_id: this.organizations[0].OrganizationId }]
-    this.isModalOpen = true;
-  }
-  ChangeUserStatus(event: any, user: any) {//Deshabilita al usuario
-    this.api.PutRequestRender('users/' + user.user_id + "/status", { enabled_flag: event.detail.checked ? 'Y' : 'N' }).then((response: any) => {
-      if (response.errorsExistFlag) {
-        this.alerts.Info(response.message);
-      } else {
-        this.alerts.Success("Usuario actualizado")
-        user.enabled_flag = event.detail.checked ? 'Y' : 'N'
-      }
-    })
-  }
-  async DeleteUser() {//eliminar usuario
-    if (await this.alerts.ShowAlert("¿Deseas eliminar este usuario?", "Alerta", "Atrás", "Eliminar")) {
-      this.api.DeleteRequestRender('users/' + this.user.user_id).then((response: any) => {
-        if (response.errorsExistFlag) {
-          this.alerts.Info(response.message);
-        } else {
-          this.alerts.Success("Usuario eliminado")
-          this.users = this.users.filter((user: any) => user.user_id !== this.user.user_id);//se filtran los usuarios que no tengan este user_id
-          this.isModalOpen = false
-          this.changeDetector.detectChanges()
-        }
-      })
-    }
-  }
-  resetUser() {//se reinician los datos del usuario nuevo o a editar
-    this.user = {
-      role: 'Admin',
-      name: '',
-      organizations: [],
-      type: 'USER',
-      password: '',
-      email: '',
-      //level: 1,
-      //rfid: null,
-      enabled_flag: 'Y'
-    };
-  }
+  readonly roles = ROLE_OPTIONS;
+  readonly roleOf = roleOf;
+  readonly initials = initials;
   protected readonly ToggleMenu = ToggleMenu;
+
+  tab: 'users' | 'orgs' = 'users';
+  isSmallScreen = false;
+  loading = false;
+  company: any = {};
+
+  users: any[] = [];
+  /** Organizaciones de la compañía (GET organizations/:company). */
+  organizations: any[] = [];
+  /** Organizaciones con sus miembros (solo SuperAdmin, GET admin/organizations). */
+  adminOrgs: any[] = [];
+
+  filter: UserFilter = { text: '', role: '', status: '' };
+
+  // Modal de usuario
+  userModalOpen = false;
+  isNewUser = true;
+  form: UserForm = emptyUserForm();
+  touched = false;
+  saving = false;
+  orgSearch = '';
+
+  // Modal de organización (nueva / miembros)
+  orgModalOpen = false;
+  orgForm: OrgForm = this.emptyOrgForm();
+  memberSearch = '';
+  orgTouched = false;
+
+  constructor(private api: ApiService, private alerts: AlertsService, public permissions: PermissionsService,
+    private cd: ChangeDetectorRef, breakpoints: BreakpointObserver) {
+    addIcons({
+      addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
+      shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
+      personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline
+    });
+    try { this.company = JSON.parse(String(localStorage.getItem('userData'))).Company || {}; } catch { this.company = {}; }
+    breakpoints.observe([Breakpoints.Handset]).subscribe(r => this.isSmallScreen = r.matches);
+  }
+
+  ngOnInit() {
+    this.load();
+  }
+
+  get isSuperAdmin(): boolean { return this.permissions.isSuperAdmin(); }
+  get canEdit(): boolean { return !this.permissions.isViewer(); }
+
+  // ---------------------------------------------------------------- Carga
+  async load() {
+    if (!this.company?.CompanyId) return;
+    this.loading = true;
+    const [u, o] = await Promise.all([
+      this.api.GetRequestRenderQuiet('users?company_id=' + this.company.CompanyId),
+      this.api.GetRequestRenderQuiet('organizations/' + this.company.CompanyId),
+    ]);
+    this.users = u?.data?.items || [];
+    this.organizations = (o?.data?.items || []).map((x: any) => ({ ...x, OrganizationId: Number(x.OrganizationId) }));
+    if (this.isSuperAdmin) await this.loadAdminOrgs();
+    this.loading = false;
+    this.cd.detectChanges();
+  }
+
+  async loadAdminOrgs() {
+    const r = await this.api.GetRequestRenderQuiet('admin/organizations');
+    if (r?.status === 200) this.adminOrgs = r.data?.items || [];
+  }
+
+  // ---------------------------------------------------------------- Resumen y filtros
+  get filteredUsers(): any[] { return filterUsers(this.users, this.filter); }
+  get activeCount(): number { return this.users.filter(u => u.enabled_flag !== 'N').length; }
+  get adminCount(): number { return this.users.filter(u => u.role === 'Admin' || u.role === 'SuperAdmin').length; }
+  countRole(role: string): number { return this.users.filter(u => u.role === role).length; }
+  get rolesInUse(): RoleOption[] { return this.roles.filter(r => this.countRole(r.value) > 0); }
+  setRole(role: string) { this.filter = { ...this.filter, role: this.filter.role === role ? '' : role }; }
+  clearFilters() { this.filter = { text: '', role: '', status: '' }; }
+
+  orgLabel(id: number): string {
+    const o = this.organizations.find(x => x.OrganizationId === Number(id)) || this.adminOrgs.find(x => x.OrganizationId === Number(id));
+    return o ? (o.Code || o.Name) : '#' + id;
+  }
+
+  // ---------------------------------------------------------------- Estado (toggle en la tabla)
+  async changeStatus(user: any, on: boolean) {
+    const r = await this.api.PutRequestRenderQuiet('users/' + user.user_id + '/status', { enabled_flag: on ? 'Y' : 'N' });
+    if (r?.status === 200 && !r.data?.errorsExistFlag) {
+      user.enabled_flag = on ? 'Y' : 'N';
+      this.alerts.Success(on ? 'Usuario activado' : 'Usuario desactivado');
+    } else {
+      this.alerts.Info(r?.data?.message || 'No se pudo cambiar el estado');
+      this.users = [...this.users];
+    }
+    this.cd.detectChanges();
+  }
+
+  // ---------------------------------------------------------------- Modal de usuario
+  get assignable(): RoleOption[] { return assignableRoles(this.isSuperAdmin); }
+  get errors(): Record<string, string> { return validateUser(this.form, this.isNewUser); }
+  get isValid(): boolean { return Object.keys(this.errors).length === 0; }
+  err(key: string): string { return this.touched ? (this.errors[key] || '') : ''; }
+
+  get orgChoices(): any[] { return filterByText<any>(this.organizations, this.orgSearch, ['Code', 'Name', 'Location']); }
+  hasOrg(id: number): boolean { return this.form.orgIds.includes(id); }
+  toggleOrg(id: number, on: boolean) { this.form = { ...this.form, orgIds: toggleId(this.form.orgIds, id, on) }; }
+  allOrgs(on: boolean) { this.form = { ...this.form, orgIds: on ? this.organizations.map(o => o.OrganizationId) : [] }; }
+
+  openNewUser() {
+    this.isNewUser = true;
+    this.form = emptyUserForm(this.organizations[0]?.OrganizationId);
+    this.openUserModal();
+  }
+
+  openEditUser(user: any) {
+    this.isNewUser = false;
+    this.form = formFromUser(user);
+    this.openUserModal();
+  }
+
+  private openUserModal() {
+    this.touched = false;
+    this.saving = false;
+    this.orgSearch = '';
+    this.userModalOpen = true;
+  }
+
+  async saveUser() {
+    this.touched = true;
+    if (!this.isValid || this.saving) return;
+    this.saving = true;
+    const body = buildUserPayload(this.form);
+    const r = this.isNewUser
+      ? await this.api.PostRequestRenderQuiet('users', body)
+      : await this.api.PutRequestRenderQuiet('users/' + this.form.user_id, body);
+    this.saving = false;
+    if (r && r.status < 300 && !r.data?.errorsExistFlag) {
+      this.alerts.Success(this.isNewUser ? 'Usuario creado' : 'Usuario actualizado');
+      this.userModalOpen = false;
+      await this.load();
+    } else {
+      this.alerts.Info(r?.data?.message || r?.data?.error || 'No se pudo guardar');
+    }
+    this.cd.detectChanges();
+  }
+
+  async deleteUser() {
+    if (!(await this.alerts.ShowAlert('¿Eliminar a ' + (this.form.name || 'este usuario') + '?', 'Eliminar usuario', 'Cancelar', 'Eliminar'))) return;
+    const r = await this.api.DeleteRequestRenderQuiet('users/' + this.form.user_id);
+    if (r?.status === 200 && !r.data?.errorsExistFlag) {
+      this.alerts.Success('Usuario eliminado');
+      this.userModalOpen = false;
+      await this.load();
+    } else {
+      this.alerts.Info(r?.data?.error || r?.data?.message || 'No se pudo eliminar');
+    }
+  }
+
+  // ---------------------------------------------------------------- Organizaciones (SuperAdmin)
+  emptyOrgForm(): OrgForm { return { mode: 'new', code: '', name: '', location: '', work_method: '', userIds: [] }; }
+
+  memberCount(org: any): number { return (org.UserIds || []).length; }
+  membersOf(org: any): any[] {
+    const ids: number[] = org.UserIds || [];
+    return this.users.filter(u => ids.includes(u.user_id));
+  }
+
+  get memberChoices(): any[] { return filterByText<any>(this.users, this.memberSearch, ['name', 'email']); }
+  hasMember(id: number): boolean { return this.orgForm.userIds.includes(id); }
+  toggleMember(id: number, on: boolean) { this.orgForm = { ...this.orgForm, userIds: toggleId(this.orgForm.userIds, id, on) }; }
+  get myUserId(): number { return Number(this.permissions.user?.UserId); }
+
+  get orgErrors(): Record<string, string> {
+    const e: Record<string, string> = {};
+    if (this.orgForm.mode === 'new') {
+      if (!this.orgForm.code.trim()) e['code'] = 'Escribe un código';
+      else if (this.adminOrgs.some(o => String(o.Code).toUpperCase() === this.orgForm.code.trim().toUpperCase())) e['code'] = 'Ese código ya existe';
+      if (!this.orgForm.name.trim()) e['name'] = 'Escribe el nombre';
+    }
+    return e;
+  }
+  orgErr(key: string): string { return this.orgTouched ? (this.orgErrors[key] || '') : ''; }
+
+  openNewOrg() {
+    this.orgForm = { ...this.emptyOrgForm(), userIds: this.myUserId ? [this.myUserId] : [] };
+    this.openOrgModal();
+  }
+
+  openMembers(org: any) {
+    this.orgForm = { mode: 'members', organization_id: org.OrganizationId, code: org.Code, name: org.Name,
+      location: org.Location || '', work_method: org.WorkMethod || '', userIds: [...(org.UserIds || [])] };
+    this.openOrgModal();
+  }
+
+  private openOrgModal() {
+    this.memberSearch = '';
+    this.orgTouched = false;
+    this.saving = false;
+    this.orgModalOpen = true;
+  }
+
+  async saveOrg() {
+    this.orgTouched = true;
+    if (Object.keys(this.orgErrors).length || this.saving) return;
+    this.saving = true;
+    const f = this.orgForm;
+    const r = f.mode === 'new'
+      ? await this.api.PostRequestRenderQuiet('admin/organizations', {
+        code: f.code, name: f.name, location: f.location, work_method: f.work_method, user_ids: f.userIds })
+      : await this.api.PutRequestRenderQuiet('admin/organizations/' + f.organization_id + '/members', { user_ids: f.userIds });
+    this.saving = false;
+    if (r && r.status < 300 && !r.data?.errorsExistFlag) {
+      const kept: number[] = r.data?.kept_only_org || [];
+      this.alerts.Success(f.mode === 'new' ? 'Organización creada' : 'Miembros actualizados');
+      if (kept.length) this.alerts.Info(kept.length + ' usuario(s) se quedaron: es su única organización');
+      this.orgModalOpen = false;
+      await this.refreshSession();
+      await this.load();
+    } else {
+      this.alerts.Info(r?.data?.message || 'No se pudo guardar');
+    }
+    this.cd.detectChanges();
+  }
+
+  /** Actualiza la compañía guardada en la sesión para que la organización nueva aparezca sin volver a entrar. */
+  private async refreshSession() {
+    const r = await this.api.GetRequestRenderQuiet('admin/company');
+    const company = r?.status === 200 ? r.data?.items : null;
+    if (!company) return;
+    try {
+      const data = JSON.parse(String(localStorage.getItem('userData')));
+      data.Company = company;
+      localStorage.setItem('userData', JSON.stringify(data));
+      this.company = company;
+      this.permissions.reloadUserData();
+    } catch { /* sesión sin datos: se verá al volver a entrar */ }
+  }
 }

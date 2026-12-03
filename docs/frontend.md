@@ -6,7 +6,7 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 
 ## Shell de la app
 
-- `app.component.*` — split-pane con menú lateral; lista y CRUD de **grupos de dashboards** (`dashboardsGroup/*`), reordenamiento, navegación a `/monitoring/:groupId`, selector de organización.
+- `app.component.*` — split-pane con menú lateral; lista y CRUD de **grupos de dashboards** (`dashboardsGroup/*`), reordenamiento, navegación a `/monitoring/:groupId`, selector de organización. Buscador (más de 5 grupos) y paginación: la lista ocupa como máximo ~50 % del alto de la ventana (`models/list-pager.ts` + spec: `filterByText`, `pageSizeFor`, `paginate`); al reordenar se muestran todos con scroll.
 - `AuthGuard` — `localStorage.isLogged === 'true'`.
 - `models/design.ts` — `ToggleMenu()` para el split-pane.
 
@@ -27,6 +27,8 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 | `fusion_production`, `costs` | Monitoreo de producción y costos | ERP |
 | `dispatch_transaction`, `movil` | Transacciones de despacho (web / móvil) | ERP |
 | `settings`, `settings/users`, `settings/user`, `verification-codes` | Configuración, usuarios, perfil, códigos | Admin |
+
+**Usuarios (`settings/users`)**: resumen, filtros por rol/estado, tabla y formulario por secciones (Datos · Acceso · Organizaciones). Pestaña *Organizaciones* (solo SuperAdmin): crear organización y elegir miembros (`/admin/organizations`); tras guardar refresca `userData.Company` con `/admin/company`. Lógica pura en `settings/users/user-admin.ts` (+ spec). Al editar, contraseña vacía = no cambia (se manda la guardada).
 | `machines`, `RegOrganizations`, `RegShifts`, `work-centers`, `work-orders`, `RegItems`, `grid-data` | Registros (catálogos locales) | Admin |
 | `test` | Página de pruebas | — |
 

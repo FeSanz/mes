@@ -84,10 +84,18 @@
 
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
+                      <!-- Buscador (cuando hay más de 5 grupos; oculto al reordenar) -->
+                      <label class="dash-search" *ngIf="!editDashOrder && dashboardGroups?.length > 5">
+                        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                        <input type="search" placeholder="Buscar tablero" [value]="dashSearch"
+                          (input)="onDashSearch($any($event.target).value)" aria-label="Buscar tablero">
+                      </label>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-reorder-group [disabled]="false" (ionItemReorder)="handleReorder($event)">
-                          <ion-item routerLinkActive="selected" detail="false" button lines="none" class="submenu-item"
-                            *ngFor="let dashGroup of dashboardGroups; trackBy: trackByGroup"
+                        <ion-reorder-group [disabled]="false" (ionItemReorder)="handleReorder($event)"
+                          [class.dash-list-scroll]="editDashOrder">
+                          <ion-item routerLinkActive="selected" detail="false" button lines="none" class="submenu-item dash-item"
+                            [title]="dashGroup.group_name"
+                            *ngFor="let dashGroup of dashView.items; trackBy: trackByGroup"
                             (click)="GoToDashboards(dashGroup)"
                             [routerLink]="['/monitoring', dashGroup.dashboard_group_id]">
                             <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
@@ -127,6 +135,17 @@
                           </ion-item>
                         </ion-reorder-group>
                       </ion-menu-toggle>
+                      <div class="dash-empty" *ngIf="!editDashOrder && dashSearch && !dashView.total">Sin resultados</div>
+                      <!-- Paginación: la lista no pasa de ~50 % del alto de la ventana -->
+                      <div class="dash-pager" *ngIf="!editDashOrder && dashView.pages > 1">
+                        <button type="button" [disabled]="dashView.page === 0" (click)="dashGoPage($event, -1)" aria-label="Página anterior">
+                          <ion-icon name="chevron-back-outline"></ion-icon>
+                        </button>
+                        <span>{{ dashView.page + 1 }} / {{ dashView.pages }}</span>
+                        <button type="button" [disabled]="dashView.page >= dashView.pages - 1" (click)="dashGoPage($event, 1)" aria-label="Página siguiente">
+                          <ion-icon name="chevron-forward-outline"></ion-icon>
+                        </button>
+                      </div>
 
                       <ion-menu-toggle auto-hide="false" (click)="setOpen(true)" *ngIf="!permissions.isViewer()">
                         <ion-item detail="false" button lines="none" class="submenu-item submenu-add-item">
