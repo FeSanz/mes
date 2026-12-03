@@ -93,3 +93,12 @@ Interruptores: `localStorage.widgetEditor='legacy'` → alta/edición con los mo
 | `widgets/appearance-fields/` | Controles de apariencia (organización / tablero) |
 
 En `monitoring.page`: `dashRange`, `exportJson/openImport/runImport`, `duplicateDashboard`, `exportImage`, modo TV (`enterKiosk/exitKiosk`, parámetros `kiosk`, `rotate`, `ids`, `range`).
+
+### Secciones (Fase 4) y migración (Fase 7)
+
+| Archivo | Qué hace |
+|---|---|
+| `widgets/dashboard-sections.ts` (+ spec) | `sortSections`, `groupBySection` (sin sección o sección borrada → principal), `layoutInSection`, `moveItem` |
+| `widgets/dashboard-grid` | Inputs `moveTargets` y `sectionId`; output `move` (selector "Sección" en modo edición) |
+
+En `monitoring.page`: `widgets` es getter/setter y reparte en `mainWidgets` + `sectionWidgets` (`regroup()`). Una cuadrícula por sección; los cambios de layout de todas se juntan antes de guardar. `addSection/updateSection/moveSection/deleteSection/moveToSection`. Migración: `loadMigration`, `migrateDashboard`, `restoreBackup` (menú ⋮). Sin el backend nuevo todo se ve como antes (una sola cuadrícula).

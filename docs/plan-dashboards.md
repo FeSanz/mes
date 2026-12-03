@@ -95,11 +95,11 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 - [x] *(2026-12-03, < 768 px → 1 columna; no se guarda ese acomodo)* Responsivo: en móvil apilar en 1 columna respetando el orden; opcional layout propio por breakpoint.
 - [x] *(2026-12-03, solo se usa en modo legacy; tras redimensionar se emite `resize` global y pulso `refreshData`; serie de tiempo y mapa de calor llenan el alto con `fillHeight`)* Eliminar `simulateResizeForAllWidgets`; los widgets reaccionan a su tamaño con `ResizeObserver` en el shell.
 
-## Fase 4 — Secciones
+## Fase 4 — Secciones *(hecha 2026-12-03, apiladas; pestañas queda para después)*
 
-- [ ] Tabla `mes_dashboard_sections` (`section_id, dashboard_group_id, name, index, collapsed, settings JSONB`) y `mes_dashboards.section_id` (nullable = sección por defecto).
-- [ ] Cada sección = encabezado (título, color, icono, colapsable) + **su propio grid**; los widgets se pueden mover entre secciones.
-- [ ] CRUD/orden de secciones: `GET/POST/PUT/DELETE /api/dashboards/sections`, `PUT /api/dashboards/sections/order`.
+- [x] Tabla `mes_dashboard_sections` (`section_id, dashboard_group_id, name, index, collapsed, settings JSONB`) y `mes_dashboards.section_id` (nullable = sección por defecto).
+- [x] *(selector "Sección" en cada widget al organizar)* Cada sección = encabezado (título, color, icono, colapsable) + **su propio grid**; los widgets se pueden mover entre secciones.
+- [x] CRUD/orden de secciones: `GET/POST/PUT/DELETE /api/dashboards/sections`, `PUT /api/dashboards/sections/order` (+ `PUT /dashboards/sections/assign` para mover widgets).
 - [ ] (Después) Vista en **pestañas** como alternativa a secciones apiladas.
 
 ## Fase 5 — Galería "Agregar widget" + widgets nuevos
@@ -148,10 +148,10 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 
 ## Fase 7 — Migración, pruebas y despliegue
 
-- [ ] Columna `mes_dashboards_group.version` (1 = legado, 2 = nuevo). Renderer nuevo solo para v2; botón "Migrar a nuevo formato" que convierte parámetros y layout (con respaldo del JSON original).
-- [ ] Pruebas unitarias de `normalizeLegacy`, registro de widgets y `RealtimeService`; prueba manual con un dashboard real por cada tipo.
-- [ ] Desplegar back antes que front (endpoints nuevos son aditivos); aplicar SQL en Render y anotarlo en `iot-services-rd/docs/CHANGELOG.md`.
-- [ ] Al migrar todo, retirar renderer legado, `angular-resizable-element`, endpoints `size`/`order` y `sensor_data_original.js`.
+- [x] *(2026-12-03: `dashboard_migration.js` + tabla `mes_dashboard_backups`; menú ⋮ → "Migrar a nuevo formato" / "Restaurar respaldo". Migrar = guardar el layout de todos los widgets; un tablero v2 ignora `dashboardLayout='legacy'`)* Columna `mes_dashboards_group.version` (1 = legado, 2 = nuevo). Renderer nuevo solo para v2; botón "Migrar a nuevo formato" que convierte parámetros y layout (con respaldo del JSON original).
+- [x] *(71 pruebas: `widget-config`, `widget-registry`, `realtime.service`, secciones, etc.; prueba manual de secciones y migración en una copia del tablero 7)* Pruebas unitarias de `normalizeLegacy`, registro de widgets y `RealtimeService`; prueba manual con un dashboard real por cada tipo.
+- [ ] **Pendiente del usuario:** desplegar back antes que front (endpoints nuevos son aditivos; el SQL ya está aplicado en la BD de Render). Aplicar SQL en Render y anotarlo en `iot-services-rd/docs/CHANGELOG.md`.
+- [ ] *(espera: primero migrar todos los tableros reales)* Al migrar todo, retirar renderer legado, `angular-resizable-element`, endpoints `size`/`order` y `sensor_data_original.js`.
 
 ---
 

@@ -313,6 +313,22 @@ export class ApiService {
     }
   }
 
+  /** DELETE sin toasts ni loading. Solo 401/440 cierran sesión. */
+  async DeleteRequestRenderQuiet(endPoint: string): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.delete({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (DELETE quiet):', error);
+      return null;
+    }
+  }
+
   async PutRequestRender(endPoint: string, payload: any, show: boolean = true) {
     try {
       if (show) await this.alerts.ShowLoading()

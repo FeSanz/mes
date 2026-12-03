@@ -13,7 +13,9 @@ import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
 import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline, menuOutline, trashOutline, pencilOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
   calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
-  scanOutline, albumsOutline, pulseOutline, calculatorOutline } from 'ionicons/icons';
+  scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
+  speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
+  swapVerticalOutline, refreshOutline, layersOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PermissionsService } from 'src/app/services/permissions.service';
@@ -50,6 +52,10 @@ import {
 } from 'src/app/widgets/dashboard-settings';
 import { DASHBOARD_TEMPLATES, DashboardTemplate, autoAssign } from 'src/app/widgets/dashboard-templates';
 import { AppearanceFieldsComponent } from 'src/app/widgets/appearance-fields/appearance-fields.component';
+import {
+  DashSection, SECTION_COLORS, SECTION_ICONS, groupBySection, layoutInSection, moveItem, sortSections,
+} from 'src/app/widgets/dashboard-sections';
+import { resolveLayouts } from 'src/app/widgets/widget-layout';
 
 export interface SensorData {
   [key: string]: any;
@@ -120,7 +126,10 @@ export class MonitoringPage {
     yMin: ''
   }
   user: any = {}
-  widgets: any = []
+  private _widgets: any[] = [];
+  /** Widgets del tablero; al reemplazar la lista se reparten en secciones (Fase 4). */
+  get widgets(): any { return this._widgets; }
+  set widgets(v: any) { this._widgets = v || []; this.regroup(); }
   machines: any = []
   dashboardData: any = {
     group_name: "",
@@ -164,7 +173,9 @@ export class MonitoringPage {
     private hostEl: ElementRef<HTMLElement>) {
     addIcons({ menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
-      scanOutline, albumsOutline, pulseOutline, calculatorOutline });
+      scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
+      speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
+      swapVerticalOutline, refreshOutline, layersOutline });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
     const nav = this.router.getCurrentNavigation();
     const state: any = nav?.extras?.state;
@@ -224,6 +235,8 @@ export class MonitoringPage {
     const id = String(this.id);
     // Los ajustes del tablero se piden en paralelo; los widgets se muestran cuando ya hay estilo (sin parpadeo).
     const dashSettings = this.loadDashboardSettings();
+    const sections = this.loadSections();
+    this.loadMigration();
     this.api.GetRequestRender('dashboards/group/' + this.id + '?user_id=' + this.user.UserId, false).then(async (response: any) => {
       if (response.errorsExistFlag === true) {
         this.api.LogOut()
@@ -231,7 +244,7 @@ export class MonitoringPage {
       }
       if (String(this.id) !== id) return;            // se cambió de tablero mientras cargaba
       this.dashboardData = response.dashboardData
-      await Promise.all([dashSettings, this.loadOrgSettings(this.dashboardData?.organization_id)]);
+      await Promise.all([dashSettings, sections, this.loadOrgSettings(this.dashboardData?.organization_id)]);
       if (String(this.id) !== id) return;
       this.widgets = response.items.map((item: any, index: number) => normalizeLegacy(item, index));
       this.dashboardLoaded = true;
@@ -353,12 +366,15 @@ export class MonitoringPage {
   }
   /** La cuadrícula avisa en cada cambio; se guarda con un pequeño retraso para agrupar movimientos. */
   onLayoutChange(items: GridLayoutItem[]) {
-    this.pendingLayout = items;
+    // Con secciones hay varias cuadrículas: se juntan los cambios de todas.
+    const merged = new Map<number, GridLayoutItem>((this.pendingLayout || []).map(i => [i.dashboard_id, i]));
+    items.forEach(i => merged.set(i.dashboard_id, i));
+    this.pendingLayout = [...merged.values()];
     this.layoutStatus = 'Cambios sin guardar…';
     clearTimeout(this.layoutTimer);
     this.layoutTimer = setTimeout(() => this.flushLayout(), 800);
   }
-  private async flushLayout() {
+  async flushLayout() {
     clearTimeout(this.layoutTimer);
     const items = this.pendingLayout;
     this.pendingLayout = null;
@@ -403,6 +419,162 @@ export class MonitoringPage {
     }
     return allOk;
   }
+  // ---------------------------------------------------------------- Secciones (Fase 4)
+  sections: DashSection[] = [];
+  sectionsAvailable = false;
+  mainWidgets: any[] = [];
+  sectionWidgets = new Map<number, any[]>();
+  moveTargets: { id: number | null; name: string }[] = [];
+  readonly sectionIcons = SECTION_ICONS;
+  readonly sectionColors = SECTION_COLORS;
+  readonly noWidgets: any[] = [];
+
+  private async loadSections(): Promise<void> {
+    if (!this.id) return;
+    const id = String(this.id);
+    const res = await this.api.GetRequestRenderQuiet('dashboards/sections?dashboard_group_id=' + id);
+    if (String(this.id) !== id) return;
+    const ok = !!res && res.status === 200 && !res.data?.errorsExistFlag;
+    this.sectionsAvailable = ok && res!.data.available !== false;
+    this.sections = ok ? sortSections(res!.data.items) : [];
+    this.regroup();
+  }
+
+  /** Reparte los widgets entre la sección principal y las demás (solo aquí se crean listas nuevas). */
+  regroup() {
+    if (!this.sections?.length) {
+      this.mainWidgets = this._widgets; this.sectionWidgets = new Map(); this.moveTargets = [];
+      return;
+    }
+    const g = groupBySection(this._widgets, this.sections);
+    this.mainWidgets = g.main;
+    this.sectionWidgets = g.by;
+    this.moveTargets = [{ id: null, name: 'Principal' }, ...this.sections.map(s => ({ id: s.section_id, name: s.name || 'Sección' }))];
+  }
+
+  trackSection(_: number, s: DashSection) { return s.section_id; }
+
+  private okRes(res: { status: number; data: any } | null): boolean {
+    return !!res && res.status >= 200 && res.status < 300 && !res.data?.errorsExistFlag;
+  }
+
+  async addSection() {
+    const res = await this.api.PostRequestRenderQuiet('dashboards/sections', {
+      dashboard_group_id: Number(this.id), name: 'Sección ' + (this.sections.length + 1),
+      settings: { color: SECTION_COLORS[this.sections.length % SECTION_COLORS.length] },
+    });
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo crear la sección'); return; }
+    this.sections = sortSections([...this.sections, res!.data.item]);
+    this.regroup();
+    this.changeDetector.detectChanges();
+  }
+
+  /** Guarda cambios de una sección (nombre, colapsada, color, icono). */
+  async updateSection(s: DashSection, patch: Partial<Pick<DashSection, 'name' | 'collapsed' | 'settings'>>) {
+    const prev = { ...s, settings: { ...s.settings } };
+    Object.assign(s, patch);
+    this.regroup();
+    this.changeDetector.detectChanges();
+    if (!this.canEditLayout) return;           // colapsar sin permiso: solo en esta vista
+    const res = await this.api.PutRequestRenderQuiet('dashboards/sections/' + s.section_id, patch);
+    if (!this.okRes(res)) {
+      Object.assign(s, prev);
+      this.regroup();
+      this.alerts.Error(res?.data?.message || 'No se pudo guardar la sección');
+      this.changeDetector.detectChanges();
+    }
+  }
+
+  renameSection(s: DashSection, name: string) {
+    const n = (name || '').trim();
+    if (n && n !== s.name) this.updateSection(s, { name: n });
+  }
+
+  async moveSection(index: number, dir: -1 | 1) {
+    const next = moveItem(this.sections, index, dir);
+    if (next === this.sections) return;
+    const prev = this.sections;
+    this.sections = next.map((s, i) => ({ ...s, index: i }));
+    this.regroup();
+    const res = await this.api.PutRequestRenderQuiet('dashboards/sections/order', {
+      dashboard_group_id: Number(this.id), ids: this.sections.map(s => s.section_id),
+    });
+    if (!this.okRes(res)) { this.sections = prev; this.regroup(); this.alerts.Error('No se pudo ordenar'); }
+    this.changeDetector.detectChanges();
+  }
+
+  async deleteSection(s: DashSection) {
+    const n = this.sectionWidgets.get(s.section_id)?.length || 0;
+    const msg = n ? `Sus ${n} widgets pasan a la sección principal.` : 'La sección está vacía.';
+    if (!(await this.alerts.ShowAlert(msg, `Eliminar "${s.name}"`, 'Cancelar', 'Eliminar'))) return;
+    const res = await this.api.DeleteRequestRenderQuiet('dashboards/sections/' + s.section_id);
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo eliminar'); return; }
+    this.sections = this.sections.filter(x => x.section_id !== s.section_id);
+    this.GetDasboards();                          // los widgets regresan con su nueva posición
+  }
+
+  /** Mueve un widget a otra sección: queda debajo de lo que ya hay, con su mismo tamaño. */
+  async moveToSection(ev: { widget: any; sectionId: number | null; layout: { x: number; y: number; w: number; h: number } }) {
+    await this.flushLayout();
+    const target = ev.sectionId === null ? this.mainWidgets : (this.sectionWidgets.get(ev.sectionId) || []);
+    const layout = layoutInSection(target.filter((w: any) => w.id !== ev.widget.id), ev.layout, ev.widget.jsonParams?.widgetType);
+    const res = await this.api.PutRequestRenderQuiet('dashboards/sections/assign', {
+      dashboard_group_id: Number(this.id), dashboard_id: ev.widget.id, section_id: ev.sectionId, layout,
+    });
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo mover el widget'); this.regroup(); this.changeDetector.detectChanges(); return; }
+    ev.widget.sectionId = ev.sectionId;
+    ev.widget.jsonParams.layout = layout;
+    ev.widget.colSize = layout.w;
+    const target2 = ev.sectionId === null ? null : this.sections.find(x => x.section_id === ev.sectionId);
+    if (target2?.collapsed) target2.collapsed = false;
+    this.regroup();
+    this.changeDetector.detectChanges();
+  }
+
+  // ---------------------------------------------------------------- Migración y respaldos (Fase 7)
+  migration: { available: boolean; version: number; current: number; backups: any[] } = { available: false, version: 1, current: 2, backups: [] };
+
+  private async loadMigration() {
+    if (!this.id) return;
+    const id = String(this.id);
+    const res = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + id + '/migration');
+    if (String(this.id) !== id) return;
+    this.migration = this.okRes(res)
+      ? { available: res!.data.available !== false, version: Number(res!.data.version) || 1, current: Number(res!.data.current) || 2, backups: res!.data.backups || [] }
+      : { available: false, version: 1, current: 2, backups: [] };
+    // Un tablero ya migrado siempre usa la cuadrícula nueva.
+    if (this.migration.version >= 2 && !this.useGrid) { this.useGrid = true; this.changeDetector.detectChanges(); }
+  }
+
+  get canMigrate(): boolean {
+    return this.canEditLayout && this.migration.available && this.migration.version < this.migration.current && this.dashboardLoaded;
+  }
+
+  /** Guarda el acomodo de todos los widgets (por sección) y marca el tablero como formato nuevo, con respaldo. */
+  async migrateDashboard() {
+    const msg = 'Se guarda la posición de cada widget en el formato nuevo. Se crea un respaldo para regresar.';
+    if (!(await this.alerts.ShowAlert(msg, 'Migrar a nuevo formato', 'Cancelar', 'Migrar'))) return;
+    await this.flushLayout();
+    const groups = [this.mainWidgets, ...this.sections.map(s => this.sectionWidgets.get(s.section_id) || [])];
+    const items: GridLayoutItem[] = [];
+    for (const list of groups) resolveLayouts(list).layouts.forEach((l, id) => items.push({ dashboard_id: id, ...l }));
+    const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/migrate', { items });
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo migrar'); return; }
+    this.alerts.Success(`Tablero migrado (respaldo #${res!.data.backup_id})`);
+    this.GetDasboards();
+  }
+
+  async restoreBackup() {
+    const b = this.migration.backups[0];
+    if (!b) return;
+    const when = new Date(b.created_date).toLocaleString();
+    if (!(await this.alerts.ShowAlert(`Regresa la posición y ajustes de los widgets al ${when}.`, 'Restaurar respaldo', 'Cancelar', 'Restaurar'))) return;
+    const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/backups/' + b.backup_id + '/restore', {});
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo restaurar'); return; }
+    this.alerts.Success('Respaldo restaurado');
+    this.GetDasboards();
+  }
+
   // ---------------------------------------------------------------- Apariencia de la organización
   get dashboardBackground(): string | null {
     const page = pageBackground(this.dashboardStyleDraft);

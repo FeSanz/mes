@@ -48,6 +48,8 @@
               <ion-item button [detail]="false" (click)="openImport()"><ion-icon name="cloud-upload-outline" slot="start"></ion-icon>Importar JSON</ion-item>
               <ion-item button [detail]="false" (click)="openImport('template')"><ion-icon name="albums-outline" slot="start"></ion-icon>Nuevo desde plantilla</ion-item>
               <ion-item button [detail]="false" (click)="duplicateDashboard()" [disabled]="!!busy"><ion-icon name="copy-outline" slot="start"></ion-icon>Duplicar tablero</ion-item>
+              <ion-item button [detail]="false" *ngIf="canMigrate" (click)="migrateDashboard()"><ion-icon name="layers-outline" slot="start"></ion-icon>Migrar a nuevo formato</ion-item>
+              <ion-item button [detail]="false" *ngIf="migration.backups.length" (click)="restoreBackup()"><ion-icon name="refresh-outline" slot="start"></ion-icon>Restaurar respaldo</ion-item>
             </ng-container>
           </ion-list>
         </ng-template>
@@ -74,11 +76,53 @@
       Modo edición
       <span class="layout-status">{{ layoutStatus }}</span>
     </div>
-    <app-dashboard-grid #grid [widgets]="widgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
+    <app-dashboard-grid #grid [widgets]="mainWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
       [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
-      [margin]="gridMargin" [reloadKey]="reloadKey" (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()"
+      [margin]="gridMargin" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="null"
+      [style.display]="sections.length && !mainWidgets.length && !editLayout ? 'none' : null"
+      (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)"
       (remove)="removeWidget($event)" (duplicate)="duplicateWidget($event)" (edit)="openEditor($event)">
     </app-dashboard-grid>
+    <!-- Fase 4: secciones apiladas, cada una con su cuadrícula -->
+    <section class="dash-section" *ngFor="let s of sections; let i = index; trackBy: trackSection"
+      [style.--sec-color]="s.settings.color || null" [class.collapsed]="s.collapsed">
+      <header class="sec-head">
+        <button class="sec-toggle" type="button" (click)="updateSection(s, { collapsed: !s.collapsed })"
+          [attr.aria-expanded]="!s.collapsed" [title]="s.collapsed ? 'Mostrar' : 'Ocultar'">
+          <ion-icon [name]="s.collapsed ? 'chevron-forward-outline' : 'chevron-down-outline'"></ion-icon>
+        </button>
+        <ion-icon *ngIf="s.settings.icon" [name]="s.settings.icon" class="sec-icon"></ion-icon>
+        <h2 class="sec-title" *ngIf="!editLayout">{{ s.name }}</h2>
+        <input class="sec-name" *ngIf="editLayout" [value]="s.name" maxlength="120" aria-label="Nombre de la sección"
+          (change)="renameSection(s, $any($event.target).value)">
+        <span class="sec-count">{{ sectionWidgets.get(s.section_id)?.length || 0 }}</span>
+        <span class="sec-tools no-export" *ngIf="editLayout">
+          <input type="color" [value]="s.settings.color || '#2563eb'" title="Color" aria-label="Color de la sección"
+            (change)="updateSection(s, { settings: { color: $any($event.target).value, icon: s.settings.icon } })">
+          <select [value]="s.settings.icon || ''" title="Icono" aria-label="Icono de la sección"
+            (change)="updateSection(s, { settings: { color: s.settings.color, icon: $any($event.target).value || undefined } })">
+            <option value="">Sin icono</option>
+            <option *ngFor="let ic of sectionIcons" [value]="ic" [selected]="ic === s.settings.icon">{{ ic.replace('-outline', '') }}</option>
+          </select>
+          <button type="button" title="Subir" (click)="moveSection(i, -1)" [disabled]="i === 0"><ion-icon name="arrow-up-outline"></ion-icon></button>
+          <button type="button" title="Bajar" (click)="moveSection(i, 1)" [disabled]="i === sections.length - 1"><ion-icon name="arrow-down-outline"></ion-icon></button>
+          <button type="button" title="Eliminar sección" class="danger" (click)="deleteSection(s)"><ion-icon name="trash-outline"></ion-icon></button>
+        </span>
+      </header>
+      <ng-container *ngIf="!s.collapsed">
+        <app-dashboard-grid *ngIf="sectionWidgets.get(s.section_id)?.length"
+          [widgets]="sectionWidgets.get(s.section_id) || noWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
+          [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
+          [margin]="gridMargin" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="s.section_id"
+          (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)"
+          (remove)="removeWidget($event)" (duplicate)="duplicateWidget($event)" (edit)="openEditor($event)">
+        </app-dashboard-grid>
+        <p class="sec-empty" *ngIf="editLayout && !sectionWidgets.get(s.section_id)?.length">Vacía · usa "Sección" en un widget</p>
+      </ng-container>
+    </section>
+    <button class="add-section no-export" type="button" *ngIf="editLayout && sectionsAvailable" (click)="addSection()">
+      <ion-icon name="add"></ion-icon> Sección
+    </button>
     <div class="dash-pending no-export" *ngIf="!dashboardLoaded"><ion-spinner name="crescent"></ion-spinner></div>
     <div class="grid-empty" *ngIf="widgets.length === 0 && dashboardLoaded">
       <ion-card class="add-widget-card ion-activatable ripple-parent" (click)="useNewEditor ? openCreator() : setOpen(true)">

@@ -35,6 +35,10 @@ import { WidgetStyle } from '../widget-style';
         [attr.gs-id]="w.id" [attr.gs-x]="layoutOf(w).x" [attr.gs-y]="layoutOf(w).y"
         [attr.gs-w]="layoutOf(w).w" [attr.gs-h]="layoutOf(w).h" [attr.gs-min-w]="minW" [attr.gs-min-h]="minH">
         <div class="grid-stack-item-content">
+          <select class="dg-move no-export" *ngIf="editMode && moveTargets.length > 1" title="Mover a otra sección" aria-label="Sección"
+            (change)="onMove(w, $any($event.target))">
+            <option *ngFor="let t of moveTargets" [value]="t.id ?? ''" [selected]="(t.id ?? null) === sectionId">{{ t.name }}</option>
+          </select>
           <app-widget-host [widget]="w.jsonParams" [refreshData]="refreshData" [interceptEdit]="interceptEdit" [fill]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle" [rangeOverride]="rangeOverride" [reloadKey]="reloadKey"
             (remove)="remove.emit(w.jsonParams['dashboard_id'])" (duplicate)="duplicate.emit(w.jsonParams['dashboard_id'])"
             (edit)="edit.emit(w)">
@@ -59,7 +63,13 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   /** Separación entre widgets (px), según la densidad del tablero. */
   @Input() margin = GRID_MARGIN;
 
+  /** Secciones a las que se puede mover un widget (Fase 4); vacío = sin selector. */
+  @Input() moveTargets: { id: number | null; name: string }[] = [];
+  /** Sección de esta cuadrícula (null = principal). */
+  @Input() sectionId: number | null = null;
+
   @Output() layoutChange = new EventEmitter<GridLayoutItem[]>();
+  @Output() move = new EventEmitter<{ widget: any; sectionId: number | null; layout: GridLayout }>();
   @Output() resized = new EventEmitter<void>();
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
@@ -125,6 +135,13 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   trackById(_: number, w: any) { return w.id; }
+
+  onMove(w: any, select: HTMLSelectElement) {
+    const v = select.value;
+    const target = v === '' ? null : Number(v);
+    select.value = this.sectionId === null ? '' : String(this.sectionId);   // se queda igual hasta que la página confirme
+    if (target !== this.sectionId) this.move.emit({ widget: w, sectionId: target, layout: this.layoutOf(w) });
+  }
 
   layoutOf(w: any): GridLayout {
     return this.layouts.get(w.id) || { x: 0, y: 0, w: 4, h: 9 };

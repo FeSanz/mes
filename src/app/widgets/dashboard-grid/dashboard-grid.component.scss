@@ -82,3 +82,19 @@
 .dashboard-grid.dg-edit .ui-resizable-se {
   opacity: 1;
 }
+
+/* Fase 4: selector de sección (solo en modo edición), abajo a la izquierda del widget */
+.dashboard-grid .grid-stack-item-content > .dg-move {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 5;
+  max-width: calc(100% - 12px);
+  font: 500 12px/1.2 inherit;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(37, 99, 235, .45);
+  background: rgba(255, 255, 255, .95);
+  color: #1e3a8a;
+  cursor: pointer;
+}

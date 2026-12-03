@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Fase 4 secciones y Fase 7 migración
+
+- **Secciones apiladas**: encabezado con color, icono, contador y colapsar. En "Organizar": renombrar, color, icono, subir/bajar, eliminar, "+ Sección" y selector "Sección" en cada widget para moverlo. `widgets/dashboard-sections.ts` (+ spec).
+- **Migrar a nuevo formato** (menú ⋮, si el tablero es v1): guarda el acomodo de todos los widgets con respaldo; **Restaurar respaldo** lo regresa. Un tablero v2 siempre usa la cuadrícula nueva.
+- `ApiService.DeleteRequestRenderQuiet`. `PageWidget.sectionId` (de `section_id`).
+- Requiere el backend nuevo (`dashboard_sections.js`, `dashboard_migration.js`); sin él no cambia nada visible.
+
 ## 2026-12-03 — Carga sin parpadeo y vista previa del On/Off
 
 - `monitoring.page`: los widgets se muestran cuando ya llegaron los ajustes de organización y tablero (antes se veían sin estilo y luego con estilo). Los ajustes quedan en memoria de la sesión: al volver a un tablero se pintan al instante y se actualizan en segundo plano.

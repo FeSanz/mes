@@ -30,6 +30,8 @@ export interface PageWidget {
   colSize: number;
   previewWidth?: number;
   colSizePreview?: number;
+  /** Sección del tablero (Fase 4); null = sección principal. */
+  sectionId?: number | null;
   jsonParams: Record<string, any>;
 }
 
@@ -46,6 +48,7 @@ export function normalizeLegacy(item: any, index: number): PageWidget {
     colSize: item.col_size || 4,
     previewWidth: undefined,
     colSizePreview: undefined,
+    sectionId: item.section_id ?? null,
     jsonParams: {
       ...(item.parameters || {}),
       dateRange: item.date_range,
