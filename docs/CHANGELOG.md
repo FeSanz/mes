@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Widgets de control y autoscroll al organizar
+
+- **Control** (categoría nueva en la galería): **Interruptor**, **Botón** y **Deslizador** (`widgets/control/`). Mandan un valor al equipo por MQTT con `POST control/command`.
+  - Estado: Enviando → Esperando al equipo → Confirmado (cuando llega una lectura con el valor enviado, máx. 10 s) o "Enviado, sin confirmación".
+  - Confirmación antes de enviar (activa por defecto en Interruptor y Botón). Sin permiso se ve "Solo lectura".
+  - Opción "Permitir a Visualizador y Andon"; Admin/SuperAdmin siempre pueden. El servidor repite todas las validaciones.
+- **Autoscroll**: al arrastrar o redimensionar un widget cerca del borde superior o inferior, la página se desplaza sola (más rápido cuanto más cerca del borde) y el widget la sigue (`dashboard-grid/edge-autoscroll.ts`). gridstack no lo lograba porque en Ionic el contenedor que se desplaza está dentro del shadow DOM de `ion-content`.
+- **Desplegar después del backend** con `services/iot/control.js`.
+
 ## 2026-12-03 — Seguridad de usuarios y Usuarios en 2K
 
 - Al editar un usuario sin escribir contraseña se manda vacía (el backend `65533fa` guarda hashes y conserva la actual). Ya no se usa la contraseña que antes devolvía el servidor.

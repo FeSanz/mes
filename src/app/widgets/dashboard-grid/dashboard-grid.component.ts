@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { GridStack, GridItemHTMLElement, GridStackNode } from 'gridstack';
 import { Subscription } from 'rxjs';
 import { WidgetHostComponent } from '../widget-host/widget-host.component';
+import { EdgeAutoScroll } from './edge-autoscroll';
 import { OrgDashboardSettings } from '../widget-appearance';
 import {
   GRID_CELL_HEIGHT, GRID_COLUMNS, GRID_MARGIN, GRID_MIN_H, GRID_MIN_W, GridLayout, readLayout, resolveLayouts,
@@ -92,6 +93,8 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   readonly minW = GRID_MIN_W;
   readonly minH = GRID_MIN_H;
   private grid: GridStack | null = null;
+  /** Desplaza la página al arrastrar/redimensionar cerca del borde superior o inferior. */
+  private autoScroll = new EdgeAutoScroll();
   private layouts = new Map<number, GridLayout>();
   private syncing = false;
   private itemsSub?: Subscription;
@@ -139,6 +142,8 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       this.grid = grid;
       grid.on('change', () => this.onGridChange());
       grid.on('resizestop', () => { this.onResized(); this.scheduleFit(true); });
+      grid.on('dragstart resizestart', () => this.autoScroll.start(this.gridEl.nativeElement));
+      grid.on('dragstop resizestop', () => this.autoScroll.stop());
       this.lastColumn = grid.getColumn();
       // Al volver de 1 columna (móvil) a 12, gridstack no siempre restaura el acomodo exacto → se reaplica.
       this.columnObserver = new ResizeObserver(() => setTimeout(() => { this.checkColumn(); this.onWidthChange(); }));
@@ -150,6 +155,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   ngOnDestroy() {
+    this.autoScroll.stop();
     this.fitTimers.forEach(t => clearTimeout(t));
     clearTimeout(this.refitTimer);
     this.itemsSub?.unsubscribe();

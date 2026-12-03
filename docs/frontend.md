@@ -56,7 +56,7 @@ Fase 2 del plan. Todo nuevo tipo de widget se registra aquí.
 | Archivo | Rol |
 |---|---|
 | `widget-types.ts` | Tipos: `WidgetDefinition`, `ConfigField` (text, number, color, toggle, select, range, icon, statuses, machine, sensors, rules, annotations), categorías. |
-| `widget-registry.ts` | `WIDGET_REGISTRY` (21 tipos), `getWidgetDefinition`, `widgetsByCategory`. Cada tipo: categoría, icono, `load: () => import(...)`, `fields`, `defaults`, `legacy`, `acceptsRefresh`, `dateRangeOptions`. |
+| `widget-registry.ts` | `WIDGET_REGISTRY` (24 tipos), `getWidgetDefinition`, `widgetsByCategory`. Cada tipo: categoría, icono, `load: () => import(...)`, `fields`, `defaults`, `legacy`, `acceptsRefresh`, `dateRangeOptions`. |
 | `widget-config.ts` | Funciones puras: `normalizeLegacy` (fila BD → widget de página), `createDraft`, `draftFromWidget`, `buildCreateBody`/`buildUpdateBody` (formato BD actual; el update fusiona sobre params existentes), `applyDraftToJsonParams`, `validateDraft`. |
 | `widget-host/` | `<app-widget-host [widget]="jsonParams">`: carga perezosa, pasa `data`/`refreshData`/`preview`, reenvía `remove`/`duplicate`/`edit`. Nueva referencia en `widget` → recrea. |
 | `widget-shell/` | Marco de los widgets nuevos (toolbar con color, menú, estados cargando/vacío/error, handle de arrastre). Opciones `headerless` (menú flotante) y `flush` (sin relleno). |
@@ -68,7 +68,8 @@ Fase 2 del plan. Todo nuevo tipo de widget se registra aquí.
 | `widget-time.ts` | `rangeFromOption`, `interpolateColor`. |
 | `widget-appearance.ts` | Apariencia: `OrgDashboardSettings` (tema, fondos, encabezado, título, esquinas) + claves del widget `headerStyle`/`titleAlign`/`cardRadius` → `resolveAppearance`. Se aplica con el contenedor `.wa` del host y las reglas de `global.scss`. |
 | `widget-layout.ts` | Fase 3: `readLayout`, `resolveLayouts` (migración en flujo desde `index`/`col_size`), `nextFreeLayout`, constantes de la cuadrícula (12 col, celda 52 px). |
-| `dashboard-grid/` | Fase 3: `<app-dashboard-grid [widgets] [editMode]>` sobre gridstack; Angular dibuja los items y gridstack los posiciona. Emite `layoutChange` (foto completa, solo en 12 col y modo edición) y `resized`. Estilos globales acotados a `.dashboard-grid`. |
+| `dashboard-grid/` | Fase 3: `<app-dashboard-grid [widgets] [editMode]>` sobre gridstack; Angular dibuja los items y gridstack los posiciona. Emite `layoutChange` (foto completa, solo en 12 col y modo edición) y `resized`. Estilos globales acotados a `.dashboard-grid`. `edge-autoscroll.ts`: desplaza el `ion-content` al arrastrar/redimensionar en la franja de 80 px junto a los bordes y reenvía un `mousemove` para que gridstack recoloque el widget. |
+| `control/` | Interruptor, Botón y Deslizador (`control-widget.component.ts`, un componente para los 3). Reglas puras en `control-logic.ts` (permisos, rango/paso, estado, confirmación). Envía `POST control/command { widget_id, value }`; confirma con la siguiente lectura del sensor vía `RealtimeService`. En `preview` no envía. |
 
 **Agregar un tipo**: crear el componente (`@Input() data`, `@Input() preview`, outputs `remove`/`duplicate`/`edit`, usar `WidgetShell`) y añadir su entrada en `WIDGET_REGISTRY` con sus `fields`. No hay que tocar la página ni el editor.
 

@@ -210,6 +210,52 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     defaults: () => ({ variant: 'icon', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', offColor: '#9aa0a6',
       showValue: 'Y', pulse: 'N', invert: 'N' }),
   },
+  // ------------------------------------------------------------ Control (envían comandos por MQTT; ver widgets/control)
+  {
+    type: 'switch', category: 'control', label: 'Interruptor', icon: 'toggle-outline', defaultColSize: 3,
+    description: 'Enciende o apaga un equipo.',
+    load: () => import('./control/control-widget.component').then(m => m.ControlWidgetComponent),
+    fields: [
+      sensorsField('Sensor de estado', { multiple: false, uom: true }),
+      { kind: 'number', key: 'onValue', label: 'Valor al encender', tab: 'datos' },
+      { kind: 'number', key: 'offValue', label: 'Valor al apagar', tab: 'datos' },
+      { kind: 'text', key: 'onLabel', label: 'Texto encendido', tab: 'apariencia' },
+      { kind: 'text', key: 'offLabel', label: 'Texto apagado', tab: 'apariencia' },
+      { kind: 'color', key: 'activeColor', label: 'Color', tab: 'apariencia' },
+      { kind: 'toggle', key: 'confirm', label: 'Pedir confirmación', tab: 'avanzado' },
+      { kind: 'toggle', key: 'operators', label: 'Permitir a Visualizador y Andon', tab: 'avanzado' },
+    ],
+    defaults: () => ({ onValue: 1, offValue: 0, onLabel: 'Encendido', offLabel: 'Apagado', activeColor: '#22c55e', confirm: 'Y', operators: 'N' }),
+  },
+  {
+    type: 'button', category: 'control', label: 'Botón', icon: 'radio-button-on-outline', defaultColSize: 3,
+    description: 'Envía un valor fijo (arranque, reinicio…).',
+    load: () => import('./control/control-widget.component').then(m => m.ControlWidgetComponent),
+    fields: [
+      sensorsField('Sensor destino', { multiple: false, uom: true }),
+      { kind: 'number', key: 'sendValue', label: 'Valor a enviar', tab: 'datos' },
+      { kind: 'text', key: 'buttonLabel', label: 'Texto del botón', tab: 'apariencia' },
+      { kind: 'color', key: 'activeColor', label: 'Color', tab: 'apariencia' },
+      { kind: 'toggle', key: 'confirm', label: 'Pedir confirmación', tab: 'avanzado' },
+      { kind: 'toggle', key: 'operators', label: 'Permitir a Visualizador y Andon', tab: 'avanzado' },
+    ],
+    defaults: () => ({ sendValue: 1, buttonLabel: 'Enviar', activeColor: '#2563eb', confirm: 'Y', operators: 'N' }),
+  },
+  {
+    type: 'slider', category: 'control', label: 'Deslizador', icon: 'options-outline', defaultColSize: 4,
+    description: 'Ajusta un valor (velocidad, temperatura…).',
+    load: () => import('./control/control-widget.component').then(m => m.ControlWidgetComponent),
+    fields: [
+      sensorsField('Sensor destino', { multiple: false, uom: true }),
+      { kind: 'number', key: 'min', label: 'Mínimo', tab: 'datos' },
+      { kind: 'number', key: 'max', label: 'Máximo', tab: 'datos' },
+      { kind: 'number', key: 'step', label: 'Paso', tab: 'datos', min: 0 },
+      { kind: 'color', key: 'activeColor', label: 'Color', tab: 'apariencia' },
+      { kind: 'toggle', key: 'confirm', label: 'Pedir confirmación', tab: 'avanzado' },
+      { kind: 'toggle', key: 'operators', label: 'Permitir a Visualizador y Andon', tab: 'avanzado' },
+    ],
+    defaults: () => ({ min: 0, max: 100, step: 1, activeColor: '#f59e0b', confirm: 'N', operators: 'N' }),
+  },
   // ------------------------------------------------------------ Tablas
   {
     type: 'table', category: 'tablas', label: 'Tabla de sensores', icon: 'list-outline', legacy: true, defaultColSize: 6,

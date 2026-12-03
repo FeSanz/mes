@@ -1,6 +1,6 @@
 # Plan de acción — Dashboards configurables
 
-> Estado: **propuesta, sin implementar** (2026-12-03). Marcar `[x]` al completar cada punto y registrar en `CHANGELOG.md`.
+> Estado: **en curso** (2026-12-03): fases 1–4, 6 y 7 hechas; de la Fase 5, contenido y control hechos. Marcar `[x]` al completar cada punto y registrar en `CHANGELOG.md`.
 > Contexto del estado actual: [dashboards-actual.md](dashboards-actual.md).
 
 ## Objetivo
@@ -114,8 +114,10 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
   | Tablas | Tabla de sensores (últimos valores), Feed de alertas, (nuevo) Tabla de OTs |
   | Mapas | Mapa de planta (existente), (nuevo) mapa geográfico de organizaciones/máquinas con Leaflet |
   | Indicadores | Indicador (gauge/termómetro/tanque/barra), On/Off / estado |
-  | Control | (nuevo) Switch, Botón, Slider → publican vía MQTT (`/api/mqtt/publish`) con permiso y confirmación. **Requiere decidir alcance.** |
+  | Control | Interruptor, Botón, Deslizador → `POST /control/command` publica en `comandos/<máquina>/<var>`, con permisos, confirmación y registro *(hecho 2026-12-03)* |
   | Contenido | **Banner**, Texto/Markdown, Imagen, Reloj/fecha, Separador |
+
+- [x] *(2026-12-03: `widgets/control/` + `services/iot/control.js` + tabla `mes_control_commands`; ACL del broker por máquina; `/mqtt/publish` solo SuperAdmin)* **Widgets de control**: Interruptor, Botón y Deslizador. Admin/SuperAdmin siempre; Visualizador/Andon solo si el widget lo permite. Confirmación opcional, límite de 1 comando cada 700 ms, el equipo confirma reportando su estado como lectura.
 
 - [x] *(2026-12-03: Banner, Texto, Imagen, Reloj y Separador en `widgets/content/`; la altura se ajusta en la cuadrícula)* **Widget Banner**: título/subtítulo editables, alineación, color o degradado de fondo, **imagen de fondo/logo importable** (subir) y **exportable** (descargar), altura ajustable, enlace opcional.
 - [x] *(2026-12-03: tabla `mes_assets` con `public_key` aleatoria + `organization_id`; GET público por clave, POST con auth; límite 2 MB; sin SVG)* **Almacenamiento de imágenes**: Render tiene disco efímero → no guardar en filesystem. Propuesta inicial: tabla `mes_assets (asset_id, company_id, mime, bytes BYTEA, size, created_by, created_at)` + `POST /api/assets` / `GET /api/assets/:id` (con cache headers), compresión a WebP en el cliente y límite ~1–2 MB. Migrar a almacenamiento de objetos (S3/Cloudinary/Supabase) si crece.
@@ -168,7 +170,7 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 | 7 | Banner + texto + imagen + `mes_assets` | M | 4, 6 |
 | 8 | Secciones | M | 5 |
 | 9 | Funciones de dashboard (rango global, export/import, kiosco) | M | 5 |
-| 10 | Widgets de control (MQTT) | M | decisión |
+| 10 | Widgets de control (MQTT) ✅ 2026-12-03 | M | decisión |
 | 11 | Migración v1→v2 y retiro de legado | M | todo lo anterior |
 
 Los puntos 1–3 ya mejoran los dashboards actuales sin cambiar la UI.
@@ -178,6 +180,6 @@ Los puntos 1–3 ya mejoran los dashboards actuales sin cambiar la UI.
 1. **Librería de grid**: gridstack.js (recomendado) vs angular-gridster2.
 2. **Gráficas en tiempo real**: migrar línea/área a uPlot o quedarse con ApexCharts + downsampling.
 3. **Imágenes**: Postgres `BYTEA` (simple, recomendado para empezar) vs almacenamiento de objetos externo.
-4. **Widgets de control**: ¿entran en alcance? Implican escribir a dispositivos (seguridad, permisos, confirmación, auditoría).
+4. ~~**Widgets de control**: ¿entran en alcance?~~ Sí, hechos 2026-12-03 (permisos, confirmación y registro en `mes_control_commands`).
 5. **Secciones**: apiladas (recomendado) vs pestañas, o ambas.
 6. ¿Unificar widgets (Métrica/Indicador) o mantener todos los tipos actuales como entradas separadas en la galería? (Se puede unificar internamente y aun así mostrarlos separados.)
