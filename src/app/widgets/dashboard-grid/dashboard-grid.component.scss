@@ -83,18 +83,38 @@
   opacity: 1;
 }
 
-/* Fase 4: selector de sección (solo en modo edición), abajo a la izquierda del widget */
-.dashboard-grid .grid-stack-item-content > .dg-move {
+/* Herramientas del modo edición (abajo a la izquierda): tamaño del contenido y sección */
+.dashboard-grid .grid-stack-item-content > .dg-tools {
   position: absolute;
   left: 6px;
   bottom: 6px;
   z-index: 5;
-  max-width: calc(100% - 12px);
-  font: 500 12px/1.2 inherit;
-  padding: 3px 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+}
+.dashboard-grid .dg-tools > .dg-move,
+.dashboard-grid .dg-tools > .dg-scale {
+  font: 600 12px/1.2 inherit;
   border-radius: 6px;
-  border: 1px solid rgba(37, 99, 235, .45);
-  background: rgba(255, 255, 255, .95);
+  border: 1px solid rgba(37, 99, 235, .55);
+  background: rgba(255, 255, 255, .96);
   color: #1e3a8a;
-  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.dashboard-grid .dg-tools > .dg-move { min-width: 0; max-width: 140px; padding: 3px 6px; cursor: pointer; }
+.dashboard-grid .dg-tools > .dg-scale { display: inline-flex; align-items: center; overflow: hidden; }
+.dashboard-grid .dg-scale > span { min-width: 40px; text-align: center; padding: 0 2px; }
+.dashboard-grid .dg-scale > button {
+  width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: inherit;
+  font: 700 16px/1 inherit; cursor: pointer;
+}
+.dashboard-grid .dg-scale > button:hover:not(:disabled) { background: rgba(37, 99, 235, .12); }
+.dashboard-grid .dg-scale > button:disabled { opacity: .35; cursor: default; }
+
+/* Tamaño del contenido (no del contenedor): --wz lo calcula la cuadrícula (fila adaptable × escala del widget) */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card > :not(ion-toolbar):not(ion-modal):not(ion-popover),
+.dashboard-grid .grid-stack-item-content ion-card.shell > .shell-body {
+  zoom: var(--wz, 1);
 }

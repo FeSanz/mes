@@ -1,5 +1,5 @@
 import {
-  AfterViewInit, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output, QueryList,
+  AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output, QueryList,
   SimpleChanges, ViewChild, ViewChildren, ViewEncapsulation, CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -22,6 +22,7 @@ export interface GridLayoutItem extends GridLayout { dashboard_id: number; }
  * Los items los dibuja Angular (*ngFor); gridstack solo los posiciona (makeWidget/removeWidget).
  */
 import { WidgetStyle } from '../widget-style';
+import { SCALE_STEPS, canScale, contentZoom, readScale, stepScale } from '../widget-scale';
 
 @Component({
   selector: 'app-dashboard-grid',
@@ -34,11 +35,18 @@ import { WidgetStyle } from '../widget-style';
       <div class="grid-stack-item" *ngFor="let w of widgets; trackBy: trackById" #item
         [attr.gs-id]="w.id" [attr.gs-x]="layoutOf(w).x" [attr.gs-y]="layoutOf(w).y"
         [attr.gs-w]="layoutOf(w).w" [attr.gs-h]="layoutOf(w).h" [attr.gs-min-w]="minW" [attr.gs-min-h]="minH">
-        <div class="grid-stack-item-content">
-          <select class="dg-move no-export" *ngIf="editMode && moveTargets.length > 1" title="Mover a otra sección" aria-label="Sección"
-            (change)="onMove(w, $any($event.target))">
-            <option *ngFor="let t of moveTargets" [value]="t.id ?? ''" [selected]="(t.id ?? null) === sectionId">{{ t.name }}</option>
-          </select>
+        <div class="grid-stack-item-content" [style.--wz]="zoomOf(w)">
+          <div class="dg-tools no-export" *ngIf="editMode">
+            <select class="dg-move" *ngIf="moveTargets.length > 1" title="Mover a otra sección" aria-label="Sección"
+              (change)="onMove(w, $any($event.target))">
+              <option *ngFor="let t of moveTargets" [value]="t.id ?? ''" [selected]="(t.id ?? null) === sectionId">{{ t.name }}</option>
+            </select>
+            <div class="dg-scale" *ngIf="scalable(w)" title="Tamaño del contenido">
+              <button type="button" (click)="bump(w, -1)" [disabled]="scaleOf(w) <= minScale" aria-label="Reducir contenido">−</button>
+              <span>{{ scaleOf(w) }}%</span>
+              <button type="button" (click)="bump(w, 1)" [disabled]="scaleOf(w) >= maxScale" aria-label="Agrandar contenido">+</button>
+            </div>
+          </div>
           <app-widget-host [widget]="w.jsonParams" [refreshData]="refreshData" [interceptEdit]="interceptEdit" [fill]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle" [rangeOverride]="rangeOverride" [reloadKey]="reloadKey"
             (remove)="remove.emit(w.jsonParams['dashboard_id'])" (duplicate)="duplicate.emit(w.jsonParams['dashboard_id'])"
             (edit)="edit.emit(w)">
@@ -63,12 +71,15 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   /** Separación entre widgets (px), según la densidad del tablero. */
   @Input() margin = GRID_MARGIN;
 
+  /** Alto de fila (px). La página lo baja en pantallas con poca altura; el contenido se reduce igual. */
+  @Input() cellHeight = GRID_CELL_HEIGHT;
   /** Secciones a las que se puede mover un widget (Fase 4); vacío = sin selector. */
   @Input() moveTargets: { id: number | null; name: string }[] = [];
   /** Sección de esta cuadrícula (null = principal). */
   @Input() sectionId: number | null = null;
 
   @Output() layoutChange = new EventEmitter<GridLayoutItem[]>();
+  @Output() scaleChange = new EventEmitter<{ widget: any; scale: number }>();
   @Output() move = new EventEmitter<{ widget: any; sectionId: number | null; layout: GridLayout }>();
   @Output() resized = new EventEmitter<void>();
   @Output() remove = new EventEmitter<number>();
@@ -88,11 +99,22 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   private columnObserver?: ResizeObserver;
   private lastColumn = GRID_COLUMNS;
 
-  constructor(private zone: NgZone) { }
+  /** Ajuste a la caja por widget (≤ 1): se reduce el contenido que no cabe (solo con escala "Normal"). */
+  private fit = new Map<number, number>();
+  private fitTimers: any[] = [];
+
+  constructor(private zone: NgZone, private cdr: ChangeDetectorRef) { }
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['widgets']) this.computeLayouts();
     if (changes['editMode'] && this.grid) this.grid.setStatic(!this.editMode);
+    if (changes['cellHeight'] && this.grid && !changes['cellHeight'].firstChange) {
+      const h = this.cellHeight;
+      this.zone.runOutsideAngular(() => this.grid?.cellHeight(h));
+      this.onResized();
+      this.scheduleFit(true);
+    }
+    if ((changes['widgets'] || changes['reloadKey']) && this.grid) this.scheduleFit();
     if (changes['margin'] && this.grid && !changes['margin'].firstChange) {
       const m = this.margin;
       this.zone.runOutsideAngular(() => this.grid?.margin(m));
@@ -105,7 +127,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     this.zone.runOutsideAngular(() => {
       const grid = GridStack.init({
         column: GRID_COLUMNS,
-        cellHeight: GRID_CELL_HEIGHT,
+        cellHeight: this.cellHeight,
         margin: this.margin,
         mode: 'top',
         staticGrid: !this.editMode,
@@ -116,17 +138,19 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       if (!grid) return;
       this.grid = grid;
       grid.on('change', () => this.onGridChange());
-      grid.on('resizestop', () => this.onResized());
+      grid.on('resizestop', () => { this.onResized(); this.scheduleFit(true); });
       this.lastColumn = grid.getColumn();
       // Al volver de 1 columna (móvil) a 12, gridstack no siempre restaura el acomodo exacto → se reaplica.
       this.columnObserver = new ResizeObserver(() => setTimeout(() => this.checkColumn()));
       this.columnObserver.observe(this.gridEl.nativeElement);
     });
     this.syncItems();
-    this.itemsSub = this.items.changes.subscribe(() => this.syncItems());
+    this.itemsSub = this.items.changes.subscribe(() => { this.syncItems(); this.scheduleFit(); });
+    this.scheduleFit();
   }
 
   ngOnDestroy() {
+    this.fitTimers.forEach(t => clearTimeout(t));
     this.itemsSub?.unsubscribe();
     this.columnObserver?.disconnect();
     clearTimeout(this.resizeTimer);
@@ -135,6 +159,58 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   trackById(_: number, w: any) { return w.id; }
+
+  readonly minScale = SCALE_STEPS[0];
+  readonly maxScale = SCALE_STEPS[SCALE_STEPS.length - 1];
+  scalable(w: any) { return canScale(w.jsonParams?.['widgetType']); }
+  scaleOf(w: any) { return readScale(w.jsonParams?.['contentScale']); }
+  zoomOf(w: any) {
+    const z = contentZoom(w.jsonParams?.['widgetType'], w.jsonParams?.['contentScale'], this.cellHeight);
+    return Math.round(z * (this.fit.get(w.id) ?? 1) * 100) / 100;
+  }
+  bump(w: any, dir: -1 | 1) {
+    const next = stepScale(w.jsonParams?.['contentScale'], dir);
+    if (next === this.scaleOf(w)) return;
+    this.fit.delete(w.id);
+    this.scaleChange.emit({ widget: w, scale: next });
+    this.scheduleFit();
+  }
+
+  /** El contenido llega después (datos, gráficas): se revisa varias veces tras cada cambio. */
+  private scheduleFit(reset = false) {
+    if (reset) this.fit.clear();
+    this.fitTimers.forEach(t => clearTimeout(t));
+    this.fitTimers = [300, 1500, 4000].map(ms => setTimeout(() => this.runFit(), ms));
+  }
+
+  private bodyOf(content: Element): HTMLElement | null {
+    return content.querySelector<HTMLElement>('ion-card.shell > .shell-body')
+      || content.querySelector<HTMLElement>(':scope > app-widget-host > .wa > * > ion-card > :not(ion-toolbar):not(ion-modal):not(ion-popover)');
+  }
+
+  /** Reduce (nunca agranda) el zoom de los widgets cuyo contenido se pasa de su caja. */
+  private runFit(round = 0) {
+    if (!this.items) return;
+    const byId = new Map<number, any>((this.widgets || []).map(w => [Number(w.id), w]));
+    let changed = false;
+    for (const ref of this.items) {
+      const el = ref.nativeElement;
+      const w = byId.get(Number(el.getAttribute('gs-id')));
+      if (!w || !this.scalable(w) || this.scaleOf(w) !== 100) continue;
+      const content = el.querySelector('.grid-stack-item-content');
+      const body = content && this.bodyOf(content);
+      if (!body || !body.clientHeight || !body.scrollHeight) continue;
+      const ratio = body.clientHeight / body.scrollHeight;
+      if (ratio >= 0.99) continue;
+      const prev = this.fit.get(w.id) ?? 1;
+      const next = Math.max(0.5, Math.floor(prev * ratio * 100) / 100);
+      if (next < prev) { this.fit.set(w.id, next); changed = true; }
+    }
+    if (changed) {
+      this.cdr.detectChanges();
+      if (round < 4) setTimeout(() => this.runFit(round + 1), 150);   // el contenido se reacomoda con el nuevo zoom
+    }
+  }
 
   onMove(w: any, select: HTMLSelectElement) {
     const v = select.value;
@@ -223,6 +299,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
         this.syncing = false;
       }
     }
+    if (col !== this.lastColumn) this.scheduleFit(true);
     this.lastColumn = col;
   }
 

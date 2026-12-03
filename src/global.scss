@@ -37,6 +37,9 @@
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 @use "@ionic/angular/css/palettes/dark.class.css";
+
+/* Contraste y separación de controles de formulario (modo claro y oscuro) */
+@use "./theme/controls";
 //@import '@ionic/angular/css/palettes/dark.system.css';
 
 /* CSS personalizados globales */

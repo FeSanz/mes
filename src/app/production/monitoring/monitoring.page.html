@@ -78,9 +78,9 @@
     </div>
     <app-dashboard-grid #grid [widgets]="mainWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
       [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
-      [margin]="gridMargin" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="null"
+      [margin]="gridMargin" [cellHeight]="gridCellHeight" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="null"
       [style.display]="sections.length && !mainWidgets.length && !editLayout ? 'none' : null"
-      (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)"
+      (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)" (scaleChange)="onScaleChange($event)"
       (remove)="removeWidget($event)" (duplicate)="duplicateWidget($event)" (edit)="openEditor($event)">
     </app-dashboard-grid>
     <!-- Fase 4: secciones apiladas, cada una con su cuadrícula -->
@@ -113,8 +113,8 @@
         <app-dashboard-grid *ngIf="sectionWidgets.get(s.section_id)?.length"
           [widgets]="sectionWidgets.get(s.section_id) || noWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
           [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
-          [margin]="gridMargin" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="s.section_id"
-          (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)"
+          [margin]="gridMargin" [cellHeight]="gridCellHeight" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="s.section_id"
+          (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)" (scaleChange)="onScaleChange($event)"
           (remove)="removeWidget($event)" (duplicate)="duplicateWidget($event)" (edit)="openEditor($event)">
         </app-dashboard-grid>
         <p class="sec-empty" *ngIf="editLayout && !sectionWidgets.get(s.section_id)?.length">Vacía · usa "Sección" en un widget</p>
@@ -569,6 +569,11 @@
           <ion-item>
             <ion-select label="Densidad" interface="popover" [ngModel]="dashViewDraft.density || 'normal'" (ngModelChange)="setDashView('density', $event)">
               <ion-select-option *ngFor="let o of densityOptions" [value]="o.value">{{ o.label }}</ion-select-option>
+            </ion-select>
+          </ion-item>
+          <ion-item>
+            <ion-select label="Tamaño" interface="popover" [ngModel]="dashViewDraft.fit || 'screen'" (ngModelChange)="setDashView('fit', $event)">
+              <ion-select-option *ngFor="let o of fitOptions" [value]="o.value">{{ o.label }}</ion-select-option>
             </ion-select>
           </ion-item>
           <ion-item lines="none">

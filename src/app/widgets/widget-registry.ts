@@ -7,6 +7,7 @@ import {
 } from 'ionicons/icons';
 import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition } from './widget-types';
 import { ONOFF_ICONS } from './onoff-icons';
+import { SCALE_OPTIONS, canScale } from './widget-scale';
 
 addIcons({
   analyticsOutline, gridOutline, thermometerOutline, powerOutline, speedometerOutline, beakerOutline,
@@ -312,6 +313,10 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     defaults: () => ({ label: 'Sección', labelAlign: 'center', lineStyle: 'solid', lineColor: '#94a3b8' }),
   },
 ];
+
+// Tamaño del contenido (todos los tipos que se pueden escalar; ver widget-scale.ts).
+const SCALE_FIELD: ConfigField = { kind: 'select', key: 'contentScale', label: 'Tamaño del contenido', tab: 'apariencia', options: SCALE_OPTIONS };
+for (const d of WIDGET_REGISTRY) if (canScale(d.type)) d.fields = [...(d.fields || []), SCALE_FIELD];
 
 const BY_TYPE = new Map(WIDGET_REGISTRY.map(d => [d.type, d]));
 

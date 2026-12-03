@@ -10,7 +10,12 @@ import { GRID_MARGIN } from './widget-layout';
  */
 export type Density = 'compact' | 'normal' | 'comfortable';
 
-export interface DashboardView { density?: Density; refreshSec?: number; }
+/** fit: 'screen' (por defecto) = la fila se ajusta al alto de la pantalla; 'fixed' = siempre 52 px. */
+export interface DashboardView { density?: Density; refreshSec?: number; fit?: 'screen' | 'fixed'; }
+
+export const FIT_OPTIONS: SelectOption[] = [
+  { value: 'screen', label: 'Ajustar a la pantalla' }, { value: 'fixed', label: 'Tamaño fijo' },
+];
 
 export const DENSITY_OPTIONS: SelectOption[] = [
   { value: 'compact', label: 'Compacta' }, { value: 'normal', label: 'Normal' }, { value: 'comfortable', label: 'Amplia' },
@@ -28,6 +33,7 @@ export function sanitizeView(input: any): DashboardView {
   const out: DashboardView = {};
   if (DENSITY_OPTIONS.some(o => o.value === v.density)) out.density = v.density;
   if (REFRESH_OPTIONS.some(o => o.value === Number(v.refreshSec))) out.refreshSec = Number(v.refreshSec);
+  if (v.fit === 'screen' || v.fit === 'fixed') out.fit = v.fit;
   return out;
 }
 

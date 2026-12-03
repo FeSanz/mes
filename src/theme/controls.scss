@@ -1,0 +1,121 @@
+// ===== Controles de formulario: contraste y separación =====
+// Antes en modo oscuro el primario (#0054e9) casi no se veía sobre fondos oscuros y las líneas entre
+// controles (#222) se perdían. Aquí:
+//  - primario más claro en modo oscuro (mismo tono azul),
+//  - cada fila con un control (input, select, rango, toggle, checkbox…) se ve como un bloque con borde,
+//  - rangos, toggles, checkboxes y segmentos con pista/borde visible,
+//  - foco de teclado visible.
+// Aplica con body.dark (el interruptor de la app), sin depender de prefers-color-scheme.
+// Se carga desde global.scss (antes que variables.scss): html:is(.md, .ios) da la especificidad para ganarle a '.md body.dark'.
+
+html:is(.md, .ios) body.dark {
+  --ion-color-primary: #4f8cff;
+  --ion-color-primary-rgb: 79, 140, 255;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #4679e0;
+  --ion-color-primary-tint: #6198ff;
+
+  --ion-border-color: #3a3f55;
+  --mes-control-bg: rgba(255, 255, 255, .045);
+  --mes-control-border: rgba(255, 255, 255, .14);
+  --mes-control-border-strong: rgba(255, 255, 255, .32);
+  --mes-control-text-muted: #b6bbcc;
+}
+
+body:not(.dark) {
+  --mes-control-bg: rgba(15, 23, 42, .025);
+  --mes-control-border: rgba(15, 23, 42, .12);
+  --mes-control-border-strong: rgba(15, 23, 42, .3);
+  --mes-control-text-muted: #5b6475;
+}
+
+// Filas con un control: bloque con fondo y borde suaves y espacio entre filas (solo fuera de los widgets).
+ion-item:has(> ion-input, > ion-select, > ion-textarea, > ion-range, > ion-toggle, > ion-checkbox, > ion-datetime-button, > ngx-colors, > ion-searchbar):not(.wa ion-item) {
+  --background: var(--mes-control-bg);
+  --border-color: transparent;
+  --inner-border-width: 0;
+  --border-width: 0;
+  border: 1px solid var(--mes-control-border);
+  border-radius: 8px;
+  margin: 6px 0;
+  transition: border-color .15s ease;
+}
+
+ion-item:has(> ion-input, > ion-select, > ion-textarea, > ion-range, > ion-toggle, > ion-checkbox):not(.wa ion-item):hover {
+  border-color: var(--mes-control-border-strong);
+}
+
+// Control con foco: borde del color primario.
+ion-item:has(.has-focus, :focus-visible):not(.wa ion-item) {
+  border-color: var(--ion-color-primary);
+  box-shadow: 0 0 0 1px var(--ion-color-primary);
+}
+
+// Etiquetas de los controles un poco más visibles.
+body.dark ion-item:not(.wa ion-item) :is(ion-input, ion-select, ion-textarea, ion-range)::part(label) {
+  color: var(--mes-control-text-muted);
+}
+
+// Rango (slider): pista visible y perilla clara.
+body.dark ion-range {
+  --bar-background: rgba(255, 255, 255, .22);
+  --bar-background-active: var(--ion-color-primary);
+  --bar-height: 4px;
+  --knob-background: #ffffff;
+  --knob-size: 20px;
+  --pin-background: var(--ion-color-primary);
+  --pin-color: #ffffff;
+}
+body.dark ion-range::part(tick) { background: rgba(255, 255, 255, .35); }
+body.dark ion-range::part(tick-active) { background: var(--ion-color-primary); }
+
+// Toggle: pista apagada distinguible del fondo.
+body.dark ion-toggle {
+  --track-background: #4a4f66;
+  --track-background-checked: var(--ion-color-primary);
+  --handle-background: #e8eaf2;
+  --handle-background-checked: #ffffff;
+}
+
+// Checkbox y radio: borde claro.
+body.dark ion-checkbox { --border-color: #8d93ab; --checkbox-background: transparent; }
+body.dark ion-radio { --color: #8d93ab; }
+
+// Inputs con fill="outline"/"solid" fuera de ion-item.
+body.dark :is(ion-input, ion-select, ion-textarea)[fill="outline"] {
+  --border-color: var(--mes-control-border-strong);
+  --highlight-color-focused: var(--ion-color-primary);
+}
+body.dark :is(ion-input, ion-select, ion-textarea)[fill="solid"] {
+  --background: var(--mes-control-bg);
+  --border-color: var(--mes-control-border-strong);
+}
+
+// Segmentos: contenedor y botón activo visibles.
+body.dark ion-segment:not(.wa ion-segment) {
+  --background: rgba(255, 255, 255, .06);
+  border: 1px solid var(--mes-control-border);
+}
+body.dark ion-segment-button {
+  --color: var(--mes-control-text-muted);
+  --color-checked: #ffffff;
+  --indicator-color: var(--ion-color-primary);
+}
+
+// Popovers y listas de opciones (ion-select interface="popover"): borde para separarlos del fondo.
+body.dark ion-popover::part(content) {
+  border: 1px solid var(--mes-control-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+}
+body.dark ion-popover ion-list ion-item,
+body.dark ion-popover ion-list ion-radio { --color: #f1f3f9; }
+
+// Opciones deslizables (ion-item-sliding): botones con texto claro.
+body.dark ion-item-option { --color: #ffffff; }
+
+// Foco de teclado visible en botones nativos y de Ionic.
+:is(button, ion-button, ion-item[button]):focus-visible {
+  outline: 2px solid var(--ion-color-primary);
+  outline-offset: 2px;
+}

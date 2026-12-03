@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Widgets que se adaptan a la pantalla y contraste de controles
+
+- **Fila adaptable**: el alto de fila de la cuadrícula baja en pantallas con poca altura (52 px desde ~1150 px de alto, mínimo 32 px). En HD caben más filas. Tablero → Configuración → *Tamaño*: "Ajustar a la pantalla" (por defecto) o "Tamaño fijo" (`settings.view.fit`).
+- **Contenido escalado**: el contenido (no el contenedor) se reduce en la misma proporción con CSS `zoom`; si aun así no cabe, se ajusta solo hasta caber (solo con escala "Normal"). Gráficas, mapas, imágenes y separadores no se escalan (ya se ajustan solos).
+- **Escala por widget**: en "Organizar", botones − / + (50 %–150 %) en cada widget; también en el editor → Apariencia → *Tamaño del contenido* (`parameters.contentScale`, '' = normal). Ej.: termómetro menos alto.
+- `widgets/widget-scale.ts` (+ spec). Cuadrícula: inputs `cellHeight`, output `scaleChange`.
+- **Modo oscuro**: ya no depende del tema del sistema operativo (antes, con Windows en claro y la app en oscuro, quedaba a medias). Nuevo `theme/controls.scss`: primario más claro en oscuro (#4f8cff), cada fila con control (input, select, rango, toggle, checkbox) con fondo y borde propios y separación, pista visible en rangos/toggles, segmentos y popovers con borde, foco de teclado visible.
+
 ## 2026-12-03 — Fase 4 secciones y Fase 7 migración
 
 - **Secciones apiladas**: encabezado con color, icono, contador y colapsar. En "Organizar": renombrar, color, icono, subir/bajar, eliminar, "+ Sección" y selector "Sección" en cada widget para moverlo. `widgets/dashboard-sections.ts` (+ spec).

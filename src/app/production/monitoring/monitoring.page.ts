@@ -48,14 +48,15 @@ import {
 } from 'src/app/widgets/dashboard-transfer';
 import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
 import {
-  DENSITY_OPTIONS, DashboardView, REFRESH_OPTIONS, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
+  DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
 } from 'src/app/widgets/dashboard-settings';
 import { DASHBOARD_TEMPLATES, DashboardTemplate, autoAssign } from 'src/app/widgets/dashboard-templates';
 import { AppearanceFieldsComponent } from 'src/app/widgets/appearance-fields/appearance-fields.component';
 import {
   DashSection, SECTION_COLORS, SECTION_ICONS, groupBySection, layoutInSection, moveItem, sortSections,
 } from 'src/app/widgets/dashboard-sections';
-import { resolveLayouts } from 'src/app/widgets/widget-layout';
+import { GRID_CELL_HEIGHT, resolveLayouts } from 'src/app/widgets/widget-layout';
+import { responsiveCellHeight, scaleValue } from 'src/app/widgets/widget-scale';
 
 export interface SensorData {
   [key: string]: any;
@@ -599,7 +600,11 @@ export class MonitoringPage {
   pageAppearance: OrgDashboardSettings = {};
   readonly densityOptions = DENSITY_OPTIONS;
   readonly refreshOptions = REFRESH_OPTIONS;
+  readonly fitOptions = FIT_OPTIONS;
   gridMargin = densityMargin(undefined);
+  /** Alto de fila: se ajusta a la pantalla salvo que el tablero diga 'fixed'. */
+  gridCellHeight = responsiveCellHeight(window.innerHeight);
+  private resizeCellTimer: any = null;
   reloadKey = 0;
   private refreshTimer: any = null;
   settingsTab: 'board' | 'style' | 'org' | 'bulk' = 'board';
@@ -626,6 +631,7 @@ export class MonitoringPage {
   /** Aplica densidad y recarga periódica (del borrador). */
   private applyView() {
     this.gridMargin = densityMargin(this.dashViewDraft.density);
+    this.updateCellHeight();
     clearInterval(this.refreshTimer);
     this.refreshTimer = null;
     const sec = this.dashViewDraft.refreshSec || 0;
@@ -1591,6 +1597,37 @@ export class MonitoringPage {
     if (this.kioskIds.length > 1) q.push('rotate=' + this.kioskSeconds, 'ids=' + this.kioskIds.join(','));
     if (this.dashRange) q.push('range=' + this.dashRange);
     this.location.replaceState('/monitoring/' + this.id, q.join('&'));
+  }
+
+  private updateCellHeight() {
+    this.gridCellHeight = this.dashViewDraft.fit === 'fixed' ? GRID_CELL_HEIGHT : responsiveCellHeight(window.innerHeight);
+  }
+
+  @HostListener('window:resize')
+  onWindowResize() {
+    clearTimeout(this.resizeCellTimer);
+    this.resizeCellTimer = setTimeout(() => {
+      const before = this.gridCellHeight;
+      this.updateCellHeight();
+      if (before !== this.gridCellHeight) this.changeDetector.detectChanges();
+    }, 200);
+  }
+
+  // ---------------------------------------------------------------- Tamaño del contenido por widget
+  private scaleTimers = new Map<number, any>();
+
+  /** Botones −/+ del modo edición: se ve al instante y se guarda poco después (un PUT por widget). */
+  onScaleChange(ev: { widget: any; scale: number }) {
+    const w = ev.widget;
+    w.jsonParams.contentScale = scaleValue(ev.scale);   // en sitio: no recrea el widget
+    this.changeDetector.detectChanges();
+    clearTimeout(this.scaleTimers.get(w.id));
+    this.scaleTimers.set(w.id, setTimeout(async () => {
+      this.scaleTimers.delete(w.id);
+      const draft = draftFromWidget(w.jsonParams);
+      const res = await this.api.PutRequestRenderQuiet('dashboards/' + w.id, buildUpdateBody(draft, this.user.UserId));
+      if (!this.okRes(res)) this.alerts.Error('No se pudo guardar el tamaño del widget');
+    }, 700));
   }
 
   @HostListener('document:keydown.escape')

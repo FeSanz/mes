@@ -94,6 +94,16 @@ Interruptores: `localStorage.widgetEditor='legacy'` → alta/edición con los mo
 
 En `monitoring.page`: `dashRange`, `exportJson/openImport/runImport`, `duplicateDashboard`, `exportImage`, modo TV (`enterKiosk/exitKiosk`, parámetros `kiosk`, `rotate`, `ids`, `range`).
 
+### Tamaño del contenido y fila adaptable
+
+| Archivo | Qué hace |
+|---|---|
+| `widgets/widget-scale.ts` (+ spec) | `responsiveCellHeight(alto de ventana)`, `contentZoom(tipo, escala, alto de fila)`, `stepScale`, `SCALE_OPTIONS`, `canScale` |
+| `widgets/dashboard-grid` | `--wz` por widget = zoom × ajuste a la caja (`runFit`, solo reduce); botones − / + en modo edición |
+| `theme/controls.scss` | Contraste y separación de controles de formulario (claro y oscuro) |
+
+En `monitoring.page`: `gridCellHeight` (se recalcula al cambiar el tamaño de la ventana), `onScaleChange` guarda `parameters.contentScale` con un PUT por widget.
+
 ### Secciones (Fase 4) y migración (Fase 7)
 
 | Archivo | Qué hace |

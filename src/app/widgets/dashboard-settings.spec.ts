@@ -6,6 +6,8 @@ describe('dashboard-settings', () => {
     expect(sanitizeView({ density: 'compact', refreshSec: '60', otro: 1 })).toEqual({ density: 'compact', refreshSec: 60 });
     expect(sanitizeView({ density: 'mini', refreshSec: 7 })).toEqual({});
     expect(sanitizeView(null)).toEqual({});
+    expect(sanitizeView({ fit: 'fixed' })).toEqual({ fit: 'fixed' });
+    expect(sanitizeView({ fit: 'zoom' })).toEqual({});
   });
 
   it('el tablero sobrescribe solo lo que define', () => {
