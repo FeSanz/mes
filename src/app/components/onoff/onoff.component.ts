@@ -8,6 +8,7 @@ import { RealtimeService } from 'src/app/services/realtime.service';
 import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { OnOffIcon, getOnOffIcon } from 'src/app/widgets/onoff-icons';
 import { observeSize } from 'src/app/widgets/size-observer';
+import { PilotColors, pilotColors } from 'src/app/widgets/pilot-light';
 
 export interface OnOffData { [key: string]: any; }
 
@@ -16,7 +17,8 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
 /**
  * On / Off de un sensor. Mismos parámetros que antes (`sensors[0].max` = umbral "apagado menor a",
  * `sensors[0].maxColor` = color encendido, `selectedIcon`) + opcionales nuevos:
- *  - `variant`: 'icon' (icono con halo) | 'indicator' (círculo de color) | 'pill' (etiqueta)
+ *  - `variant`: 'icon' (icono con halo) | 'indicator' (círculo de color) | 'pill' (etiqueta) | 'pilot' (piloto realista)
+ *  - `pulse`: 'Y' = el piloto encendido late suavemente.
  *  - `onLabel`, `offLabel`, `offColor`, `invert` ('Y' = encendido bajo el umbral), `showValue`.
  * Se adapta al tamaño de la celda (en horizontal cuando es bajo).
  */
@@ -52,6 +54,41 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
           <path d="M0 22 L86 100 L0 100 Z" class="oo-shade" fill="#fff" fill-opacity=".32" [attr.clip-path]="'url(#' + clipId + ')'"></path>
         </svg>
 
+        <!-- Piloto realista: aro metálico, lente de vidrio con reflejo y resplandor al encender -->
+        <svg *ngIf="variant === 'pilot'" class="oo-pilot" [class.pulse]="pulse && isOn && !loading" viewBox="0 0 140 140" aria-hidden="true">
+          <defs>
+            <radialGradient [attr.id]="gid + '-glow'" cx="50%" cy="50%" r="50%">
+              <stop offset="68%" [attr.stop-color]="pc.glow || '#000'" stop-opacity=".85"></stop>
+              <stop offset="100%" [attr.stop-color]="pc.glow || '#000'" stop-opacity="0"></stop>
+            </radialGradient>
+            <linearGradient [attr.id]="gid + '-bezel'" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f3f4f6"></stop><stop offset=".45" stop-color="#a1a7b3"></stop>
+              <stop offset=".6" stop-color="#5b6170"></stop><stop offset="1" stop-color="#d4d7dd"></stop>
+            </linearGradient>
+            <linearGradient [attr.id]="gid + '-chamfer'" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3b404b"></stop><stop offset="1" stop-color="#e8eaee"></stop>
+            </linearGradient>
+            <radialGradient [attr.id]="gid + '-lens'" cx="50%" cy="42%" r="62%">
+              <stop offset="0" [attr.stop-color]="pc.core"></stop>
+              <stop offset=".55" [attr.stop-color]="pc.mid"></stop>
+              <stop offset="1" [attr.stop-color]="pc.edge"></stop>
+            </radialGradient>
+            <linearGradient [attr.id]="gid + '-shine'" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff" [attr.stop-opacity]="pc.highlight"></stop>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <circle *ngIf="pc.glow" class="oo-glow" cx="70" cy="70" r="70" [attr.fill]="'url(#' + gid + '-glow)'"></circle>
+          <circle cx="70" cy="70" r="55" [attr.fill]="'url(#' + gid + '-bezel)'" stroke="#2f343d" stroke-width="1"></circle>
+          <circle cx="70" cy="70" r="49" [attr.fill]="'url(#' + gid + '-chamfer)'"></circle>
+          <circle cx="70" cy="70" r="45.5" fill="#12151b"></circle>
+          <circle cx="70" cy="70" r="42" [attr.fill]="'url(#' + gid + '-lens)'"></circle>
+          <ellipse cx="70" cy="49" rx="27" ry="15" [attr.fill]="'url(#' + gid + '-shine)'"></ellipse>
+          <circle cx="56" cy="45" r="3.4" fill="#fff" [attr.fill-opacity]="isOn ? .7 : .3"></circle>
+          <path d="M42 86 A32 32 0 0 0 98 86" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" [attr.stroke-opacity]="isOn ? .22 : .1"></path>
+        </svg>
+        <div class="oo-plate" *ngIf="variant === 'pilot' && !compact">{{ stateLabel }}</div>
+
         <!-- Etiqueta -->
         <div *ngIf="variant === 'pill'" class="oo-pill">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -62,7 +99,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
         </div>
 
         <div class="oo-text" *ngIf="variant !== 'pill' || showValue">
-          <div class="oo-state" *ngIf="variant !== 'pill'">{{ stateLabel }}</div>
+          <div class="oo-state" *ngIf="variant !== 'pill' && (variant !== 'pilot' || compact)">{{ stateLabel }}</div>
           <div class="oo-value" *ngIf="showValue && !loading">{{ sensorName }}: {{ value | number: '1.0-2' }}{{ uom ? ' ' + uom : '' }}</div>
         </div>
       </div>
@@ -77,6 +114,14 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
     .oo.row .oo-text { align-items: flex-start; text-align: left; }
     .oo-caption { color: var(--wa-muted, var(--ion-color-medium)); font-size: 13px; text-align: center; }
 
+    .oo-pilot { width: var(--oo-gfx); height: var(--oo-gfx); flex-shrink: 0; display: block; overflow: visible; }
+    .oo-pilot.pulse .oo-glow { animation: oo-pulse 2.2s ease-in-out infinite; }
+    @keyframes oo-pulse { 50% { opacity: .45; } }
+    @media (prefers-reduced-motion: reduce) { .oo-pilot.pulse .oo-glow { animation: none; } }
+    .oo-plate { font-size: clamp(11px, calc(var(--oo-gfx) * .11), 20px); font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      color: #1f2937; background: linear-gradient(180deg, #eef0f3, #a9afba); border: 1px solid #6b7280; border-radius: 4px;
+      padding: .28em .9em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 1px 3px rgba(0, 0, 0, .45);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, .55); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .oo-icon, .oo-indicator { width: var(--oo-gfx); height: var(--oo-gfx); flex-shrink: 0; display: block; }
     .oo-icon path { fill: none; stroke: var(--oo-color); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
       transition: stroke .3s; }
@@ -124,6 +169,11 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
   private static seq = 0;
 
   readonly clipId = 'oo-clip-' + (++OnoffComponent.seq);
+  /** Prefijo de los degradados del piloto (únicos por instancia: Ionic puede tener otra página igual oculta). */
+  readonly gid = 'oo-pl-' + OnoffComponent.seq;
+  pulse = false;
+  /** Colores del piloto según estado (encendido = lente clara con resplandor; apagado = lente oscura). */
+  get pc(): PilotColors { return pilotColors(this.onColor, this.isOn && !this.loading); }
   loading = true;
   error: string | null = null;
   value: number | null = null;
@@ -132,7 +182,7 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
   compact = false;
   gfx = 120;
 
-  variant: 'icon' | 'indicator' | 'pill' = 'icon';
+  variant: 'icon' | 'indicator' | 'pill' | 'pilot' = 'icon';
   icon: OnOffIcon = getOnOffIcon('power');
   onColor = '#22c55e';
   /** Color actual también como atributo SVG: la captura PNG/PDF no siempre conserva las variables CSS. */
@@ -151,7 +201,8 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit() {
     const d = this.data || {};
-    this.variant = ['icon', 'indicator', 'pill'].includes(d['variant']) ? d['variant'] : 'icon';
+    this.variant = ['icon', 'indicator', 'pill', 'pilot'].includes(d['variant']) ? d['variant'] : 'icon';
+    this.pulse = d['pulse'] === 'Y';
     this.icon = getOnOffIcon(d['selectedIcon']);
     this.onColor = hex(this.sensor?.maxColor, '#22c55e');
     this.offColor = hex(d['offColor'], '#9aa0a6');
@@ -201,7 +252,7 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
     const inGrid = !!this.host.nativeElement.closest('.dashboard-grid');
     const bodyH = inGrid ? h - 64 : 260;             // 64 ≈ encabezado + márgenes
     const compact = inGrid && bodyH < 150 && w > bodyH * 1.6;
-    const textH = compact ? 0 : (this.showValue ? 52 : 34) + (this.variant === 'indicator' ? 20 : 0);
+    const textH = compact ? 0 : (this.showValue ? 52 : 34) + (this.variant === 'indicator' ? 20 : 0) + (this.variant === 'pilot' ? 10 : 0);
     const gfx = Math.max(40, Math.min(compact ? bodyH - 16 : w * 0.62, bodyH - textH - 16, 240));
     if (compact === this.compact && Math.abs(gfx - this.gfx) < 2) return;
     this.zone.run(() => {

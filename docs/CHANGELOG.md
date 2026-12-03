@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — On/Off: estilo "Piloto realista"
+
+- Nuevo estilo en el editor del On/Off (Apariencia → *Estilo* → Piloto realista): aro metálico, lente de vidrio con reflejo, resplandor al encender y placa grabada con el estado. Apagado = lente oscura del mismo color.
+- *Pulso al encender (piloto)*: el resplandor late suave (`parameters.pulse = 'Y'`; se desactiva con "reducir movimiento").
+- Colores como atributos SVG (`widgets/pilot-light.ts` + spec): la captura PNG/PDF sale igual. Los widgets existentes no cambian.
+
 ## 2026-12-03 — Sin scroll dentro de los widgets
 
 - El ajuste a la caja ahora mide alto **y ancho**, cuenta desde 1 px de desborde y aplica también con escala manual.
