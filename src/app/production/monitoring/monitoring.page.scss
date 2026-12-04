@@ -558,3 +558,16 @@ app-dashboard-grid {
 .tp-shape { grid-template-columns: repeat(2, 1fr); gap: 6px; padding: 7px; }
 .theme-hint { margin: 4px 2px 8px; font-size: 12px; color: var(--ion-color-medium); }
 .variant-seg { margin: 4px 0; }
+
+/* Barra oculta (2026-12-04): botón discreto para mostrarla y encabezado fijo */
+.tb-show { position: absolute; top: 4px; right: 10px; z-index: 30; width: 34px; height: 22px; border: 0; border-radius: 0 0 10px 10px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: .35; transition: opacity .15s;
+  background: color-mix(in srgb, var(--ion-background-color, #fff) 80%, transparent); color: var(--ion-text-color, #222);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.tb-show:hover, .tb-show:focus-visible { opacity: 1; }
+.sticky-top { position: absolute; top: 0; z-index: 20; box-sizing: content-box; padding: 4px 2px;
+  /* mismo fondo que el tablero (variable de ion-content) para no encimarse con lo de abajo */
+  background: var(--background, var(--ion-background-color, #fff)); background-attachment: fixed;
+  box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .35); animation: sticky-in .18s ease-out; }
+.sticky-top app-widget-host { display: block; height: 100%; }
+@keyframes sticky-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }

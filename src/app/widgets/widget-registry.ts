@@ -103,6 +103,7 @@ const TANK_PRESETS: WidgetPreset[] = [
   { id: 'cilindro', label: 'Cilindro', thumb: 'tank-cylinder', params: { look: null, variant: null } },
   { id: 'plano', label: 'Plano', thumb: 'tank-flat', params: { look: 'flat', variant: null } },
   { id: 'circular', label: 'Circular', thumb: 'tank-round', params: { look: 'round', variant: null } },
+  { id: 'esfera', label: 'Esfera 3D', thumb: 'tank-sphere', params: { look: 'sphere', variant: null } },
   { id: 'barra', label: 'Barra', thumb: 'tank-bar', params: { look: null, variant: 'bar', orientation: 'vertical' } },
 ];
 const CLOCK_PRESETS: WidgetPreset[] = [
@@ -111,6 +112,15 @@ const CLOCK_PRESETS: WidgetPreset[] = [
   { id: 'analogico', label: 'Analógico', thumb: 'clock-analog', params: { clockStyle: 'analog', format: 'time' } },
   { id: 'analogico-fecha', label: 'Analógico y fecha', thumb: 'clock-analog-date', params: { clockStyle: 'analog', format: 'both' } },
   { id: 'fecha', label: 'Solo fecha', thumb: 'clock-date', params: { clockStyle: 'digital', format: 'date' } },
+];
+const CLOCK_COLORS: WidgetPreset[] = [
+  { id: 'tablero', label: 'Como el tablero', thumb: 'color', params: { style: null, textColor: null } },
+  { id: 'noche', label: 'Noche', thumb: 'color', params: { textColor: null, style: { bg: '#0b1220', textColor: '#e5e7eb', mutedColor: '#94a3b8' } } },
+  { id: 'lcd', label: 'LCD', thumb: 'color', params: { textColor: null, style: { bg: '#0d2818', textColor: '#4ade80', mutedColor: '#22c55e', font: 'mono' } } },
+  { id: 'neon', label: 'Neón', thumb: 'color', params: { textColor: null, style: { bg: '#000000', textColor: '#22d3ee', mutedColor: '#a78bfa', font: 'mono' } } },
+  { id: 'azul', label: 'Azul', thumb: 'color', params: { textColor: null, style: { bg: '#1e3a8a', bg2: '#2563eb', bgAngle: 135, textColor: '#ffffff', mutedColor: '#bfdbfe' } } },
+  { id: 'calido', label: 'Cálido', thumb: 'color', params: { textColor: null, style: { bg: '#fff7ed', textColor: '#9a3412', mutedColor: '#c2410c' } } },
+  { id: 'papel', label: 'Papel', thumb: 'color', params: { textColor: null, style: { bg: '#ffffff', textColor: '#111827', mutedColor: '#6b7280', font: 'serif' } } },
 ];
 const SEMAFORO_RULES = [
   { from: 0, to: 60, name: 'Normal', color: '#2fa35a' },
@@ -455,6 +465,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'toggle', key: 'showSeconds', label: 'Segundos', tab: 'avanzado' },
     ],
     presets: CLOCK_PRESETS,
+    colorPresets: CLOCK_COLORS,
     defaults: () => ({ clockStyle: 'digital', format: 'both', timeZone: '', hour24: 'Y', showSeconds: 'N', clockSize: 48, showTitle: 'N' }),
   },
   {

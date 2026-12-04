@@ -135,3 +135,22 @@
   .rule-num { flex: 0 0 70px; text-align: center; --padding-start: 0; }
   .rule-sep { color: var(--we-muted); font-size: 12px; }
 }
+
+/* Colores predefinidos */
+.color-presets { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 0 2px 10px;
+  > span { font-size: 13px; color: var(--we-muted); margin-right: 4px; flex: 0 0 auto; }
+  button { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 70px; height: 46px;
+    border-radius: 10px; border: 1.5px solid var(--we-line); background: var(--we-surface); color: var(--ion-text-color, #222); cursor: pointer; font: inherit; }
+  button.on { border-color: var(--ion-color-primary); box-shadow: 0 0 0 2px var(--ion-color-primary); }
+  b { font-size: 15px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  small { font-size: 10px; opacity: .8; font-family: system-ui, sans-serif; }
+}
+
+/* Encabezado y pie como los demás modales (2026-12-04) */
+.we-title { display: inline-flex; align-items: center; gap: 8px;
+  ion-icon { font-size: 20px; color: var(--ion-color-primary); } }
+.we-type { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px;
+  background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .12); color: var(--ion-color-primary); }
+.we-name { padding-left: 16px; font-size: 13px; color: var(--we-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50vw; }
+.we-save { --box-shadow: 0 3px 10px rgba(var(--ion-color-primary-rgb, 56, 128, 255), .35); transition: transform .15s ease; }
+.we-save:hover { transform: translateY(-1px); }

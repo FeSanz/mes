@@ -206,6 +206,41 @@ import {
           <text x="100" y="190" text-anchor="middle" class="ix-name" font-size="10">{{ cfg.sensorName }}</text>
         </svg>
 
+        <!-- ===================== Nivel: esfera 3D (plantilla) ===================== -->
+        <svg *ngIf="cfg.kind === 'tank' && cfg.look === 'sphere'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <clipPath [attr.id]="id('sph')"><circle cx="100" cy="88" r="68"></circle></clipPath>
+            <radialGradient [attr.id]="id('sliq')" cx="38%" cy="35%" r="75%">
+              <stop offset="0" [attr.stop-color]="tint(.35)"></stop><stop offset=".6" [attr.stop-color]="valueColor"></stop>
+              <stop offset="1" [attr.stop-color]="shade(.45)"></stop>
+            </radialGradient>
+            <radialGradient [attr.id]="id('sglass')" cx="35%" cy="30%" r="80%">
+              <stop offset="0" stop-color="#ffffff" stop-opacity=".22"></stop><stop offset=".7" stop-color="#94a3b8" stop-opacity=".1"></stop>
+              <stop offset="1" stop-color="#0f172a" stop-opacity=".35"></stop>
+            </radialGradient>
+            <linearGradient [attr.id]="id('sstand')" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#4b5563"></stop><stop offset=".5" stop-color="#d1d5db"></stop><stop offset="1" stop-color="#374151"></stop>
+            </linearGradient>
+          </defs>
+          <ellipse cx="100" cy="186" rx="52" ry="6" fill="#000" fill-opacity=".28"></ellipse>
+          <path d="M76 150 L70 182 H130 L124 150 Z" [attr.fill]="url('sstand')"></path>
+          <rect x="64" y="178" width="72" height="8" rx="3" fill="#374151"></rect>
+          <circle cx="100" cy="88" r="68" [attr.fill]="url('sglass')"></circle>
+          <g [attr.clip-path]="url('sph')">
+            <rect x="30" [attr.y]="sphere.y" width="140" [attr.height]="160 - sphere.y" [attr.fill]="url('sliq')"></rect>
+            <ellipse *ngIf="r > 0 && r < 1" cx="100" [attr.cy]="sphere.y" [attr.rx]="sphere.rx" [attr.ry]="sphere.rx * .16" [attr.fill]="tint(.45)" fill-opacity=".9"></ellipse>
+            <g *ngIf="r > .08" class="ix-bubbles" [attr.fill]="tint(.7)" fill-opacity=".55">
+              <circle cx="82" cy="146" r="2.2"></circle><circle cx="108" cy="150" r="1.6"></circle><circle cx="120" cy="144" r="2"></circle>
+            </g>
+          </g>
+          <circle cx="100" cy="88" r="68" fill="none" class="ix-glass-stroke" stroke-width="2"></circle>
+          <ellipse cx="76" cy="56" rx="22" ry="13" fill="#fff" fill-opacity=".28" transform="rotate(-30 76 56)"></ellipse>
+          <ellipse cx="128" cy="128" rx="10" ry="5" fill="#fff" fill-opacity=".1" transform="rotate(-30 128 128)"></ellipse>
+          <text x="100" y="92" text-anchor="middle" class="ix-val" [class.ix-on-liquid]="r > .45" [class.ix-off-liquid]="r <= .45" font-size="28" font-weight="800">{{ (r * 100) | number: '1.0-0' }}%</text>
+          <text x="100" y="112" text-anchor="middle" [class.ix-on-liquid]="r > .32" [class.ix-off-liquid]="r <= .32" font-size="12" font-weight="700">{{ text }} {{ cfg.uom }}<tspan
+            *ngIf="trendGlyph" dx="4">{{ trendGlyph }}</tspan></text>
+        </svg>
+
         <!-- ===================== Nivel (tanque) ===================== -->
         <svg *ngIf="cfg.kind === 'tank' && !cfg.look" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
           <defs>
@@ -440,6 +475,11 @@ export class IndicatorWidgetComponent implements OnInit, OnDestroy {
   tankLevelY(r: number) { return 176 - r * 140; }
   flatY(r: number) { return 182 - r * 164; }
   roundY(r: number) { return 162 - r * 140; }
+  /** Esfera: altura del líquido y medio ancho de su superficie (para la elipse). */
+  get sphere() {
+    const y = 156 - this.r * 136, dy = y - 88;
+    return { y, rx: Math.sqrt(Math.max(0, 68 * 68 - dy * dy)) };
+  }
   /** Onda horizontal a la altura `y`, de `x0` a `x1` (se desplaza con la animación CSS). */
   waveAt(y: number, x0: number, x1: number) {
     let d = `M${x0} ${y}`;

@@ -296,3 +296,14 @@ ion-modal.widget-editor-modal {
 /* Modo TV del tablero (monitoring.page): sin menú lateral aunque el split-pane esté visible */
 body.kiosk-mode ion-split-pane > ion-menu { display: none !important; }
 ion-modal.kiosk-modal { --width: 420px; --height: min(520px, 90vh); --border-radius: 12px; }
+
+/* =====================================================================
+   Seleccionar y copiar texto (2026-12-04). Ionic pone user-select: none en
+   ion-app cuando detecta modo móvil (html.plt-mobile), así que nada se podía
+   seleccionar. Se permite en toda la app salvo donde se arrastra o se pulsa.
+   ===================================================================== */
+html ion-app, html.plt-mobile ion-app { -webkit-user-select: text; user-select: text; }
+ion-button, button, ion-segment-button, ion-tab-button, ion-fab-button, ion-menu-button, ion-toggle, ion-range,
+ion-item[button], .dg-edit, .dg-edit *, .apexcharts-canvas, .grid-stack-item.ui-draggable-dragging * {
+  -webkit-user-select: none; user-select: none;
+}

@@ -1,20 +1,19 @@
 <ion-header>
-  <ion-toolbar color="primary">
+  <ion-toolbar>
     <ion-buttons slot="start" *ngIf="mode === 'create' && step === 'form'">
       <ion-button (click)="backToGallery()" title="Cambiar tipo">
         <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
       </ion-button>
     </ion-buttons>
     <ion-title>
-      {{ mode === 'edit' ? 'Editar widget' : (step === 'gallery' ? 'Agregar widget' : 'Nuevo: ' + def?.label) }}
+      <span class="we-title">
+        <ion-icon *ngIf="def && step === 'form'" [name]="def.icon"></ion-icon>
+        {{ step === 'gallery' ? 'Agregar widget' : (mode === 'edit' ? 'Editar' : 'Nuevo') }}
+        <span class="we-type" *ngIf="def && step === 'form'">{{ def.label }}</span>
+      </span>
     </ion-title>
     <ion-buttons slot="end">
-      <ion-button *ngIf="step === 'form'" (click)="submit()" [disabled]="saving">
-        <ion-icon slot="start" name="checkmark"></ion-icon> Guardar
-      </ion-button>
-      <ion-button (click)="cancel.emit()">
-        <ion-icon slot="icon-only" name="close-outline"></ion-icon>
-      </ion-button>
+      <ion-button (click)="cancel.emit()">Cerrar</ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -51,6 +50,16 @@
         <button type="button" class="preset" *ngFor="let p of def.presets" [class.on]="presetId === p.id" (click)="pickPreset(p)" [title]="p.label">
           <app-preset-thumb [preset]="p"></app-preset-thumb>
           <span>{{ p.label }}</span>
+        </button>
+      </div>
+
+      <!-- Colores predefinidos (reloj) -->
+      <div class="color-presets" *ngIf="def.colorPresets?.length">
+        <span>Colores</span>
+        <button type="button" *ngFor="let p of def.colorPresets" [class.on]="colorPresetId === p.id" (click)="pickPreset(p)" [title]="p.label"
+          [style.background]="presetBg(p)" [style.color]="p.params['style']?.textColor || null"
+          [style.font-family]="p.params['style']?.font === 'mono' ? 'monospace' : p.params['style']?.font === 'serif' ? 'Georgia, serif' : null">
+          <b>12:45</b><small>{{ p.label }}</small>
         </button>
       </div>
 
@@ -335,3 +344,13 @@
     </div>
   </div>
 </ion-content>
+<ion-footer *ngIf="step === 'form'">
+  <ion-toolbar>
+    <span class="we-name" slot="start" *ngIf="draft?.name">{{ draft?.name }}</span>
+    <ion-buttons slot="end">
+      <ion-button fill="solid" color="primary" shape="round" class="we-save" (click)="submit()" [disabled]="saving">
+        <ion-icon slot="start" name="checkmark"></ion-icon> {{ mode === 'edit' ? 'Guardar widget' : 'Agregar widget' }}
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-footer>

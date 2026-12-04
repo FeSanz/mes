@@ -85,6 +85,14 @@ import { HEAT_PALETTES, normRules, paletteColor, ruleColor } from '../heatgrid/h
         <circle cx="36" cy="26" r="23" fill="none" class="val" stroke-width="1.5"></circle>
         <text x="36" y="30" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">65%</text>
       </g>
+      <g *ngSwitchCase="'tank-sphere'">
+        <path d="M22 40 L20 48 H36 L34 40 Z" fill="#9ca3af"></path>
+        <circle cx="28" cy="23" r="19" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"></circle>
+        <path d="M9.5 27 A19 19 0 0 0 46.5 27 Z" fill="#2563eb"></path>
+        <ellipse cx="28" cy="27" rx="18.5" ry="3" fill="#60a5fa"></ellipse>
+        <ellipse cx="21" cy="14" rx="6" ry="3.5" fill="#fff" fill-opacity=".5" transform="rotate(-30 21 14)"></ellipse>
+        <text x="60" y="28" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor">65%</text>
+      </g>
       <g *ngSwitchCase="'tank-bar'">
         <rect x="18" y="6" width="12" height="40" rx="6" class="trk-f"></rect>
         <rect x="18" y="20" width="12" height="26" rx="6" class="val-f"></rect>

@@ -1,4 +1,4 @@
-<ion-header [translucent]="true" style="box-shadow: none !important;" *ngIf="!kiosk">
+<ion-header [translucent]="true" style="box-shadow: none !important;" *ngIf="!kiosk && !toolbarHidden">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-menu-button autoHide="false">
@@ -53,6 +53,7 @@
       <ion-popover [isOpen]="moreOpen" [event]="moreEvent" (didDismiss)="moreOpen = false" [dismissOnSelect]="true" class="dash-more-pop">
         <ng-template>
           <ion-list lines="none">
+            <ion-item button [detail]="false" (click)="setToolbarHidden(true)"><ion-icon name="eye-off-outline" slot="start"></ion-icon>Ocultar barra</ion-item>
             <ion-item button [detail]="false" (click)="openKioskModal()"><ion-icon name="tv-outline" slot="start"></ion-icon>Modo TV</ion-item>
             <ion-item button [detail]="false" (click)="exportImage('png')" [disabled]="!!busy"><ion-icon name="image-outline" slot="start"></ion-icon>Descargar PNG</ion-item>
             <ion-item button [detail]="false" (click)="exportImage('pdf')" [disabled]="!!busy"><ion-icon name="document-outline" slot="start"></ion-icon>Descargar PDF</ion-item>
@@ -73,7 +74,15 @@
   </ion-toolbar>
 </ion-header>
 
-<ion-content [style.--background]="dashboardBackground" [class.kiosk]="kiosk" [class.picking]="picking">
+<ion-content [style.--background]="dashboardBackground" [class.kiosk]="kiosk" [class.picking]="picking"
+  [scrollEvents]="toolbarHidden" (ionScroll)="onContentScroll()">
+  <!-- Barra oculta: botón para mostrarla y encabezado fijo (banner, imagen o separador que ya pasó por arriba) -->
+  <button type="button" class="tb-show no-export" slot="fixed" *ngIf="toolbarHidden && !kiosk" (click)="setToolbarHidden(false)"
+    title="Mostrar barra" aria-label="Mostrar barra"><ion-icon name="chevron-down-outline"></ion-icon></button>
+  <div class="sticky-top no-export" slot="fixed" *ngIf="stickyWidget"
+    [style.left.px]="stickyBox.left" [style.width.px]="stickyBox.width" [style.height.px]="stickyBox.height">
+    <app-widget-host [widget]="stickyWidget" [fill]="true" [preview]="true" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle"></app-widget-host>
+  </div>
   <div class="pick-bar no-export" *ngIf="picking">
     <ion-icon name="scan-outline"></ion-icon> Haz clic en un widget
     <ion-button size="small" fill="clear" color="light" (click)="cancelPick()">Cancelar</ion-button>
@@ -673,15 +682,15 @@
       <ion-footer class="settings-footer">
         <ion-toolbar>
           <ion-buttons slot="end">
-            <ion-button *ngIf="settingsTab === 'board' || settingsTab === 'style'" fill="solid" color="primary"
+            <ion-button *ngIf="settingsTab === 'board' || settingsTab === 'style'" fill="solid" color="primary" shape="round" class="add-widget-btn"
               [disabled]="savingDashboardSettings || !dashboardSettingsAvailable || !canEditLayout" (click)="saveDashboardSettings()">
               <ion-icon slot="start" name="checkmark"></ion-icon> Guardar tablero
             </ion-button>
-            <ion-button *ngIf="settingsTab === 'org'" fill="solid" color="primary"
+            <ion-button *ngIf="settingsTab === 'org'" fill="solid" color="primary" shape="round" class="add-widget-btn"
               [disabled]="savingOrgSettings || !orgSettingsAvailable || !canEditLayout" (click)="saveOrgSettings()">
               <ion-icon slot="start" name="checkmark"></ion-icon> Guardar apariencia
             </ion-button>
-            <ion-button *ngIf="settingsTab === 'bulk'" fill="solid" color="primary" [disabled]="!canEditLayout" (click)="applyBulkColors()">
+            <ion-button *ngIf="settingsTab === 'bulk'" fill="solid" color="primary" shape="round" class="add-widget-btn" [disabled]="!canEditLayout" (click)="applyBulkColors()">
               Aplicar a todos
             </ion-button>
           </ion-buttons>

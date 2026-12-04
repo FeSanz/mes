@@ -35,7 +35,8 @@ import { SCALE_STEPS, canFit, canScale, contentZoom, readScale, stepScale } from
     <div class="grid-stack dashboard-grid" [class.dg-edit]="editMode" #gridEl>
       <div class="grid-stack-item" *ngFor="let w of widgets; trackBy: trackById" #item
         [attr.gs-id]="w.id" [attr.gs-x]="layoutOf(w).x" [attr.gs-y]="layoutOf(w).y"
-        [attr.gs-w]="layoutOf(w).w" [attr.gs-h]="layoutOf(w).h" [attr.gs-min-w]="minW" [attr.gs-min-h]="minH">
+        [attr.gs-w]="layoutOf(w).w" [attr.gs-h]="layoutOf(w).h" [attr.gs-min-w]="minW" [attr.gs-min-h]="minH"
+        [attr.data-sticky]="isSticky(w) ? '' : null">
         <div class="grid-stack-item-content" [style.--wz]="zoomOf(w)">
           <div class="dg-tools no-export" *ngIf="editMode">
             <select class="dg-move" *ngIf="moveTargets.length > 1" title="Mover a otra sección" aria-label="Sección"
@@ -165,6 +166,8 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     this.grid = null;
   }
 
+  /** Banner, imagen y separador: se quedan arriba al desplazarse cuando la barra del tablero está oculta. */
+  isSticky(w: any): boolean { return ['banner', 'image', 'separator'].includes(w?.jsonParams?.widgetType); }
   trackById(_: number, w: any) { return w.id; }
 
   readonly minScale = SCALE_STEPS[0];

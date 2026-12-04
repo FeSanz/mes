@@ -56,7 +56,7 @@ Fase 2 del plan. Todo nuevo tipo de widget se registra aquí.
 | Archivo | Rol |
 |---|---|
 | `widget-types.ts` | Tipos: `WidgetDefinition`, `ConfigField` (text, number, color, toggle, select, range, icon, statuses, machine, sensors, rules, annotations), categorías. |
-| `widget-registry.ts` | `WIDGET_REGISTRY` (24 tipos), `getWidgetDefinition`, `widgetsByCategory`. Cada tipo: categoría, icono, `load: () => import(...)`, `fields`, `defaults`, `presets` (plantillas con miniatura), `legacy`, `acceptsRefresh`, `dateRangeOptions`. |
+| `widget-registry.ts` | `WIDGET_REGISTRY` (24 tipos), `getWidgetDefinition`, `widgetsByCategory`. Cada tipo: categoría, icono, `load: () => import(...)`, `fields`, `defaults`, `presets` (plantillas con miniatura), `colorPresets` (combinaciones de color), `legacy`, `acceptsRefresh`, `dateRangeOptions`. |
 | `widget-config.ts` | Funciones puras: `normalizeLegacy` (fila BD → widget de página), `createDraft`, `draftFromWidget`, `buildCreateBody`/`buildUpdateBody` (formato BD actual; el update fusiona sobre params existentes), `applyDraftToJsonParams`, `validateDraft`. |
 | `widget-host/` | `<app-widget-host [widget]="jsonParams">`: carga perezosa, pasa `data`/`refreshData`/`preview`, reenvía `remove`/`duplicate`/`edit`. Nueva referencia en `widget` → recrea. |
 | `widget-shell/` | Marco de los widgets nuevos (toolbar con color, menú, estados cargando/vacío/error, handle de arrastre). Opciones `headerless` (menú flotante) y `flush` (sin relleno). |

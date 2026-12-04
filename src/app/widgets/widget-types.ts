@@ -93,6 +93,8 @@ export interface WidgetDefinition {
   defaultDateRange?: string;
   /** Plantillas para elegir rápido (la primera coincide con `defaults`). */
   presets?: WidgetPreset[];
+  /** Combinaciones de color (suelen poner `style`; la primera = "como el tablero"). */
+  colorPresets?: WidgetPreset[];
   /** Ventana de tiempo guardada en la columna date_range (no en parameters). */
   dateRangeOptions?: SelectOption[];
 }

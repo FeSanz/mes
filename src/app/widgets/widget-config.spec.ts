@@ -137,6 +137,15 @@ describe('widget-config', () => {
     expect(applyPreset(bar, tank.presets![0])['variant']).toBeUndefined();
   });
 
+  it('colores del reloj: "como el tablero" por defecto; cada combinación se reconoce y se puede quitar', () => {
+    const def = getWidgetDefinition('clock')!;
+    const d = createDraft('clock', machines, 0);
+    expect(matchPreset(d.params, def.colorPresets)).toBe('tablero');
+    for (const p of def.colorPresets!) expect(matchPreset(applyPreset(d.params, p), def.colorPresets)).withContext(p.id).toBe(p.id);
+    const lcd = applyPreset(d.params, def.colorPresets!.find(p => p.id === 'lcd')!);
+    expect(applyPreset(lcd, def.colorPresets![0])['style']).toBeUndefined();
+  });
+
   it('el mapa de calor nuevo guarda sus reglas al crearlo', () => {
     const d = createDraft('heatgrid', machines, 0);
     d.params = applyPreset(d.params, getWidgetDefinition('heatgrid')!.presets!.find(p => p.id === 'semaforo')!);

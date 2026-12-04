@@ -140,7 +140,7 @@ export function changeDraftType(draft: WidgetDraft, type: string): WidgetDraft {
   if (prev && prev.type !== type) {
     const keep = new Set(Object.keys(legacyDefaultParams()));
     const own = new Set([...prev.fields.map(f => f.key), ...Object.keys(prev.defaults?.() || {}),
-      ...([] as string[]).concat(...(prev.presets || []).map(p => Object.keys(p.params)))]);
+      ...([] as string[]).concat(...[...(prev.presets || []), ...(prev.colorPresets || [])].map(p => Object.keys(p.params)))]);
     for (const k of own) if (!keep.has(k)) delete base[k];
   }
   const params: Record<string, any> = { ...base, ...(def?.defaults?.() || {}), widgetType: type };
@@ -235,6 +235,12 @@ export function matchPreset(params: Record<string, any>, presets: WidgetPreset[]
     const cur = params?.[k];
     if (v === null) return empty(cur);
     if (Array.isArray(v)) return Array.isArray(cur) && cur.length === v.length && v.every((x: any, i: number) => (x?.name ?? '') === (cur[i]?.name ?? ''));
+    if (v && typeof v === 'object') return !!cur && typeof cur === 'object' && sameObject(cur, v);
     return String(cur) === String(v);
   }))?.id ?? null;
 }
+
+const sameObject = (a: Record<string, any>, b: Record<string, any>) => {
+  const ka = Object.keys(a).filter(k => a[k] !== undefined), kb = Object.keys(b).filter(k => b[k] !== undefined);
+  return ka.length === kb.length && kb.every(k => String(a[k]) === String(b[k]));
+};

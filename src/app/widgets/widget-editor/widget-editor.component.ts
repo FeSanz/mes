@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EquipArtComponent } from '../onoff-art/equip-art.component';
 import {
-  IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
+  IonHeader, IonFooter, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
   IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner,
 } from '@ionic/angular/standalone';
 import { NgxColorsModule } from 'ngx-colors';
@@ -34,7 +34,7 @@ import { PresetThumbComponent } from './preset-thumb.component';
   styleUrls: ['./widget-editor.component.scss'],
   host: { class: 'ion-page' },
   imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent, EquipArtComponent, PresetThumbComponent,
-    IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
+    IonHeader, IonFooter, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
     IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -140,6 +140,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     for (const f of this.def?.fields || []) (this.fieldsByTab[f.tab] ||= []).push(f);
     this.validationError = null;
     this.presetId = matchPreset(draft.params, this.def?.presets);
+    this.colorPresetId = matchPreset(draft.params, this.def?.colorPresets);
     this.schedulePreview(0);
   }
 
@@ -170,11 +171,18 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
       if (withRules) p['rules'] = JSON.parse(JSON.stringify(withRules.params['rules']));
     }
     this.presetId = matchPreset(p || {}, this.def?.presets);
+    this.colorPresetId = matchPreset(p || {}, this.def?.colorPresets);
     this.schedulePreview();
   }
 
   // plantillas
   presetId: string | null = null;
+  colorPresetId: string | null = null;
+  presetBg(p: WidgetPreset): string | null {
+    const st = p.params['style'];
+    if (!st?.bg) return null;
+    return st.bg2 ? `linear-gradient(${st.bgAngle ?? 135}deg, ${st.bg}, ${st.bg2})` : st.bg;
+  }
   pickPreset(p: WidgetPreset) {
     if (!this.draft) return;
     this.draft.params = applyPreset(this.draft.params, p);

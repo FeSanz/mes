@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Barra ocultable con encabezados fijos, esfera 3D, colores del reloj, copiar texto
+
+- **Ocultar la barra del tablero** (*Más opciones → Ocultar barra*; se recuerda en `localStorage.dashToolbarHidden`). Un botón discreto arriba a la derecha la vuelve a mostrar. Sin barra, los **banners, imágenes y separadores** hacen de barra: el último que pasó por arriba se queda fijo (con el fondo del tablero) hasta que el siguiente lo reemplaza. No aplica en modo edición, en Modo TV ni con "Ajustar a la pantalla" (no hay desplazamiento).
+- **Nivel: plantilla Esfera 3D** (`look: 'sphere'`): esfera de vidrio con brillo, líquido con superficie y burbujas, sobre una base.
+- **Reloj: colores predefinidos** (Como el tablero, Noche, LCD, Neón, Azul, Cálido, Papel) además de la forma. Se guardan en `parameters.style`. Nuevo `WidgetDefinition.colorPresets`; `matchPreset` compara objetos y al cambiar de tipo se quitan sus claves.
+- **Editor de widget** con el aspecto de los demás modales: encabezado claro con el icono y el **nombre del tipo** (p. ej. "Editar · Reloj"), "Cerrar" a la derecha y abajo el botón redondo *Agregar widget* / *Guardar widget* junto al nombre.
+- **Configuración del tablero**: *Guardar* cierra el modal y usa el mismo botón redondo que *Agregar widget*.
+- **Seleccionar y copiar texto**: Ionic bloqueaba la selección en toda la app (`user-select: none` en `ion-app` con `plt-mobile`). Se permite en general y se mantiene bloqueada en botones, controles, gráficas y al organizar (`global.scss`). Ojo: arrastrar desde la orilla izquierda abre el menú (gesto de Ionic).
+
 ## 2026-12-04 — Plantillas de widgets, reglas visibles, editor más simple
 
 - **Plantillas con vista previa** arriba del editor (*Agregar/Editar widget*), para elegir rápido:

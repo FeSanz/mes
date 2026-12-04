@@ -13,7 +13,7 @@ import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
 import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline, menuOutline, trashOutline, pencilOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
   calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
-  scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
+  scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
   speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
   swapVerticalOutline, refreshOutline, layersOutline, resizeOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -175,7 +175,7 @@ export class MonitoringPage {
     private hostEl: ElementRef<HTMLElement>) {
     addIcons({ menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
-      scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
+      scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
       speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
       swapVerticalOutline, refreshOutline, layersOutline, resizeOutline });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
@@ -429,6 +429,61 @@ export class MonitoringPage {
   sections: DashSection[] = [];
   sectionsAvailable = false;
   mainWidgets: any[] = [];
+
+  // ------------------------------------------------------------ barra oculta + encabezados fijos (2026-12-04)
+  /** Sin la barra del tablero, los banners, imágenes y separadores se quedan arriba al desplazarse. */
+  toolbarHidden = localStorage.getItem('dashToolbarHidden') === 'Y';
+  stickyWidget: any = null;
+  stickyBox = { left: 0, width: 0, height: 0 };
+  private stickyFrame = 0;
+  static readonly STICKY_TYPES = ['banner', 'image', 'separator'];
+
+  setToolbarHidden(hidden: boolean) {
+    if (hidden && this.moreOpen) {
+      // el menú vive en la barra: se cierra antes de quitarla
+      this.moreOpen = false;
+      this.changeDetector.detectChanges();
+      setTimeout(() => this.setToolbarHidden(true), 250);
+      return;
+    }
+    this.toolbarHidden = hidden;
+    localStorage.setItem('dashToolbarHidden', hidden ? 'Y' : 'N');
+    this.stickyWidget = null;
+    this.changeDetector.detectChanges();
+    if (hidden) setTimeout(() => this.updateSticky(), 50);
+  }
+
+  onContentScroll() {
+    if (this.stickyFrame) return;
+    this.stickyFrame = requestAnimationFrame(() => { this.stickyFrame = 0; this.updateSticky(); });
+  }
+
+  /** El último banner/imagen/separador que ya pasó por arriba se muestra fijo hasta que llega el siguiente. */
+  private updateSticky() {
+    const content = this.hostEl.nativeElement.querySelector('ion-content') as HTMLElement | null;
+    let pick: { el: HTMLElement; r: DOMRect } | null = null;
+    if (this.toolbarHidden && !this.editLayout && !this.kiosk && content) {
+      const top = content.getBoundingClientRect().top;
+      const items = content.querySelectorAll<HTMLElement>('.grid-stack-item[data-sticky]');
+      items.forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (r.height && r.top < top - 1 && (!pick || r.top >= pick.r.top)) pick = { el, r };
+      });
+      if (pick) {
+        const { el, r } = pick as { el: HTMLElement; r: DOMRect };
+        const id = Number(el.getAttribute('gs-id'));
+        const w = this._widgets.find((x: any) => x.id === id);
+        const cr = content.getBoundingClientRect();
+        if (w) {
+          if (this.stickyWidget !== w.jsonParams) this.stickyWidget = w.jsonParams;
+          this.stickyBox = { left: r.left - cr.left, width: r.width, height: r.height };
+          this.changeDetector.detectChanges();
+          return;
+        }
+      }
+    }
+    if (this.stickyWidget) { this.stickyWidget = null; this.changeDetector.detectChanges(); }
+  }
   sectionWidgets = new Map<number, any[]>();
   moveTargets: { id: number | null; name: string }[] = [];
   readonly sectionIcons = SECTION_ICONS;
@@ -797,6 +852,7 @@ export class MonitoringPage {
         this.savedDashboardSettings = this.parseGroupSettings(res.data.settings);
         SETTINGS_CACHE.set('dash:' + this.id, { ok: true, available: true, settings: res.data.settings });
         this.resetDashboardSettings();
+        this.isGeneralModalOpen = false; // guardar cierra el modal
         this.alerts.Success('Tablero guardado');
       } else {
         if (res?.status === 409 || res?.status === 404) this.dashboardSettingsAvailable = false;
@@ -844,6 +900,7 @@ export class MonitoringPage {
         this.savedOrgSettings = res.data.settings || { ...this.orgSettingsDraft };
         SETTINGS_CACHE.set('org:' + orgId, { ok: true, available: true, settings: this.savedOrgSettings });
         this.resetOrgSettingsDraft();
+        this.isGeneralModalOpen = false;
         this.alerts.Success('Apariencia guardada');
       } else {
         if (res?.status === 409) this.orgSettingsAvailable = false;
