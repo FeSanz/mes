@@ -59,7 +59,7 @@ export class LoginPage {
     private theme: ThemeService) {
     addIcons({ businessOutline, personOutline, lockClosedOutline, mailOutline });
     this.authRemember = localStorage.getItem("authRemember") == "true" ? true : false
-    this.remoteServer = this.localDev ? localStorage.getItem('remoteServer') != 'false' : true
+    this.remoteServer = this.localDev ? localStorage.getItem('remoteServer') === 'true' : true // igual que AppComponent
     const credentials: any = this.authRemember ? this.GetCredentials() : {}
     this.username = credentials.user
     this.password = credentials.password

@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Servidor local por defecto al correr en local
+
+- Corriendo en local, sin elección guardada, la app usa el backend local (`localhost:3000`); «Servidor remoto» solo si se activa en el login. Antes el valor por defecto era Render, que aún no tiene esta versión y bloquea (CORS) las llamadas desde localhost: no cargaban usuarios ni gráficas y el login fallaba.
+- `AppComponent` aplica la URL al arrancar y ya no truena si el servidor no responde (tableros, conteo de usuarios, login).
+
 ## 2026-12-04 — Tema general (claro/oscuro + plantillas) por usuario
 
 - `ThemeService`: plantillas **Clásico** (colores de siempre), Océano, Esmeralda, Índigo, Grafito y Atardecer, cada una en claro y oscuro. Cambian color principal (Ionic y PrimeNG), fondos, tarjetas, barra superior y menú (encabezado y elemento elegido). Variables CSS en `<body>`; Clásico no pone ninguna.

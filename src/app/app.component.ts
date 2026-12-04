@@ -136,14 +136,12 @@ export class AppComponent implements OnInit {
     });
 
     const isLogged = localStorage.getItem('isLogged') == 'true' ? true : false
-    this.remoteServer = localStorage.getItem('remoteServer') == 'false' ? false : true
-    // Servidor remoto: solo se elige corriendo en local; desplegado (o en el celular) siempre el remoto. 2026-12-04
-    if (!isLocalDev() && !this.remoteServer) {
-      this.remoteServer = true
-      localStorage.setItem('remoteServer', 'true')
-      this.api.setUrlRender(true)
-      this.ws.setSocketServer(true)
-    }
+    // Servidor: corriendo en local se usa el backend local salvo que en el login se elija «Servidor remoto»
+    // (Render no acepta llamadas desde localhost); desplegado o en el celular siempre el remoto. 2026-12-04
+    this.remoteServer = isLocalDev() ? localStorage.getItem('remoteServer') === 'true' : true
+    localStorage.setItem('remoteServer', String(this.remoteServer))
+    this.api.setUrlRender(this.remoteServer)
+    this.ws.setSocketServer(this.remoteServer)
     //console.log(isLogged);
     const rawData = localStorage.getItem("userData");
     try {
@@ -384,7 +382,7 @@ export class AppComponent implements OnInit {
     if (this.user?.Company?.Organizations?.length > 0) {
       const orgsIds = this.user.Company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
       this.api.GetRequestRender('dashboardsGroup/byOrganizations/?organizations=' + orgsIds, false).then((response: any) => {
-        this.dashboardGroups = this.visibleGroups(response.items)
+        this.dashboardGroups = this.visibleGroups(response?.items || [])
       })
     } else {
       this.alerts.Error("No hay organizaciones relacionadas con el usuario");
@@ -445,16 +443,15 @@ export class AppComponent implements OnInit {
         this.initPush(user.UserId)
       }
       //console.log(response);
-      if (response.errorsExistFlag) {
-        this.alerts.Info(response.message);
+      if (!response || response.errorsExistFlag) {
+        this.alerts.Info(response?.message || 'Sin conexión con el servidor');
       } else {
         this.permissions.reloadUserData()
         if (!this.permissions.can('dashboards')) {
           this.accordeon = ['mtto']
           this.router.navigate([this.permissions.homePath()]);
         } else {
-          this.dashboardGroups = this.visibleGroups(response.items)
-          //console.log(response.items);
+          this.dashboardGroups = this.visibleGroups(response?.items || [])
           const first = this.dashboardGroups[0];
           if (first) {
             this.router.navigate(['/monitoring/' + first.dashboard_group_id], {
@@ -479,7 +476,7 @@ export class AppComponent implements OnInit {
     this.setupEdgeGlow();
     try {
       const response = await this.api.GetRequestRender('userNumber');
-      const count = parseInt(response.items);
+      const count = parseInt(response?.items);
 
       if (count === 0) {
         this.router.navigateByUrl('/setup-page');
