@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Redimensionar hacia abajo sin tope y Duplicar a otro tablero
+
+- **Redimensionar más allá de lo visible**: gridstack suma lo desplazado a la altura buscando el contenedor con scroll por `parentElement`, pero en Ionic es `.inner-scroll` (shadow DOM de `ion-content`) y nunca lo encontraba: el widget no crecía aunque la página bajara. Se parchea `Utils.getScrollElement` solo para el widget que se redimensiona (`dashboard-grid.component.ts`).
+- Mientras se arrastra o redimensiona, la cuadrícula deja **60vh libres abajo** (`dg-growing`) para que el último widget pueda crecer o bajar.
+- **Desplazamiento automático más natural**: solo baja (o sube) la página si el puntero se movió hacia ese borde desde donde se tomó el widget (`armedStep`, con spec). Antes, al tomar el asa inferior de un widget al fondo de la pantalla, la página bajaba sola y al subir se sentía extraño.
+- **Duplicar widget** abre un diálogo: *En este tablero* (por defecto, como antes) o *En otro tablero* de la organización, con **Copiar** o **Mover**. Usa `POST dashboardsGroup/:id/import` (mismo formato que exportar) y queda al final del tablero destino con su tamaño; *Mover* borra el original. Sin cambios en el backend.
+
 ## 2026-12-04 — Widget SCADA: visor animado y editor visual (fases 1 y 2)
 
 - **Widget `scada`** (categoría Mapas): diagrama de proceso en un solo SVG, con datos en vivo (último valor con `latestMany` y suscripción por sensor en `RealtimeService`). Modelo en `parameters.scada` (`version`, `view`, `nodes`, `links`; ver [plan-scada.md](plan-scada.md)).

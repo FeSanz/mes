@@ -296,6 +296,7 @@ ion-modal.widget-editor-modal {
 /* Modo TV del tablero (monitoring.page): sin menú lateral aunque el split-pane esté visible */
 body.kiosk-mode ion-split-pane > ion-menu { display: none !important; }
 ion-modal.kiosk-modal { --width: 420px; --height: min(520px, 90vh); --border-radius: 12px; }
+ion-modal.dup-modal { --width: min(440px, 94vw); --height: auto; --border-radius: 16px; }
 
 /* =====================================================================
    Seleccionar y copiar texto (2026-12-04). Ionic pone user-select: none en

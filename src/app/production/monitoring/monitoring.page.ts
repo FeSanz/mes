@@ -1126,23 +1126,70 @@ export class MonitoringPage {
       })
     }
   }
+  // ---------------------------------------------------------------- Duplicar (2026-12-04)
+  /** Duplicar un widget: aquí (por defecto) o copiar/mover a otro tablero de la organización. */
+  dupModal = {
+    open: false, widget: null as any, target: 'here' as 'here' | 'other', groups: [] as any[], groupId: null as any,
+    move: false, saving: false, error: '',
+  };
+
   async duplicateWidget(id: number) {
-    if (await this.alerts.ShowAlert("¿Deseas duplicar este dashboard?", "Alerta", "Cancelar", "Duplicar")) {
-      this.api.PostRequestRender('dashboardsDuplicate/' + id, {}).then((response: any) => {
-        if (!response.existError) {
-          this.widgets.push(response.items);
-          this.changeDetector.detectChanges();
-          this.alerts.Success("Dashboard duplicado con éxito");
-          this.GetDasboards()
-        } else {
-          this.alerts.Error(response.message || "Error al duplicar");
-        }
-      }).catch(error => {
-        console.error('Error:', error);
-        this.alerts.Error("Error de conexión");
-      });
+    const widget = this.widgets.find((w: any) => w.jsonParams?.dashboard_id === id);
+    if (!widget) return;
+    this.dupModal = { open: true, widget, target: 'here', groups: [], groupId: null, move: false, saving: false, error: '' };
+    this.changeDetector.detectChanges();
+    const orgId = this.dashboardData?.organization_id;
+    const res: any = await this.api.GetRequestRenderQuiet('dashboardsGroup/byOrganizations?organizations=' + orgId);
+    const groups = (res?.data?.items || []).filter((g: any) => String(g.dashboard_group_id) !== String(this.id));
+    this.dupModal.groups = groups;
+    this.dupModal.groupId = groups[0]?.dashboard_group_id ?? null;
+    this.changeDetector.detectChanges();
+  }
+
+  get dupAction(): string {
+    const m = this.dupModal;
+    return m.target === 'here' ? 'Duplicar' : m.move ? 'Mover' : 'Copiar';
+  }
+
+  async confirmDuplicate() {
+    const m = this.dupModal;
+    const id = m.widget?.jsonParams?.dashboard_id;
+    if (!id || m.saving) return;
+    m.saving = true;
+    m.error = '';
+    try {
+      if (m.target === 'here') {
+        const response: any = await this.api.PostRequestRender('dashboardsDuplicate/' + id, {});
+        if (response?.existError) throw new Error(response.message || 'Error al duplicar');
+        m.open = false;
+        this.alerts.Success('Widget duplicado');
+        this.GetDasboards();
+        return;
+      }
+      if (!m.groupId) throw new Error('Elige un tablero');
+      // Mismo formato que exportar/importar; queda al final del tablero destino con su tamaño.
+      const item = buildExport('', [m.widget], null, this.layoutFn).widgets[0];
+      const l = item.parameters['layout'];
+      item.parameters['layout'] = { x: 0, y: 4999, w: l?.w ?? 4, h: l?.h ?? 9 };
+      const res: any = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + m.groupId + '/import', { widgets: [item] });
+      if (res?.status !== 201) throw new Error(res?.data?.message || 'No se pudo copiar');
+      const dest = m.groups.find((g: any) => String(g.dashboard_group_id) === String(m.groupId))?.group_name || 'el tablero';
+      if (m.move) {
+        const del: any = await this.api.DeleteRequestRender('dashboards/' + id);
+        if (del?.errorsExistFlag) throw new Error('Se copió, pero no se pudo quitar de aquí');
+        this.widgets = this.widgets.filter((w: any) => w.jsonParams.dashboard_id !== id);
+        this.GetDasboards();
+      }
+      m.open = false;
+      this.alerts.Success(`${m.move ? 'Movido' : 'Copiado'} a ${dest}`);
+    } catch (e: any) {
+      m.error = e?.message || 'Error de conexión';
+    } finally {
+      m.saving = false;
+      this.changeDetector.detectChanges();
     }
   }
+
   async addNewSensor() {
     this.newWidgetData.sensors.push({
       machine_id: "",

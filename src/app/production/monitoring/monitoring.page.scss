@@ -591,3 +591,32 @@ app-dashboard-grid {
 .kbd { font-size: 11px; font-family: ui-monospace, Consolas, monospace; padding: 1px 6px; border-radius: 4px; opacity: .7;
   border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .25); }
 @keyframes sticky-in { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Duplicar widget (2026-12-04) */
+.dup { display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 12px; }
+.dup-head { display: flex; align-items: center; gap: 12px;
+  > ion-icon { flex: 0 0 auto; width: 38px; height: 38px; padding: 9px; box-sizing: border-box; border-radius: 11px; font-size: 20px;
+    color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .12); }
+  div { display: flex; flex-direction: column; min-width: 0; }
+  strong { font-size: 16px; }
+  small { color: var(--ion-color-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.dup-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  button { display: flex; flex-direction: column; gap: 3px; padding: 12px; text-align: left; border-radius: 12px; font: inherit; color: inherit; cursor: pointer;
+    border: 1.5px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12); background: transparent; transition: border-color .15s, box-shadow .15s; }
+  button strong { font-size: 13.5px; }
+  button small { font-size: 12px; color: var(--ion-color-medium); }
+  button.on { border-color: var(--ion-color-primary); box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb), .15); }
+  button:disabled { opacity: .5; cursor: default; }
+}
+.dup-field { display: flex; flex-direction: column; gap: 4px;
+  span { font-size: 12px; color: var(--ion-color-medium); }
+  select { height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .15);
+    background: var(--ion-background-color, #fff); color: inherit; font: inherit; }
+}
+.dup-seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 10px; background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .06);
+  button { height: 32px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  button.on { background: var(--ion-background-color, #fff); color: var(--ion-color-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+}
+.dup-error { margin: 0; font-size: 13px; color: var(--ion-color-danger); }
+.dup-actions { display: flex; justify-content: flex-end; gap: 4px; }

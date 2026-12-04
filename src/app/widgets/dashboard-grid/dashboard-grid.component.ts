@@ -3,7 +3,23 @@ import {
   SimpleChanges, ViewChild, ViewChildren, ViewEncapsulation, CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { GridStack, GridItemHTMLElement, GridStackNode } from 'gridstack';
+import { GridStack, GridItemHTMLElement, GridStackNode, Utils } from 'gridstack';
+
+/**
+ * Al redimensionar, gridstack suma lo desplazado a la altura buscando el contenedor con scroll
+ * subiendo por `parentElement`; en Ionic es `.inner-scroll`, dentro del shadow DOM de `ion-content`,
+ * y nunca lo encuentra: el widget no crecía más allá de lo visible aunque la página bajara.
+ * Solo para el widget que se redimensiona (el arrastre usa su propio auto-scroll, `EdgeAutoScroll`).
+ */
+const GsUtils = Utils as any; // getScrollElement es @internal (no está en los tipos)
+const baseScrollElement: (el?: HTMLElement) => HTMLElement = GsUtils.getScrollElement;
+GsUtils.getScrollElement = (el?: HTMLElement) => {
+  if (el?.classList?.contains('grid-stack-item')) {
+    const inner = el.closest('ion-content')?.shadowRoot?.querySelector<HTMLElement>('.inner-scroll');
+    if (inner) return inner;
+  }
+  return baseScrollElement(el);
+};
 import { Subscription } from 'rxjs';
 import { WidgetHostComponent } from '../widget-host/widget-host.component';
 import { EdgeAutoScroll } from './edge-autoscroll';
@@ -143,8 +159,9 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       this.grid = grid;
       grid.on('change', () => this.onGridChange());
       grid.on('resizestop', () => { this.onResized(); this.scheduleFit(true); });
-      grid.on('dragstart resizestart', () => this.autoScroll.start(this.gridEl.nativeElement));
-      grid.on('dragstop resizestop', () => this.autoScroll.stop());
+      // Al arrastrar/redimensionar: espacio libre debajo para poder crecer o bajar el último widget.
+      grid.on('dragstart resizestart', () => { this.gridEl.nativeElement.classList.add('dg-growing'); this.autoScroll.start(this.gridEl.nativeElement); });
+      grid.on('dragstop resizestop', () => { this.autoScroll.stop(); this.gridEl.nativeElement.classList.remove('dg-growing'); });
       this.lastColumn = grid.getColumn();
       // Al volver de 1 columna (móvil) a 12, gridstack no siempre restaura el acomodo exacto → se reaplica.
       this.columnObserver = new ResizeObserver(() => setTimeout(() => { this.checkColumn(); this.onWidthChange(); }));

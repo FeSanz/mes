@@ -30,6 +30,20 @@ export function edgeStep(y: number, top: number, bottom: number, edge = EDGE_PX,
   return 0;
 }
 
+/** Px que el puntero debe avanzar hacia un borde (desde donde empezó) para que ese borde desplace. */
+export const ARM_PX = 12;
+
+/**
+ * Solo desplaza hacia el borde al que el puntero se ha movido: si el asa ya estaba en la franja
+ * inferior al tomarla (widget al fondo de la pantalla), no baja la página sola al empezar ni al subir.
+ */
+export function armedStep(step: number, y: number, y0: number, top: number, bottom: number, arm = ARM_PX): number {
+  // si empezó pegado al borde, basta con avanzar la mitad de lo que queda hasta él
+  if (step > 0 && y < y0 + Math.min(arm, Math.max(0, (bottom - y0) / 2))) return 0;
+  if (step < 0 && y > y0 - Math.min(arm, Math.max(0, (y0 - top) / 2))) return 0;
+  return step;
+}
+
 const SYNTHETIC = '__mesAutoScroll';
 
 export class EdgeAutoScroll {
@@ -37,31 +51,35 @@ export class EdgeAutoScroll {
   private x = 0;
   private y = 0;
   private has = false;
+  private y0: number | null = null;
   private raf = 0;
   private active = false;
 
   private onMove = (e: MouseEvent | PointerEvent) => {
     if ((e as any)[SYNTHETIC]) return;
     this.x = e.clientX; this.y = e.clientY; this.has = true;
+    if (this.y0 === null) this.y0 = e.clientY;
   };
   private onTouch = (e: TouchEvent) => {
     const t = e.touches[0];
-    if (t) { this.x = t.clientX; this.y = t.clientY; this.has = true; }
+    if (t) { this.x = t.clientX; this.y = t.clientY; this.has = true; if (this.y0 === null) this.y0 = t.clientY; }
   };
 
   async start(from: HTMLElement) {
     if (this.active) return;
     this.active = true;
     this.has = false;
+    this.y0 = null;
+    // escuchar ya (antes de esperar al contenedor): así el punto de partida es donde se tomó el widget
+    document.addEventListener('mousemove', this.onMove, { capture: true, passive: true });
+    document.addEventListener('pointermove', this.onMove, { capture: true, passive: true });
+    document.addEventListener('touchmove', this.onTouch, { capture: true, passive: true });
     const content = from.closest('ion-content') as any;
     try {
       this.scrollEl = content?.getScrollElement ? await content.getScrollElement() : null;
     } catch { this.scrollEl = null; }
     if (!this.scrollEl) this.scrollEl = (document.scrollingElement as HTMLElement) || document.documentElement;
     if (!this.active) return; // se soltó antes de terminar
-    document.addEventListener('mousemove', this.onMove, { capture: true, passive: true });
-    document.addEventListener('pointermove', this.onMove, { capture: true, passive: true });
-    document.addEventListener('touchmove', this.onTouch, { capture: true, passive: true });
     this.loop();
   }
 
@@ -81,7 +99,7 @@ export class EdgeAutoScroll {
       const r = el.getBoundingClientRect();
       const top = el === document.scrollingElement ? 0 : r.top;
       const bottom = el === document.scrollingElement ? window.innerHeight : r.bottom;
-      const step = edgeStep(this.y, top, bottom);
+      const step = armedStep(edgeStep(this.y, top, bottom), this.y, this.y0 ?? this.y, top, bottom);
       if (step) {
         const before = el.scrollTop;
         el.scrollTop = before + step;

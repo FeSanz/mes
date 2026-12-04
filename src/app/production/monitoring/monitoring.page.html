@@ -771,6 +771,45 @@
     </ng-template>
   </ion-modal>
 
+  <!-- Duplicar widget: aquí o en otro tablero (2026-12-04) -->
+  <ion-modal [isOpen]="dupModal.open" (ionModalDidDismiss)="dupModal.open = false" class="dup-modal" [focusTrap]="false">
+    <ng-template>
+      <div class="dup">
+        <div class="dup-head">
+          <ion-icon name="duplicate-outline"></ion-icon>
+          <div><strong>Duplicar widget</strong><small>{{ dupModal.widget?.jsonParams?.name }}</small></div>
+        </div>
+        <div class="dup-opts" role="radiogroup" aria-label="Destino">
+          <button type="button" role="radio" [attr.aria-checked]="dupModal.target === 'here'" [class.on]="dupModal.target === 'here'" (click)="dupModal.target = 'here'">
+            <strong>En este tablero</strong><small>Una copia junto al original</small>
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="dupModal.target === 'other'" [class.on]="dupModal.target === 'other'"
+            [disabled]="!dupModal.groups.length" (click)="dupModal.target = 'other'">
+            <strong>En otro tablero</strong><small>{{ dupModal.groups.length ? 'Copiar o mover' : 'No hay otros tableros' }}</small>
+          </button>
+        </div>
+        <ng-container *ngIf="dupModal.target === 'other'">
+          <label class="dup-field"><span>Tablero</span>
+            <select [(ngModel)]="dupModal.groupId">
+              <option *ngFor="let g of dupModal.groups" [ngValue]="g.dashboard_group_id">{{ g.group_name }}</option>
+            </select>
+          </label>
+          <div class="dup-seg">
+            <button type="button" [class.on]="!dupModal.move" (click)="dupModal.move = false">Copiar</button>
+            <button type="button" [class.on]="dupModal.move" (click)="dupModal.move = true">Mover</button>
+          </div>
+        </ng-container>
+        <p class="dup-error" *ngIf="dupModal.error">{{ dupModal.error }}</p>
+        <div class="dup-actions">
+          <ion-button fill="clear" color="medium" (click)="dupModal.open = false">Cancelar</ion-button>
+          <ion-button (click)="confirmDuplicate()" [disabled]="dupModal.saving || (dupModal.target === 'other' && !dupModal.groupId)">
+            <ion-spinner *ngIf="dupModal.saving" slot="start" name="crescent"></ion-spinner>{{ dupAction }}
+          </ion-button>
+        </div>
+      </div>
+    </ng-template>
+  </ion-modal>
+
   <!-- Modo TV (Fase 6) -->
   <ion-modal [isOpen]="kioskModal.open" (ionModalDidDismiss)="kioskModal.open = false" class="kiosk-modal" [focusTrap]="false">
     <ng-template>
