@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef } from '@angular/core';
+import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef, AfterViewInit, ElementRef, NgZone } from '@angular/core';
+import { observeSize } from 'src/app/widgets/size-observer';
 import { NgModel } from '@angular/forms';
 import {
   IonCard, IonCardHeader, IonText, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonItemOption, IonItemOptions,
@@ -44,7 +45,7 @@ export type ChartOptions = {
     IonHeader, IonTitle, IonSelect, IonSelectOption, IonModal, CdkDragHandle, IonDatetime, IonDatetimeButton, IonToggle],
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
-export class ChartsComponent implements OnInit {
+export class ChartsComponent implements OnInit, AfterViewInit {
   /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
   private rt = inject(RealtimeService).scope(inject(DestroyRef));
   /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
@@ -163,6 +164,27 @@ export class ChartsComponent implements OnInit {
         }
       }
     };
+  }
+
+  private hostEl = inject(ElementRef<HTMLElement>);
+  private zone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
+  private fitTimer: any = null;
+
+  /**
+   * En la cuadrícula la gráfica toma el alto de su celda (2026-12-03). Si se dibujó cuando la celda
+   * aún medía 0 (queda con alto NaN y sin series), o la celda cambia de tamaño, se vuelve a medir.
+   */
+  ngAfterViewInit() {
+    if (!this.fillHeight) return;
+    const content = this.hostEl.nativeElement.querySelector('ion-card-content');
+    if (!content) return;
+    const stop = observeSize(content, this.zone, (_w, h) => {
+      if (h <= 0) return;
+      clearTimeout(this.fitTimer);
+      this.fitTimer = setTimeout(() => this.chart?.updateOptions({ chart: { height: '100%' } }, false, false), 120);
+    });
+    this.destroyRef.onDestroy(() => { stop(); clearTimeout(this.fitTimer); });
   }
 
   ngOnInit() {

@@ -9,6 +9,7 @@ import {
 import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition } from './widget-types';
 import { ONOFF_ICONS } from './onoff-icons';
 import { SCALE_OPTIONS, canScale } from './widget-scale';
+import { HEAT_PALETTES } from './heatgrid/heatgrid';
 
 addIcons({
   analyticsOutline, gridOutline, thermometerOutline, powerOutline, speedometerOutline, beakerOutline,
@@ -35,6 +36,10 @@ const COUNTER_WINDOWS: SelectOption[] = [
   { value: 'today', label: 'Hoy' }, { value: 'last1h', label: 'Última hora' }, { value: 'last24h', label: 'Últimas 24 h' },
   { value: 'thisWeek', label: 'Esta semana' }, { value: 'last7days', label: 'Últimos 7 días' },
   { value: 'last30days', label: 'Últimos 30 días' }, { value: 'thisMonth', label: 'Este mes' },
+];
+const HEAT_WINDOWS: SelectOption[] = [
+  { value: 'today', label: 'Hoy' }, { value: 'last24h', label: 'Últimas 24 h' }, { value: 'thisWeek', label: 'Esta semana' },
+  { value: 'last7days', label: 'Últimos 7 días' }, { value: 'last30days', label: 'Últimos 30 días' }, { value: 'thisMonth', label: 'Este mes' },
 ];
 /** Excluye al widget del rango global del tablero (ver dashboard-range.ts). */
 const OWN_RANGE: ConfigField = { kind: 'toggle', key: 'ownRange', label: 'Ignorar rango del tablero', tab: 'datos' };
@@ -169,8 +174,28 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     ],
   },
   {
-    type: 'heatmap', category: 'graficas', label: 'Mapa de calor', icon: 'grid-outline', legacy: true, acceptsRefresh: true, acceptsFill: true, defaultColSize: 6,
-    description: 'Día × hora.',
+    // Mapa de calor nuevo (2026-12-03): cuadrícula día × hora sin scroll, paletas, leyenda y detalle al pasar el cursor.
+    type: 'heatgrid', category: 'graficas', label: 'Mapa de calor', icon: 'grid-outline', acceptsFill: true, defaultColSize: 6,
+    description: 'Día × hora, con escala de color.',
+    load: () => import('./heatgrid/heatgrid-widget.component').then(m => m.HeatgridWidgetComponent),
+    fields: [
+      sensorsField('Sensor', { multiple: false, uom: true }),
+      { kind: 'select', key: 'aggregation', label: 'Cálculo por hora', tab: 'datos', options: AGGREGATIONS },
+      { kind: 'select', key: 'palette', label: 'Colores', tab: 'apariencia', options: Object.entries(HEAT_PALETTES).map(([value, p]) => ({ value, label: p.label })) },
+      { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 4 },
+      { kind: 'toggle', key: 'showValues', label: 'Mostrar valor en cada celda', tab: 'apariencia' },
+      { kind: 'range', key: 'cellRadius', label: 'Redondeo de celda', tab: 'apariencia', min: 0, max: 12 },
+      { kind: 'number', key: 'scaleMin', label: 'Escala mínima (opcional)', tab: 'avanzado' },
+      { kind: 'number', key: 'scaleMax', label: 'Escala máxima (opcional)', tab: 'avanzado' },
+      OWN_RANGE,
+    ],
+    defaults: () => ({ aggregation: 'avg', palette: 'calor', decimals: 1, showValues: 'N', cellRadius: 3 }),
+    dateRangeOptions: HEAT_WINDOWS,
+    defaultDateRange: 'last7days',
+  },
+  {
+    type: 'heatmap', category: 'graficas', label: 'Mapa de calor (clásico)', icon: 'grid-outline', legacy: true, acceptsRefresh: true, acceptsFill: true, defaultColSize: 6,
+    description: 'Día × hora (versión anterior).',
     load: () => import('../components/heatmap/heatmap.component').then(m => m.HeatmapComponent),
     fields: [
       sensorsField('Sensor', { multiple: false }),

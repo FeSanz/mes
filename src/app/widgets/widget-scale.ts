@@ -12,7 +12,7 @@ import { SelectOption } from './widget-types';
  */
 
 /** Tipos cuyo contenido no se escala: ya se ajustan solos (gráficas, mapas, imágenes) o el zoom los afecta. */
-const NO_ZOOM = new Set(['chart', 'heatmap', 'sparkline', 'plantmap', 'image', 'separator']);
+const NO_ZOOM = new Set(['chart', 'heatmap', 'heatgrid', 'sparkline', 'plantmap', 'image', 'separator']);
 
 export const canScale = (type: string | undefined | null) => !!type && !NO_ZOOM.has(type);
 

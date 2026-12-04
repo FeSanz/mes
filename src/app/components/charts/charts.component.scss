@@ -57,3 +57,19 @@ ion-card-title {
 ion-accordion {
     background: transparent !important;
 }
+/* La gráfica llena su espacio sin barras de scroll (2026-12-03): el contenedor del tablero
+   deja scroll en el contenido de los widgets; aquí se recorta y la gráfica toma el alto disponible. */
+ion-card-content {
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+apx-chart {
+    display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}

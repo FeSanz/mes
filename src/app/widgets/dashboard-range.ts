@@ -23,6 +23,7 @@ const ALL = ['last1h', 'today', 'last24h', 'thisWeek', 'last7days', 'last30days'
 export const RANGE_SUPPORT: Record<string, string[]> = {
   chart: ALL,
   heatmap: ALL,
+  heatgrid: ['today', 'last24h', 'thisWeek', 'last7days', 'last30days', 'thisMonth'],
   counter: ALL,
   sparkline: ['last1h', 'today', 'last24h', 'last7days'],
 };

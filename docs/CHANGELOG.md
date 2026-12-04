@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Mapa de calor nuevo y gráficas sin scroll
+
+- **Mapa de calor** (tipo `heatgrid`, galería → Gráficas): cuadrícula día × hora que llena el widget sin scroll. Paletas Calor, Frío, Verde, Semáforo y Violeta; leyenda con mínimo y máximo; horas sin datos en gris y horas futuras punteadas; al pasar el cursor muestra día, hora y valor. Opciones: cálculo por hora (promedio, máx., mín., mediana, suma, conteo), decimales, valor en cada celda, redondeo, escala fija opcional y ventana (hoy → este mes, también con el rango del tablero). Se actualiza en vivo (máx. una recarga por minuto). Respeta el estilo del tablero (claro/oscuro).
+  - `widgets/heatgrid/heatgrid.ts` (+ spec), `heatgrid-widget.component.ts`; registro en `widget-registry.ts`, `dashboard-range.ts`, `widget-scale.ts`.
+  - El anterior queda como *Mapa de calor (clásico)*; los widgets existentes no cambian.
+- **Gráficas de serie de tiempo sin scroll**: el contenido de la tarjeta ya no muestra barras de scroll (la gráfica medía ~28 px más que su espacio). La gráfica toma el alto exacto de la celda y se vuelve a medir si se dibujó cuando la celda medía 0 (quedaba en blanco en celdas chicas) o si cambia de tamaño.
+  - `components/charts/charts.component.scss` y `.ts` (`ngAfterViewInit` + `observeSize`).
+- Planta Demo: mapas de calor en el tablero 30 (sellado) y 31 (sellado y temperatura ambiente).
+
 ## 2026-12-03 — Tableros: temas claro/oscuro
 
 - **Tema automático**: nueva opción *Automático (como la app)* en *Tema de los widgets* (tablero u organización). El tablero cambia solo al pasar la app de claro a oscuro.

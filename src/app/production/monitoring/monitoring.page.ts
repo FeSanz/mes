@@ -318,7 +318,7 @@ export class MonitoringPage {
         if (this.useGrid) {
           // El widget nuevo nace con su lugar en la cuadrícula (debajo de todo).
           const existing = (this.gridCmp?.snapshot() || []).map(({ x, y, w, h }) => ({ x, y, w, h }));
-          draft = { ...draft, params: { ...draft.params, layout: nextFreeLayout(existing, draft.type, draft.type === 'chart' || draft.type === 'heatmap' ? 6 : (CONTENT_WIDTH[draft.type] ?? 4)) } };
+          draft = { ...draft, params: { ...draft.params, layout: nextFreeLayout(existing, draft.type, draft.type === 'chart' || draft.type === 'heatmap' || draft.type === 'heatgrid' ? 6 : (CONTENT_WIDTH[draft.type] ?? 4)) } };
         }
         const body = buildCreateBody(draft, { groupId: this.id, userId: this.user.UserId, index: Number(this.widgets.length) + 1 });
         const response: any = await this.api.PostRequestRender('dashboards', body);

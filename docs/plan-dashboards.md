@@ -148,6 +148,7 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 - [x] Exportar un widget como PNG: menú ⋮ → "Descargar un widget" y clic sobre él (todos los tipos).
 - [x] Captura del On/Off: colores también como atributos SVG.
 - [x] Tamaño de todos los widgets (50–150 %) desde el modo Organizar (`settings.view.zoom`).
+- [x] Mapa de calor nuevo (`heatgrid`) y gráficas de serie de tiempo sin scroll (2026-12-03).
 - [x] Tema automático claro/oscuro: `appearance.theme = 'auto'`, `settings.styleDark` y temas predefinidos en *Estilo* (2026-12-03).
 
 ## Fase 7 — Migración, pruebas y despliegue
