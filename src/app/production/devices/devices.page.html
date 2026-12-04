@@ -9,7 +9,7 @@
     </ion-buttons>
     <ion-title>Dispositivos</ion-title>
     <ion-buttons slot="end">
-      <ion-button fill="solid" color="primary" shape="round" class="tb-btn add-btn" *ngIf="!permissions.isViewer()"
+      <ion-button fill="solid" color="primary" shape="round" class="tb-btn add-btn" *ngIf="permissions.canDo('devices', 'edit', !permissions.isViewer())"
         (click)="openAsNewMachine()" aria-label="Agregar dispositivo">
         <ion-icon name="add" slot="start"></ion-icon>
         <span class="tb-label">Agregar dispositivo</span>
@@ -64,7 +64,7 @@
                 </span>
               </div>
               <ion-toggle [checked]="machine.is_active !== 'N'" (ionChange)="DeactiveDev($event, machine)"
-                [disabled]="permissions.isViewer()" aria-label="Activo" appCustomTooltip="Activo"></ion-toggle>
+                [disabled]="!permissions.canDo('devices', 'edit', !permissions.isViewer())" aria-label="Activo" appCustomTooltip="Activo"></ion-toggle>
               <ion-button fill="clear" size="small" color="medium" [id]="'dev-menu-' + machine.machine_id" aria-label="Más opciones">
                 <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
               </ion-button>
@@ -77,7 +77,7 @@
                       <ion-icon slot="start" name="analytics-outline"></ion-icon>Ver histórico</ion-item>
                     <ion-item button [detail]="false" (click)="copyToken(machine)">
                       <ion-icon slot="start" name="copy-outline"></ion-icon>Copiar token</ion-item>
-                    <ion-item button [detail]="false" *ngIf="permissions.isSuperAdmin()" (click)="deleteMachine(machine.machine_id)">
+                    <ion-item button [detail]="false" *ngIf="permissions.canDo('devices', 'admin', permissions.isSuperAdmin())" (click)="deleteMachine(machine.machine_id)">
                       <ion-icon slot="start" name="trash-outline" color="danger"></ion-icon>Eliminar</ion-item>
                   </ion-list>
                 </ng-template>
@@ -124,7 +124,7 @@
     <div class="dv-none" *ngIf="loaded && !visibleOrgs.length">
       <ion-icon name="hardware-chip-outline"></ion-icon>
       <span>{{ search || statusFilter !== 'all' ? 'Sin resultados' : 'Aún no hay dispositivos' }}</span>
-      <ion-button *ngIf="!search && statusFilter === 'all' && !permissions.isViewer()" shape="round" (click)="openAsNewMachine()">
+      <ion-button *ngIf="!search && statusFilter === 'all' && permissions.canDo('devices', 'edit', !permissions.isViewer())" shape="round" (click)="openAsNewMachine()">
         <ion-icon name="add" slot="start"></ion-icon>Agregar dispositivo
       </ion-button>
     </div>
@@ -179,7 +179,7 @@
               <span class="ed-sensor-icon"><ion-icon [name]="sensor.sensor_icon"></ion-icon></span>
               <strong>{{ sensor.sensor_name || 'Sensor ' + (i + 1) }}</strong>
               <span class="spacer"></span>
-              <ion-button fill="clear" size="small" color="danger" *ngIf="!sensor.sensor_id || permissions.isSuperAdmin()"
+              <ion-button fill="clear" size="small" color="danger" *ngIf="!sensor.sensor_id || permissions.canDo('devices', 'admin', permissions.isSuperAdmin())"
                 (click)="removeSensor(sensor)" appCustomTooltip="Quitar sensor" aria-label="Quitar sensor">
                 <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
               </ion-button>
@@ -288,13 +288,13 @@
       <ion-footer>
         <ion-toolbar class="ed-actions">
           <ion-buttons slot="start">
-            <ion-button color="danger" *ngIf="!machine.isNew && permissions.isSuperAdmin()" (click)="deleteMachine()">
+            <ion-button color="danger" *ngIf="!machine.isNew && permissions.canDo('devices', 'admin', permissions.isSuperAdmin())" (click)="deleteMachine()">
               <ion-icon name="trash-outline" slot="start"></ion-icon>Eliminar
             </ion-button>
           </ion-buttons>
           <ion-buttons slot="end">
             <ion-button (click)="isModalOpen = false">Cancelar</ion-button>
-            <ion-button fill="solid" color="primary" shape="round" *ngIf="!permissions.isViewer()"
+            <ion-button fill="solid" color="primary" shape="round" *ngIf="permissions.canDo('devices', 'edit', !permissions.isViewer())"
               (click)="machine.isNew ? addNewMachine() : updateMachine()">
               <ion-icon name="checkmark-outline" slot="start"></ion-icon>Guardar
             </ion-button>

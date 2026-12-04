@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Roles y permisos, fase 4 (sin revisiones sueltas por rol)
+
+- `PermissionsService.canDo(área, nivel, reglaVieja)`: con rol nuevo manda la matriz; sin él, la regla de antes. Borrar tablero usa lo mismo.
+- Alertas (atender, editar, finalizar) = Eventos: Editar; Fallas (editar) = Mantenimiento: Editar; Dispositivos (nuevo, activo, guardar) = Editar y borrar máquina o sensor = Administrar; borrar dato del histórico = Histórico: Administrar; Usuarios (nuevo, editar) = Usuarios: Editar.
+- Quedan con rol base: Registros, Integraciones, Organizaciones y asignar SuperAdmin (SuperAdmin), Códigos (AccessManager), «Servidor remoto» y filtro de Andon.
+- Andon (rol viejo) con Histórico en Administrar, igual que hoy (borra datos).
+- Al migrar a rol nuevo, un Admin pasa a poder borrar tableros, máquinas y sensores (antes solo SuperAdmin en pantalla). Migración: `iot-services-rd/scripts/db/migrate-user-roles.js`.
+
 ## 2026-12-04 — Roles y permisos, fase 3 (pantalla de roles)
 
 - Usuarios → pestaña **Roles** (Usuarios: Ver; crear/editar con Usuarios: Administrar): roles de la compañía y las 6 plantillas como tarjetas con resumen. **Copiar** una plantilla o rol, **Editar** y **Eliminar** los propios.

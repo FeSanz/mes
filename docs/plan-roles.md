@@ -82,7 +82,7 @@ ALTER TABLE mes_users ADD COLUMN IF NOT EXISTS dashboards INTEGER[];  -- NULL = 
 1. ✅ Tabla, plantillas y login con permisos (sin cambiar lo que ve nadie). 2026-12-04: `mes_roles` (ids 1–6 = plantillas), `services/iot/permissions.js`, `/login` + `GET /permissions/me`, `PermissionsService.can()`.
 2. ✅ Middleware en el backend + `can()` en el frontend, menú y botones. 2026-12-04: `middleware/permissions.js` en tableros, máquinas, sensores y control; menú, `AuthGuard` con `data.perm` y widget de control con la matriz. Falta gatear en el backend histórico, alertas, eventos y usuarios por área (hoy siguen con `requireRole` o solo sesión).
 3. ✅ Pantalla de roles y alcance por tablero. 2026-12-04: pestaña Roles en Usuarios (copiar plantillas, matriz, alcance) y rol/tableros por usuario; CRUD `/roles` con «nadie da más de lo que tiene».
-4. Pasar usuarios a `role_id` y retirar los `isViewer()` sueltos.
+4. ✅ (código) Pasar usuarios a `role_id` y retirar los `isViewer()` sueltos. 2026-12-04: `canDo()` en pantallas; backend de usuarios, histórico, alertas y fallas por matriz; script `migrate-user-roles.js`. **Pendiente: correrlo con `--apply`.**
 
 ## Decisiones (2026-12-04)
 

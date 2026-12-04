@@ -117,7 +117,7 @@ export class UsersPage implements OnInit {
   }
 
   get isSuperAdmin(): boolean { return this.permissions.isSuperAdmin(); }
-  get canEdit(): boolean { return !this.permissions.isViewer(); }
+  get canEdit(): boolean { return this.permissions.canDo('users', 'edit', !this.permissions.isViewer()); }
   get canSeeRoles(): boolean { return this.permissions.can('users', 'view'); }
   get canManageRoles(): boolean { return this.permissions.can('users', 'admin'); }
   get showTabs(): boolean { return this.isSuperAdmin || this.canSeeRoles; }

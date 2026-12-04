@@ -16,7 +16,7 @@ function allLevels(l: PermLevel): Record<PermArea, PermLevel> {
 export function legacyPermissions(role: string): Record<PermArea, PermLevel> {
   const none = allLevels('none');
   if (role === 'SuperAdmin' || role === 'Admin') return allLevels('admin');
-  if (role === 'Andon') return { ...none, devices: 'edit', history: 'edit', events: 'edit', maintenance: 'edit' };
+  if (role === 'Andon') return { ...none, devices: 'edit', history: 'admin', events: 'edit', maintenance: 'edit' };
   if (role === 'AccessManager') return { ...none, dashboards: 'view', control: 'view', users: 'view' };
   return { ...none, dashboards: 'view', control: 'view' };
 }
@@ -85,8 +85,16 @@ export class PermissionsService {
     return this.user?.RoleId !== null && this.user?.RoleId !== undefined;
   }
 
+  /**
+   * Con rol nuevo manda la matriz; sin él, la regla de antes (`legacy`), para que nadie cambie hasta migrarlo.
+   * `canDo('devices', 'admin', permissions.isSuperAdmin())`.
+   */
+  canDo(area: PermArea, level: PermLevel, legacy: boolean): boolean {
+    return this.hasRole() ? this.can(area, level) : legacy;
+  }
+
   canDeleteDashboard(): boolean {
-    return this.hasRole() ? this.can('dashboards', 'admin') : this.isSuperAdmin();
+    return this.canDo('dashboards', 'admin', this.isSuperAdmin());
   }
 
   /** Primera pantalla permitida cuando no hay tableros o una ruta se niega. */

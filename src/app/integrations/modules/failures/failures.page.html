@@ -144,7 +144,7 @@
                 </td>
                 <td class="td-center">
                   <ion-button size="small" shape="round" color="success" (click)="EditableForm(item)" title="Editar"
-                    *ngIf="permissions.isSuperAdmin()">
+                    *ngIf="permissions.canDo('maintenance', 'edit', permissions.isSuperAdmin())">
                     <ion-icon slot="icon-only" name="pencil-outline"></ion-icon>
                   </ion-button>
                 </td>

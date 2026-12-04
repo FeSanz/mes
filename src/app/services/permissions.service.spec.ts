@@ -38,4 +38,12 @@ describe('PermissionsService (matriz de permisos)', () => {
     expect(p.canSeeDashboard('5')).toBeTrue();
     expect(p.canSeeDashboard(7)).toBeFalse();
   });
+
+  it('canDo: con rol nuevo manda la matriz; sin él, la regla de antes', () => {
+    const legacy = make({ Role: 'Admin' });
+    expect(legacy.canDo('devices', 'admin', legacy.isSuperAdmin())).toBeFalse();
+    const migrated = make({ Role: 'Admin', RoleId: 1, Permissions: { devices: 'admin' } });
+    expect(migrated.canDo('devices', 'admin', migrated.isSuperAdmin())).toBeTrue();
+    expect(make({ Role: 'Andon' }).can('history', 'admin')).toBeTrue();
+  });
 });

@@ -207,7 +207,7 @@
             </td>
             <td class="cell-ellipsis id-cell">{{ item.sensor_data_id || '—' }}</td>
             <td class="ion-text-center">
-              <ion-button *ngIf="item.sensor_data_id && !permissions.isViewer()" fill="clear" color="danger" size="small"
+              <ion-button *ngIf="item.sensor_data_id && permissions.canDo('history', 'admin', !permissions.isViewer())" fill="clear" color="danger" size="small"
                 (click)="deleteData(item)" class="row-action-btn" appCustomTooltip="Eliminar" aria-label="Eliminar lectura">
                 <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
               </ion-button>
