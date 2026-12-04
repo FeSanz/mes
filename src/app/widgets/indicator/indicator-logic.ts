@@ -37,6 +37,8 @@ export interface IndicatorConfig {
   /** Minutos sin lecturas para marcar el dato como viejo (0 = no avisar). */
   staleMin: number;
   orientation: 'horizontal' | 'vertical';
+  /** false = sin animación (valor, destello, onda y burbujas). */
+  animate: boolean;
   sensorName: string;
 }
 
@@ -75,6 +77,7 @@ export function readIndicator(p: Record<string, any>): IndicatorConfig {
     showPercent: p?.['showPercent'] !== 'N',
     staleMin: Math.max(0, Math.min(1440, num(p?.['staleMinutes']) ?? 0)),
     orientation: p?.['orientation'] === 'vertical' ? 'vertical' : 'horizontal',
+    animate: p?.['animate'] !== 'N',
     sensorName: s.sensor_name || '',
   };
 }

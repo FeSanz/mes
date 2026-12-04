@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Indicadores: caben en la celda, termómetro de una pieza y opción de animaciones
+
+- Los indicadores **nunca rebasan su celda**: el dibujo se ajusta al contenedor (pantallas 2K o celdas agrandadas a mano). El SVG ya no aporta altura al layout; la barra usa tamaños relativos a la celda (`container-type: size`).
+- Termómetro: tubo y bulbo son **una sola pieza** (contorno y líquido en un solo trazo, sin la "rueda" del medio).
+- Opción **Animaciones** (`parameters.animate`, 'N' = apagadas) en Indicadores y On/Off: quita valor animado, destello, onda/burbujas, giros y pulso. Sin valor = activas.
+- Editor: los `toggle` aceptan `defaultOn` (se ven activos si no hay valor guardado).
+
 ## 2026-12-03 — Indicadores renovados (Gauge, Termómetro, Nivel, Barra)
 
 - Un solo componente SVG para los 4 (`widgets/indicator/indicator-widget.component.ts` + reglas en `indicator-logic.ts`). Usan los **mismos parámetros guardados**; los widgets existentes se ven mejor sin tocarlos.

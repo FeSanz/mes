@@ -77,12 +77,13 @@ const indicatorFields = (kind: IndicatorFieldsKind): ConfigField[] => {
     { kind: 'number', key: 'highLimit', label: 'Límite alto', tab: 'datos', placeholder: 'Opcional' },
     { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 6 },
     { kind: 'toggle', key: 'showTrend', label: 'Mostrar tendencia', tab: 'apariencia' },
+    { kind: 'toggle', key: 'animate', label: 'Animaciones', tab: 'apariencia', defaultOn: true },
   );
   if (has('tank')) f.push({ kind: 'toggle', key: 'showPercent', label: 'Mostrar %', tab: 'apariencia', ...when('tank') });
   f.push({ kind: 'number', key: 'staleMinutes', label: 'Avisar sin datos (min)', tab: 'avanzado', min: 0, max: 1440, placeholder: '0 = no avisar' });
   return f;
 };
-const INDICATOR_DEFAULTS = () => ({ gaugeStyle: 'arc', colorMode: 'gradient', decimals: 1, showTrend: 'Y', showPercent: 'Y', staleMinutes: 30 });
+const INDICATOR_DEFAULTS = () => ({ gaugeStyle: 'arc', colorMode: 'gradient', decimals: 1, showTrend: 'Y', showPercent: 'Y', staleMinutes: 30, animate: 'Y' });
 const loadIndicator = () => import('./indicator/indicator-widget.component').then(m => m.IndicatorWidgetComponent);
 
 /**
@@ -236,10 +237,12 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'toggle', key: 'showValue', label: 'Mostrar valor', tab: 'apariencia' },
       { kind: 'color', key: 'equipColor', label: 'Color del equipo', tab: 'apariencia', showWhen: { key: 'variant', in: ['real'] } },
       { kind: 'toggle', key: 'pulse', label: 'Pulso al encender', tab: 'apariencia', showWhen: { key: 'variant', in: ['real', 'pilot'] } },
+      { kind: 'toggle', key: 'animate', label: 'Animaciones', tab: 'apariencia', defaultOn: true,
+        showWhen: { key: 'variant', in: ['real', 'icon', 'pill', 'pilot', 'indicator', undefined, null, ''] } },
       { kind: 'toggle', key: 'invert', label: 'Encendido bajo el umbral', tab: 'avanzado' },
     ],
     defaults: () => ({ variant: 'real', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', offColor: '#9aa0a6', equipColor: '#1f5fa8',
-      showValue: 'Y', pulse: 'N', invert: 'N' }),
+      showValue: 'Y', pulse: 'N', invert: 'N', animate: 'Y' }),
   },
   // ------------------------------------------------------------ Control (envían comandos por MQTT; ver widgets/control)
   {

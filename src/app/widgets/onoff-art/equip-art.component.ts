@@ -22,7 +22,7 @@ export const EQUIP_ART_KINDS = ['power', 'motor', 'pump', 'fan', 'bulb', 'valve'
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg viewBox="0 0 200 140" class="ea" [class.on]="on" [class.pulse]="pulse && on" role="img" aria-hidden="true">
+    <svg viewBox="0 0 200 140" class="ea" [class.on]="on" [class.pulse]="pulse && on" [class.still]="!animate" role="img" aria-hidden="true">
       <defs>
         <linearGradient [attr.id]="id('motor')" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" [attr.stop-color]="tone(.5, '#fff')"></stop>
@@ -478,6 +478,7 @@ export const EQUIP_ART_KINDS = ['power', 'motor', 'pump', 'fan', 'bulb', 'valve'
     @keyframes ea-sweep { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(.08); } }
     @keyframes ea-flash { 50% { opacity: .2; } }
     @keyframes ea-pulse { 50% { opacity: .45; } }
+    .ea.still, .ea.still * { animation: none !important; }
     @media (prefers-reduced-motion: reduce) {
       .ea.on .ea-spin, .ea.on .ea-marks, .ea.on .ea-slide, .ea.on .ea-flow, .ea.on .ea-sweep, .ea.on .ea-flash, .ea.pulse .ea-glow { animation: none; }
     }
@@ -493,6 +494,8 @@ export class EquipArtComponent {
   /** Pintura del equipo. */
   @Input() body = '#1f5fa8';
   @Input() pulse = false;
+  /** false = equipo quieto (sin giros, flujo ni pulso). */
+  @Input() animate = true;
 
   private static seq = 0;
   private readonly uid = 'ea' + (++EquipArtComponent.seq);

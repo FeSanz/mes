@@ -28,7 +28,7 @@ import {
       [footer]="lastTime ? 'Última actualización: ' + (lastTime | date: 'hh:mm a dd/MM/yyyy') : null"
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
-      <div class="ix" [class.stale]="!!stale" [class.flash]="flash" [ngSwitch]="cfg.kind"
+      <div class="ix" [class.stale]="!!stale" [class.flash]="flash" [class.still]="!cfg.animate" [ngSwitch]="cfg.kind"
         [attr.aria-label]="(cfg.sensorName || data['name'] || '') + ': ' + text + ' ' + cfg.uom">
 
         <!-- ===================== Gauge: carátula realista ===================== -->
@@ -130,20 +130,15 @@ import {
               <stop offset="0" [attr.stop-color]="shade(.35)"></stop><stop offset=".45" [attr.stop-color]="tint(.35)"></stop>
               <stop offset="1" [attr.stop-color]="shade(.3)"></stop>
             </linearGradient>
-            <radialGradient [attr.id]="id('bulb')" cx="38%" cy="35%" r="70%">
-              <stop offset="0" [attr.stop-color]="tint(.55)"></stop><stop offset=".55" [attr.stop-color]="valueColor"></stop>
-              <stop offset="1" [attr.stop-color]="shade(.45)"></stop>
-            </radialGradient>
           </defs>
           <!-- tubo y bulbo de vidrio -->
-          <rect x="54" y="12" width="28" height="160" rx="14" [attr.fill]="url('glass')" class="ix-glass-stroke" stroke-width="1.5"></rect>
-          <circle cx="68" cy="168" r="22" [attr.fill]="url('glass')" class="ix-glass-stroke" stroke-width="1.5"></circle>
-          <rect x="62" y="22" width="12" height="146" rx="6" class="ix-channel"></rect>
-          <!-- líquido -->
-          <rect x="62" [attr.y]="thermoY(r)" width="12" [attr.height]="168 - thermoY(r)" rx="6" [attr.fill]="url('liq')"></rect>
-          <circle cx="68" cy="168" r="16" [attr.fill]="url('bulb')"></circle>
-          <ellipse cx="62" cy="161" rx="5" ry="3.5" fill="#fff" fill-opacity=".45"></ellipse>
-          <line x1="59" y1="22" x2="59" y2="150" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round"></line>
+          <path d="M54 151.03 V26 A14 14 0 0 1 82 26 V151.03 A22 22 0 1 1 54 151.03 Z" [attr.fill]="url('glass')"
+            class="ix-glass-stroke" stroke-width="1.5"></path>
+          <path [attr.d]="thermoLiquid(22)" class="ix-channel"></path>
+          <!-- líquido: columna y bulbo en una sola pieza -->
+          <path [attr.d]="thermoLiquid(thermoY(r))" [attr.fill]="url('liq')"></path>
+          <path d="M58 26 V146" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
+          <path d="M57 164 A12 12 0 0 1 64 156" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
           <!-- escala -->
           <g class="ix-ticks">
             <line *ngFor="let t of ticks" x1="86" [attr.y1]="thermoY(pos(t))" x2="95" [attr.y2]="thermoY(pos(t))" stroke-width="1.6"></line>
@@ -245,9 +240,11 @@ import {
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .ix { position: relative; flex: 1; width: 100%; min-height: 0; display: flex; align-items: center; justify-content: center; }
+    /* El contenedor manda: el dibujo nunca agranda la celda (en pantallas grandes o al redimensionar). */
+    .ix { position: relative; flex: 1 1 0; width: 100%; min-height: 110px; overflow: hidden; container-type: size;
+      display: flex; align-items: center; justify-content: center; }
     .ix > * { transition: opacity .3s, filter .3s; }
-    .ix-svg { width: 100%; height: 100%; max-height: 100%; display: block; overflow: visible; }
+    .ix-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
     .ix-track { stroke: var(--wa-muted, #9aa0a6); stroke-opacity: .22; }
     .ix-ticks line { stroke: var(--wa-muted, #9aa0a6); stroke-opacity: .8; }
     .ix-scale { fill: var(--wa-muted, var(--ion-color-medium, #9aa0a6)); font-family: inherit; font-weight: 600; }
@@ -271,12 +268,14 @@ import {
     .ix.stale > :not(.ix-stale-badge) { opacity: .5; filter: grayscale(.6); }
     .ix-stale-badge { position: absolute; top: 2px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 700;
       padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, .18); color: #f59e0b; border: 1px solid rgba(245, 158, 11, .5); }
+    .ix.still .ix-wave, .ix.still .ix-bubbles circle, .ix.still .ix-val { animation: none !important; }
+    .ix.still .ix-bar-fill { transition: none !important; }
     @media (prefers-reduced-motion: reduce) { .ix-wave, .ix-bubbles circle, .ix.flash .ix-val { animation: none; } }
 
     /* Barra */
     .ix-bar { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 4px 6px; }
     .ix-bar-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .ix-bar-val { font-size: clamp(20px, 2.4vw, 34px); font-weight: 800; line-height: 1; white-space: nowrap; }
+    .ix-bar-val { font-size: clamp(18px, 16cqmin, 34px); font-weight: 800; line-height: 1; white-space: nowrap; }
     .ix-bar-val small { font-size: .45em; font-weight: 600; margin-left: 4px; color: var(--wa-muted, var(--ion-color-medium)); }
     .ix-trend { font-size: .45em; margin-left: 4px; }
     .ix-bar-pct { font-size: 14px; font-weight: 700; color: var(--wa-muted, var(--ion-color-medium)); }
@@ -381,6 +380,11 @@ export class IndicatorWidgetComponent implements OnInit, OnDestroy {
   tint(t: number) { return mixHex(this.valueColor, '#ffffff', t); }
   shade(t: number) { return mixHex(this.valueColor, '#000000', t); }
   thermoY(r: number) { return 162 - r * 138; }
+  /** Columna + bulbo como un solo trazo (sin uniones visibles); `top` = nivel del líquido. */
+  thermoLiquid(top: number) {
+    const y = Math.min(top, 147.17);
+    return `M62 153.17 V${y + 6} A6 6 0 0 1 74 ${y + 6} V153.17 A16 16 0 1 1 62 153.17 Z`;
+  }
   tankLevelY(r: number) { return 176 - r * 140; }
 
   /** Marcas principales del gauge: línea de `r1` a `r2` y etiqueta en `rl` (por defecto, hacia dentro). */
@@ -433,7 +437,7 @@ export class IndicatorWidgetComponent implements OnInit, OnDestroy {
     this.lastTime = time ?? this.lastTime;
     this.trend = this.cfg.showTrend ? trendOf(this.prev, v, this.cfg) : null;
     this.updateStale(false);
-    if (live) {
+    if (live && this.cfg.animate) {
       this.flash = false;
       this.cdr.detectChanges();
       this.flash = true;
@@ -455,7 +459,7 @@ export class IndicatorWidgetComponent implements OnInit, OnDestroy {
     cancelAnimationFrame(this.raf);
     const from = this.shown;
     const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (from === null || reduce || this.preview) {
+    if (from === null || reduce || this.preview || !this.cfg.animate) {
       this.shown = target;
       this.refresh();
       this.cdr.markForCheck();

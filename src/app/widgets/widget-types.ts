@@ -28,7 +28,7 @@ export type ConfigField = (
   | { kind: 'image'; key: string; label: string; tab: EditorTab }          // guarda la clave pública de mes_assets
   | { kind: 'number'; key: string; label: string; tab: EditorTab; placeholder?: string; min?: number; max?: number }
   | { kind: 'color'; key: string; label: string; tab: EditorTab }
-  | { kind: 'toggle'; key: string; label: string; tab: EditorTab }            // guarda 'Y' | 'N'
+  | { kind: 'toggle'; key: string; label: string; tab: EditorTab; defaultOn?: boolean } // guarda 'Y' | 'N'; defaultOn: sin valor se ve activo
   | { kind: 'select'; key: string; label: string; tab: EditorTab; options: SelectOption[] }
   | { kind: 'range'; key: string; label: string; tab: EditorTab; min: number; max: number }
   | { kind: 'icon'; key: string; label: string; tab: EditorTab; options: { value: string; label?: string; file?: string; paths?: string[] }[];

@@ -150,7 +150,7 @@
           </ion-item>
 
           <ion-item *ngSwitchCase="'toggle'" lines="none">
-            <ion-toggle [checked]="draft.params[f.key] === 'Y'" (ionChange)="toggleValue(f.key, $event.detail.checked)">
+            <ion-toggle [checked]="draft.params[f.key] === 'Y' || ($any(f).defaultOn && draft.params[f.key] == null)" (ionChange)="toggleValue(f.key, $event.detail.checked)">
               {{ f.label }}
             </ion-toggle>
           </ion-item>

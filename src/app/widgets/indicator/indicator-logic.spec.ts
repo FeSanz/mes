@@ -14,6 +14,8 @@ describe('indicator-logic', () => {
     const inv = readIndicator({ sensors: [{ min: 50, max: 10 }] });
     expect([inv.min, inv.max]).toEqual([10, 50]);
     expect(readIndicator({ sensors: [{ min: 5, max: 5 }] }).max).toBe(6);
+    expect(readIndicator({}).animate).toBeTrue();
+    expect(readIndicator({ animate: 'N' }).animate).toBeFalse();
   });
 
   it('colores por zonas o degradado', () => {

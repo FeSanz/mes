@@ -37,7 +37,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
       [footer]="lastTime && !compact ? 'Última actualización: ' + (lastTime | date: 'hh:mm a dd/MM/yyyy') : null"
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
-      <div #box class="oo" [class.row]="compact" [class.is-on]="isOn" [style.--oo-on]="onColor" [style.--oo-off]="offColor"
+      <div #box class="oo" [class.row]="compact" [class.is-on]="isOn" [class.still]="!animate" [style.--oo-on]="onColor" [style.--oo-off]="offColor"
         [style.--oo-gfx.px]="gfx" [attr.aria-label]="(data['name'] || '') + ': ' + stateLabel">
 
         <div class="oo-caption" *ngIf="isDisc && !compact">{{ sensorName }}</div>
@@ -95,7 +95,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
 
         <!-- Equipo realista: el dibujo no cambia; solo su piloto y las partes en movimiento -->
         <app-equip-art *ngIf="variant === 'real'" class="oo-real" [kind]="icon.value" [on]="isOn && !loading"
-          [light]="onColor" [body]="equipColor" [pulse]="pulse"></app-equip-art>
+          [light]="onColor" [body]="equipColor" [pulse]="pulse" [animate]="animate"></app-equip-art>
 
         <!-- Etiqueta -->
         <div *ngIf="variant === 'pill'" class="oo-pill">
@@ -124,6 +124,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
 
     .oo-pilot { width: var(--oo-gfx); height: var(--oo-gfx); flex-shrink: 0; display: block; overflow: visible; }
     .oo-pilot.pulse .oo-glow { animation: oo-pulse 2.2s ease-in-out infinite; }
+    .oo.still, .oo.still * { animation: none !important; }
     @keyframes oo-pulse { 50% { opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { .oo-pilot.pulse .oo-glow { animation: none; } }
     .oo-plate { font-size: clamp(11px, calc(var(--oo-gfx) * .11), 20px); font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
@@ -181,6 +182,8 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Prefijo de los degradados del piloto (únicos por instancia: Ionic puede tener otra página igual oculta). */
   readonly gid = 'oo-pl-' + OnoffComponent.seq;
   pulse = false;
+  /** 'N' en `animate` = sin giros ni pulso. */
+  animate = true;
   /** Colores del piloto según estado (encendido = lente clara con resplandor; apagado = lente oscura). */
   get pc(): PilotColors { return pilotColors(this.onColor, this.isOn && !this.loading); }
   loading = true;
@@ -215,6 +218,7 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
     const d = this.data || {};
     this.variant = ['icon', 'pill', 'pilot', 'real'].includes(d['variant']) ? d['variant'] : 'icon';
     this.pulse = d['pulse'] === 'Y';
+    this.animate = d['animate'] !== 'N';
     // El antiguo estilo "Indicador" ahora es el icono "Indicador" en estilo Icono (se ve igual).
     this.icon = getOnOffIcon(d['variant'] === 'indicator' ? 'indicator' : d['selectedIcon']);
     if (this.variant === 'real' && !EQUIP_ART_KINDS.includes(this.icon.value)) this.variant = 'icon'; // sin dibujo
