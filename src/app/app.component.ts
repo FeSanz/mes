@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
+import { NgZone } from '@angular/core';
 import { addIcons } from 'ionicons';
 import {
   IonAccordion,
@@ -433,6 +434,7 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit() {
+    this.setupEdgeGlow();
     try {
       const response = await this.api.GetRequestRender('userNumber');
       const count = parseInt(response.items);
@@ -452,19 +454,63 @@ export class AppComponent implements OnInit {
   private menuCtrl = inject(MenuController);
   /** El menú se abrió por pasar el mouse (se cierra al salir de él). */
   hoverOpened = false;
+  /** El menú está abierto (o abriéndose): no se muestra el brillo del borde. */
+  menuOpen = false;
   private edgeTimer: any = null;
   private leaveTimer: any = null;
+  private zone = inject(NgZone);
+  private glowEl: HTMLElement | null = null;
+  private glowShown = false;
+  /** Distancia (px) al borde a la que empieza el brillo y a la que se abre el menú. */
+  private static readonly GLOW_FROM = 120;
+  private static readonly OPEN_AT = 28;
 
-  /** Mouse en el borde izquierdo: abre el menú tras una pausa corta (evita aperturas al pasar de largo). */
+  /**
+   * Con el menú oculto, al acercar el mouse al borde izquierdo aparece un brillo a la altura del
+   * puntero que se intensifica al acercarse; a OPEN_AT px se abre el menú. Corre fuera de Angular
+   * (mousemove no dispara detección de cambios). Solo en equipos con mouse.
+   */
+  private setupEdgeGlow() {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    this.zone.runOutsideAngular(() => {
+      document.addEventListener('mousemove', (e) => this.onEdgeMove(e), { passive: true });
+      document.documentElement.addEventListener('mouseleave', () => { this.setGlow(0); this.edgeLeave(); });
+    });
+  }
+
+  private onEdgeMove(e: MouseEvent) {
+    const x = e.clientX;
+    if (this.menuOpen || !this.showMenu || x >= AppComponent.GLOW_FROM) {
+      this.setGlow(0);
+      this.edgeLeave();
+      return;
+    }
+    const k = 1 - x / AppComponent.GLOW_FROM;
+    this.setGlow(Math.pow(k, 1.5), e.clientY); // curva: tenue lejos, intenso junto a la orilla
+    if (x <= AppComponent.OPEN_AT) this.edgeEnter(); else this.edgeLeave();
+  }
+
+  private setGlow(k: number, y?: number) {
+    if (k === 0 && !this.glowShown) return;
+    if (!this.glowEl?.isConnected) this.glowEl = document.querySelector('.menu-glow');
+    if (!this.glowEl) return;
+    this.glowShown = k > 0;
+    this.glowEl.style.setProperty('--gi', k.toFixed(3));
+    if (y != null) this.glowEl.style.setProperty('--gy', `${Math.round(y)}px`);
+  }
+
+  /** Mouse junto a la orilla: abre el menú tras una pausa corta (evita aperturas al pasar de largo). */
   edgeEnter() {
-    clearTimeout(this.edgeTimer);
-    this.edgeTimer = setTimeout(async () => {
+    if (this.edgeTimer) return;
+    this.edgeTimer = setTimeout(() => this.zone.run(async () => {
+      this.edgeTimer = null;
       if (await this.menuCtrl.isOpen('main')) return;
       this.hoverOpened = true;
+      this.setGlow(0);
       this.menuCtrl.open('main');
-    }, 180);
+    }), 150);
   }
-  edgeLeave() { clearTimeout(this.edgeTimer); }
+  edgeLeave() { clearTimeout(this.edgeTimer); this.edgeTimer = null; }
   menuHoverIn() { clearTimeout(this.leaveTimer); }
   /** ion-menu cubre toda la pantalla (incluye el fondo): el mouse sobre el fondo cuenta como salir. */
   menuPointer(e: MouseEvent) {

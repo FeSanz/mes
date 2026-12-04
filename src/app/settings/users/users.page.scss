@@ -7,10 +7,9 @@ ion-modal.um-modal {
 }
 
 .um {
-  /* Ocupa el ancho disponible (2K incluido) con márgenes que crecen con la pantalla */
-  max-width: 2200px;
-  margin: 0 auto;
-  padding: clamp(10px, 1.6vw, 32px);
+  /* Todo el ancho (2K incluido), mismo margen que Dispositivos y los tableros */
+  width: 100%;
+  padding: 12px 16px 40px;
   display: flex;
   flex-direction: column;
   gap: 14px;

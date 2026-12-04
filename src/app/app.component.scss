@@ -553,15 +553,35 @@ ion-header ion-toolbar {
 // ========================================
 // MENÚ: borde para abrir con el mouse (2026-12-03)
 // ========================================
-.menu-edge {
+.menu-glow {
+  // brillo del borde: --gi (0–1) = qué tan cerca está el mouse, --gy = su altura (lo fija app.component.ts)
   position: fixed;
   left: 0;
   top: 0;
   bottom: 0;
-  width: 10px;
+  width: 160px;
   z-index: 50;
+  pointer-events: none;
+  opacity: var(--gi, 0);
+  transition: opacity 0.12s linear;
+  background: radial-gradient(110px 240px at 0 var(--gy, 50%),
+      rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.6),
+      rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.2) 45%,
+      transparent 75%);
+
+  // línea brillante pegada a la orilla, centrada en el mouse
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(var(--gy, 50%) - 110px);
+    width: 3px;
+    height: 220px;
+    border-radius: 0 3px 3px 0;
+    background: linear-gradient(transparent, rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.95), transparent);
+  }
 }
-@media (hover: none), (pointer: coarse) { .menu-edge { display: none; } }
+@media (hover: none), (pointer: coarse) { .menu-glow { display: none; } }
 
 // ========================================
 // ACORDEÓN: encabezado distinto del contenido (2026-12-03)
@@ -616,6 +636,8 @@ ion-accordion .accordion-content {
     border-radius: 1px;
     background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.25);
   }
+  // con buscador, la guía empieza debajo de él (2 + 4 + 36 de alto + 8 de aire)
+  &:has(.dash-search)::before { top: 50px; }
 }
 ion-accordion .submenu-item {
   --padding-start: 44px;

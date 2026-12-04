@@ -6,7 +6,7 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 
 ## Shell de la app
 
-- `app.component.*` — menú lateral siempre oculto (overlay `menuId="main"`): lo abre el botón o el borde izquierdo con el mouse (`.menu-edge`); lista y CRUD de **grupos de dashboards** (`dashboardsGroup/*`), reordenamiento, navegación a `/monitoring/:groupId`, selector de organización. Buscador (más de 5 grupos) y paginación: la lista ocupa como máximo ~50 % del alto de la ventana (`models/list-pager.ts` + spec: `filterByText`, `pageSizeFor`, `paginate`); al reordenar se muestran todos con scroll.
+- `app.component.*` — menú lateral siempre oculto (overlay `menuId="main"`): lo abre el botón o el mouse junto a la orilla izquierda (`.menu-glow`: brillo a la altura del mouse que se intensifica al acercarse); lista y CRUD de **grupos de dashboards** (`dashboardsGroup/*`), reordenamiento, navegación a `/monitoring/:groupId`, selector de organización. Buscador (más de 5 grupos) y paginación: la lista ocupa como máximo ~50 % del alto de la ventana (`models/list-pager.ts` + spec: `filterByText`, `pageSizeFor`, `paginate`); al reordenar se muestran todos con scroll.
 - `AuthGuard` — `localStorage.isLogged === 'true'`.
 - `models/design.ts` — `ToggleMenu()` para el split-pane (sin efecto desde 2026-12-03: el menú ya no se fija a un lado).
 
