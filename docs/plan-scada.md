@@ -49,7 +49,8 @@ Código en `src/app/widgets/scada/`:
 | `scada-diagram.component.ts` | Tuberías + símbolos + etiquetas; lo comparten widget y editor. |
 | `scada-widget.component.ts` | Widget: datos en vivo y pantalla completa. En la vista previa del editor, sin datos, se ve animado como demostración. |
 | `scada-editor.component.*` | Editor visual. |
-| `scada.spec.ts` | Pruebas del modelo y las reglas. |
+| `scada-themes.ts` | Plantillas de estilo (`SCADA_THEMES`, se guarda en `scada.theme`) y de objetos (`SCADA_OBJECTS`: bombeo, dos tanques, dosificación, motor, mediciones). |
+| `scada.spec.ts` | Pruebas del modelo, las reglas y las plantillas. |
 
 Cambios respecto a la propuesta:
 - Sin arreglo `labels`: los valores y textos son nodos (`value`, `text`).
@@ -76,7 +77,7 @@ Ejemplo en la BD: widget 393 del tablero 32 (Planta Demo).
 1. ✅ **Visor + símbolos base**: modelo, render, 6 símbolos (tanque, bomba, válvula, motor, valor, LED), tuberías con flujo, ligas a sensores y tema claro/oscuro. Diagrama de ejemplo para Planta Demo.
 2. ✅ **Editor visual**: paleta, arrastrar/mover/rotar/escalar, unir puertos con tuberías, imán a cuadrícula, deshacer/rehacer, copiar/pegar.
 3. **Interacción y control**: detalle al clic (valor + mini tendencia), acciones de control con confirmación y permisos, alarmas visibles (parpadeo, borde rojo).
-4. **Más símbolos y plantillas**: banda, ventilador, compresor, intercambiador, silos; plantillas de proceso (llenado, compresión de aire, bombeo) y fondo con imagen (plano subido).
+4. **Más símbolos y plantillas**: ✅ plantillas de estilo y de objetos (2026-12-04). Pendiente: banda, ventilador, compresor, intercambiador, silos y fondo con imagen (plano subido).
 5. **Pulido**: modo TV, rendimiento con 100+ símbolos, exportar como imagen, accesibilidad (teclado y lectores de pantalla).
 
 ## Decisiones

@@ -78,7 +78,10 @@ const indicatorFields = (kind: IndicatorFieldsKind): ConfigField[] => {
   }
   f.push(
     { kind: 'segment', key: 'colorMode', label: 'Color', tab: 'apariencia', options: [
-      { value: 'gradient', label: 'Degradado' }, { value: 'zones', label: 'Por zonas' }] },
+      { value: 'gradient', label: 'Degradado' }, { value: 'zones', label: 'Por zonas' }, { value: 'scale', label: 'Escala' }] },
+    { kind: 'colorScale', key: 'colorStops', label: 'Escala de color', tab: 'apariencia', showWhen: { key: 'colorMode', in: ['scale'] } },
+    { kind: 'segment', key: 'scaleBlend', label: 'Cambio de color', tab: 'apariencia', showWhen: { key: 'colorMode', in: ['scale'] }, options: [
+      { value: 'steps', label: 'Por tramos' }, { value: 'smooth', label: 'Suave' }] },
     { kind: 'number', key: 'lowLimit', label: 'Límite bajo', tab: 'datos', placeholder: 'Opcional' },
     { kind: 'number', key: 'highLimit', label: 'Límite alto', tab: 'datos', placeholder: 'Opcional' },
     { kind: 'toggle', key: 'showTrend', label: 'Mostrar tendencia', tab: 'apariencia' },

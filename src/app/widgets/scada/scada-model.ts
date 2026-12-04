@@ -40,6 +40,8 @@ export interface ScadaLink {
 export interface ScadaModel {
   version: 1;
   view: { w: number; h: number; grid: number };
+  /** Plantilla de estilo (scada-themes.ts); sin valor = como el tablero. */
+  theme?: string;
   nodes: ScadaNode[];
   links: ScadaLink[];
 }
@@ -61,6 +63,7 @@ export function normalizeScada(raw: any): ScadaModel {
   if (!src || typeof src !== 'object') return out;
   const v = src.view || {};
   out.view = { w: clamp(num(v.w, 1000), 200, 4000), h: clamp(num(v.h, 560), 120, 4000), grid: clamp(num(v.grid, 10), 2, 100) };
+  if (typeof src.theme === 'string' && /^[a-z0-9-]{1,30}$/.test(src.theme)) out.theme = src.theme;
   const ids = new Set<string>();
   for (const n of Array.isArray(src.nodes) ? src.nodes : []) {
     const def = SCADA_SYMBOLS.find(s => s.kind === n?.kind);

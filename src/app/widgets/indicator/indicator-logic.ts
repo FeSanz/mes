@@ -4,6 +4,7 @@
  * `orientation`) más opcionales nuevos; si faltan, se ve como antes (degradado mínimo → máximo).
  */
 import { interpolateColor } from '../widget-time';
+import { ColorStop, ScaleBlend, normStops, stopColor, stopSegments } from '../color-scale';
 
 export type IndicatorKind = 'arc' | 'thermo' | 'tank' | 'bar';
 export type GaugeStyle = 'arc' | 'needle' | 'dial';
@@ -27,8 +28,11 @@ export interface IndicatorConfig {
   decimals: number;
   minColor: string;
   maxColor: string;
-  /** 'zones': bajo/normal/alto según los límites; 'gradient': mínimo → máximo. */
-  colorMode: 'gradient' | 'zones';
+  /** 'zones': bajo/normal/alto según los límites; 'gradient': mínimo → máximo; 'scale': tramos por valor (2026-12-04). */
+  colorMode: 'gradient' | 'zones' | 'scale';
+  /** Escala por valor (`colorStops`) y su transición. */
+  stops: ColorStop[];
+  blend: ScaleBlend;
   low: number | null;
   high: number | null;
   target: number | null;
@@ -64,6 +68,8 @@ export function readIndicator(p: Record<string, any>): IndicatorConfig {
   const [c0, c1] = DEFAULT_COLORS[kind];
   const low = num(p?.['lowLimit']);
   const high = num(p?.['highLimit']);
+  const stops = normStops(p?.['colorStops']);
+  const mode = p?.['colorMode'];
   return {
     kind,
     gaugeStyle: (['arc', 'needle', 'dial'].includes(p?.['gaugeStyle']) ? p['gaugeStyle'] : 'arc') as GaugeStyle,
@@ -72,7 +78,9 @@ export function readIndicator(p: Record<string, any>): IndicatorConfig {
     decimals: Math.max(0, Math.min(6, Math.round(num(p?.['decimals']) ?? 1))),
     minColor: s.minColor || c0,
     maxColor: s.maxColor || c1,
-    colorMode: p?.['colorMode'] === 'zones' && (low !== null || high !== null) ? 'zones' : 'gradient',
+    colorMode: mode === 'scale' && stops.length ? 'scale' : mode === 'zones' && (low !== null || high !== null) ? 'zones' : 'gradient',
+    stops,
+    blend: p?.['scaleBlend'] === 'smooth' ? 'smooth' : 'steps',
     low, high,
     target: num(s.target),
     showTrend: p?.['showTrend'] !== 'N',
@@ -100,6 +108,10 @@ export function zoneOf(value: number | null, cfg: Pick<IndicatorConfig, 'low' | 
 
 /** Color del valor: por zonas (si hay límites y está activo) o degradado mínimo → máximo. */
 export function colorFor(value: number | null, cfg: IndicatorConfig): string {
+  if (cfg.colorMode === 'scale' && value !== null) {
+    const c = stopColor(cfg.stops, value, cfg.blend);
+    if (c) return c;
+  }
   if (cfg.colorMode === 'zones') {
     const z = zoneOf(value, cfg);
     if (z) return ZONE_COLORS[z];
@@ -180,6 +192,7 @@ export function arcPath(cx: number, cy: number, radius: number, a1: number, a2: 
 
 /** Tramos de zonas (bajo/normal/alto) como pares de posiciones 0–1 con su color. */
 export function zoneSegments(cfg: IndicatorConfig): { from: number; to: number; color: string }[] {
+  if (cfg.colorMode === 'scale') return stopSegments(cfg.stops, cfg.min, cfg.max, cfg.blend);
   if (cfg.low === null && cfg.high === null) return [];
   const lo = cfg.low === null ? 0 : ratio(cfg.low, cfg);
   const hi = cfg.high === null ? 1 : ratio(cfg.high, cfg);

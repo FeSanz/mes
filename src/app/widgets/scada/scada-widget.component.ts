@@ -9,6 +9,7 @@ import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { ScadaModel, normalizeScada, scadaSensorIds } from './scada-model';
 import { LinkState, NodeState, ScadaValues, computeStates } from './scada-bindings';
 import { ScadaDiagramComponent } from './scada-diagram.component';
+import { scadaTheme, themeVars } from './scada-themes';
 
 /**
  * Widget SCADA (2026-12-04): diagrama de proceso animado con datos en vivo.
@@ -33,7 +34,8 @@ import { ScadaDiagramComponent } from './scada-diagram.component';
 
     <ng-template #diagram>
       <svg class="scada-svg" [attr.viewBox]="'0 0 ' + model.view.w + ' ' + model.view.h" preserveAspectRatio="xMidYMid meet"
-        role="img" [attr.aria-label]="data['name'] || 'Diagrama'">
+        role="img" [attr.aria-label]="data['name'] || 'Diagrama'" [ngStyle]="themeVars">
+        <rect *ngIf="themeBg" x="0" y="0" [attr.width]="model.view.w" [attr.height]="model.view.h" rx="10" [attr.fill]="themeBg"></rect>
         <g scadaDiagram [model]="model" [nodes]="nodeStates" [links]="linkStates"></g>
       </svg>
     </ng-template>
@@ -88,6 +90,8 @@ export class ScadaWidgetComponent implements OnInit, OnChanges {
   linkStates: Record<string, LinkState> = {};
   error: string | null = null;
   full = false;
+  themeVars: Record<string, string> = {};
+  themeBg: string | null = null;
   private values: ScadaValues = {};
   private started = false;
 
@@ -97,6 +101,8 @@ export class ScadaWidgetComponent implements OnInit, OnChanges {
 
   ngOnChanges() {
     this.model = normalizeScada(this.data?.['scada']);
+    this.themeVars = themeVars(this.model.theme);
+    this.themeBg = scadaTheme(this.model.theme).bg;
     this.recompute();
     if (this.started) this.load();
   }

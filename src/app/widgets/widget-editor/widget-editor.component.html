@@ -323,6 +323,37 @@
             <ion-button fill="outline" size="small" (click)="addRule()"><ion-icon slot="start" name="add-outline"></ion-icon> Agregar regla</ion-button>
           </div>
 
+          <!-- Escala de color por valor (indicadores) -->
+          <div *ngSwitchCase="'colorScale'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="swatches">
+              <button type="button" *ngFor="let o of scalePresets" [class.on]="scalePresetId === o.id" [title]="o.label"
+                (click)="pickScale(o.id)"><b [style.background]="o.css"></b>{{ o.label }}</button>
+            </div>
+            <div class="scale-edit">
+              <div #scaleBar class="scale-bar" [style.background]="scaleCss">
+                <span *ngFor="let st of stops; let i = index; trackBy: trackByIndex" class="scale-handle" [hidden]="i === 0"
+                  [style.left.%]="scalePos(st.value) * 100" [style.--c]="st.color" [title]="st.value"
+                  (pointerdown)="dragStop($event, i, scaleBar)"><i>{{ st.value }}</i></span>
+              </div>
+              <div class="scale-ends"><span>{{ scaleRange[0] }}</span><span>{{ scaleRange[1] }}</span></div>
+            </div>
+            <div class="rule-row" *ngFor="let st of stops; let i = index; trackBy: trackByIndex">
+              <ngx-colors ngx-colors-trigger [(ngModel)]="st.color" (ngModelChange)="changed()"></ngx-colors>
+              <ng-container *ngIf="i === 0"><span class="rule-sep rule-grow">Menos de {{ stops[1]?.value }} {{ uom }}</span></ng-container>
+              <ng-container *ngIf="i > 0">
+                <span class="rule-sep">Desde</span>
+                <ion-input class="rule-num" type="number" aria-label="Desde" [(ngModel)]="st.value" [debounce]="600"
+                  (ionInput)="changed()" (ionBlur)="sortStops()"></ion-input>
+                <span class="rule-sep rule-grow">{{ uom }}</span>
+              </ng-container>
+              <ion-button *ngIf="stops.length > 2" fill="clear" color="danger" size="small" (click)="removeStop(i)" title="Quitar">
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
+            </div>
+            <ion-button fill="outline" size="small" (click)="addStop()"><ion-icon slot="start" name="add-outline"></ion-icon> Agregar color</ion-button>
+          </div>
+
           <!-- Anotaciones (chart) -->
           <div *ngSwitchCase="'annotations'" class="field-block">
             <ion-label color="primary">{{ f.label }}</ion-label>

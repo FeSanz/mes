@@ -2,6 +2,17 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Escala de color por valor (termómetro) y plantillas del SCADA
+
+- **Indicadores: color *Escala*** (Apariencia → Color, junto a *Degradado* y *Por zonas*): el color cambia por tramos de valor. Plantillas **Temperatura** (azul → verde fuerte → verde → amarillo → naranja → rojo), Calor, Frío, Verde, Semáforo y Violeta, repartidas entre el mínimo y el máximo del sensor. Los cortes se **arrastran en la barra** o se escriben ("Desde 35 °C"); se agregan o quitan colores. *Cambio de color*: **Por tramos** o **Suave** (mezcla entre tramos).
+  - Parámetros nuevos opcionales: `colorMode: 'scale'`, `colorStops` (`[{ value, color }]`, cada tramo va de su valor al siguiente) y `scaleBlend` (`'steps'` | `'smooth'`). Sin tramos se ve como *Degradado*.
+  - El termómetro (tubo y plano) muestra la **banda de colores** junto al tubo; el gauge y la barra, en su franja de zonas.
+  - Lógica en `widgets/color-scale.ts` (`stopColor`, `stopSegments`, `stopsFromPreset`; spec `color-scale.spec.ts`), `indicator-logic.ts`, campo `colorScale` en `widget-types.ts` y el editor de widgets.
+- **SCADA: plantillas de estilo** (editor del diagrama → Lienzo → *Estilo*): Como el tablero, Planta, Acero, Sala de control, Plano técnico y Alto contraste. Cambian fondo, contornos, cuerpos, tuberías y texto; se guarda en `scada.theme`.
+- **SCADA: plantillas de objetos** (paleta → *Plantillas*, clic o arrastrar): Bombeo, Dos tanques, Dosificación, Motor (con estado y velocidad) y Mediciones. Entran ya unidas con tuberías y seleccionadas; si no se suelta en un punto y chocan con lo dibujado, van debajo y el lienzo crece.
+  - Archivos: `scada/scada-themes.ts` (`SCADA_THEMES`, `themeVars`, `SCADA_OBJECTS`), `scada-model.ts` (`theme`), `scada-widget.component.ts`, `scada-editor.component.*`, `scada.spec.ts`.
+- 131 pruebas de widgets en verde. Sin cambios en el backend.
+
 ## 2026-12-04 — Redimensionar hacia abajo sin tope y Duplicar a otro tablero
 
 - **Redimensionar más allá de lo visible**: gridstack suma lo desplazado a la altura buscando el contenedor con scroll por `parentElement`, pero en Ionic es `.inner-scroll` (shadow DOM de `ion-content`) y nunca lo encontraba: el widget no crecía aunque la página bajara. Se parchea `Utils.getScrollElement` solo para el widget que se redimensiona (`dashboard-grid.component.ts`).

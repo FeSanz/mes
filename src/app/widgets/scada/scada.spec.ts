@@ -2,6 +2,7 @@ import {
   linkPoints, nextId, nodeBox, normalizeScada, pasteNodes, pathD, portPos, removeNodes, routeOrtho, scadaSensorIds, snap, starterScada,
 } from './scada-model';
 import { alarmState, computeStates, flowDuration, formatValue, linkState, nodeState, onState, rangeRatio } from './scada-bindings';
+import { SCADA_OBJECTS, themeVars } from './scada-themes';
 
 describe('scada-model', () => {
   it('normaliza: descarta tipos desconocidos, ids repetidos y tuberías sueltas', () => {
@@ -132,5 +133,30 @@ describe('scada-bindings', () => {
     const st = computeStates(m, {}, true);
     expect(st.nodes['p1'].run).toBeTrue();
     expect(st.links['l1'].flow).toBeGreaterThan(0);
+  });
+});
+
+describe('SCADA plantillas', () => {
+  it('guarda el estilo válido y descarta el raro', () => {
+    expect(normalizeScada({ theme: 'control' }).theme).toBe('control');
+    expect(normalizeScada({ theme: '<x>' }).theme).toBeUndefined();
+  });
+  it('las plantillas de objetos son diagramas válidos', () => {
+    for (const o of SCADA_OBJECTS) {
+      const m = normalizeScada({ nodes: o.nodes, links: o.links });
+      expect(m.nodes.length).withContext(o.id).toBe(o.nodes.length);
+      expect(m.links.length).withContext(o.id).toBe(o.links.length);
+    }
+  });
+  it('insertar una plantilla dos veces no repite ids', () => {
+    const o = SCADA_OBJECTS[0];
+    let m = pasteNodes(normalizeScada(null), o.nodes, o.links, 0, 0).model;
+    m = pasteNodes(m, o.nodes, o.links, 50, 50).model;
+    expect(new Set(m.nodes.map(n => n.id)).size).toBe(o.nodes.length * 2);
+    expect(m.links.length).toBe(o.links.length * 2);
+  });
+  it('tema sin fondo no cambia colores', () => {
+    expect(themeVars('')).toEqual({});
+    expect(themeVars('control')['--sc-pipe']).toBeTruthy();
   });
 });

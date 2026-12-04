@@ -22,6 +22,7 @@ import { INHERIT, OrgDashboardSettings, withOrgDefaults } from '../widget-appear
 import { WidgetStyle } from '../widget-style';
 import { StyleEditorComponent } from '../style-editor/style-editor.component';
 import { PresetThumbComponent } from './preset-thumb.component';
+import { SCALE_PRESETS, normStops, scalePresetCss, stopSegments, stopsFromPreset } from '../color-scale';
 import { contrastText } from '../widget-shell/widget-shell.component';
 
 /**
@@ -197,6 +198,11 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
       const withRules = this.def?.presets?.find(x => x.params['colorMode'] === 'rules');
       if (withRules) p['rules'] = JSON.parse(JSON.stringify(withRules.params['rules']));
     }
+    // "Escala" sin tramos: arranca con la de temperatura entre el mínimo y el máximo del sensor
+    if (p && p['colorMode'] === 'scale' && this.def?.fields.some(f => f.kind === 'colorScale') && !(p['colorStops'] || []).length) {
+      p['colorStops'] = stopsFromPreset('temperatura', ...this.scaleRange);
+      p['scaleBlend'] ||= 'steps';
+    }
     this.presetId = matchPreset(p || {}, this.def?.presets);
     this.colorPresetId = matchPreset(p || {}, this.def?.colorPresets);
     this.schedulePreview();
@@ -303,6 +309,85 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     if (Number(rule.to) <= Number(rule.from)) rule.to = Number(rule.from) + 1;
     if (index < rules.length - 1) rules[index + 1].from = Number(rule.to);
     this.changed();
+  }
+
+  // escala de color por valor (indicadores, 2026-12-04)
+  readonly scalePresets = Object.keys(SCALE_PRESETS).map(id => ({ id, label: SCALE_PRESETS[id].label, css: scalePresetCss(id) }));
+  get stops(): { value: number; color: string }[] { return this.draft?.params['colorStops'] || []; }
+  get uom(): string { return this.draft?.params['sensors']?.[0]?.uom || ''; }
+  /** Mín. y máx. del sensor (la barra cubre ese rango). */
+  get scaleRange(): [number, number] {
+    const s = this.draft?.params['sensors']?.[0] || {};
+    const n = (v: any, d: number) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? d : Number(v));
+    let a = n(s.min, 0), b = n(s.max, 100);
+    if (b < a) [a, b] = [b, a];
+    return [a, b === a ? a + 1 : b];
+  }
+  get scalePresetId(): string | null {
+    const cols = this.stops.map(s => String(s.color).toLowerCase()).join();
+    return Object.keys(SCALE_PRESETS).find(id => SCALE_PRESETS[id].colors.join().toLowerCase() === cols) || null;
+  }
+  get scaleCss(): string {
+    const [a, b] = this.scaleRange;
+    const segs = stopSegments(normStops(this.stops), a, b, this.draft?.params['scaleBlend'] === 'smooth' ? 'smooth' : 'steps');
+    return segs.length ? `linear-gradient(90deg, ${segs.map(x => `${x.color} ${x.from * 100}% ${x.to * 100}%`).join(', ')})` : 'transparent';
+  }
+  scalePos(v: number): number {
+    const [a, b] = this.scaleRange;
+    return Math.max(0, Math.min(1, (Number(v) - a) / (b - a)));
+  }
+  pickScale(id: string) {
+    if (!this.draft) return;
+    this.draft.params['colorStops'] = stopsFromPreset(id, ...this.scaleRange);
+    this.draft.params['scaleBlend'] ||= 'steps';
+    this.changed();
+  }
+  private scaleStep(): number {
+    const [a, b] = this.scaleRange, span = b - a;
+    return span >= 50 ? 1 : span >= 5 ? 0.5 : span >= 1 ? 0.1 : 0.01;
+  }
+  addStop() {
+    if (!this.draft) return;
+    const st = [...this.stops].sort((x, y) => x.value - y.value);
+    const [a, b] = this.scaleRange;
+    const last = st[st.length - 1];
+    const value = last ? Math.min(b, Number(last.value) + (b - a) / 10) : a;
+    this.draft.params['colorStops'] = [...st, { value: +value.toFixed(4), color: randomColor() }];
+    this.changed();
+  }
+  removeStop(i: number) {
+    if (!this.draft || this.stops.length <= 2) return;
+    this.draft.params['colorStops'] = this.stops.filter((_, k) => k !== i);
+    this.changed();
+  }
+  sortStops() {
+    if (!this.draft) return;
+    const st = this.stops.filter(s => Number.isFinite(Number(s.value)));
+    st.sort((x, y) => Number(x.value) - Number(y.value));
+    this.draft.params['colorStops'] = st.map(s => ({ value: Number(s.value), color: s.color }));
+    this.changed();
+  }
+  /** Arrastrar un corte: queda entre sus vecinos y se redondea al paso de la escala. */
+  dragStop(e: PointerEvent, i: number, bar: HTMLElement) {
+    if (!this.draft || i === 0) return;
+    e.preventDefault();
+    const el = e.currentTarget as HTMLElement;
+    el.setPointerCapture?.(e.pointerId);
+    const [a, b] = this.scaleRange, step = this.scaleStep();
+    const move = (ev: PointerEvent) => {
+      const r = bar.getBoundingClientRect();
+      const st = this.stops;
+      const lo = Number(st[i - 1]?.value ?? a), hi = Number(st[i + 1]?.value ?? b);
+      let v = a + ((ev.clientX - r.left) / r.width) * (b - a);
+      v = Math.round(v / step) * step;
+      st[i].value = +Math.max(lo, Math.min(hi, v)).toFixed(4);
+      this.changed();
+      this.cdr.markForCheck();
+    };
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
   }
 
   // anotaciones (chart)

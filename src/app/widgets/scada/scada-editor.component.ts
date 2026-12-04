@@ -8,7 +8,7 @@ import { addIcons } from 'ionicons';
 import {
   addOutline, arrowRedoOutline, arrowUndoOutline, beakerOutline, clipboardOutline, closeOutline, cogOutline, contractOutline, copyOutline,
   gitCommitOutline, gridOutline, layersOutline, pauseOutline, playOutline, radioButtonOnOutline, refreshOutline, removeOutline,
-  scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline,
+  scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline, swapHorizontalOutline, flaskOutline,
 } from 'ionicons/icons';
 import {
   Pt, ScadaLink, ScadaModel, ScadaNode, nextId, nodeBox, normalizeScada, pasteNodes, portPos, removeNodes, routeOrtho, pathD, snap,
@@ -16,6 +16,7 @@ import {
 import { PROP_LABELS, SCADA_SYMBOLS, ScadaProp, ScadaSymbolDef, symbolDef } from './scada-symbols';
 import { computeStates } from './scada-bindings';
 import { ScadaDiagramComponent } from './scada-diagram.component';
+import { SCADA_OBJECTS, SCADA_THEMES, ScadaObjectTemplate, scadaTheme, themeVars } from './scada-themes';
 
 /** Portapapeles compartido entre aperturas del editor (copiar en un widget, pegar en otro). */
 let clipboard: { nodes: ScadaNode[]; links: ScadaLink[] } | null = null;
@@ -48,6 +49,8 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
   @ViewChild('stage', { static: true }) stage!: ElementRef<HTMLDivElement>;
 
   readonly symbols = SCADA_SYMBOLS;
+  readonly objects = SCADA_OBJECTS;
+  readonly themes = SCADA_THEMES;
   readonly propLabels = PROP_LABELS;
   readonly uid = 'sce' + Math.random().toString(36).slice(2, 7);
 
@@ -69,7 +72,7 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
     addIcons({
       addOutline, arrowRedoOutline, arrowUndoOutline, beakerOutline, clipboardOutline, closeOutline, cogOutline, contractOutline, copyOutline,
       gitCommitOutline, gridOutline, layersOutline, pauseOutline, playOutline, radioButtonOnOutline, refreshOutline, removeOutline,
-      scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline,
+      scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline, swapHorizontalOutline, flaskOutline,
     });
   }
 
@@ -94,7 +97,13 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
     this.refreshStates();
     this.cdr.markForCheck();
   }
-  private refreshStates() { this.states = computeStates(this.m, {}, this.animate); }
+  private refreshStates() {
+    this.states = computeStates(this.m, {}, this.animate);
+    this.themeVars = themeVars(this.m.theme);
+    this.themeBg = scadaTheme(this.m.theme).bg;
+  }
+  themeVars: Record<string, string> = {};
+  themeBg: string | null = null;
   get portR() { return 6 / Math.max(this.view.s, 0.6); }
   /** Guarda el estado actual en el historial y aplica el cambio. */
   private change(fn: (m: ScadaModel) => ScadaModel) {
@@ -192,14 +201,54 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
     this.change(m => ({ ...m, nodes: [...m.nodes, n] }));
     this.select([id]);
   }
+  /** Inserta una plantilla de objetos centrada en la vista (o en `at`). */
+  addObject(t: ScadaObjectTemplate, at?: Pt) {
+    const boxes = t.nodes.map(nodeBox);
+    const x0 = Math.min(...boxes.map(b => b.x)), y0 = Math.min(...boxes.map(b => b.y));
+    const w = Math.max(...boxes.map(b => b.x + b.w)) - x0, h = Math.max(...boxes.map(b => b.y + b.h)) - y0;
+    const [cx, cy] = at || this.center();
+    const g = this.m.view.grid;
+    let nx = Math.max(0, Math.min(this.m.view.w - w, cx - w / 2)), ny = Math.max(0, Math.min(this.m.view.h - h, cy - h / 2));
+    // Sin soltar en un punto y encima de lo dibujado: va debajo del contenido (el lienzo crece si hace falta).
+    const used = this.m.nodes.map(nodeBox);
+    const hits = (x: number, y: number) => used.some(b => x < b.x + b.w + 20 && x + w + 20 > b.x && y < b.y + b.h + 30 && y + h + 30 > b.y);
+    if (!at && used.length && hits(nx, ny)) {
+      nx = Math.max(0, Math.min(...used.map(b => b.x)));
+      ny = Math.max(...used.map(b => b.y + b.h)) + 50;
+    }
+    const dx = snap(nx, g, this.snapOn) - x0, dy = snap(ny, g, this.snapOn) - y0;
+    const res = pasteNodes(this.m, t.nodes, t.links, dx, dy);
+    const needH = snap(ny + h + 50, g), needW = snap(nx + w + 40, g);
+    if (needH > res.model.view.h || needW > res.model.view.w) {
+      res.model.view = { ...res.model.view, h: Math.min(4000, Math.max(res.model.view.h, needH)), w: Math.min(4000, Math.max(res.model.view.w, needW)) };
+    }
+    this.change(() => res.model);
+    this.select(res.added);
+    setTimeout(() => this.fit());
+  }
+  onObjectDrag(e: DragEvent, id: string) {
+    e.dataTransfer?.setData('text/scada-object', id);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+  }
+  setTheme(id: string) {
+    if ((this.m.theme || '') === id) return;
+    this.change(m => {
+      const out = { ...m };
+      if (id) out.theme = id; else delete out.theme;
+      return out;
+    });
+  }
   onPaletteDrag(e: DragEvent, kind: string) {
     e.dataTransfer?.setData('text/scada-kind', kind);
     if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
   }
   onDragOver(e: DragEvent) {
-    if (e.dataTransfer?.types.includes('text/scada-kind')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+    const t = e.dataTransfer?.types;
+    if (t && (t.includes('text/scada-kind') || t.includes('text/scada-object'))) { e.preventDefault(); e.dataTransfer!.dropEffect = 'copy'; }
   }
   onDrop(e: DragEvent) {
+    const obj = this.objects.find(o => o.id === e.dataTransfer?.getData('text/scada-object'));
+    if (obj) { e.preventDefault(); this.addObject(obj, this.toModel(e.clientX, e.clientY)); return; }
     const kind = e.dataTransfer?.getData('text/scada-kind');
     if (!kind) return;
     e.preventDefault();

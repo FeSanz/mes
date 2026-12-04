@@ -32,20 +32,25 @@
         [title]="'Agregar ' + s.label">
         <ion-icon [name]="s.icon"></ion-icon><span>{{ s.label }}</span>
       </button>
+      <div class="se-pal-title">Plantillas</div>
+      <button type="button" *ngFor="let o of objects" class="se-sym se-obj" draggable="true" (dragstart)="onObjectDrag($event, o.id)" (click)="addObject(o)"
+        [title]="'Agregar ' + o.label">
+        <ion-icon [name]="o.icon"></ion-icon><span>{{ o.label }}</span>
+      </button>
     </aside>
 
     <!-- Lienzo -->
     <div #stage class="se-stage" [class.panning]="drag?.kind === 'pan'" [class.linking]="drag?.kind === 'link'"
       (wheel)="onWheel($event)" (pointerdown)="onDown($event)" (pointermove)="onMove($event)" (pointerup)="onUp($event)" (pointercancel)="onUp($event)"
       (dragover)="onDragOver($event)" (drop)="onDrop($event)">
-      <svg class="se-svg scada-svg">
+      <svg class="se-svg scada-svg" [ngStyle]="themeVars">
         <defs>
           <pattern [attr.id]="uid + 'g'" [attr.width]="m.view.grid" [attr.height]="m.view.grid" patternUnits="userSpaceOnUse">
             <circle [attr.cx]="0.9" [attr.cy]="0.9" r="0.9" class="se-dot"></circle>
           </pattern>
         </defs>
         <g [attr.transform]="viewT">
-          <rect class="se-canvas" x="0" y="0" [attr.width]="m.view.w" [attr.height]="m.view.h" rx="6"></rect>
+          <rect class="se-canvas" x="0" y="0" [attr.width]="m.view.w" [attr.height]="m.view.h" rx="6" [style.fill]="themeBg"></rect>
           <rect *ngIf="snapOn" x="0" y="0" [attr.width]="m.view.w" [attr.height]="m.view.h" [attr.fill]="'url(#' + uid + 'g)'" pointer-events="none"></rect>
 
           <g scadaDiagram [model]="m" [nodes]="states.nodes" [links]="states.links" [selected]="sel"></g>
@@ -171,6 +176,14 @@
       <!-- Diagrama -->
       <ng-container *ngIf="!sel.size">
         <div class="se-head"><ion-icon name="scan-outline"></ion-icon><strong>Lienzo</strong></div>
+        <div class="se-f"><span>Estilo</span>
+          <div class="se-themes">
+            <button type="button" *ngFor="let t of themes" [class.on]="(m.theme || '') === t.id" (click)="setTheme(t.id)" [title]="t.label">
+              <b [style.background]="t.bg || 'var(--ion-background-color, #fff)'" [style.color]="t.line || 'currentColor'"><i [style.background]="t.pipe || 'currentColor'"></i></b>
+              <small>{{ t.label }}</small>
+            </button>
+          </div>
+        </div>
         <div class="se-row">
           <label class="se-f"><span>Ancho</span><input type="number" [ngModel]="m.view.w" (focus)="beginEdit()" (ngModelChange)="setView('w', $event)" (change)="endEdit()"></label>
           <label class="se-f"><span>Alto</span><input type="number" [ngModel]="m.view.h" (focus)="beginEdit()" (ngModelChange)="setView('h', $event)" (change)="endEdit()"></label>

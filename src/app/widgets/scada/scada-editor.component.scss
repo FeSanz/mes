@@ -36,6 +36,9 @@
 .se-sym:hover { border-color: rgba(var(--ion-color-primary-rgb), .55); }
 .se-sym:active { cursor: grabbing; }
 
+.se-pal-title { margin: 8px 0 0; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ion-color-medium); text-align: center; }
+.se-obj ion-icon { color: var(--ion-color-secondary, #6366f1); }
+
 /* Lienzo */
 .se-stage { position: relative; flex: 1; min-width: 0; overflow: hidden; touch-action: none; user-select: none; cursor: default;
   background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .035); }
@@ -84,6 +87,13 @@
 .se-check { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; }
 .se-btns { margin-top: 2px; }
 .se-btns .se-btn { flex: 1; }
+.se-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.se-themes button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px; border-radius: 9px; border: 1.5px solid var(--se-line);
+  background: transparent; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.se-themes button.on { border-color: var(--ion-color-primary); }
+.se-themes b { position: relative; display: block; width: 100%; height: 26px; border-radius: 6px; border: 1px solid var(--se-line); overflow: hidden; }
+.se-themes b i { position: absolute; left: 12%; right: 12%; top: 50%; height: 5px; margin-top: -2.5px; border-radius: 3px; box-shadow: 0 0 0 1.5px currentColor; opacity: .9; }
+.se-themes small { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .se-note { margin: 0; font-size: 12px; color: var(--ion-color-medium); }
 
 @media (max-width: 900px) {

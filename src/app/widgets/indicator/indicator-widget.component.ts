@@ -123,6 +123,8 @@ import {
         <svg *ngIf="cfg.kind === 'thermo' && cfg.look === 'flat'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
           <rect x="44" y="18" width="22" height="164" rx="11" class="ix-flat-track"></rect>
           <rect x="44" [attr.y]="flatY(r) - 11" width="22" [attr.height]="182 - flatY(r) + 11" rx="11" [attr.fill]="valueColor"></rect>
+          <!-- banda de colores (escala o zonas) -->
+          <rect *ngFor="let z of zones" x="36" [attr.y]="flatY(z.to)" width="4" [attr.height]="flatY(z.from) - flatY(z.to) + .3" [attr.fill]="z.color"></rect>
           <g class="ix-ticks">
             <line *ngFor="let t of ticks" x1="72" [attr.y1]="flatY(pos(t))" x2="80" [attr.y2]="flatY(pos(t))" stroke-width="1.6"></line>
           </g>
@@ -156,6 +158,8 @@ import {
           <path [attr.d]="thermoLiquid(thermoY(r))" [attr.fill]="url('liq')"></path>
           <path d="M58 26 V146" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
           <path d="M57 164 A12 12 0 0 1 64 156" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
+          <!-- banda de colores (escala o zonas) -->
+          <rect *ngFor="let z of zones" x="46" [attr.y]="thermoY(z.to)" width="4" [attr.height]="thermoY(z.from) - thermoY(z.to) + .3" [attr.fill]="z.color"></rect>
           <!-- escala -->
           <g class="ix-ticks">
             <line *ngFor="let t of ticks" x1="86" [attr.y1]="thermoY(pos(t))" x2="95" [attr.y2]="thermoY(pos(t))" stroke-width="1.6"></line>

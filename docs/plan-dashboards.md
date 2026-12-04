@@ -158,6 +158,7 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 - [x] Tablero nuevo con estilo inicial (copiar el abierto o un tema) y modal sin scroll (2026-12-04).
 - [x] Icono por tablero en el menú (`settings.icon`), organización en el encabezado del modal y tablero 32 *Catálogo de widgets* (2026-12-04).
 - [x] Visor con zoom para el widget Imagen y brillo de Disponibilidad sin recorte (2026-12-04).
+- [x] Escala de color por valor en indicadores (plantilla Temperatura, cortes arrastrables) y plantillas de estilo y objetos del SCADA (2026-12-04).
 - [x] Widget SCADA, fases 1 y 2: visor animado con datos en vivo, 7 símbolos, tuberías con flujo y editor visual ([plan-scada.md](plan-scada.md)) (2026-12-04).
 - [x] Redimensionar widgets más allá de lo visible y Duplicar a otro tablero (copiar o mover) (2026-12-04).
 - [ ] Widget SCADA, fases 3–5: detalle al clic y control, más símbolos y plantillas, fondo con imagen, modo TV.
