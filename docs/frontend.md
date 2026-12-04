@@ -66,6 +66,7 @@ Fase 2 del plan. Todo nuevo tipo de widget se registra aquí.
 | `style-editor/` | Editor de estilo (campos o CSS) usado en Configuración general (tablero) y en el editor de widgets (Apariencia). Input `value`, output `styleChange` (ya validado). |
 | `content/` | Widgets de contenido sin datos: `banner-`, `text-`, `image-`, `clock-`, `separator-widget`. Utilidades: `mini-markdown.ts` (HTML escapado), `content-utils.ts` (`safeLink`, `safeColor`). |
 | `widget-time.ts` | `rangeFromOption`, `interpolateColor`. |
+| `chart-navigator/` | Barra para acercar/recortar el tiempo de la *Serie de tiempo*: miniatura SVG (`seriesPaths`, reduce a mín./máx. por columna) y ventana arrastrable (`clampRange`). |
 | `heatgrid/` | Mapa de calor día × hora (`heatgrid`): `buildHeatGrid`, paletas `HEAT_PALETTES`, componente sin ApexCharts que llena la celda. |
 | `dashboard-themes.ts` | Temas predefinidos del tablero (Original, Noche, Limpio, Grafito), cada uno con colores claro y oscuro; `pickStyle` (elige la variante según la app) y `matchTheme`. |
 | `widget-appearance.ts` | Apariencia: `OrgDashboardSettings` (tema, fondos, encabezado, título, esquinas) + claves del widget `headerStyle`/`titleAlign`/`cardRadius` → `resolveAppearance`. Se aplica con el contenedor `.wa` del host y las reglas de `global.scss`. |

@@ -32,6 +32,8 @@
     <apx-chart #splineChart [series]="chartOptions.series" [chart]="chartOptions.chart" [xaxis]="chartOptions.xaxis"
       *ngIf="showChart" [stroke]="chartOptions.stroke" [tooltip]="chartOptions.tooltip" [legend]="chartOptions.legend"
       [dataLabels]="chartOptions.dataLabels"></apx-chart>
+    <app-chart-navigator *ngIf="showChart && showNavigator && navVersion" [series]="$any(chartOptions.series)" [version]="navVersion"
+      [range]="zoomRange" (rangeChange)="onNavigatorRange($event)"></app-chart-navigator>
   </ion-card-content>
 </ion-card>
 <ion-popover trigger="popover-spline-${{data['dashboard_id']}}" [dismissOnSelect]="true" showBackdrop="false">

@@ -2,6 +2,17 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Gráficas: barra para acercar y recortar el tiempo
+
+- **Barra de navegación** bajo la *Serie de tiempo* (como la de Ubidots): miniatura de todo el periodo con una ventana.
+  - Arrastrar sobre la barra: elegir un periodo; arrastrar la ventana: moverlo; arrastrar sus orillas: estirarlo o recortarlo; clic: centrar la ventana ahí.
+  - Doble clic o la etiqueta *"20:04 – 21:05 · Ver todo"*: quitar el acercamiento.
+  - Sincronizada con el zoom, el desplazamiento y el botón de inicio de la propia gráfica. Los datos en vivo no quitan el acercamiento.
+  - Activa por defecto; se apaga en *Editar → Apariencia → Barra para acercar y recortar el tiempo* (`parameters.navigator = 'N'`).
+  - `widgets/chart-navigator/` (lógica + spec + componente SVG), `components/charts/charts.component.*`.
+- **Hora del eje y del tooltip en 24 h**: el formato era `hh:mm` (12 h sin a.m./p.m.), así que las 21:00 se mostraban como 09:00.
+- Los estilos de "llenar la celda" de la gráfica solo aplican dentro de la cuadrícula (`:host(.fill)`); la gráfica se vuelve a medir al aparecer la barra.
+
 ## 2026-12-03 — Mapa de calor nuevo y gráficas sin scroll
 
 - **Mapa de calor** (tipo `heatgrid`, galería → Gráficas): cuadrícula día × hora que llena el widget sin scroll. Paletas Calor, Frío, Verde, Semáforo y Violeta; leyenda con mínimo y máximo; horas sin datos en gris y horas futuras punteadas; al pasar el cursor muestra día, hora y valor. Opciones: cálculo por hora (promedio, máx., mín., mediana, suma, conteo), decimales, valor en cada celda, redondeo, escala fija opcional y ventana (hoy → este mes, también con el rango del tablero). Se actualiza en vivo (máx. una recarga por minuto). Respeta el estilo del tablero (claro/oscuro).

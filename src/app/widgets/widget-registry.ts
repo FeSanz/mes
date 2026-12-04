@@ -167,6 +167,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       sensorsField('Sensores', { multiple: true, color: true }),
       { kind: 'select', key: 'chartType', label: 'Estilo', tab: 'apariencia', options: [
         { value: 'area', label: 'Área' }, { value: 'line', label: 'Líneas' }, { value: 'bar', label: 'Barras' }] },
+      { kind: 'toggle', key: 'navigator', label: 'Barra para acercar y recortar el tiempo', tab: 'apariencia', defaultOn: true },
       { kind: 'number', key: 'yMin', label: 'Eje Y mínimo (opcional)', tab: 'avanzado' },
       { kind: 'number', key: 'yMax', label: 'Eje Y máximo (opcional)', tab: 'avanzado' },
       { kind: 'annotations', key: 'annotations', label: 'Anotaciones', tab: 'avanzado' },

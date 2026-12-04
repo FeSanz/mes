@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef, AfterViewInit, ElementRef, NgZone } from '@angular/core';
+import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef, AfterViewInit, ElementRef, NgZone, HostBinding } from '@angular/core';
 import { observeSize } from 'src/app/widgets/size-observer';
+import { ChartNavigatorComponent } from 'src/app/widgets/chart-navigator/chart-navigator.component';
+import { NavRange, extent } from 'src/app/widgets/chart-navigator/chart-navigator';
 import { NgModel } from '@angular/forms';
 import {
   IonCard, IonCardHeader, IonText, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonItemOption, IonItemOptions,
@@ -42,7 +44,7 @@ export type ChartOptions = {
   standalone: true,
   imports: [FormsModule, CommonModule, NgApexchartsModule, NgxColorsModule, IonText, IonCard, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonAccordion, IonAccordionGroup,
     IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonInput, IonItemOption, IonItemOptions, IonItemSliding,
-    IonHeader, IonTitle, IonSelect, IonSelectOption, IonModal, CdkDragHandle, IonDatetime, IonDatetimeButton, IonToggle],
+    IonHeader, IonTitle, IonSelect, IonSelectOption, IonModal, CdkDragHandle, IonDatetime, IonDatetimeButton, IonToggle, ChartNavigatorComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class ChartsComponent implements OnInit, AfterViewInit {
@@ -55,6 +57,7 @@ export class ChartsComponent implements OnInit, AfterViewInit {
   @Input() refreshData: boolean = false;
   /** Fase 3: dentro de la cuadrícula 2D la gráfica ocupa todo el alto de su celda (si no, 350 px como siempre). */
   @Input() fillHeight = false;
+  @HostBinding('class.fill') get fillClass() { return this.fillHeight; }
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
   /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
@@ -124,6 +127,12 @@ export class ChartsComponent implements OnInit, AfterViewInit {
             }
           }
         },
+        events: {
+          // La barra de navegación sigue al zoom/desplazamiento de la gráfica (y al botón de inicio).
+          zoomed: (_c: any, e: any) => this.onChartZoom(e?.xaxis),
+          scrolled: (_c: any, e: any) => this.onChartZoom(e?.xaxis),
+          beforeResetZoom: () => { this.onChartZoom(null); return undefined as any; },
+        },
         zoom: {
           enabled: true,
           type: 'x',
@@ -142,14 +151,14 @@ export class ChartsComponent implements OnInit, AfterViewInit {
         type: "datetime",
         labels: {
           datetimeUTC: false,
-          format: "dd/MM/yy hh:mm"
+          format: "dd/MM/yy HH:mm"
         }
       },
       yaxis: {
       },
       tooltip: {
         x: {
-          format: "dd/MM/yy hh:mm"
+          format: "dd/MM/yy HH:mm"
         }
       },
       legend: {
@@ -171,18 +180,49 @@ export class ChartsComponent implements OnInit, AfterViewInit {
   private destroyRef = inject(DestroyRef);
   private fitTimer: any = null;
 
+  // ------------------------------------------------ barra de navegación (2026-12-03)
+  /** Periodo visible (null = todo). */
+  zoomRange: NavRange | null = null;
+  /** Sube cuando cambian los datos, para que la barra se redibuje. */
+  navVersion = 0;
+  get showNavigator(): boolean { return this.widgetData?.navigator !== 'N'; }
+
+  onNavigatorRange(r: NavRange | null) {
+    this.zoomRange = r;
+    const e = extent(this.chartOptions.series as any);
+    if (!this.chart || !e) return;
+    r ? this.chart.zoomX(r.min, r.max) : this.chart.zoomX(e.x0, e.x1);
+  }
+
+  private onChartZoom(x: { min?: number; max?: number } | null) {
+    const e = extent(this.chartOptions.series as any);
+    const r = x && Number.isFinite(x.min) && Number.isFinite(x.max) ? { min: x.min!, max: x.max! } : null;
+    this.zoomRange = r && e && (r.min > e.x0 || r.max < e.x1) ? r : null;
+    this.changeDetector.detectChanges();
+  }
+
+  /** Tras recibir datos se conserva el acercamiento elegido. */
+  private afterDataUpdate() {
+    this.navVersion++;
+    if (this.zoomRange && this.chart) this.chart.zoomX(this.zoomRange.min, this.zoomRange.max);
+  }
+
   /**
    * En la cuadrícula la gráfica toma el alto de su celda (2026-12-03). Si se dibujó cuando la celda
    * aún medía 0 (queda con alto NaN y sin series), o la celda cambia de tamaño, se vuelve a medir.
    */
   ngAfterViewInit() {
     if (!this.fillHeight) return;
-    const content = this.hostEl.nativeElement.querySelector('ion-card-content');
+    // se observa la gráfica (no la tarjeta): su alto cambia también al aparecer la barra de navegación
+    const content = this.hostEl.nativeElement.querySelector('apx-chart') || this.hostEl.nativeElement.querySelector('ion-card-content');
     if (!content) return;
     const stop = observeSize(content, this.zone, (_w, h) => {
       if (h <= 0) return;
       clearTimeout(this.fitTimer);
-      this.fitTimer = setTimeout(() => this.chart?.updateOptions({ chart: { height: '100%' } }, false, false), 120);
+      this.fitTimer = setTimeout(() => {
+        this.chart?.updateOptions({ chart: { height: '100%' } }, false, false);
+        if (this.zoomRange) this.chart?.zoomX(this.zoomRange.min, this.zoomRange.max);
+      }, 120);
     });
     this.destroyRef.onDestroy(() => { stop(); clearTimeout(this.fitTimer); });
   }
@@ -228,6 +268,8 @@ export class ChartsComponent implements OnInit, AfterViewInit {
         };
       });
       this.chartOptions.series = data;
+      this.zoomRange = null;
+      this.navVersion++;
       // Primero, extraemos los valores y validamos que sean números reales
       const minVal = this.widgetData.yMin;
       const maxVal = this.widgetData.yMax;
@@ -346,6 +388,7 @@ export class ChartsComponent implements OnInit, AfterViewInit {
           if (this.chart && this.chart.updateSeries) {
             this.chart.updateSeries(this.chartOptions.series);
             this.ajustarYaxis();
+            this.afterDataUpdate();
           }
         }
       });
