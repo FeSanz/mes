@@ -42,6 +42,8 @@ export interface UserForm {
   role_id?: number | null;
   /** Tableros del usuario; null = los del rol. */
   dashboards?: number[] | null;
+  /** Ajustes del usuario sobre su rol ({ dashboards: 'edit' }); null = solo el rol. */
+  permissions?: Record<string, string> | null;
 }
 
 /** Errores del formulario por campo (vacío = válido). */
@@ -84,6 +86,7 @@ export function formFromUser(u: any): UserForm {
     orgIds: (u.organizations || []).map((o: any) => Number(o.org_id)).filter((n: number) => n > 0),
     role_id: u.role_id ?? null,
     dashboards: Array.isArray(u.dashboards) ? u.dashboards.map(Number) : null,
+    permissions: u.custom_permissions && typeof u.custom_permissions === 'object' && Object.keys(u.custom_permissions).length ? { ...u.custom_permissions } : null,
   };
 }
 

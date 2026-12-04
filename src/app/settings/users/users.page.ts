@@ -27,8 +27,8 @@ import {
   formFromUser, initials, roleOf, toggleId, validateUser
 } from './user-admin';
 import {
-  AREA_HINTS, AREA_LABELS, LEVEL_LABELS, RoleForm, buildRolePayload, canGrant, emptyRoleForm, roleForm, summary,
-  validateRole, withinOwn
+  AREA_GROUPS, AREA_HINTS, AREA_LABELS, LEVEL_LABELS, Perms, RoleForm, areaInfo, basePerms, buildRolePayload, canGrant,
+  cleanOverrides, effectivePerms, emptyRoleForm, roleColor, roleForm, setOverride, summary, userColor, validateRole, withinOwn
 } from './role-admin';
 import { PermArea, PermLevel } from 'src/app/services/permissions.service';
 
@@ -89,6 +89,9 @@ export class UsersPage implements OnInit {
   readonly levels = LEVEL_LABELS;
   readonly areaHints = AREA_HINTS;
   readonly summary = summary;
+  readonly areaGroups = AREA_GROUPS;
+  readonly areaInfo = areaInfo;
+  readonly roleColor = roleColor;
   permRoles: any[] = [];
   /** Tableros de la compañía (para el alcance). */
   dashGroups: any[] = [];
@@ -134,6 +137,7 @@ export class UsersPage implements OnInit {
     this.organizations = (o?.data?.items || []).map((x: any) => ({ ...x, OrganizationId: Number(x.OrganizationId) }));
     if (this.isSuperAdmin) await this.loadAdminOrgs();
     if (this.canSeeRoles) await this.loadRoles();
+    this.buildViews();
     this.loading = false;
     this.cd.detectChanges();
   }
@@ -153,11 +157,15 @@ export class UsersPage implements OnInit {
   }
 
   // ---------------------------------------------------------------- Resumen y filtros
-  get filteredUsers(): any[] { return filterUsers(this.users, this.filter); }
+  get filteredUsers(): any[] {
+    const list = filterUsers(this.users, { ...this.filter, role: '' });
+    return this.filter.role ? list.filter(u => this.roleKey(u) === this.filter.role) : list;
+  }
   get activeCount(): number { return this.users.filter(u => u.enabled_flag !== 'N').length; }
   get adminCount(): number { return this.users.filter(u => u.role === 'Admin' || u.role === 'SuperAdmin').length; }
-  countRole(role: string): number { return this.users.filter(u => u.role === role).length; }
-  get rolesInUse(): RoleOption[] { return this.roles.filter(r => this.countRole(r.value) > 0); }
+  countRole(key: string): number { return this.users.filter(u => this.roleKey(u) === key).length; }
+  /** Roles en uso (nuevo o base) para los filtros, cada uno con su color. */
+  get rolesInUse() { return this.roleFilters; }
   setRole(role: string) { this.filter = { ...this.filter, role: this.filter.role === role ? '' : role }; }
   clearFilters() { this.filter = { text: '', role: '', status: '' }; }
 
@@ -210,7 +218,7 @@ export class UsersPage implements OnInit {
   }
 
   private openUserModal() {
-    this.origAccess = JSON.stringify([this.form.role_id ?? null, this.form.dashboards ?? null]);
+    this.origAccess = this.accessKey();
     this.dashSearch = '';
     this.touched = false;
     this.saving = false;
@@ -223,9 +231,10 @@ export class UsersPage implements OnInit {
     if (!this.isValid || this.saving) return;
     this.saving = true;
     const body: any = buildUserPayload(this.form);
-    if (this.canSeeRoles && JSON.stringify([this.form.role_id ?? null, this.form.dashboards ?? null]) !== this.origAccess) {
+    if (this.canSeeRoles && this.accessKey() !== this.origAccess) {
       body.role_id = this.form.role_id ?? null;
       body.dashboards = this.form.dashboards ?? null;
+      body.permissions = this.form.permissions ?? null;
     }
     const r = this.isNewUser
       ? await this.api.PostRequestRenderQuiet('users', body)
@@ -394,6 +403,7 @@ export class UsersPage implements OnInit {
       this.alerts.Success(this.roleF.role_id ? 'Rol actualizado' : 'Rol creado');
       this.roleModalOpen = false;
       await this.loadRoles();
+      this.buildViews();
     } else {
       this.alerts.Info(r?.data?.message || 'No se pudo guardar');
     }
@@ -412,5 +422,56 @@ export class UsersPage implements OnInit {
       this.alerts.Info(r?.data?.message || 'No se pudo eliminar');
     }
     this.cd.detectChanges();
+  }
+
+  // ---------------------------------------------------------------- Permisos por usuario (rol + ajustes)
+  roleKey(u: any): string { return u?.role_id ? 'r' + u.role_id : 'l' + (u?.role || ''); }
+  userRoleLabel(u: any): string { return u?.role_id ? (u.role_name || this.roleName(u.role_id)) : roleOf(u?.role).label; }
+  colorOf(u: any): string { return userColor(u, this.permRoles); }
+  /** Permisos finales del usuario (rol + ajustes). */
+  userPerms(u: any): Perms { return effectivePerms(basePerms(u?.role_id, u?.role, this.permRoles), u?.custom_permissions); }
+  /**
+   * Áreas con acceso por usuario y filtros por rol, calculados una vez al cargar (no en cada pasada de la vista:
+   * listas nuevas en cada pasada recrean los íconos y la vista no deja de actualizarse).
+   */
+  areasByUser: Record<number, { area: string; label: string; icon: string; level: string; custom: boolean }[]> = {};
+  roleFilters: { value: string; label: string; color: string }[] = [];
+  private buildViews() {
+    const byUser: typeof this.areasByUser = {};
+    for (const u of this.users) {
+      const p = this.userPerms(u);
+      const custom = u?.custom_permissions || {};
+      byUser[u.user_id] = this.areas.filter(a => p[a.area] !== 'none').map(a => ({
+        area: a.area, label: a.label, icon: a.icon, level: p[a.area], custom: !!custom[a.area],
+      }));
+    }
+    this.areasByUser = byUser;
+    const seen = new Map<string, { value: string; label: string; color: string }>();
+    for (const u of this.users) {
+      const k = this.roleKey(u);
+      if (!seen.has(k)) seen.set(k, { value: k, label: this.userRoleLabel(u), color: this.colorOf(u) });
+    }
+    this.roleFilters = Array.from(seen.values()).sort((a, b) => a.label.localeCompare(b.label));
+  }
+  userAreas(u: any) { return this.areasByUser[u?.user_id] || []; }
+  trackArea(_: number, a: { area: string }) { return a.area; }
+  trackValue(_: number, r: { value: string }) { return r.value; }
+  levelLabel(level: string): string { return this.levels.find(l => l.level === level)?.label || level; }
+
+  // Formulario: permisos del rol elegido y ajustes del usuario
+  get formBase(): Perms { return basePerms(this.form.role_id, this.form.role, this.permRoles); }
+  get formPerms(): Perms { return effectivePerms(this.formBase, this.form.permissions as any); }
+  get formCustomCount(): number { return Object.keys(this.form.permissions || {}).length; }
+  isCustom(area: PermArea): boolean { return !!(this.form.permissions || {})[area]; }
+  setUserLevel(area: PermArea, level: PermLevel) {
+    if (this.isSelf || !this.canGrantLevel(area, level)) return;
+    this.form = { ...this.form, permissions: setOverride(this.formBase, this.form.permissions as any, area, level) as any };
+  }
+  resetUserLevel(area: PermArea) { this.setUserLevel(area, this.formBase[area]); }
+  useRolePerms() { this.form = { ...this.form, permissions: null }; }
+  /** Al cambiar de rol, quita ajustes que ya da el rol nuevo. */
+  onRoleChange() { this.form = { ...this.form, permissions: cleanOverrides(this.formBase, this.form.permissions as any) as any }; }
+  private accessKey(): string {
+    return JSON.stringify([this.form.role_id ?? null, this.form.dashboards ?? null, this.form.permissions ?? null]);
   }
 }

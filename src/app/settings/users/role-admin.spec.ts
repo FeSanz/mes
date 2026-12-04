@@ -1,4 +1,7 @@
-import { buildRolePayload, canGrant, emptyRoleForm, roleForm, summary, validateRole, withinOwn } from './role-admin';
+import {
+  basePerms, buildRolePayload, canGrant, cleanOverrides, effectivePerms, emptyRoleForm, roleColor, roleForm, setOverride, summary,
+  userColor, validateRole, withinOwn
+} from './role-admin';
 
 describe('role-admin (pestaña Roles)', () => {
   const tpl = { role_id: 3, name: 'Operador', description: 'Opera', permissions: { dashboards: 'view', control: 'edit' }, dashboards: null };
@@ -40,5 +43,25 @@ describe('role-admin (pestaña Roles)', () => {
 
   it('resumen solo con áreas con acceso', () => {
     expect(summary(tpl.permissions as any).map(s => s.label + ':' + s.text)).toEqual(['Tableros:Ver', 'Control de equipos:Editar']);
+  });
+
+  it('ajustes por usuario: integrador que también edita tableros', () => {
+    const roles = [{ role_id: 6, key: 'integrador', permissions: { devices: 'edit', api: 'admin', history: 'view', dashboards: 'view' } }];
+    const base = basePerms(6, 'Viewer', roles);
+    let o = setOverride(base, null, 'dashboards', 'edit');
+    expect(o).toEqual({ dashboards: 'edit' } as any);
+    expect(effectivePerms(base, o).dashboards).toBe('edit');
+    expect(effectivePerms(base, o).api).toBe('admin');
+    o = setOverride(base, o, 'dashboards', 'view');
+    expect(o).toBeNull();
+    expect(cleanOverrides(base, { api: 'admin', users: 'view' } as any)).toEqual({ users: 'view' } as any);
+    expect(basePerms(null, 'Andon', roles).events).toBe('edit');
+  });
+
+  it('colores: plantillas fijas, propios por id, usuario sin rol nuevo por su rol base', () => {
+    expect(roleColor({ key: 'andon' })).toBe('#f59e0b');
+    expect(roleColor({ role_id: 9 })).toBe(roleColor({ role_id: 17 }));
+    expect(userColor({ role: 'Viewer' }, [])).toBe('#64748b');
+    expect(userColor({ role: 'Viewer', role_id: 5 }, [{ role_id: 5, key: 'andon' }])).toBe('#f59e0b');
   });
 });

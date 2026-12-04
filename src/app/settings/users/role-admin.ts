@@ -1,7 +1,7 @@
 /**
  * Lógica de la pestaña Roles (fase 3 de roles, 2026-12-04). Sin Angular; pruebas en role-admin.spec.ts.
  */
-import { PermArea, PermLevel } from 'src/app/services/permissions.service';
+import { PermArea, PermLevel, legacyPermissions } from 'src/app/services/permissions.service';
 
 export const AREA_LABELS: { area: PermArea; label: string; icon: string }[] = [
   { area: 'dashboards', label: 'Tableros', icon: 'grid-outline' },
@@ -97,4 +97,65 @@ export function summary(perms: Partial<Perms>): { label: string; level: PermLeve
   return AREA_LABELS
     .filter(a => (perms || {})[a.area] && perms[a.area] !== 'none')
     .map(a => ({ label: a.label, level: perms[a.area] as PermLevel, text: LEVEL_LABELS.find(l => l.level === perms[a.area])!.label }));
+}
+
+// ---------------------------------------------------------------- Permisos por usuario (2026-12-04)
+
+/** Áreas agrupadas para el formulario del usuario. */
+export const AREA_GROUPS: { label: string; areas: PermArea[] }[] = [
+  { label: 'Tableros', areas: ['dashboards', 'control'] },
+  { label: 'Equipos y datos', areas: ['devices', 'history', 'api'] },
+  { label: 'Planta', areas: ['events', 'maintenance', 'manufacturing'] },
+  { label: 'Administración', areas: ['users'] },
+];
+export const areaInfo = (area: PermArea) => AREA_LABELS.find(a => a.area === area)!;
+
+const TEMPLATE_COLORS: Record<string, string> = {
+  administrador: '#ef4444', admin_tableros: '#3b82f6', operador: '#8b5cf6',
+  visualizador: '#64748b', andon: '#f59e0b', integrador: '#0ea5e9',
+};
+const LEGACY_COLORS: Record<string, string> = {
+  SuperAdmin: '#dc2626', Admin: '#ef4444', Viewer: '#64748b', Andon: '#f59e0b', AccessManager: '#8b5cf6',
+};
+const PALETTE = ['#10b981', '#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16', '#a855f7', '#06b6d4'];
+
+/** Color de un rol: fijo para plantillas, por id para los de la compañía. */
+export function roleColor(role: any): string {
+  if (!role) return '#64748b';
+  if (role.key && TEMPLATE_COLORS[role.key]) return TEMPLATE_COLORS[role.key];
+  return PALETTE[Math.abs(Number(role.role_id) || 0) % PALETTE.length];
+}
+
+/** Color del usuario: el de su rol nuevo o, si no tiene, el de su rol base. */
+export function userColor(user: any, roles: any[]): string {
+  const r = user?.role_id ? roles.find(x => x.role_id === Number(user.role_id)) : null;
+  return r ? roleColor(r) : (LEGACY_COLORS[user?.role] || '#64748b');
+}
+
+/** Permisos del rol del usuario (sin sus ajustes). */
+export function basePerms(roleId: any, legacyRole: string, roles: any[]): Perms {
+  const r = roleId ? roles.find(x => x.role_id === Number(roleId)) : null;
+  return { ...nonePerms(), ...(r ? r.permissions : legacyPermissions(legacyRole)) } as Perms;
+}
+
+/** Rol + ajustes del usuario. */
+export function effectivePerms(base: Partial<Perms>, overrides: Partial<Perms> | null | undefined): Perms {
+  return { ...nonePerms(), ...(base || {}), ...(overrides || {}) } as Perms;
+}
+
+/** Fija un nivel: si queda igual al del rol se quita el ajuste. Devuelve los ajustes (null = ninguno). */
+export function setOverride(base: Partial<Perms>, overrides: Partial<Perms> | null | undefined, area: PermArea, level: PermLevel): Partial<Perms> | null {
+  const next: Partial<Perms> = { ...(overrides || {}) };
+  if (((base || {})[area] || 'none') === level) delete next[area]; else next[area] = level;
+  return Object.keys(next).length ? next : null;
+}
+
+/** Quita ajustes que ya coinciden con el rol (p. ej. al cambiar de rol). */
+export function cleanOverrides(base: Partial<Perms>, overrides: Partial<Perms> | null | undefined): Partial<Perms> | null {
+  let out: Partial<Perms> | null = null;
+  for (const a of AREA_LABELS) {
+    const v = (overrides || {})[a.area];
+    if (v) out = setOverride(base, out, a.area, v);
+  }
+  return out;
 }

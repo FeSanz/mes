@@ -89,3 +89,4 @@ ALTER TABLE mes_users ADD COLUMN IF NOT EXISTS dashboards INTEGER[];  -- NULL = 
 - **Alcance de tableros en el rol y en el usuario**: el rol trae su lista (o todos) y al usuario se le puede recortar más; ve la intersección.
 - **«Manejar el random» = operar controles**: un rol de solo ver puede tener *Control de equipos: Editar* (Interruptor, Botón, Deslizador) sin poder editar tableros.
 - **Roles propios por compañía**: las seis plantillas se copian y se ajusta la matriz.
+- **Ajustes por usuario (2026-12-04)**: además del rol, cada usuario puede subir o bajar áreas (`mes_users.permissions`); permisos finales = rol + ajustes.

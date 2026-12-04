@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Usuarios: permisos por usuario, colores por rol y pestañas nuevas
+
+- Tabla: columna **Permisos** (un ícono por área con acceso; gris Ver, azul Editar, verde Admin; punto amarillo = ajuste del usuario). Rol, avatar y filtros con el **color de su rol** (plantillas con color fijo, roles propios por id).
+- Formulario de usuario: rol de permisos + **permisos agrupados** (Tableros, Equipos y datos, Planta, Administración). Cambiar un nivel crea un ajuste sobre el rol («quitar ajuste» / «Usar los del rol»). Ej.: Integrador + Tableros: Editar. Backend: `mes_users.permissions`.
+- Pestañas Usuarios / Roles / Organizaciones con ícono y conteo; caben las tres y en pantalla chica se desplazan.
+- Íconos de permisos y filtros se calculan al cargar (una lista nueva en cada pasada dejaba la vista actualizándose sin fin).
+- `role-admin.ts`: `AREA_GROUPS`, `roleColor`, `userColor`, `basePerms`, `effectivePerms`, `setOverride`, `cleanOverrides` (+ pruebas, 20/20).
+
 ## 2026-12-04 — Roles y permisos, fase 4 (sin revisiones sueltas por rol)
 
 - `PermissionsService.canDo(área, nivel, reglaVieja)`: con rol nuevo manda la matriz; sin él, la regla de antes. Borrar tablero usa lo mismo.

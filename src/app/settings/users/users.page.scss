@@ -53,7 +53,23 @@ ion-modal.um-modal {
   &.org { --tone: var(--ion-color-tertiary); }
 }
 
-.um-tabs { max-width: 360px; }
+/* Pestañas (2026-12-04): botones con ícono y conteo; caben las tres y en pantalla chica se desplazan */
+.um-tabs {
+  display: flex; gap: 6px; padding: 4px; overflow-x: auto; scrollbar-width: none;
+  border: 1px solid var(--um-border); border-radius: 14px; background: var(--um-surface); align-self: flex-start; max-width: 100%;
+  &::-webkit-scrollbar { display: none; }
+  button {
+    display: inline-flex; align-items: center; gap: 8px; flex: none; height: 38px; padding: 0 14px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--um-muted); font: inherit; font-size: .88rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+    transition: background .15s, color .15s;
+    ion-icon { font-size: 17px; }
+    b { min-width: 20px; padding: 1px 7px; border-radius: 999px; font-size: .72rem; background: color-mix(in srgb, currentColor 14%, transparent); }
+    &:hover { color: var(--ion-text-color, #1f2328); background: color-mix(in srgb, var(--ion-color-primary) 6%, transparent); }
+    &.on { color: var(--ion-color-primary-contrast, #fff); background: var(--ion-color-primary); font-weight: 600;
+      b { background: rgba(255, 255, 255, .22); } }
+  }
+}
+@media (max-width: 600px) { .um-tabs { align-self: stretch; button { flex: 1 0 auto; justify-content: center; padding: 0 10px; } } }
 
 /* ---------- Tarjeta principal ---------- */
 .um-card {
@@ -379,7 +395,6 @@ ion-modal.um-modal {
 }
 
 /* ---------------------------------------------------------------- Roles (fase 3, 2026-12-04) */
-.um-role.rl { --chip: var(--ion-color-success); }
 .um-scope { display: block; margin-top: 2px; font-size: .72rem; color: var(--um-muted); }
 .rl-h { margin: 14px 2px 8px; font-size: .86rem; font-weight: 600; small { font-weight: 400; color: var(--um-muted); margin-left: 6px; } }
 .rl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
@@ -428,3 +443,32 @@ ion-modal.um-modal {
   .rl-row { flex-direction: column; align-items: stretch; }
   .rl-seg { display: flex; button { flex: 1; min-width: 0; } }
 }
+
+/* Columna Permisos y permisos del usuario (2026-12-04) */
+.um-perms { display: flex; flex-wrap: wrap; gap: 4px; }
+.pm {
+  --c: var(--ion-color-medium);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); font-size: 14px;
+  &.edit { --c: var(--ion-color-primary); }
+  &.admin { --c: var(--ion-color-success); }
+  &.custom::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--ion-color-warning); border: 2px solid var(--um-surface); }
+}
+.pm-none { font-size: .76rem; color: var(--um-muted); }
+.rl-card { border-left: 4px solid var(--role, var(--um-border)); header ion-icon { color: var(--role) !important; } }
+.up-head { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 4px; font-size: .8rem; color: var(--um-muted); }
+.up-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 10px; }
+.up-group {
+  border: 1px solid var(--um-border); border-radius: 10px; padding: 6px 10px;
+  h5 { margin: 4px 0 2px; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--um-muted); }
+}
+.up-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0;
+  & + .up-row { border-top: 1px solid var(--um-border); }
+  &.custom .rl-area > ion-icon { color: var(--ion-color-warning); }
+  small { display: flex; gap: 6px; align-items: center; color: var(--ion-color-warning-shade, #b45309); }
+  .um-link { font-size: .72rem; padding: 0; }
+  .rl-seg button { min-width: 48px; height: 28px; padding: 0 8px; }
+}
+@media (max-width: 600px) { .up-row { flex-direction: column; align-items: stretch; } .up-groups { grid-template-columns: 1fr; } }
