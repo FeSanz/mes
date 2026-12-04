@@ -6,9 +6,9 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 
 ## Shell de la app
 
-- `app.component.*` — split-pane con menú lateral; lista y CRUD de **grupos de dashboards** (`dashboardsGroup/*`), reordenamiento, navegación a `/monitoring/:groupId`, selector de organización. Buscador (más de 5 grupos) y paginación: la lista ocupa como máximo ~50 % del alto de la ventana (`models/list-pager.ts` + spec: `filterByText`, `pageSizeFor`, `paginate`); al reordenar se muestran todos con scroll.
+- `app.component.*` — menú lateral siempre oculto (overlay `menuId="main"`): lo abre el botón o el borde izquierdo con el mouse (`.menu-edge`); lista y CRUD de **grupos de dashboards** (`dashboardsGroup/*`), reordenamiento, navegación a `/monitoring/:groupId`, selector de organización. Buscador (más de 5 grupos) y paginación: la lista ocupa como máximo ~50 % del alto de la ventana (`models/list-pager.ts` + spec: `filterByText`, `pageSizeFor`, `paginate`); al reordenar se muestran todos con scroll.
 - `AuthGuard` — `localStorage.isLogged === 'true'`.
-- `models/design.ts` — `ToggleMenu()` para el split-pane.
+- `models/design.ts` — `ToggleMenu()` para el split-pane (sin efecto desde 2026-12-03: el menú ya no se fija a un lado).
 
 ## Rutas (`app.routes.ts`)
 
@@ -91,7 +91,7 @@ Interruptores: `localStorage.widgetEditor='legacy'` → alta/edición con los mo
 | `widgets/dashboard-range.ts` | Rangos globales, tipos que los soportan, `withDashboardRange()` |
 | `widgets/dashboard-transfer.ts` | Formato `mes-dashboard` v1: `buildExport`, `parseExport`, `collectRefs`, `initialMapping`, `applyMapping` |
 | `widgets/dashboard-snapshot.ts` | Captura PNG (`html-to-image`) y PDF (`jspdf`), descargas |
-| `widgets/dashboard-settings.ts` | Vista del tablero (densidad, recarga) y apariencia del tablero sobre la de la organización |
+| `widgets/dashboard-settings.ts` | Vista del tablero (densidad, recarga, tamaño `zoom` 50–150 %) y apariencia del tablero sobre la de la organización |
 | `widgets/dashboard-templates.ts` | Plantillas predefinidas (formato de importación) y `autoAssign` de sensores |
 | `widgets/appearance-fields/` | Controles de apariencia (organización / tablero) |
 

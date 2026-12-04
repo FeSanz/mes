@@ -200,8 +200,8 @@ body.dark {
   --ion-color-tab-col-tint: #383a4a;
 
   /** tab-border **/
-  --ion-color-tab-border: #ffffff17;
-  --ion-color-tab-border-rgb: 255, 255, 23;
+  --ion-color-tab-border: #ffffff24; // divisores un poco más visibles
+  --ion-color-tab-border-rgb: 255, 255, 255;
   --ion-color-tab-border-contrast: #000000;
   --ion-color-tab-border-contrast-rgb: 0, 0, 0;
   --ion-color-tab-border-shade: #e0e014;
@@ -225,14 +225,14 @@ body.dark {
 
   /** Panel Grises **/
   --ion-color-grey-nav: #FFFFFF66;
-  --ion-color-grey-nav-rgb: 255, 255, 102;
+  --ion-color-grey-nav-rgb: 255, 255, 255;
   --ion-color-grey-nav-contrast: #000000;
   --ion-color-grey-nav-contrast-rgb: 0, 0, 0;
   --ion-color-grey-nav-shade: #e0e05a;
   --ion-color-grey-nav-tint: #ffff75;
 
   --ion-color-footer-label: #FFFFFFB3;
-  --ion-color-footer-label-rgb: 255, 255, 179;
+  --ion-color-footer-label-rgb: 255, 255, 255;
   --ion-color-footer-label-contrast: #000000;
   --ion-color-footer-label-contrast-rgb: 0, 0, 0;
   --ion-color-footer-label-shade: #e0e09e;
@@ -266,12 +266,13 @@ body.dark {
   --ion-color-dark-shade: #d7d8da;
   --ion-color-dark-tint: #f5f6f9;
 
-  --ion-color-medium: #989aa2;
-  --ion-color-medium-rgb: 152, 154, 162;
+  // texto secundario más legible sobre fondos azul oscuro (contraste ≈ 7:1)
+  --ion-color-medium: #a9adbb;
+  --ion-color-medium-rgb: 169, 173, 187;
   --ion-color-medium-contrast: #000000;
   --ion-color-medium-contrast-rgb: 0, 0, 0;
-  --ion-color-medium-shade: #86888f;
-  --ion-color-medium-tint: #a2a4ab;
+  --ion-color-medium-shade: #959aa8;
+  --ion-color-medium-tint: #b4b8c4;
 
   --ion-color-light: #222428;
   --ion-color-light-rgb: 34, 36, 40;
@@ -323,7 +324,7 @@ body.dark {
   --ion-background-color-rgb: 18, 18, 18;
   --ion-text-color: #ffffff;
   --ion-text-color-rgb: 255, 255, 255;
-  --ion-border-color: #222222;
+  --ion-border-color: #34364a; // bordes visibles sin ser duros
   --ion-color-step-50: #1e1e1e;
   --ion-color-step-100: #2a2a2a;
   --ion-color-step-150: #363636;

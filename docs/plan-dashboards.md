@@ -147,6 +147,7 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 - [x] Plantillas predefinidas: Monitoreo de máquina, Producción del turno, Pantalla Andon (`widgets/dashboard-templates.ts`), con el flujo de importación.
 - [x] Exportar un widget como PNG: menú ⋮ → "Descargar un widget" y clic sobre él (todos los tipos).
 - [x] Captura del On/Off: colores también como atributos SVG.
+- [x] Tamaño de todos los widgets (50–150 %) desde el modo Organizar (`settings.view.zoom`).
 
 ## Fase 7 — Migración, pruebas y despliegue
 

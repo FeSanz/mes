@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
 import { addIcons } from 'ionicons';
 import {
   IonAccordion,
@@ -36,6 +36,7 @@ import {
   ItemReorderEventDetail,
   IonText,
   IonBadge,
+  MenuController,
 } from '@ionic/angular/standalone';
 
 import { NavController } from '@ionic/angular';
@@ -446,4 +447,38 @@ export class AppComponent implements OnInit {
   }
 
   protected readonly ToggleMenu = ToggleMenu;
+
+  // ---------------------------------------------------------------- Menú al borde izquierdo
+  private menuCtrl = inject(MenuController);
+  /** El menú se abrió por pasar el mouse (se cierra al salir de él). */
+  hoverOpened = false;
+  private edgeTimer: any = null;
+  private leaveTimer: any = null;
+
+  /** Mouse en el borde izquierdo: abre el menú tras una pausa corta (evita aperturas al pasar de largo). */
+  edgeEnter() {
+    clearTimeout(this.edgeTimer);
+    this.edgeTimer = setTimeout(async () => {
+      if (await this.menuCtrl.isOpen('main')) return;
+      this.hoverOpened = true;
+      this.menuCtrl.open('main');
+    }, 180);
+  }
+  edgeLeave() { clearTimeout(this.edgeTimer); }
+  menuHoverIn() { clearTimeout(this.leaveTimer); }
+  /** ion-menu cubre toda la pantalla (incluye el fondo): el mouse sobre el fondo cuenta como salir. */
+  menuPointer(e: MouseEvent) {
+    const onBackdrop = e.composedPath().some((n: any) => n?.tagName === 'ION-BACKDROP');
+    onBackdrop ? this.menuHoverOut() : this.menuHoverIn();
+  }
+  /** Al salir del menú abierto por hover se cierra (si se abrió con el botón, se queda). */
+  menuHoverOut() {
+    if (!this.hoverOpened) return;
+    clearTimeout(this.leaveTimer);
+    this.leaveTimer = setTimeout(() => {
+      // no cerrar si hay un menú emergente abierto desde el menú (p. ej. el del usuario)
+      if (document.querySelector('ion-popover:not(.overlay-hidden)')) return;
+      this.menuCtrl.close('main');
+    }, 350);
+  }
 }

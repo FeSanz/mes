@@ -499,3 +499,30 @@ app-dashboard-grid {
   border: 1px dashed #60a5fa; border-radius: 8px; background: rgba(255, 255, 255, .7);
 }
 .add-section:hover { background: rgba(255, 255, 255, .95); }
+
+/* Tamaño de todos los widgets (modo Organizar) */
+.layout-bar { flex-wrap: wrap; }
+.zoom-ctl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 6px 2px 12px;
+    border-radius: 18px;
+    background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.14);
+    color: var(--ion-text-color);
+    font-weight: 600;
+    cursor: default;
+}
+.zoom-ctl ion-icon { color: var(--ion-color-primary); font-size: 16px; }
+.zoom-ctl input[type=range] { width: clamp(120px, 18vw, 240px); accent-color: var(--ion-color-primary); cursor: pointer; }
+.zoom-val { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.zoom-reset {
+    display: grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 50%;
+    background: transparent; color: var(--ion-color-medium); cursor: pointer;
+}
+.zoom-reset:hover { background: rgba(var(--ion-text-color-rgb, 128, 128, 128), 0.12); }
+@media (max-width: 576px) {
+    .zoom-label { display: none; }
+    .zoom-ctl { width: 100%; justify-content: space-between; }
+    .zoom-ctl input[type=range] { flex: 1; width: auto; }
+}

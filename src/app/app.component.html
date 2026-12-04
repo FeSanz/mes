@@ -1,7 +1,9 @@
 <ion-app>
   <p-confirmDialog [style]="{ width: '450px' }" />
-  <ion-split-pane contentId="main-content" when="(min-width: 2000px)">
-    <ion-menu contentId="main-content" type="overlay" *ngIf="showMenu">
+  <!-- Menú siempre oculto: se abre con el botón de menú o al acercar el mouse al borde izquierdo -->
+  <ion-split-pane contentId="main-content" [when]="false">
+    <ion-menu contentId="main-content" type="overlay" menuId="main" *ngIf="showMenu"
+      (mouseover)="menuPointer($event)" (mouseleave)="menuHoverOut()" (ionDidClose)="hoverOpened = false">
       <ion-header class="background-header">
         <ion-toolbar>
           <ion-title></ion-title>
@@ -413,5 +415,6 @@
       </ng-template>
     </ion-modal>
   </ion-split-pane>
+  <div class="menu-edge" *ngIf="showMenu" (mouseenter)="edgeEnter()" (mouseleave)="edgeLeave()" aria-hidden="true"></div>
 </ion-app>
 <p-toast></p-toast>

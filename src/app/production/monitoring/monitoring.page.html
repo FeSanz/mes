@@ -75,6 +75,16 @@
       <ion-icon name="move-outline"></ion-icon>
       Modo edición
       <span class="layout-status">{{ layoutStatus }}</span>
+      <label class="zoom-ctl" title="Tamaño de todos los widgets">
+        <ion-icon name="resize-outline"></ion-icon>
+        <span class="zoom-label">Tamaño</span>
+        <input type="range" [min]="zoomMin" [max]="zoomMax" step="5" [value]="zoom" (input)="setZoom($any($event.target).value)"
+          aria-label="Tamaño de todos los widgets" />
+        <span class="zoom-val">{{ zoom }}%</span>
+        <button type="button" class="zoom-reset" *ngIf="zoom !== 100" (click)="setZoom(100)" title="Volver a 100 %" aria-label="Volver a 100 %">
+          <ion-icon name="refresh-outline"></ion-icon>
+        </button>
+      </label>
     </div>
     <app-dashboard-grid #grid [widgets]="mainWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
       [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"

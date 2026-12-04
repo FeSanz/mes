@@ -15,7 +15,7 @@ import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline
   calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
   scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
   speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
-  swapVerticalOutline, refreshOutline, layersOutline } from 'ionicons/icons';
+  swapVerticalOutline, refreshOutline, layersOutline, resizeOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PermissionsService } from 'src/app/services/permissions.service';
@@ -48,7 +48,7 @@ import {
 } from 'src/app/widgets/dashboard-transfer';
 import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
 import {
-  DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
+  DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, ZOOM_MAX, ZOOM_MIN, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
 } from 'src/app/widgets/dashboard-settings';
 import { DASHBOARD_TEMPLATES, DashboardTemplate, autoAssign } from 'src/app/widgets/dashboard-templates';
 import { AppearanceFieldsComponent } from 'src/app/widgets/appearance-fields/appearance-fields.component';
@@ -176,7 +176,7 @@ export class MonitoringPage {
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
       scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
       speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
-      swapVerticalOutline, refreshOutline, layersOutline });
+      swapVerticalOutline, refreshOutline, layersOutline, resizeOutline });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
     const nav = this.router.getCurrentNavigation();
     const state: any = nav?.extras?.state;
@@ -1600,7 +1600,35 @@ export class MonitoringPage {
   }
 
   private updateCellHeight() {
-    this.gridCellHeight = this.dashViewDraft.fit === 'fixed' ? GRID_CELL_HEIGHT : responsiveCellHeight(window.innerHeight);
+    const base = this.dashViewDraft.fit === 'fixed' ? GRID_CELL_HEIGHT : responsiveCellHeight(window.innerHeight);
+    this.gridCellHeight = Math.max(16, Math.round(base * (this.dashViewDraft.zoom || 100) / 100));
+  }
+
+  // ---------------------------------------------------------------- Tamaño de todos los widgets (modo Organizar)
+  readonly zoomMin = ZOOM_MIN;
+  readonly zoomMax = ZOOM_MAX;
+  private zoomTimer: any = null;
+  get zoom(): number { return this.dashViewDraft.zoom || 100; }
+
+  /** Cambia el alto de fila de todo el tablero (vista previa al instante, se guarda poco después). */
+  setZoom(value: any) {
+    this.setDashView('zoom', Number(value));
+    clearTimeout(this.zoomTimer);
+    this.zoomTimer = setTimeout(() => this.saveViewQuiet(), 700);
+  }
+
+  /** Guarda solo la vista (sin tocar los borradores de estilo/apariencia del modal de configuración). */
+  private async saveViewQuiet() {
+    if (!this.id || !this.dashboardSettingsAvailable || !this.canEditLayout) return;
+    const saved = this.savedDashboardSettings;
+    const settings = { appearance: saved.appearance, style: saved.style, view: this.dashViewDraft };
+    const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/settings', { settings });
+    if (res && res.status === 200 && !res.data?.errorsExistFlag) {
+      this.savedDashboardSettings = { ...saved, view: sanitizeView(res.data.settings?.view) };
+      SETTINGS_CACHE.set('dash:' + this.id, { ok: true, available: true, settings: res.data.settings });
+    } else {
+      this.alerts.Error(res?.data?.message || 'No se pudo guardar el tamaño');
+    }
   }
 
   @HostListener('window:resize')

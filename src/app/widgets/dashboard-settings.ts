@@ -11,7 +11,11 @@ import { GRID_MARGIN } from './widget-layout';
 export type Density = 'compact' | 'normal' | 'comfortable';
 
 /** fit: 'screen' (por defecto) = la fila se ajusta al alto de la pantalla; 'fixed' = siempre 52 px. */
-export interface DashboardView { density?: Density; refreshSec?: number; fit?: 'screen' | 'fixed'; }
+/** zoom: tamaño de todos los widgets (% del alto de fila, 50–150; 100 = normal). */
+export interface DashboardView { density?: Density; refreshSec?: number; fit?: 'screen' | 'fixed'; zoom?: number; }
+
+export const ZOOM_MIN = 50;
+export const ZOOM_MAX = 150;
 
 export const FIT_OPTIONS: SelectOption[] = [
   { value: 'screen', label: 'Ajustar a la pantalla' }, { value: 'fixed', label: 'Tamaño fijo' },
@@ -34,6 +38,8 @@ export function sanitizeView(input: any): DashboardView {
   if (DENSITY_OPTIONS.some(o => o.value === v.density)) out.density = v.density;
   if (REFRESH_OPTIONS.some(o => o.value === Number(v.refreshSec))) out.refreshSec = Number(v.refreshSec);
   if (v.fit === 'screen' || v.fit === 'fixed') out.fit = v.fit;
+  const zoom = Math.round(Number(v.zoom) / 5) * 5;
+  if (Number.isFinite(zoom) && zoom >= ZOOM_MIN && zoom <= ZOOM_MAX && zoom !== 100) out.zoom = zoom;
   return out;
 }
 

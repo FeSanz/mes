@@ -548,3 +548,75 @@ ion-header ion-toolbar {
     p { font-size: 12px; opacity: .75; }
   }
 }
+
+// ========================================
+// MENÚ: borde para abrir con el mouse (2026-12-03)
+// ========================================
+.menu-edge {
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  z-index: 50;
+}
+@media (hover: none), (pointer: coarse) { .menu-edge { display: none; } }
+
+// ========================================
+// ACORDEÓN: encabezado distinto del contenido (2026-12-03)
+// ========================================
+ion-accordion > .menu-header-item {
+  --background: rgba(var(--ion-text-color-rgb, 128, 128, 128), 0.06);
+  --border-radius: 10px;
+  --min-height: 46px;
+  margin: 6px 8px 2px;
+
+  .menu-icon {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    margin-right: 12px;
+    font-size: 18px;
+    border-radius: 8px;
+    box-sizing: border-box;
+    color: var(--ion-color-primary);
+    background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.14);
+  }
+
+  .menu-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+}
+ion-accordion.accordion-expanded > .menu-header-item {
+  --background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.12);
+  --color: var(--ion-color-primary);
+  .menu-label { color: var(--ion-color-primary); }
+}
+// Contenido: guía vertical que lo une a su encabezado
+ion-accordion .accordion-content {
+  position: relative;
+  padding: 2px 0 6px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 38px;
+    top: 4px;
+    bottom: 10px;
+    width: 2px;
+    border-radius: 1px;
+    background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.25);
+  }
+}
+ion-accordion .submenu-item {
+  --padding-start: 44px;
+  margin-left: 12px;
+  ion-label { font-weight: 400; }
+}
+ion-accordion .submenu-item.selected {
+  --background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.16);
+  ion-label, ion-icon { color: var(--ion-color-primary); }
+}

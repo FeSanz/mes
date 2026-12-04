@@ -6,6 +6,9 @@ describe('dashboard-settings', () => {
     expect(sanitizeView({ density: 'compact', refreshSec: '60', otro: 1 })).toEqual({ density: 'compact', refreshSec: 60 });
     expect(sanitizeView({ density: 'mini', refreshSec: 7 })).toEqual({});
     expect(sanitizeView(null)).toEqual({});
+    expect(sanitizeView({ zoom: 82 })).toEqual({ zoom: 80 });
+    expect(sanitizeView({ zoom: 100 })).toEqual({});
+    expect(sanitizeView({ zoom: 300 })).toEqual({});
     expect(sanitizeView({ fit: 'fixed' })).toEqual({ fit: 'fixed' });
     expect(sanitizeView({ fit: 'zoom' })).toEqual({});
   });

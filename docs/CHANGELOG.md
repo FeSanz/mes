@@ -2,6 +2,16 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Tamaño de widgets, menú oculto y tema oscuro
+
+- **Tamaño** (modo *Organizar*): control deslizante en la barra de organizar que achica o agranda **todos** los widgets a la vez (50–150 %, pasos de 5). Se guarda en el tablero (`settings.view.zoom`; 100 % no se guarda). Botón para volver a 100 %.
+  - `widgets/dashboard-settings.ts` (`ZOOM_MIN/MAX`, `sanitizeView`) + spec; `monitoring.page` (`setZoom`, altura de fila × zoom).
+  - Necesita el backend con `view.zoom`; con el backend viejo el cambio se ve pero no se guarda.
+- **Menú siempre oculto**: el botón de menú lo abre y lo cierra. En PC, al pasar el mouse por el borde izquierdo se abre con animación y se cierra al salir (si se abrió con el botón, se queda). En pantallas táctiles no hay borde.
+  - `app.component.*` (`edgeEnter`, `menuPointer`, `menuHoverOut`; split-pane `[when]="false"`).
+- **Acordeón del menú**: los encabezados (Tableros, Producción, etc.) tienen fondo, icono en recuadro y texto en mayúsculas; su contenido va con sangría y una línea guía.
+- **Tema oscuro**: texto secundario más legible (`--ion-color-medium` #a9adbb), bordes y divisores más visibles; se corrigieron valores `-rgb` mal escritos (`tab-border`, `grey-nav`, `footer-label`).
+
 ## 2026-12-03 — Dispositivos e Histórico: ancho completo
 
 - Se quitó el ancho máximo (1800px centrado): ambas pantallas ocupan todo el ancho, igual que los tableros. Revisado en 2K (2560×1440) y HD (1366×768).
