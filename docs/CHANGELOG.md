@@ -16,6 +16,7 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 - **Texto legible automático**: si un widget tiene fondo opaco y no se eligió color de texto (o el del tablero no se lee), se usa texto oscuro o claro según el fondo (`mergeStyles`). Arregla el reloj con letra blanca sobre fondo blanco.
 - **Índigo**: tarjetas azules en claro y oscuro; solo cambia el fondo del tablero.
 - **Configuración del tablero**: *Guardar* queda fijo abajo (sin scroll). Se quitaron los botones *Descartar*; cerrar el modal descarta.
+- Correcciones tras revisarlo en el navegador: la miniatura del reloj no compilaba (SVG dentro de `ng-template` necesita `svg:`), la esfera analógica se colapsaba en la vista previa, el % del nivel con poco líquido usa el color del texto y al cambiar de tipo se conserva una ventana de tiempo válida.
 
 ## 2026-12-04 — Formas de los recuadros y plantilla Índigo (tablero 7)
 
