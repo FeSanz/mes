@@ -14,12 +14,7 @@ ion-card {
   --background: var(--ion-color-back-shade, #fff);
   border-radius: 12px;
 
-  transition: box-shadow 0.3s ease, transform 0.3s ease;
-
-  &:hover {
-    box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
-    transform: translateY(-2px);
-  }
+  /* Sin sombra al pasar el mouse (2026-12-04): en la cuadrícula se recortaba en la orilla del widget. */
 }
 
 ion-card-title {
@@ -55,11 +50,13 @@ ion-card-title {
   width: 220px;
   height: 220px;
   margin: 0.5rem 0;
+  overflow: visible; /* el brillo del anillo no se corta en el borde del SVG */
 }
 
+/* Brillo del color del anillo (antes currentColor = color del texto: halo gris recortado) */
 .ring-progress {
   transition: stroke-dashoffset 0.5s ease, stroke 0.3s ease;
-  filter: drop-shadow(0 0 6px currentColor);
+  filter: drop-shadow(0 0 3px var(--ring-color, transparent));
 }
 
 .ring-value {

@@ -15,6 +15,7 @@
 | [frontend.md](frontend.md) | Rutas, páginas, servicios, módulos y componentes del front |
 | [dashboards-actual.md](dashboards-actual.md) | Cómo funciona HOY el sistema de dashboards/widgets, esquema de `parameters`, problemas detectados |
 | [plan-dashboards.md](plan-dashboards.md) | **Plan de acción** para dashboards configurables (estilo enfoque Ubidots) |
+| [plan-scada.md](plan-scada.md) | Propuesta del widget SCADA (diagrama de proceso animado y editable) |
 | [CHANGELOG.md](CHANGELOG.md) | Bitácora de cambios del front |
 
 Backend: ver `../../iot-services-rd/docs/README.md` (API, base de datos, transportes).

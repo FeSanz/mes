@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Disponibilidad sin recorte, visor de imagen y propuesta SCADA
+
+- **Disponibilidad**: el brillo del anillo usaba el color del texto (halo gris) y se cortaba en el borde del SVG; ahora usa el color del anillo, suave, y el SVG no recorta (`overflow: visible`). Se quitó la sombra grande al pasar el mouse, que la cuadrícula recortaba.
+- **Imagen: ver en grande** con botón (aparece al pasar el mouse; siempre visible en táctil) o clic en la imagen si no tiene enlace. Visor en modal (`ImageViewerComponent`): zoom con rueda, pellizco, doble clic, botones y teclas + − 0; arrastre limitado a la imagen; Esc cierra. Al organizar el tablero el clic no abre el visor. `zoomAt` con spec.
+- **Propuesta del widget SCADA** en [plan-scada.md](plan-scada.md) (modelo, símbolos, editor, fases).
+
 ## 2026-12-04 — Icono del tablero, organización en el encabezado y tablero Catálogo de widgets
 
 - **Icono por tablero**: en *Información* del modal se elige entre 20 iconos (`DashboardIconPickerComponent`, `DASHBOARD_ICONS`); el menú lo muestra en lugar del icono fijo. Se guarda en `settings.icon` (al crear, junto con el estilo; al editar, se leen los ajustes y se vuelven a guardar con el icono). Requiere el backend del mismo día (`byOrganizations` devuelve `icon` y el PUT de ajustes conserva el icono); sin él se ve el icono de siempre.
