@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { EquipArtComponent } from '../onoff-art/equip-art.component';
 import {
   IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
   IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner,
@@ -31,7 +32,7 @@ import { StyleEditorComponent } from '../style-editor/style-editor.component';
   templateUrl: './widget-editor.component.html',
   styleUrls: ['./widget-editor.component.scss'],
   host: { class: 'ion-page' },
-  imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent,
+  imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent, EquipArtComponent,
     IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
     IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

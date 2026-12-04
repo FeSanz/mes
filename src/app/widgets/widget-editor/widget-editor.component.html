@@ -173,10 +173,16 @@
             <div class="icon-picker">
               <button type="button" *ngFor="let o of $any(f).options" class="icon-option" [title]="o.label || o.value"
                 [class.selected]="draft.params[f.key] === o.value" (click)="draft.params[f.key] = o.value; changed()">
+                <app-equip-art *ngIf="$any(f).equipArtWhen && draft.params[$any(f).equipArtWhen.key] === $any(f).equipArtWhen.value; else plainIcon"
+                  class="icon-art" [kind]="o.value" [on]="true" [light]="sensors[0]?.maxColor || '#22c55e'"
+                  [body]="draft.params['equipColor'] || '#1f5fa8'"></app-equip-art>
+                <ng-template #plainIcon>
                 <svg *ngIf="o.paths; else pngIcon" viewBox="0 0 24 24" class="icon-svg" [attr.aria-label]="o.label || o.value">
                   <path *ngFor="let d of o.paths" [attr.d]="d"></path>
                 </svg>
                 <ng-template #pngIcon><img [src]="'assets/icon/' + o.file" [alt]="o.value"></ng-template>
+                </ng-template>
+                <span class="icon-name" *ngIf="$any(f).equipArtWhen && draft.params[$any(f).equipArtWhen.key] === $any(f).equipArtWhen.value">{{ o.label }}</span>
               </button>
             </div>
           </div>

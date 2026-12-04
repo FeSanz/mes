@@ -31,7 +31,9 @@ export type ConfigField =
   | { kind: 'toggle'; key: string; label: string; tab: EditorTab }            // guarda 'Y' | 'N'
   | { kind: 'select'; key: string; label: string; tab: EditorTab; options: SelectOption[] }
   | { kind: 'range'; key: string; label: string; tab: EditorTab; min: number; max: number }
-  | { kind: 'icon'; key: string; label: string; tab: EditorTab; options: { value: string; label?: string; file?: string; paths?: string[] }[] }
+  | { kind: 'icon'; key: string; label: string; tab: EditorTab; options: { value: string; label?: string; file?: string; paths?: string[] }[];
+      /** Con este parámetro en este valor, el selector muestra los equipos realistas (`EquipArtComponent`). */
+      equipArtWhen?: { key: string; value: string } }
   | { kind: 'statuses'; key: string; label: string; tab: EditorTab; options: SelectOption[] }
   | { kind: 'machine'; key: string; label: string; tab: EditorTab }           // machine_id + machine_name
   | { kind: 'sensors'; key: 'sensors'; label: string; tab: EditorTab; sensors: SensorFieldConfig }

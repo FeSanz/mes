@@ -196,9 +196,9 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     fields: [
       sensorsField('Sensor', { multiple: false, uom: true, onOff: true }),
       { kind: 'select', key: 'variant', label: 'Estilo', tab: 'apariencia', options: [
-        { value: 'icon', label: 'Icono' }, { value: 'indicator', label: 'Indicador (círculo)' }, { value: 'pill', label: 'Etiqueta' },
-        { value: 'pilot', label: 'Piloto realista' }, { value: 'real', label: 'Equipo realista' }] },
-      { kind: 'icon', key: 'selectedIcon', label: 'Icono', tab: 'apariencia',
+        { value: 'real', label: 'Equipo realista' }, { value: 'icon', label: 'Icono' }, { value: 'indicator', label: 'Indicador (círculo)' },
+        { value: 'pill', label: 'Etiqueta' }, { value: 'pilot', label: 'Piloto realista' }] },
+      { kind: 'icon', key: 'selectedIcon', label: 'Icono', tab: 'apariencia', equipArtWhen: { key: 'variant', value: 'real' },
         options: ONOFF_ICONS.map(i => ({ value: i.value, label: i.label, paths: [...i.paths, ...(i.spinPaths || [])] })) },
       { kind: 'text', key: 'onLabel', label: 'Texto encendido', tab: 'apariencia' },
       { kind: 'text', key: 'offLabel', label: 'Texto apagado', tab: 'apariencia' },
@@ -208,7 +208,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'toggle', key: 'pulse', label: 'Pulso al encender (piloto)', tab: 'apariencia' },
       { kind: 'toggle', key: 'invert', label: 'Encendido bajo el umbral', tab: 'avanzado' },
     ],
-    defaults: () => ({ variant: 'icon', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', offColor: '#9aa0a6', equipColor: '#1f5fa8',
+    defaults: () => ({ variant: 'real', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', offColor: '#9aa0a6', equipColor: '#1f5fa8',
       showValue: 'Y', pulse: 'N', invert: 'N' }),
   },
   // ------------------------------------------------------------ Control (envían comandos por MQTT; ver widgets/control)
