@@ -10,6 +10,7 @@ import {
 import { TableModule } from 'primeng/table';
 import { addIcons } from 'ionicons';
 import {
+  add, warningOutline,
   addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
   personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
@@ -109,7 +110,7 @@ export class UsersPage implements OnInit {
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
       personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
       gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
-      codeSlashOutline
+      codeSlashOutline, add, warningOutline
     });
     try { this.company = JSON.parse(String(localStorage.getItem('userData'))).Company || {}; } catch { this.company = {}; }
     breakpoints.observe([Breakpoints.Handset]).subscribe(r => this.isSmallScreen = r.matches);
@@ -193,7 +194,11 @@ export class UsersPage implements OnInit {
   get isSelf(): boolean { return !this.isNewUser && Number(this.form.user_id) === this.myUserId; }
   isMe(u: any): boolean { return Number(u?.user_id) === this.myUserId; }
   /** Un Admin no edita a un SuperAdmin (el servidor también lo impide). */
-  canEditUser(u: any): boolean { return this.canEdit && (this.isSuperAdmin || u?.role !== 'SuperAdmin'); }
+  canEditUser(u: any): boolean {
+    if (this.isMasterUser(u) && !this.permissions.isMaster()) return false; // a un Master solo lo toca otro Master
+    return this.canEdit && (this.isSuperAdmin || u?.role !== 'SuperAdmin');
+  }
+  isMasterUser(u: any): boolean { return !!u?.role_id && this.permRoles.some(r => r.key === 'master' && r.role_id === Number(u.role_id)); }
   get errors(): Record<string, string> { return validateUser(this.form, this.isNewUser); }
   get isValid(): boolean { return Object.keys(this.errors).length === 0; }
   err(key: string): string { return this.touched ? (this.errors[key] || '') : ''; }
@@ -344,23 +349,29 @@ export class UsersPage implements OnInit {
 
   // ---------------------------------------------------------------- Roles (fase 3)
   get templates(): any[] { return this.permRoles.filter(r => r.is_system); }
+  /** Plantillas: las edita un Master (valen para todas las compañías); Master no se edita. */
+  canEditRole(r: any): boolean { return !r?.is_system || (this.permissions.isMaster() && r.key !== 'master'); }
+  editingTemplate = false;
   get ownRoles(): any[] { return this.permRoles.filter(r => !r.is_system); }
   get myPerms(): any { return this.permissions.permissions; }
   private takenNames(exceptId?: number): string[] {
-    return this.permRoles.filter(r => !r.is_system && r.role_id !== exceptId).map(r => r.name);
+    return this.permRoles.filter(r => r.is_system === this.editingTemplate && r.role_id !== exceptId).map(r => r.name);
   }
   roleName(id: any): string { return this.permRoles.find(r => r.role_id === Number(id))?.name || ''; }
   /** El rol cabe en mis permisos (si no, no lo puedo asignar ni copiar tal cual). */
-  grantable(role: any): boolean { return withinOwn(role?.permissions || {}, this.myPerms); }
+  grantable(role: any): boolean {
+    if (role?.key === 'master' && role?.is_system && !this.permissions.isMaster()) return false;
+    return withinOwn(role?.permissions || {}, this.myPerms);
+  }
   canGrantLevel(area: PermArea, level: PermLevel): boolean { return canGrant(this.myPerms, area, level); }
   dashLabel(id: number): string { return this.dashGroups.find(g => g.dashboard_group_id === id)?.group_name || '#' + id; }
 
   get roleErrors(): Record<string, string> { return validateRole(this.roleF, this.takenNames(this.roleF.role_id)); }
   roleErr(key: string): string { return this.roleTouched ? (this.roleErrors[key] || '') : ''; }
 
-  openNewRole() { this.openRoleModal(emptyRoleForm()); }
-  copyRole(role: any) { this.openRoleModal(roleForm(role, true, this.takenNames())); }
-  editRole(role: any) { this.openRoleModal(roleForm(role, false)); }
+  openNewRole() { this.editingTemplate = false; this.openRoleModal(emptyRoleForm()); }
+  copyRole(role: any) { this.editingTemplate = false; this.openRoleModal(roleForm(role, true, this.takenNames())); }
+  editRole(role: any) { this.editingTemplate = !!role?.is_system; this.openRoleModal(roleForm(role, false)); }
   private openRoleModal(f: RoleForm) {
     // Lo que no puedo dar baja a mi nivel
     for (const a of this.areas) if (!this.canGrantLevel(a.area, f.permissions[a.area])) f.permissions[a.area] = this.myPerms[a.area] || 'none';
@@ -403,11 +414,18 @@ export class UsersPage implements OnInit {
       this.alerts.Success(this.roleF.role_id ? 'Rol actualizado' : 'Rol creado');
       this.roleModalOpen = false;
       await this.loadRoles();
+      await this.refreshMyAccess();
       this.buildViews();
     } else {
       this.alerts.Info(r?.data?.message || 'No se pudo guardar');
     }
     this.cd.detectChanges();
+  }
+
+  /** Si cambié mi propio rol, mis permisos se aplican ya (sin volver a entrar). */
+  private async refreshMyAccess() {
+    const r = await this.api.GetRequestRenderQuiet('permissions/me');
+    if (r?.status === 200 && !r.data?.errorsExistFlag) this.permissions.applyAccess(r.data?.items);
   }
 
   async deleteRole() {

@@ -319,3 +319,16 @@ ion-modal.image-viewer-modal { --width: 96vw; --height: 92vh; --border-radius: 1
 ion-modal.scada-editor-modal { --width: 97vw; --height: 94vh; --border-radius: 16px; }
 ion-modal.image-crop-modal { --width: min(900px, 96vw); --height: min(680px, 92vh); --border-radius: 16px; }
 ion-modal.scada-full-modal { --width: 96vw; --height: 92vh; --border-radius: 16px; }
+
+/* Avisos (p-toast, 2026-12-04): abajo al centro, compactos, con franja de color y sombra; en móvil quedan sobre el pie de página */
+.p-toast.app-toast { width: 380px; max-width: calc(100vw - 24px); bottom: 20px !important; }
+.p-toast.app-toast .p-toast-message { margin: 8px 0 0; border-radius: 12px; border-width: 0 0 0 5px; box-shadow: 0 10px 30px rgba(15, 23, 42, .22);
+  backdrop-filter: blur(8px); }
+.p-toast.app-toast .p-toast-message-content { padding: 10px 12px; gap: 10px; align-items: center; }
+.p-toast.app-toast .p-toast-message-icon { width: 20px; height: 20px; font-size: 20px; }
+.p-toast.app-toast .p-toast-summary { font-size: .9rem; font-weight: 700; }
+.p-toast.app-toast .p-toast-detail { font-size: .85rem; margin-top: 2px; }
+.p-toast.app-toast .p-toast-close-button { width: 28px; height: 28px; }
+@media (max-width: 640px) {
+  .p-toast.app-toast { bottom: 72px !important; }
+}

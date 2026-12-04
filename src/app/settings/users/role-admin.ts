@@ -111,7 +111,7 @@ export const AREA_GROUPS: { label: string; areas: PermArea[] }[] = [
 export const areaInfo = (area: PermArea) => AREA_LABELS.find(a => a.area === area)!;
 
 const TEMPLATE_COLORS: Record<string, string> = {
-  administrador: '#ef4444', admin_tableros: '#3b82f6', operador: '#8b5cf6',
+  master: '#c026d3', administrador: '#ef4444', admin_tableros: '#3b82f6', operador: '#8b5cf6',
   visualizador: '#64748b', andon: '#f59e0b', integrador: '#0ea5e9',
 };
 const LEGACY_COLORS: Record<string, string> = {

@@ -60,7 +60,7 @@
           <option value="N">Inactivos</option>
         </select>
         <span class="um-spacer"></span>
-        <ion-button *ngIf="canEdit" (click)="openNewUser()">
+        <ion-button *ngIf="canEdit" fill="solid" color="primary" shape="round" class="um-add" (click)="openNewUser()">
           <ion-icon slot="start" name="person-add-outline"></ion-icon> Nuevo usuario
         </ion-button>
       </div>
@@ -153,8 +153,8 @@
           <span>Qué ve y qué hace cada usuario</span>
         </div>
         <span class="um-spacer"></span>
-        <ion-button *ngIf="canManageRoles" (click)="openNewRole()">
-          <ion-icon slot="start" name="add-outline"></ion-icon> Nuevo rol
+        <ion-button *ngIf="canManageRoles" fill="solid" color="primary" shape="round" class="um-add" (click)="openNewRole()">
+          <ion-icon slot="start" name="add"></ion-icon> Nuevo rol
         </ion-button>
       </div>
 
@@ -164,7 +164,7 @@
           <ng-container *ngTemplateOutlet="roleCard; context: { $implicit: r }"></ng-container>
         </ng-container>
       </div>
-      <h4 class="rl-h">Plantillas <small>se copian para ajustarlas</small></h4>
+      <h4 class="rl-h">Plantillas <small>{{ permissions.isMaster() ? 'como Master las editas: aplica a todas las compañías' : 'se copian para ajustarlas' }}</small></h4>
       <div class="rl-grid">
         <ng-container *ngFor="let r of templates">
           <ng-container *ngTemplateOutlet="roleCard; context: { $implicit: r }"></ng-container>
@@ -188,7 +188,7 @@
         <small class="rl-scope" *ngIf="r.dashboards">Tableros: {{ r.dashboards.length }}</small>
         <footer *ngIf="canManageRoles">
           <ion-button fill="clear" size="small" (click)="copyRole(r)"><ion-icon slot="start" name="copy-outline"></ion-icon> Copiar</ion-button>
-          <ion-button fill="clear" size="small" *ngIf="!r.is_system" (click)="editRole(r)"><ion-icon slot="start" name="pencil-outline"></ion-icon> Editar</ion-button>
+          <ion-button fill="clear" size="small" *ngIf="canEditRole(r)" (click)="editRole(r)"><ion-icon slot="start" name="pencil-outline"></ion-icon> Editar</ion-button>
         </footer>
       </article>
     </ng-template>
@@ -204,8 +204,8 @@
         <ion-button fill="outline" [routerLink]="['/RegOrganizations']" title="Coordenadas y datos completos">
           <ion-icon slot="start" name="open-outline"></ion-icon> Registros
         </ion-button>
-        <ion-button (click)="openNewOrg()">
-          <ion-icon slot="start" name="add-outline"></ion-icon> Nueva organización
+        <ion-button fill="solid" color="primary" shape="round" class="um-add" (click)="openNewOrg()">
+          <ion-icon slot="start" name="add"></ion-icon> Nueva organización
         </ion-button>
       </div>
 
@@ -392,13 +392,15 @@
     <ng-template>
       <ion-header>
         <ion-toolbar>
-          <ion-title>{{ roleF.role_id ? 'Editar rol' : 'Nuevo rol' }}</ion-title>
+          <ion-title>{{ roleF.role_id ? (editingTemplate ? 'Editar plantilla' : 'Editar rol') : 'Nuevo rol' }}</ion-title>
           <ion-buttons slot="end">
             <ion-button (click)="roleModalOpen = false" aria-label="Cerrar"><ion-icon slot="icon-only" name="close-outline"></ion-icon></ion-button>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
       <ion-content class="um-form">
+        <p class="um-hint rl-tpl-note" *ngIf="editingTemplate">
+          <ion-icon name="warning-outline"></ion-icon> Plantilla: el cambio aplica a sus usuarios en todas las compañías.</p>
         <fieldset>
           <legend><ion-icon name="shield-checkmark-outline"></ion-icon> Rol</legend>
           <div class="um-grid">
@@ -425,7 +427,7 @@
           </div>
         </fieldset>
 
-        <fieldset *ngIf="roleF.permissions.dashboards !== 'none'">
+        <fieldset *ngIf="roleF.permissions.dashboards !== 'none' && !editingTemplate">
           <legend><ion-icon name="grid-outline"></ion-icon> Alcance</legend>
           <ng-container *ngTemplateOutlet="scopePicker; context: { $implicit: 'role' }"></ng-container>
           <p class="um-error" *ngIf="roleErr('dashboards')">{{ roleErr('dashboards') }}</p>
@@ -433,7 +435,7 @@
       </ion-content>
       <ion-footer class="um-footer">
         <ion-toolbar>
-          <ion-buttons slot="start" *ngIf="roleF.role_id">
+          <ion-buttons slot="start" *ngIf="roleF.role_id && !editingTemplate">
             <ion-button color="danger" (click)="deleteRole()">
               <ion-icon slot="start" name="trash-outline"></ion-icon> Eliminar
             </ion-button>

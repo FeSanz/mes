@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Avisos abajo al centro, rol Master y plantillas editables
+
+- Avisos (toasts): abajo al centro, compactos y con franja de color; en móvil quedan sobre el pie. Antes salían arriba a la derecha y tapaban las acciones de la barra.
+- Rol **Master** (control total): edita las plantillas de roles (aviso: aplica a todas las compañías; sin alcance ni eliminar). Solo un Master da ese rol o edita a un usuario Master.
+- Los permisos se refrescan solos: `AuthGuard` pide `/permissions/me` al navegar (máx. 1 vez por minuto) y al guardar un rol; un cambio de rol o plantilla se aplica sin volver a entrar.
+- Botones «Nuevo usuario / rol / organización» con el estilo de Dispositivos (redondo, sin mayúsculas, con sombra).
+- `app.component.html` (p-toast), `global.scss`, `guards/auth.guard.ts`, `permissions.service.ts` (`isMaster`, `applyAccess`), `settings/users/*`.
+
 ## 2026-12-04 — API para equipos: legible en 2K, colores y móvil
 
 - Letra que escala con el ancho (14 px en móvil → 17 px en 2K) y ancho máximo de 1640 px (antes 980 px fijos y 14 px).

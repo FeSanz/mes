@@ -424,4 +424,5 @@
   </ion-split-pane>
   <div class="menu-glow" *ngIf="showMenu" aria-hidden="true"></div>
 </ion-app>
-<p-toast></p-toast>
+<!-- Avisos abajo al centro: no tapan las acciones de la barra superior ni los botones de los pies de modal (2026-12-04) -->
+<p-toast position="bottom-center" styleClass="app-toast" [breakpoints]="{ '640px': { width: 'calc(100vw - 24px)' } }"></p-toast>

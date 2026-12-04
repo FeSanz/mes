@@ -55,6 +55,24 @@ export class PermissionsService {
     return this.user?.Role === 'AccessManager';
   }
 
+  /** Master: control total de la plataforma; edita las plantillas de roles (2026-12-04). */
+  isMaster(): boolean {
+    return this.user?.RoleKey === 'master';
+  }
+
+  /**
+   * Guarda los permisos vigentes que da `/permissions/me` en userData, para que un cambio de rol
+   * (o de una plantilla) se aplique sin volver a entrar.
+   */
+  applyAccess(items: any) {
+    if (!items || typeof items !== 'object') return;
+    this.reloadUserData();
+    const next = { ...this.user, RoleId: items.RoleId, RoleKey: items.RoleKey, RoleName: items.RoleName,
+      Permissions: items.Permissions, Dashboards: items.Dashboards };
+    localStorage.setItem('userData', JSON.stringify(next));
+    this.user = next;
+  }
+
   canEdit(): boolean {
     return this.isAdmin() || this.isSuperAdmin();
   }

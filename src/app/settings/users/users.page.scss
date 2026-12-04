@@ -472,3 +472,12 @@ ion-modal.um-modal {
   .rl-seg button { min-width: 48px; height: 28px; padding: 0 8px; }
 }
 @media (max-width: 600px) { .up-row { flex-direction: column; align-items: stretch; } .up-groups { grid-template-columns: 1fr; } }
+
+// Botón principal de cada pestaña: igual al de Dispositivos (redondo, sin mayúsculas, con sombra). 2026-12-04
+.um-add { --padding-start: 14px; --padding-end: 16px; height: 36px; text-transform: none; letter-spacing: 0; font-weight: 600;
+  --box-shadow: 0 3px 10px rgba(var(--ion-color-primary-rgb, 56, 128, 255), .35);
+  ion-icon { font-size: 20px; }
+}
+.rl-card footer ion-button { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.rl-tpl-note { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(245, 158, 11, .12); color: inherit; ion-icon { color: #d97706; font-size: 18px; flex: none; } }
