@@ -9,6 +9,7 @@ import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { OnOffIcon, getOnOffIcon } from 'src/app/widgets/onoff-icons';
 import { observeSize } from 'src/app/widgets/size-observer';
 import { PilotColors, pilotColors } from 'src/app/widgets/pilot-light';
+import { EQUIP_ART_KINDS, EquipArtComponent } from 'src/app/widgets/onoff-art/equip-art.component';
 
 export interface OnOffData { [key: string]: any; }
 
@@ -18,6 +19,8 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
  * On / Off de un sensor. Mismos parámetros que antes (`sensors[0].max` = umbral "apagado menor a",
  * `sensors[0].maxColor` = color encendido, `selectedIcon`) + opcionales nuevos:
  *  - `variant`: 'icon' (icono con halo) | 'indicator' (círculo de color) | 'pill' (etiqueta) | 'pilot' (piloto realista)
+ *    | 'real' (equipo a color; solo cambia la parte que indica encendido; ver `EquipArtComponent`)
+ *  - `equipColor`: pintura del equipo en el estilo 'real'.
  *  - `pulse`: 'Y' = el piloto encendido late suavemente.
  *  - `onLabel`, `offLabel`, `offColor`, `invert` ('Y' = encendido bajo el umbral), `showValue`.
  * Se adapta al tamaño de la celda (en horizontal cuando es bajo).
@@ -25,7 +28,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
 @Component({
   selector: 'app-onoff',
   standalone: true,
-  imports: [CommonModule, WidgetShellComponent],
+  imports: [CommonModule, WidgetShellComponent, EquipArtComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
@@ -89,6 +92,10 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
         </svg>
         <div class="oo-plate" *ngIf="variant === 'pilot' && !compact">{{ stateLabel }}</div>
 
+        <!-- Equipo realista: el dibujo no cambia; solo su piloto y las partes en movimiento -->
+        <app-equip-art *ngIf="variant === 'real'" class="oo-real" [kind]="icon.value" [on]="isOn && !loading"
+          [light]="onColor" [body]="equipColor" [pulse]="pulse"></app-equip-art>
+
         <!-- Etiqueta -->
         <div *ngIf="variant === 'pill'" class="oo-pill">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -122,6 +129,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
       color: #1f2937; background: linear-gradient(180deg, #eef0f3, #a9afba); border: 1px solid #6b7280; border-radius: 4px;
       padding: .28em .9em; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 1px 3px rgba(0, 0, 0, .45);
       text-shadow: 0 1px 0 rgba(255, 255, 255, .55); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .oo-real { height: var(--oo-gfx); width: calc(var(--oo-gfx) * 200 / 140); flex-shrink: 0; }
     .oo-icon, .oo-indicator { width: var(--oo-gfx); height: var(--oo-gfx); flex-shrink: 0; display: block; }
     .oo-icon path { fill: none; stroke: var(--oo-color); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
       transition: stroke .3s; }
@@ -182,7 +190,8 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
   compact = false;
   gfx = 120;
 
-  variant: 'icon' | 'indicator' | 'pill' | 'pilot' = 'icon';
+  variant: 'icon' | 'indicator' | 'pill' | 'pilot' | 'real' = 'icon';
+  equipColor = '#1f5fa8';
   icon: OnOffIcon = getOnOffIcon('power');
   onColor = '#22c55e';
   /** Color actual también como atributo SVG: la captura PNG/PDF no siempre conserva las variables CSS. */
@@ -201,9 +210,11 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit() {
     const d = this.data || {};
-    this.variant = ['icon', 'indicator', 'pill', 'pilot'].includes(d['variant']) ? d['variant'] : 'icon';
+    this.variant = ['icon', 'indicator', 'pill', 'pilot', 'real'].includes(d['variant']) ? d['variant'] : 'icon';
     this.pulse = d['pulse'] === 'Y';
     this.icon = getOnOffIcon(d['selectedIcon']);
+    if (this.variant === 'real' && !EQUIP_ART_KINDS.includes(this.icon.value)) this.variant = 'icon'; // sin dibujo
+    this.equipColor = hex(d['equipColor'], '#1f5fa8');
     this.onColor = hex(this.sensor?.maxColor, '#22c55e');
     this.offColor = hex(d['offColor'], '#9aa0a6');
     this.showValue = d['showValue'] !== 'N';
@@ -253,7 +264,9 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
     const bodyH = inGrid ? h - 64 : 260;             // 64 ≈ encabezado + márgenes
     const compact = inGrid && bodyH < 150 && w > bodyH * 1.6;
     const textH = compact ? 0 : (this.showValue ? 52 : 34) + (this.variant === 'indicator' ? 20 : 0) + (this.variant === 'pilot' ? 10 : 0);
-    const gfx = Math.max(40, Math.min(compact ? bodyH - 16 : w * 0.62, bodyH - textH - 16, 240));
+    // El equipo realista es apaisado (200×140): su alto se limita por el ancho disponible.
+    const maxByW = this.variant === 'real' ? (compact ? w * 0.5 : w * 0.88) * 140 / 200 : w * 0.62;
+    const gfx = Math.max(40, Math.min(compact ? bodyH - 16 : maxByW, compact && this.variant === 'real' ? maxByW : 1e9, bodyH - textH - 16, 240));
     if (compact === this.compact && Math.abs(gfx - this.gfx) < 2) return;
     this.zone.run(() => {
       this.compact = compact;

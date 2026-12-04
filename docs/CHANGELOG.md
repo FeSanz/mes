@@ -2,6 +2,16 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — On/Off: estilo "Equipo realista"
+
+- Nuevo estilo del On/Off (Apariencia → *Estilo* → Equipo realista): cada icono tiene su equipo dibujado a color, con volumen y sombra (`widgets/onoff-art/equip-art.component.ts`, un solo componente con degradados compartidos).
+- Al encender **solo cambia la parte "viva"**; el resto del equipo se ve igual:
+  - Encendido: botón luminoso · Motor y Bomba: piloto + acoplamiento girando · Ventilador: aspas + piloto · Luz: foco y haz.
+  - Válvula: piloto del actuador + flujo en la mirilla · Banda: cajas y rodillos avanzan + piloto · Calor: resistencias al rojo + piloto.
+  - Compresor: volante girando, manómetro sube + piloto · Alarma: torreta con reflector giratorio · Puerta: luz encima · Conexión: piloto de la toma · Estado: segmento de la torre de señalización.
+- Opción nueva *Color del equipo* (`parameters.equipColor`, por defecto azul). La luz usa el *color encendido* del sensor. *Pulso al encender* también aplica.
+- Colores como atributos SVG: la captura PNG/PDF sale igual. Animaciones desactivadas con "reducir movimiento". Los widgets existentes no cambian.
+
 ## 2026-12-03 — Widgets de control y autoscroll al organizar
 
 - **Control** (categoría nueva en la galería): **Interruptor**, **Botón** y **Deslizador** (`widgets/control/`). Mandan un valor al equipo por MQTT con `POST control/command`.

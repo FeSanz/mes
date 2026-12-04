@@ -102,6 +102,7 @@ En `monitoring.page`: `dashRange`, `exportJson/openImport/runImport`, `duplicate
 | Archivo | Qué hace |
 |---|---|
 | `widgets/widget-scale.ts` (+ spec) | `responsiveCellHeight(alto de ventana)`, `contentZoom(tipo, escala, alto de fila)`, `stepScale`, `SCALE_OPTIONS`, `canScale` |
+| `widgets/onoff-art/equip-art.component.ts` (+ spec) | On/Off estilo "Equipo realista" (`variant: 'real'`): 13 equipos SVG (viewBox 200×140), uno por icono de `ONOFF_ICONS` (`EQUIP_ART_KINDS`). Inputs `kind`, `on`, `light`, `body` (`equipColor`), `pulse`. Solo la parte "viva" cambia al encender. |
 | `widgets/pilot-light.ts` (+ spec) | Colores del On/Off estilo "Piloto realista" (`variant: 'pilot'`, `pulse`): `pilotColors(color, encendido)`, `mixHex` |
 | `widgets/dashboard-grid` | `--wz` por widget = zoom × ajuste a la caja (`runFit`, solo reduce); botones − / + en modo edición |
 | `theme/controls.scss` | Contraste y separación de controles de formulario (claro y oscuro) |
