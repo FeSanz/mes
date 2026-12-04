@@ -602,14 +602,33 @@
 
         <!-- Estilo personalizado que heredan los widgets -->
         <div *ngIf="settingsTab === 'style'" class="settings-pane">
-          <h3>Tema</h3>
+          <h3>Forma de los recuadros</h3>
+          <div class="theme-picks">
+            <button type="button" *ngFor="let it of shapePreviews" class="theme-pick" [class.on]="currentShapeId === it.s.id" (click)="applyShapePreset(it.s)">
+              <span class="tp-pair">
+                <span class="tp tp-shape" [style.background]="it.p.page">
+                  <i *ngFor="let k of [0, 1]" class="tp-card" [style.background]="it.p.card" [style.border]="it.p.border"
+                    [style.border-radius.px]="it.p.radius" [style.box-shadow]="it.p.shadow" [style.padding.px]="it.p.pad"
+                    [class.center]="it.s.titleAlign === 'center'">
+                    <u *ngIf="!it.p.headerBar" [style.background]="it.p.header"></u>
+                    <em *ngIf="it.p.headerBar" [style.background]="it.p.headerBar" [style.margin]="'-' + it.p.pad + 'px -' + it.p.pad + 'px 1px'"></em>
+                    <b [style.background]="it.p.text"></b><s [style.background]="it.p.muted"></s>
+                  </i>
+                </span>
+              </span>
+              {{ it.s.label }}
+            </button>
+          </div>
+          <p class="theme-hint">Cambia bordes, esquinas, sombra y encabezado; los colores se quedan.</p>
+          <h3>Colores</h3>
           <div class="theme-picks">
             <button type="button" *ngFor="let it of themePreviews" class="theme-pick" [class.on]="currentThemeId === it.t.id" (click)="applyDashboardTheme(it.t)">
               <span class="tp-pair">
                 <span class="tp" *ngFor="let p of it.modes" [style.background]="p.page">
                   <i *ngFor="let k of [0, 1]" class="tp-card" [style.background]="p.card" [style.border]="p.border"
                     [style.border-radius.px]="p.radius" [style.box-shadow]="p.shadow">
-                    <u [style.background]="p.headerBar ? 'var(--ion-color-primary)' : p.header"></u>
+                    <u *ngIf="!p.headerBar" [style.background]="p.header"></u>
+                    <em *ngIf="p.headerBar" [style.background]="p.headerBar"></em>
                     <b [style.background]="p.text"></b><s [style.background]="p.muted"></s>
                   </i>
                 </span>

@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Formas de los recuadros y plantilla Índigo (tablero 7)
+
+- **Formas** (*Configuración → Estilo → Forma de los recuadros*): cambian bordes, esquinas, sombra, relleno y encabezado **sin tocar los colores**, en claro y oscuro: Tarjeta suave, Contorno, Recto, Flotante, Redondeado, Con encabezado y Sin recuadro. Si el estilo no tiene color de borde, Contorno/Recto usan un gris translúcido que se ve en ambos modos.
+- **Colores**: nueva plantilla **Índigo**, copia del estilo del tablero 7 (tarjetas `#05022e`, encabezado de color, esquinas 6, sin sombra) con su versión clara. "Según la app" pasa a **De la app** y ya no quita la forma elegida.
+- `widgets/dashboard-themes.ts` (`SHAPE_PRESETS`, `applyShape`, `matchShape`, `shapeOnly`, `stylePreview`) + spec, `monitoring.page.*`. Sin cambios en el backend (no hay propiedades nuevas).
+
 ## 2026-12-04 — Temas con vista previa y manchas, banner legible, tamaño en la barra, F11
 
 - **Menú**: se desactivó temporalmente la apertura (y el brillo) al acercar el mouse a la orilla. Se abre con el botón. Para reactivar: `EDGE_HOVER = true` en `app.component.ts`.

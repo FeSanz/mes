@@ -1,4 +1,4 @@
-import { DASHBOARD_THEMES, matchTheme, pickStyle, themePreview } from './dashboard-themes';
+import { DASHBOARD_THEMES, SHAPE_PRESETS, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, themePreview } from './dashboard-themes';
 import { pageBackground, sanitizeStyle } from './widget-style';
 import { resolveTheme, withOrgDefaults } from './widget-appearance';
 
@@ -44,5 +44,30 @@ describe('dashboard-themes', () => {
     expect(bg.split('radial-gradient').length - 1).toBe(6);
     expect(bg.endsWith('#0b1020')).toBeTrue();
     expect(pageBackground({ pageBg: '#fff', pagePattern: 'none' })).toBe('#fff');
+  });
+  it('las formas son válidas y conservan los colores', () => {
+    const base = { bg: '#05022e', textColor: '#ffffff', borderColor: '#ff0000' };
+    for (const sh of SHAPE_PRESETS) {
+      const out = applyShape(base, sh);
+      expect(sanitizeStyle(out, 'dashboard').errors).withContext(sh.id).toEqual([]);
+      expect(out['textColor']).withContext(sh.id).toBe('#ffffff');
+      expect(matchShape(out, sh.headerStyle)).withContext(sh.id).toBe(sh.id);
+    }
+    const contorno = SHAPE_PRESETS.find(s => s.id === 'contorno')!;
+    expect(applyShape(base, contorno)['borderColor']).toBe('#ff0000');
+    expect(applyShape({}, contorno)['borderColor']).toBeTruthy();
+  });
+
+  it('salir de "Sin recuadro" devuelve el fondo de tarjeta', () => {
+    const sin = applyShape({ bg: '#fff' }, SHAPE_PRESETS.find(s => s.id === 'sin-recuadro')!);
+    expect(sin['bg']).toBe('transparent');
+    expect(applyShape(sin, SHAPE_PRESETS[0])['bg']).toBeUndefined();
+  });
+
+  it('shapeOnly deja solo la forma; Índigo es el tablero 7', () => {
+    expect(shapeOnly({ bg: '#000', radius: 6, shadow: 'none', textColor: '#fff' })).toEqual({ radius: 6, shadow: 'none' });
+    const indigo = DASHBOARD_THEMES.find(t => t.id === 'indigo')!;
+    expect(indigo.dark).toEqual(jasmine.objectContaining({ bg: '#05022e', pageBg: '#14161a', headerBg: '#05022e', radius: 6 }));
+    expect(indigo.appearance?.headerStyle).toBe('color');
   });
 });

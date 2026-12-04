@@ -40,7 +40,7 @@ const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; setti
 /** Ancho inicial (de 12) de los widgets de contenido al crearlos. */
 const CONTENT_WIDTH: Record<string, number> = { banner: 12, separator: 12, clock: 3 };
 import { OrgDashboardSettings, resolveTheme, withOrgDefaults } from 'src/app/widgets/widget-appearance';
-import { DASHBOARD_THEMES, DashboardTheme, ThemePreview, matchTheme, pickStyle, themePreview } from 'src/app/widgets/dashboard-themes';
+import { DASHBOARD_THEMES, DashboardTheme, SHAPE_PRESETS, ShapePreset, ThemePreview, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, stylePreview, themePreview } from 'src/app/widgets/dashboard-themes';
 import { WidgetStyle, pageBackground, sanitizeStyle } from 'src/app/widgets/widget-style';
 import { StyleEditorComponent } from 'src/app/widgets/style-editor/style-editor.component';
 import { DASHBOARD_RANGES, isDashboardRange, supportsDashboardRange } from 'src/app/widgets/dashboard-range';
@@ -659,14 +659,47 @@ export class MonitoringPage {
     return matchTheme(this.styleDrafts.light, this.styleDrafts.dark);
   }
 
-  /** Aplica un tema predefinido: ambos juegos de colores, tema automático y encabezado sin color. */
+  /** Aplica un tema de colores (ambos modos). "De la app" quita los colores y conserva la forma. */
   applyDashboardTheme(t: DashboardTheme) {
     const original = t.id === 'original';
-    this.styleDrafts = { light: { ...t.light }, dark: { ...t.dark } };
-    this.dashAppearanceDraft = compactAppearance({ ...this.dashAppearanceDraft, theme: original ? '' : 'auto', headerStyle: original ? '' : 'none' });
+    this.styleDrafts = t.keepShape
+      ? { light: shapeOnly(this.styleDrafts.light), dark: {} }
+      : { light: { ...t.light }, dark: { ...t.dark } };
+    const header = original ? '' : t.keepShape ? (this.dashAppearanceDraft.headerStyle || 'none') : (t.appearance?.headerStyle || 'none');
+    this.dashAppearanceDraft = compactAppearance({ ...this.dashAppearanceDraft, theme: original ? '' : 'auto', headerStyle: header,
+      ...(original ? { titleAlign: '' } : t.appearance?.titleAlign ? { titleAlign: t.appearance.titleAlign } : {}) });
     this.recomputeAppearance();
     this.applyStyleVariant();
   }
+
+  // ---------------------------------------------------------------- formas de los recuadros (2026-12-04)
+  readonly shapePresets = SHAPE_PRESETS;
+
+  /** Cambia solo la forma (bordes, esquinas, sombra, relleno, encabezado); los colores se conservan. */
+  applyShapePreset(sh: ShapePreset) {
+    const d = this.styleDrafts;
+    this.styleDrafts = { light: applyShape(d.light, sh), dark: Object.keys(d.dark || {}).length ? applyShape(d.dark, sh) : {} };
+    this.dashAppearanceDraft = compactAppearance({ ...this.dashAppearanceDraft, headerStyle: sh.headerStyle, titleAlign: sh.titleAlign,
+      theme: this.dashAppearanceDraft.theme || 'auto' });
+    this.recomputeAppearance();
+    this.applyStyleVariant();
+  }
+
+  get currentShapeId(): string | null {
+    return matchShape(this.dashboardStyleDraft, this.pageAppearance.headerStyle);
+  }
+
+  private shapeCache = { key: '', list: [] as { s: ShapePreset; p: ThemePreview }[] };
+  /** Miniaturas de las formas con los colores que se están viendo. */
+  get shapePreviews() {
+    const dark = this.styleVariant === 'dark';
+    const key = dark + JSON.stringify(this.dashboardStyleDraft);
+    if (this.shapeCache.key !== key) {
+      this.shapeCache = { key, list: SHAPE_PRESETS.map(s => ({ s, p: stylePreview(applyShape(this.dashboardStyleDraft, s), dark, s.headerStyle === 'color') })) };
+    }
+    return this.shapeCache.list;
+  }
+
 
   private parseGroupSettings(s: any) {
     return { appearance: compactAppearance(s?.appearance), style: s?.style || {}, styleDark: s?.styleDark || {}, view: sanitizeView(s?.view) };

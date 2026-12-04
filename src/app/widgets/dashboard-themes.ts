@@ -11,6 +11,10 @@ export interface DashboardTheme {
   label: string;
   light: WidgetStyle;
   dark: WidgetStyle;
+  /** Encabezado y título que pone el tema (por defecto: sin barra de color). */
+  appearance?: { headerStyle?: 'color' | 'none'; titleAlign?: 'left' | 'center' };
+  /** Solo quita los colores propios: conserva la forma elegida (bordes, esquinas…). */
+  keepShape?: boolean;
 }
 
 const base = { headerBg: 'transparent', shadow: 'soft', titleWeight: '700' };
@@ -23,12 +27,21 @@ const glassDark = (page: string, a1: string, a2: string, card: string, text: str
 
 export const DASHBOARD_THEMES: DashboardTheme[] = [
   { id: 'original', label: 'Original', light: {}, dark: {} },
+  // Colores de la app (claro/oscuro); conserva la forma de los recuadros.
+  { id: 'app', label: 'De la app', light: {}, dark: {}, keepShape: true },
   {
-    // Colores de la app (claro/oscuro), sin barra de color ni bordes.
-    id: 'app',
-    label: 'Según la app',
-    light: { headerBg: 'transparent', borderWidth: 0, shadow: 'soft', radius: 12 },
-    dark: { headerBg: 'transparent', borderWidth: 0, shadow: 'soft', radius: 12 },
+    // Estilo del tablero 7 (Dashboard 1): tarjetas índigo con encabezado del mismo color y texto blanco.
+    id: 'indigo',
+    label: 'Índigo',
+    appearance: { headerStyle: 'color' },
+    light: {
+      pageBg: '#eef0f6', bg: '#ffffff', headerBg: '#05022e', headerText: '#ffffff', textColor: '#14163a', mutedColor: '#5d6485',
+      radius: 6, shadow: 'none',
+    },
+    dark: {
+      pageBg: '#14161a', bg: '#05022e', headerBg: '#05022e', headerText: '#ffffff', textColor: '#ffffff', mutedColor: '#9aa3c7',
+      radius: 6, shadow: 'none',
+    },
   },
   {
     id: 'noche',
@@ -91,10 +104,22 @@ export const DASHBOARD_THEMES: DashboardTheme[] = [
 ];
 
 /** Colores para la miniatura de un tema (en el modo indicado). */
-export interface ThemePreview { page: string; card: string; border: string; radius: number; shadow: string; text: string; muted: string; header: string; headerBar: boolean }
+export interface ThemePreview {
+  page: string; card: string; border: string; radius: number; shadow: string; text: string; muted: string; header: string;
+  /** Color de la barra de encabezado (null = sin barra). */
+  headerBar: string | null;
+  pad: number;
+}
 
 export function themePreview(t: DashboardTheme, dark: boolean): ThemePreview {
-  const s = sanitizeStyle(dark && Object.keys(t.dark).length ? t.dark : t.light, 'dashboard').style;
+  const st = dark && Object.keys(t.dark).length ? t.dark : t.light;
+  const bar = t.id === 'original' || t.appearance?.headerStyle === 'color';
+  return stylePreview(st, dark, bar);
+}
+
+/** Miniatura de un estilo cualquiera (también para las formas, con los colores actuales). */
+export function stylePreview(style: WidgetStyle, dark: boolean, headerBar: boolean): ThemePreview {
+  const s = sanitizeStyle(style, 'dashboard').style;
   const page = pageBackground(s) || (dark ? '#15181d' : '#eef0f4');
   const card = s['bg'] !== undefined ? (s['bg2'] !== undefined ? `linear-gradient(${s['bgAngle'] ?? 135}deg, ${s['bg']}, ${s['bg2']})` : String(s['bg'])) : (dark ? '#22262e' : '#ffffff');
   const bw = Number(s['borderWidth'] ?? (s['borderColor'] !== undefined ? 1 : 0));
@@ -102,11 +127,12 @@ export function themePreview(t: DashboardTheme, dark: boolean): ThemePreview {
     page, card,
     border: bw > 0 ? `1px solid ${s['borderColor'] ?? (dark ? '#ffffff22' : '#00000022')}` : 'none',
     radius: Math.round(Number(s['radius'] ?? 10) / 3),
-    shadow: s['shadow'] === 'none' ? 'none' : '0 1px 3px rgba(0,0,0,.18)',
+    shadow: s['shadow'] === 'none' ? 'none' : s['shadow'] === 'strong' ? '0 4px 10px rgba(0,0,0,.35)' : '0 1px 3px rgba(0,0,0,.18)',
     text: String(s['textColor'] ?? (dark ? '#e8eaed' : '#1f2328')),
     muted: String(s['mutedColor'] ?? (dark ? '#9aa0a6' : '#6b7280')),
     header: String(s['headerText'] ?? s['mutedColor'] ?? (dark ? '#9aa0a6' : '#6b7280')),
-    headerBar: t.id === 'original',
+    headerBar: headerBar ? (s['headerBg'] !== undefined && s['headerBg'] !== 'transparent' ? String(s['headerBg']) : 'var(--ion-color-primary)') : null,
+    pad: Math.round(Number(s['padding'] ?? 12) / 4),
   };
 }
 
@@ -125,4 +151,62 @@ export function matchTheme(light: WidgetStyle | null | undefined, dark: WidgetSt
 
 function sortKeys(o: Record<string, any>) {
   return Object.keys(o).sort().reduce((acc, k) => ((acc[k] = String(o[k])), acc), {} as Record<string, string>);
+}
+
+// ------------------------------------------------------------------ formas (2026-12-04)
+/**
+ * Formas de los recuadros: cambian bordes, esquinas, sombra, relleno y encabezado, no los colores.
+ * Se aplican encima del estilo actual (claro y oscuro).
+ */
+export interface ShapePreset {
+  id: string;
+  label: string;
+  style: WidgetStyle;
+  /** Solo si el estilo no lo define (p. ej. color del borde para que se vea en claro y oscuro). */
+  fallback?: WidgetStyle;
+  /** Claves que se quitan. */
+  clear?: string[];
+  headerStyle: 'color' | 'none';
+  titleAlign: 'left' | 'center';
+}
+
+const NEUTRAL_BORDER = '#8080806b';
+
+export const SHAPE_PRESETS: ShapePreset[] = [
+  { id: 'suave', label: 'Tarjeta suave', style: { borderWidth: 0, radius: 12, shadow: 'soft', padding: 12 }, headerStyle: 'none', titleAlign: 'left' },
+  { id: 'contorno', label: 'Contorno', style: { borderWidth: 2, radius: 10, shadow: 'none', padding: 12 }, fallback: { borderColor: NEUTRAL_BORDER }, headerStyle: 'none', titleAlign: 'left' },
+  { id: 'recto', label: 'Recto', style: { borderWidth: 1, radius: 0, shadow: 'none', padding: 10 }, fallback: { borderColor: NEUTRAL_BORDER }, headerStyle: 'none', titleAlign: 'left' },
+  { id: 'flotante', label: 'Flotante', style: { borderWidth: 0, radius: 20, shadow: 'strong', padding: 14 }, headerStyle: 'none', titleAlign: 'left' },
+  { id: 'redondo', label: 'Redondeado', style: { borderWidth: 0, radius: 28, shadow: 'soft', padding: 16 }, headerStyle: 'none', titleAlign: 'center' },
+  { id: 'encabezado', label: 'Con encabezado', style: { borderWidth: 0, radius: 8, shadow: 'soft', padding: 10 }, clear: ['headerBg:transparent'], headerStyle: 'color', titleAlign: 'left' },
+  { id: 'sin-recuadro', label: 'Sin recuadro', style: { borderWidth: 0, radius: 0, shadow: 'none', padding: 6, bg: 'transparent' }, clear: ['bg2', 'bgAngle'], headerStyle: 'none', titleAlign: 'left' },
+];
+
+/** Estilo con la forma aplicada (los colores se conservan). */
+export function applyShape(style: WidgetStyle | null | undefined, shape: ShapePreset): WidgetStyle {
+  const out: WidgetStyle = { ...(style || {}) };
+  for (const c of shape.clear || []) {
+    const [k, only] = c.split(':');
+    if (only === undefined || String(out[k]) === only) delete out[k];
+  }
+  // al salir de "Sin recuadro" vuelve el fondo de tarjeta normal
+  if (shape.id !== 'sin-recuadro' && out['bg'] === 'transparent') { delete out['bg']; delete out['bg2']; delete out['bgAngle']; }
+  for (const [k, v] of Object.entries(shape.fallback || {})) if (out[k] === undefined) out[k] = v;
+  return Object.assign(out, shape.style);
+}
+
+/** Forma que coincide con el estilo y el encabezado actuales (null = otra). */
+export function matchShape(style: WidgetStyle | null | undefined, headerStyle: string | undefined): string | null {
+  const s = style || {};
+  return SHAPE_PRESETS.find(p => (headerStyle || 'none') === p.headerStyle
+    && Object.entries(p.style).every(([k, v]) => String(s[k]) === String(v)))?.id ?? null;
+}
+
+/** Quita los colores y deja solo la forma (para "De la app"). */
+export const SHAPE_KEYS = ['borderWidth', 'radius', 'shadow', 'padding', 'font', 'titleSize', 'titleWeight'];
+export function shapeOnly(style: WidgetStyle | null | undefined): WidgetStyle {
+  const out: WidgetStyle = {};
+  for (const k of SHAPE_KEYS) if (style?.[k] !== undefined) out[k] = style[k];
+  if (Number(out['borderWidth']) > 0) out['borderColor'] = NEUTRAL_BORDER;
+  return out;
 }

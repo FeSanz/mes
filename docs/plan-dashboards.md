@@ -149,6 +149,7 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 - [x] Captura del On/Off: colores también como atributos SVG.
 - [x] Tamaño de todos los widgets (50–150 %) desde el modo Organizar (`settings.view.zoom`).
 - [x] Temas con miniatura claro/oscuro, *Según la app* y plantillas con manchas difuminadas; tamaño de widgets en la barra (pasos de 10 %); F11 = pantalla completa (2026-12-04).
+- [x] Formas de los recuadros que conservan los colores (contorno, recto, flotante, sin recuadro…) y plantilla *Índigo* tomada del tablero 7 (2026-12-04).
 - [x] Barra de navegación en la serie de tiempo para acercar y recortar el periodo (2026-12-03).
 - [x] Mapa de calor nuevo (`heatgrid`) y gráficas de serie de tiempo sin scroll (2026-12-03).
 - [x] Tema automático claro/oscuro: `appearance.theme = 'auto'`, `settings.styleDark` y temas predefinidos en *Estilo* (2026-12-03).
