@@ -648,3 +648,48 @@ ion-accordion .submenu-item.selected {
   --background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.16);
   ion-label, ion-icon { color: var(--ion-color-primary); }
 }
+
+// ========================================
+// MODAL DE TABLERO: plantillas y secciones en tarjetas (2026-12-04)
+// ========================================
+.dg-toolbar { --background: var(--ion-background-color); --border-width: 0 0 1px; --min-height: 64px; }
+.dg-head { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-width: 0;
+  .group-icon-badge { width: 40px; height: 40px; border-radius: 12px; ion-icon { font-size: 1.2rem; } }
+}
+.dg-head-text { display: flex; flex-direction: column; min-width: 0;
+  strong { font-size: 1.05rem; }
+  small { font-size: .78rem; color: var(--ion-color-medium); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+.dg-content { --background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .035); --padding-top: 14px; --padding-bottom: 14px;
+  --padding-start: 14px; --padding-end: 14px; }
+.dg-card { padding: 4px 14px 14px; margin-bottom: 12px; border-radius: 14px; background: var(--ion-background-color, #fff);
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .08);
+  .section-title { margin: 10px 0 10px; }
+  .group-org-hint { margin: 6px 2px 0; }
+}
+.dg-field { --border-radius: 10px; }
+.dg-field + .dg-field { margin-top: 14px; }
+.dg-footer ion-toolbar { --background: var(--ion-background-color); --border-width: 1px 0 0; padding: 0 8px; }
+.dg-save { --box-shadow: 0 3px 10px rgba(var(--ion-color-primary-rgb, 56, 128, 255), .35); --padding-start: 18px; --padding-end: 18px;
+  font-weight: 600; text-transform: none; }
+
+// ========================================
+// MENÚ: botón "Nuevo tablero" y guía que no cruza el seleccionado (2026-12-04)
+// ========================================
+.dash-add-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: calc(100% - 40px); margin: 8px 8px 4px 32px; padding: 9px 12px;
+  border-radius: 10px; border: 1.5px dashed rgba(var(--ion-color-primary-rgb, 56, 128, 255), .55);
+  background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .06);
+  color: var(--ion-color-primary); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer;
+  position: relative; z-index: 1; transition: background .15s, border-color .15s;
+  ion-icon { font-size: 18px; }
+  &:hover { background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .14); border-style: solid; }
+}
+// El seleccionado tapa la guía vertical: fondo opaco (mezcla con el fondo del menú) y por encima de ella.
+ion-accordion .submenu-item.selected {
+  z-index: 1;
+  --background: color-mix(in srgb, var(--ion-color-primary) 16%, var(--ion-color-menu-content, var(--ion-background-color, #fff))) !important;
+}
+// La guía termina antes del botón "Nuevo tablero" (no lo atraviesa)
+ion-accordion .accordion-content:has(.dash-add-btn)::before { bottom: 64px; }

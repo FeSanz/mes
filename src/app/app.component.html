@@ -150,10 +150,10 @@
                       </div>
 
                       <ion-menu-toggle auto-hide="false" (click)="setOpen(true)" *ngIf="!permissions.isViewer()">
-                        <ion-item detail="false" button lines="none" class="submenu-item submenu-add-item">
-                          <ion-icon slot="start" name="add-outline"></ion-icon>
-                          <ion-label>Nuevo grupo de tableros</ion-label>
-                        </ion-item>
+                        <button type="button" class="dash-add-btn">
+                          <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                          <span>Nuevo tablero</span>
+                        </button>
                       </ion-menu-toggle>
                     </ion-list>
                   </div>
@@ -344,74 +344,63 @@
 
     <ion-router-outlet id="main-content"></ion-router-outlet>
 
-    <!-- Modal -->
+    <!-- Modal: nuevo / editar tablero (2026-12-04: plantillas, secciones en tarjetas y botones abajo) -->
     <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false"
       class="dashgroup-modal">
       <ng-template>
         <ion-header>
-          <ion-toolbar color="primary">
-            <ion-title>{{ dashboardGroupData.isNew ? 'Nuevo grupo de tableros' : 'Editar grupo de tableros' }}</ion-title>
+          <ion-toolbar class="dg-toolbar">
+            <div class="dg-head">
+              <span class="group-icon-badge"><ion-icon name="stats-chart-outline"></ion-icon></span>
+              <div class="dg-head-text">
+                <strong>{{ dashboardGroupData.isNew ? 'Nuevo tablero' : 'Editar tablero' }}</strong>
+                <small>{{ dashboardGroupData.group_name || 'Sin nombre' }}<ng-container *ngIf="!dashboardGroupData.isNew"> · ID {{ dashboardGroupData.dashboard_group_id }}</ng-container></small>
+              </div>
+            </div>
             <ion-buttons slot="end">
               <ion-button (click)="setOpen(false)">Cerrar</ion-button>
             </ion-buttons>
           </ion-toolbar>
         </ion-header>
-        <ion-content class="ion-padding">
-          <div class="modal-group-preview">
-            <span class="group-icon-badge">
-              <ion-icon name="stats-chart-outline"></ion-icon>
-            </span>
-            <span class="modal-group-preview-name">{{ dashboardGroupData.group_name || 'Nuevo grupo' }}</span>
-            <ion-badge color="medium" *ngIf="!dashboardGroupData.isNew">ID {{ dashboardGroupData.dashboard_group_id }}</ion-badge>
-          </div>
+        <ion-content class="dg-content">
+          <section class="dg-card" *ngIf="dashboardGroupData.isNew">
+            <div class="section-title"><ion-icon name="layers-outline"></ion-icon> Empezar con</div>
+            <app-dashboard-template-picker [(value)]="newDashTemplate"></app-dashboard-template-picker>
+          </section>
 
-          <div class="section-title">
-            <ion-icon name="pricetag-outline"></ion-icon> Información general
-          </div>
-          <ion-item>
-            <ion-input type="text" placeholder="Producción planta 1" [(ngModel)]="dashboardGroupData.group_name"
-              style="text-align: right;">
-              <div slot="label">
-                <ion-text color="primary">Nombre:</ion-text>
-              </div>
-            </ion-input>
-          </ion-item>
-          <ion-item>
-            <ion-textarea placeholder="Describe brevemente el propósito de este grupo de tableros"
-              [(ngModel)]="dashboardGroupData.description" [autoGrow]="true" [counter]="true" maxlength="150"
-              style="text-align: right;">
-              <div slot="label">
-                <ion-text color="primary">Descripción:</ion-text>
-              </div>
-            </ion-textarea>
-          </ion-item>
+          <section class="dg-card">
+            <div class="section-title"><ion-icon name="pricetag-outline"></ion-icon> Información</div>
+            <ion-input class="dg-field" fill="outline" label="Nombre" labelPlacement="stacked" placeholder="Producción planta 1"
+              [(ngModel)]="dashboardGroupData.group_name" maxlength="200"></ion-input>
+            <ion-textarea class="dg-field" fill="outline" label="Descripción" labelPlacement="stacked" placeholder="Para qué sirve (opcional)"
+              [(ngModel)]="dashboardGroupData.description" [autoGrow]="true" [counter]="true" maxlength="150"></ion-textarea>
+          </section>
 
-          <div class="section-title">
-            <ion-icon name="business-outline"></ion-icon> Organización
-          </div>
-          <ion-item [disabled]="!dashboardGroupData.isNew">
-            <ion-select label="Organización:" class="select" color="primary"
-              [(ngModel)]="dashboardGroupData.organization_id" interface="popover">
-              <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name
-                }}</ion-select-option>
+          <section class="dg-card">
+            <div class="section-title"><ion-icon name="business-outline"></ion-icon> Organización</div>
+            <ion-select class="dg-field" fill="outline" label="Organización" labelPlacement="stacked" interface="popover"
+              [disabled]="!dashboardGroupData.isNew" [(ngModel)]="dashboardGroupData.organization_id">
+              <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
             </ion-select>
-          </ion-item>
-          <ion-note class="group-org-hint" *ngIf="!dashboardGroupData.isNew">
-            La organización no puede modificarse una vez creado el grupo.
-          </ion-note>
-
-          <ion-fab slot="fixed" vertical="bottom" horizontal="start" *ngIf="!dashboardGroupData.isNew">
-            <ion-fab-button (click)="deleteDashGroup()" color="danger">
-              <ion-icon name="trash-outline"></ion-icon>
-            </ion-fab-button>
-          </ion-fab>
-          <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-            <ion-fab-button (click)="dashboardGroupData.isNew ? addNewWidgetGroup() : updateWidgetGroup()"
-              color="success" [disabled]="!dashboardGroupData.group_name?.trim()">
-              <ion-icon name="checkmark"></ion-icon>
-            </ion-fab-button>
-          </ion-fab>
+            <ion-note class="group-org-hint" *ngIf="!dashboardGroupData.isNew">No se puede cambiar después de crearlo.</ion-note>
+          </section>
         </ion-content>
+        <ion-footer class="dg-footer">
+          <ion-toolbar>
+            <ion-buttons slot="start" *ngIf="!dashboardGroupData.isNew && permissions.isSuperAdmin()">
+              <ion-button fill="clear" color="danger" (click)="deleteDashGroup()">
+                <ion-icon slot="start" name="trash-outline"></ion-icon> Eliminar
+              </ion-button>
+            </ion-buttons>
+            <ion-buttons slot="end">
+              <ion-button fill="solid" color="primary" shape="round" class="dg-save" [disabled]="!dashboardGroupData.group_name?.trim()"
+                (click)="dashboardGroupData.isNew ? addNewWidgetGroup() : updateWidgetGroup()">
+                <ion-icon slot="start" [name]="dashboardGroupData.isNew ? 'add-outline' : 'checkmark'"></ion-icon>
+                {{ dashboardGroupData.isNew ? 'Crear tablero' : 'Guardar' }}
+              </ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-footer>
       </ng-template>
     </ion-modal>
   </ion-split-pane>

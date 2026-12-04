@@ -307,3 +307,6 @@ ion-button, button, ion-segment-button, ion-tab-button, ion-fab-button, ion-menu
 ion-item[button], .dg-edit, .dg-edit *, .apexcharts-canvas, .grid-stack-item.ui-draggable-dragging * {
   -webkit-user-select: none; user-select: none;
 }
+
+/* Modal de nuevo/editar tablero (menú) — 2026-12-04 */
+ion-modal.dashgroup-modal { --width: min(640px, 94vw); --height: min(760px, 92vh); --border-radius: 16px; }

@@ -249,10 +249,27 @@ app-dashboard-grid {
     color: var(--ion-color-medium);
 }
 
-.grid-empty {
-    max-width: 320px;
-    padding: 12px;
+.grid-empty { display: flex; justify-content: center; padding: 48px 16px; }
+.ge-panel {
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+    width: 100%; max-width: 520px; padding: 32px 24px 28px; border-radius: 20px;
+    border: 1.5px dashed rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.35);
+    background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.04);
+    h2 { margin: 10px 0 0; font-size: 20px; font-weight: 700; color: var(--ion-text-color); }
+    p { margin: 0 0 14px; font-size: 14px; color: var(--ion-color-medium); }
 }
+.ge-art { width: 220px; max-width: 80%; height: auto;
+    .ge-a { fill: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.22); }
+    .ge-b { fill: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.07); }
+    .ge-c { fill: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.55); }
+    .ge-dash { fill: none; stroke: var(--ion-color-primary); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .ge-plus { stroke: var(--ion-color-primary); stroke-width: 2.5; stroke-linecap: round; }
+    .ge-line { fill: none; stroke: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.6); stroke-width: 2; stroke-linejoin: round; }
+    .ge-ring { fill: none; stroke: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.2); stroke-width: 4; }
+}
+.ge-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.ge-alt { --color: var(--ion-text-color); --border-color: rgba(var(--ion-text-color-rgb, 0, 0, 0), 0.25); text-transform: none; font-weight: 600; }
+.ge-actions .add-widget-btn { text-transform: none; font-weight: 600; }
 
 .tb-btn {
     --padding-start: 14px;

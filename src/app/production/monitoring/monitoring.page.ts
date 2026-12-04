@@ -191,6 +191,8 @@ export class MonitoringPage {
       const gid = pm.get('groupId');
       if (gid && this.id && gid !== String(this.id)) this.switchDashboard(gid, false);
     });
+    // Tablero recién creado desde el menú con plantilla (?tpl=machine): se abre la plantilla al cargar.
+    this.route.queryParamMap.subscribe(q => { const t = q.get('tpl'); if (t) this.pendingTemplate = t; });
     this.general.color = '#' + Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6, '0')
     this.general.sensorColor = '#' + Math.floor(Math.random() * 0xFFFFFF).toString(16).padStart(6, '0')
     this.general.borderFlag = 'N'
@@ -253,6 +255,7 @@ export class MonitoringPage {
       if (String(this.id) !== id) return;
       this.widgets = response.items.map((item: any, index: number) => normalizeLegacy(item, index));
       this.dashboardLoaded = true;
+      if (this.pendingTemplate) this.openPendingTemplate();
       // La cuadrícula 2D no necesita el resize simulado (gridstack calcula los anchos).
       if (!this.useGrid) setTimeout(() => this.simulateResizeForAllWidgets(), 100);
       this.changeDetector.detectChanges()
@@ -1495,6 +1498,27 @@ export class MonitoringPage {
     this.importState = { open: true, fileName: '', data: null, refs: [], mapping: {}, target: source === 'template' ? 'new' : 'append',
       newName: '', error: '', saving: false, source, templateId: '' };
     this.sensorOptions = this.buildSensorOptions();
+  }
+
+  /** Desde el tablero vacío: plantillas para agregar aquí mismo. */
+  async openTemplatePicker() {
+    await this.ensureCatalog();
+    this.openImport('template');
+    this.importState.target = 'append';
+    this.changeDetector.detectChanges();
+  }
+  private pendingTemplate = '';
+  /** Plantilla elegida al crear el tablero desde el menú: se aplica aquí mismo (los sensores se eligen en el modal). */
+  private async openPendingTemplate() {
+    const t = this.templates.find(x => x.id === this.pendingTemplate);
+    this.pendingTemplate = '';
+    this.location.replaceState('/monitoring/' + this.id);
+    if (!t || !this.canEditLayout) return;
+    await this.ensureCatalog();
+    this.openImport('template');
+    this.importState.target = 'append';
+    this.useTemplate(t);
+    this.changeDetector.detectChanges();
   }
 
   /** Carga una plantilla como si fuera un archivo; los sensores se asignan en orden del catálogo. */

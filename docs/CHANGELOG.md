@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Modal de tablero con plantillas y menú más claro
+
+- **Nuevo / editar tablero** (desde el menú): encabezado claro con icono, nombre e ID; secciones en tarjetas (*Empezar con*, *Información*, *Organización*) con campos de contorno; abajo, botón redondo *Crear tablero* / *Guardar* y *Eliminar* a la izquierda (solo superadmin, igual que en el menú) en lugar de los FAB.
+- **Empezar con una plantilla**: En blanco, Monitoreo de máquina, Producción del turno o Pantalla Andon (`DashboardTemplatePickerComponent`). Al crear se abre el tablero nuevo con `?tpl=<id>`; el tablero muestra la plantilla en el modal de importación (*Agregar aquí*) para asignar sensores e *Importar*, y limpia la URL. Antes, al crear no se navegaba al tablero.
+- **Menú**: la guía vertical del acordeón ya no cruza el tablero seleccionado (fondo opaco por encima de ella). *Nuevo grupo de tableros* pasa a ser el botón punteado **Nuevo tablero**.
+- La guía vertical del acordeón termina antes del botón *Nuevo tablero* (ya no lo atraviesa).
+- **Tablero vacío**: en lugar de la tarjeta "Agregar Widget", un panel centrado con ilustración, *Este tablero está vacío* y botones *Agregar widget*, *Usar plantilla* (abre las plantillas para agregarlas aquí) e *Importar* (JSON). Sin permiso de edición solo se ve el mensaje.
+- Eliminar desde el modal ahora quita el tablero de la lista y cierra el modal (antes recibía `dashId = 0`).
+
 ## 2026-12-04 — Plantillas de banner y separador
 
 - **Banner**: plantillas de forma Clásico, Centrado (título grande, subtítulo en mayúsculas), Con franja (barra clara a la izquierda y rayas), Moderno (círculos translúcidos) y Sin fondo (título en color con subrayado; la tarjeta queda transparente y el texto toma el de la página). Colores: Azul, Índigo, Atardecer, Bosque, Violeta, Grafito, Claro. Parámetro `bannerStyle`.

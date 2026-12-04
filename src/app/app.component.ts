@@ -69,6 +69,7 @@ import { ToggleMenu } from "./models/design";
 import { filterByText, Page, pageSizeFor, paginate } from './models/list-pager';
 import { ConfirmDialog } from "primeng/confirmdialog";
 import { Device } from '@capacitor/device';
+import { DashboardTemplatePickerComponent } from './widgets/dashboard-template-picker.component';
 @Component({
   selector: 'app-root',
   styleUrls: ['app.component.scss'],
@@ -76,7 +77,7 @@ import { Device } from '@capacitor/device';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, DashboardTemplatePickerComponent]
 })
 export class AppComponent implements OnInit {
   darkMode = false
@@ -92,6 +93,8 @@ export class AppComponent implements OnInit {
   }
   accordeon = ['dash']
   isModalOpen = false
+  /** Plantilla elegida al crear un tablero ('' = en blanco); se aplica en el tablero recién creado. */
+  newDashTemplate = ''
   user: any = {}
   showMenu = false;
   editDashOrder = false
@@ -317,6 +320,7 @@ export class AppComponent implements OnInit {
   }
   setOpen(isOpen: boolean) {//abrir modal para nuevo grupo de tableros
     this.isModalOpen = isOpen
+    this.newDashTemplate = ''
     this.dashboardGroupData = {
       group_name: "Dashboard " + (Number(this.dashboardGroups.length) + 1),
       description: "",
@@ -330,8 +334,12 @@ export class AppComponent implements OnInit {
     this.dashboardGroupData.index = Number(this.dashboardGroups.length) + 1
     this.api.PostRequestRender('dashboardsGroup', this.dashboardGroupData).then((response: any) => {
       if (!response.errorsExistFlag) {
-        this.alerts.Success("Dashboard creado")
+        this.alerts.Success("Tablero creado")
         this.isModalOpen = false
+        // Con plantilla: se abre el tablero nuevo y él muestra la plantilla para asignar sensores
+        const newId = response?.items?.dashboard_group_id
+        if (newId) this.router.navigate(['/monitoring', newId], this.newDashTemplate ? { queryParams: { tpl: this.newDashTemplate } } : {})
+        this.newDashTemplate = ''
         this.dashboardGroupData = {
           group_name: "",
           description: "",
@@ -364,9 +372,12 @@ export class AppComponent implements OnInit {
   }
   async deleteDashGroup(dashId: any = 0) {
     if (await this.alerts.ShowAlert("¿Deseas eliminar este grupo de tableros?", "Alerta", "Atrás", "Eliminar")) {
-      this.api.DeleteRequestRender('dashboardsGroup/' + (dashId != 0 ? dashId : this.dashboardGroupData.dashboard_group_id)).then((response: any) => {
+      const id = dashId != 0 ? dashId : this.dashboardGroupData.dashboard_group_id
+      this.api.DeleteRequestRender('dashboardsGroup/' + id).then((response: any) => {
         if (!response.errorsExistFlag) {
-          this.dashboardGroups = this.dashboardGroups.filter((dash: any) => dash.dashboard_group_id !== dashId);
+          // desde el modal llegaba dashId = 0: la lista no se actualizaba y el modal quedaba abierto
+          this.dashboardGroups = this.dashboardGroups.filter((dash: any) => dash.dashboard_group_id !== id);
+          this.isModalOpen = false
           this.changeDetector.detectChanges()
           this.alerts.Success("Grupo de dashboards eliminado");
         } else {
