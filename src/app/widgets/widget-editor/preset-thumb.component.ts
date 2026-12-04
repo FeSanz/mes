@@ -99,6 +99,40 @@ import { HEAT_PALETTES, normRules, paletteColor, ruleColor } from '../heatgrid/h
         <text x="50" y="30" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">65%</text>
       </g>
 
+      <!-- texto -->
+      <g *ngSwitchCase="'text-plain'">
+        <rect x="10" y="9" width="30" height="5" rx="2" fill="currentColor"></rect>
+        <rect *ngFor="let y of [20, 28, 36]" x="10" [attr.y]="y" [attr.width]="y === 36 ? 34 : 50" height="3.5" rx="1.75" class="mut"></rect>
+      </g>
+      <g *ngSwitchCase="'text-notice'">
+        <rect x="6" y="6" width="60" height="40" rx="4" fill="#f59e0b" fill-opacity=".15"></rect>
+        <rect x="6" y="6" width="3.5" height="40" fill="#f59e0b"></rect>
+        <text x="14" y="18" font-size="9" font-weight="800" fill="#d97706">⚠ Aviso</text>
+        <rect *ngFor="let y of [25, 33]" x="14" [attr.y]="y" width="44" height="3.5" rx="1.75" class="mut"></rect>
+      </g>
+      <g *ngSwitchCase="'text-highlight'">
+        <rect x="10" y="8" width="34" height="5" rx="2" class="val-f"></rect>
+        <rect x="10" y="16" width="52" height="1.5" class="val-f"></rect>
+        <g *ngFor="let y of [25, 33, 41]"><circle cx="12" [attr.cy]="y + 1.7" r="1.8" class="val-f"></circle>
+          <rect x="17" [attr.y]="y" width="40" height="3.5" rx="1.75" class="mut"></rect></g>
+      </g>
+      <g *ngSwitchCase="'text-check'">
+        <g *ngFor="let y of [10, 22, 34]"><circle cx="14" [attr.cy]="y + 4" r="4.5" fill="#22c55e"></circle>
+          <path [attr.d]="'M11.8 ' + (y + 4) + ' l1.6 1.6 l3 -3.2'" stroke="#fff" stroke-width="1.4" fill="none"></path>
+          <rect x="23" [attr.y]="y + 2.2" width="38" height="3.5" rx="1.75" class="mut"></rect></g>
+      </g>
+      <g *ngSwitchCase="'text-steps'">
+        <g *ngFor="let y of [10, 22, 34]; let i = index"><circle cx="14" [attr.cy]="y + 4" r="5" class="val-f"></circle>
+          <text x="14" [attr.y]="y + 7" text-anchor="middle" font-size="7" font-weight="800" fill="#fff">{{ i + 1 }}</text>
+          <rect x="23" [attr.y]="y + 2.2" width="38" height="3.5" rx="1.75" class="mut"></rect></g>
+      </g>
+      <g *ngSwitchCase="'text-board'">
+        <rect x="4" y="4" width="64" height="44" rx="3" fill="#8b5a2b"></rect>
+        <rect x="8" y="8" width="56" height="36" rx="2" fill="#24402f"></rect>
+        <text x="14" y="21" font-size="9" font-weight="700" fill="#fde68a" font-family="'Segoe Print', cursive">Turno A</text>
+        <rect *ngFor="let y of [27, 34]" x="14" [attr.y]="y" width="40" height="2.5" rx="1.25" fill="#f1f5f0" fill-opacity=".7"></rect>
+      </g>
+
       <!-- mapa de calor -->
       <g *ngSwitchCase="'heat'">
         <rect *ngFor="let c of cells" [attr.x]="c.x" [attr.y]="c.y" width="9" height="9" rx="1.5" [attr.fill]="c.color"></rect>

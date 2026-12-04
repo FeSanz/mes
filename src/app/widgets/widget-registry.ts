@@ -122,6 +122,14 @@ const CLOCK_COLORS: WidgetPreset[] = [
   { id: 'calido', label: 'Cálido', thumb: 'color', params: { textColor: null, style: { bg: '#fff7ed', textColor: '#9a3412', mutedColor: '#c2410c' } } },
   { id: 'papel', label: 'Papel', thumb: 'color', params: { textColor: null, style: { bg: '#ffffff', textColor: '#111827', mutedColor: '#6b7280', font: 'serif' } } },
 ];
+const TEXT_PRESETS: WidgetPreset[] = [
+  { id: 'nota', label: 'Nota', thumb: 'text-plain', params: { textStyle: null } },
+  { id: 'aviso', label: 'Aviso', thumb: 'text-notice', params: { textStyle: 'notice' } },
+  { id: 'destacado', label: 'Destacado', thumb: 'text-highlight', params: { textStyle: 'highlight' } },
+  { id: 'verificacion', label: 'Lista de verificación', thumb: 'text-check', params: { textStyle: 'check' } },
+  { id: 'pasos', label: 'Pasos', thumb: 'text-steps', params: { textStyle: 'steps' } },
+  { id: 'pizarra', label: 'Pizarra', thumb: 'text-board', params: { textStyle: 'board' } },
+];
 const SEMAFORO_RULES = [
   { from: 0, to: 60, name: 'Normal', color: '#2fa35a' },
   { from: 60, to: 80, name: 'Alerta', color: '#f5d142' },
@@ -434,6 +442,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'select', key: 'align', label: 'Alineación', tab: 'apariencia', options: [...ALIGN, { value: 'justify', label: 'Justificado' }] },
       { kind: 'color', key: 'textColor', label: 'Color del texto', tab: 'apariencia' },
     ],
+    presets: TEXT_PRESETS,
     defaults: () => ({ text: '## Indicaciones\n- Revisar paros\n- **Turno A**: meta 500 pzs', showTitle: 'N', fontSize: 15, align: 'left' }),
   },
   {

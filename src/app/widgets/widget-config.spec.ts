@@ -146,6 +146,15 @@ describe('widget-config', () => {
     expect(applyPreset(lcd, def.colorPresets![0])['style']).toBeUndefined();
   });
 
+  it('texto: "Nota" coincide con widgets sin plantilla y la quita', () => {
+    const def = getWidgetDefinition('text')!;
+    const d = createDraft('text', machines, 0);
+    expect(matchPreset(d.params, def.presets)).toBe('nota');
+    const board = applyPreset(d.params, def.presets!.find(p => p.id === 'pizarra')!);
+    expect(board['textStyle']).toBe('board');
+    expect('textStyle' in applyPreset(board, def.presets![0])).toBeFalse();
+  });
+
   it('el mapa de calor nuevo guarda sus reglas al crearlo', () => {
     const d = createDraft('heatgrid', machines, 0);
     d.params = applyPreset(d.params, getWidgetDefinition('heatgrid')!.presets!.find(p => p.id === 'semaforo')!);

@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Fila fija con el banner, F9 y plantillas de texto
+
+- **Encabezado fijo con su fila**: al ocultar la barra, los widgets que empiezan y terminan a la misma altura que el banner/imagen/separador (p. ej. el reloj al lado) también se quedan fijos arriba, en su misma posición.
+- **F9** oculta/muestra la barra del tablero (libre en Chrome y Firefox; en Edge, F9 abre el lector inmersivo y puede ganarle). Se indica en el menú y en el botón para mostrarla.
+- **Texto: plantillas** Nota, Aviso (franja ámbar con ⚠), Destacado (títulos y viñetas en el color primario), Lista de verificación (✓ verdes), Pasos (números en círculo) y Pizarra (fondo verde con marco de madera y letra manuscrita). Parámetro `textStyle`.
+- El widget de texto ya no encapsula sus estilos: antes no alcanzaban al HTML del texto (títulos y listas se veían sin formato); ahora sí, por eso los títulos `#` se ven más grandes.
+
 ## 2026-12-04 — Barra ocultable con encabezados fijos, esfera 3D, colores del reloj, copiar texto
 
 - **Ocultar la barra del tablero** (*Más opciones → Ocultar barra*; se recuerda en `localStorage.dashToolbarHidden`). Un botón discreto arriba a la derecha la vuelve a mostrar. Sin barra, los **banners, imágenes y separadores** hacen de barra: el último que pasó por arriba se queda fijo (con el fondo del tablero) hasta que el siguiente lo reemplaza. No aplica en modo edición, en Modo TV ni con "Ajustar a la pantalla" (no hay desplazamiento).

@@ -53,7 +53,7 @@
       <ion-popover [isOpen]="moreOpen" [event]="moreEvent" (didDismiss)="moreOpen = false" [dismissOnSelect]="true" class="dash-more-pop">
         <ng-template>
           <ion-list lines="none">
-            <ion-item button [detail]="false" (click)="setToolbarHidden(true)"><ion-icon name="eye-off-outline" slot="start"></ion-icon>Ocultar barra</ion-item>
+            <ion-item button [detail]="false" (click)="setToolbarHidden(true)"><ion-icon name="eye-off-outline" slot="start"></ion-icon>Ocultar barra<span class="kbd" slot="end">F9</span></ion-item>
             <ion-item button [detail]="false" (click)="openKioskModal()"><ion-icon name="tv-outline" slot="start"></ion-icon>Modo TV</ion-item>
             <ion-item button [detail]="false" (click)="exportImage('png')" [disabled]="!!busy"><ion-icon name="image-outline" slot="start"></ion-icon>Descargar PNG</ion-item>
             <ion-item button [detail]="false" (click)="exportImage('pdf')" [disabled]="!!busy"><ion-icon name="document-outline" slot="start"></ion-icon>Descargar PDF</ion-item>
@@ -78,10 +78,11 @@
   [scrollEvents]="toolbarHidden" (ionScroll)="onContentScroll()">
   <!-- Barra oculta: botón para mostrarla y encabezado fijo (banner, imagen o separador que ya pasó por arriba) -->
   <button type="button" class="tb-show no-export" slot="fixed" *ngIf="toolbarHidden && !kiosk" (click)="setToolbarHidden(false)"
-    title="Mostrar barra" aria-label="Mostrar barra"><ion-icon name="chevron-down-outline"></ion-icon></button>
-  <div class="sticky-top no-export" slot="fixed" *ngIf="stickyWidget"
-    [style.left.px]="stickyBox.left" [style.width.px]="stickyBox.width" [style.height.px]="stickyBox.height">
-    <app-widget-host [widget]="stickyWidget" [fill]="true" [preview]="true" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle"></app-widget-host>
+    title="Mostrar barra (F9)" aria-label="Mostrar barra"><ion-icon name="chevron-down-outline"></ion-icon></button>
+  <div class="sticky-top no-export" slot="fixed" *ngIf="sticky" [style.height.px]="sticky.height">
+    <div class="sticky-item" *ngFor="let it of sticky.items; trackBy: trackSticky" [style.left.px]="it.left" [style.width.px]="it.width">
+      <app-widget-host [widget]="it.widget" [fill]="true" [preview]="true" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle"></app-widget-host>
+    </div>
   </div>
   <div class="pick-bar no-export" *ngIf="picking">
     <ion-icon name="scan-outline"></ion-icon> Haz clic en un widget

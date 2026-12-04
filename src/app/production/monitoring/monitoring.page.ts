@@ -433,8 +433,8 @@ export class MonitoringPage {
   // ------------------------------------------------------------ barra oculta + encabezados fijos (2026-12-04)
   /** Sin la barra del tablero, los banners, imágenes y separadores se quedan arriba al desplazarse. */
   toolbarHidden = localStorage.getItem('dashToolbarHidden') === 'Y';
-  stickyWidget: any = null;
-  stickyBox = { left: 0, width: 0, height: 0 };
+  /** Encabezado fijo: el banner/imagen/separador y los widgets de su misma fila (mismo arriba y abajo). */
+  sticky: { items: { widget: any; left: number; width: number }[]; height: number } | null = null;
   private stickyFrame = 0;
   static readonly STICKY_TYPES = ['banner', 'image', 'separator'];
 
@@ -448,7 +448,7 @@ export class MonitoringPage {
     }
     this.toolbarHidden = hidden;
     localStorage.setItem('dashToolbarHidden', hidden ? 'Y' : 'N');
-    this.stickyWidget = null;
+    this.sticky = null;
     this.changeDetector.detectChanges();
     if (hidden) setTimeout(() => this.updateSticky(), 50);
   }
@@ -458,32 +458,41 @@ export class MonitoringPage {
     this.stickyFrame = requestAnimationFrame(() => { this.stickyFrame = 0; this.updateSticky(); });
   }
 
-  /** El último banner/imagen/separador que ya pasó por arriba se muestra fijo hasta que llega el siguiente. */
+  /**
+   * El último banner/imagen/separador que ya pasó por arriba se muestra fijo hasta que llega el siguiente,
+   * junto con los widgets de su misma fila que empiezan y terminan a la misma altura (p. ej. un reloj al lado).
+   */
   private updateSticky() {
     const content = this.hostEl.nativeElement.querySelector('ion-content') as HTMLElement | null;
-    let pick: { el: HTMLElement; r: DOMRect } | null = null;
+    let next: typeof this.sticky = null;
     if (this.toolbarHidden && !this.editLayout && !this.kiosk && content) {
       const top = content.getBoundingClientRect().top;
-      const items = content.querySelectorAll<HTMLElement>('.grid-stack-item[data-sticky]');
-      items.forEach(el => {
+      let pick: { el: HTMLElement; r: DOMRect } | null = null;
+      content.querySelectorAll<HTMLElement>('.grid-stack-item[data-sticky]').forEach(el => {
         const r = el.getBoundingClientRect();
         if (r.height && r.top < top - 1 && (!pick || r.top >= pick.r.top)) pick = { el, r };
       });
       if (pick) {
         const { el, r } = pick as { el: HTMLElement; r: DOMRect };
-        const id = Number(el.getAttribute('gs-id'));
-        const w = this._widgets.find((x: any) => x.id === id);
         const cr = content.getBoundingClientRect();
-        if (w) {
-          if (this.stickyWidget !== w.jsonParams) this.stickyWidget = w.jsonParams;
-          this.stickyBox = { left: r.left - cr.left, width: r.width, height: r.height };
-          this.changeDetector.detectChanges();
-          return;
-        }
+        const row = Array.from(el.parentElement?.querySelectorAll<HTMLElement>(':scope > .grid-stack-item') || [])
+          .map(x => ({ x, b: x.getBoundingClientRect() }))
+          .filter(({ b }) => Math.abs(b.top - r.top) < 3 && Math.abs(b.bottom - r.bottom) < 3)
+          .sort((p, q) => p.b.left - q.b.left);
+        const items = row.map(({ x, b }) => {
+          const w = this._widgets.find((v: any) => v.id === Number(x.getAttribute('gs-id')));
+          return w ? { widget: w.jsonParams, left: b.left - cr.left, width: b.width } : null;
+        }).filter((v): v is { widget: any; left: number; width: number } => !!v);
+        if (items.length) next = { items, height: r.height };
       }
     }
-    if (this.stickyWidget) { this.stickyWidget = null; this.changeDetector.detectChanges(); }
+    const same = (a: typeof next, b: typeof next) => !a || !b ? a === b
+      : a.height === b.height && a.items.length === b.items.length
+        && a.items.every((it, i) => it.widget === b.items[i].widget && it.left === b.items[i].left && it.width === b.items[i].width);
+    if (!same(next, this.sticky)) { this.sticky = next; this.changeDetector.detectChanges(); }
   }
+  trackSticky = (_: number, it: { widget: any }) => it.widget;
+
   sectionWidgets = new Map<number, any[]>();
   moveTargets: { id: number | null; name: string }[] = [];
   readonly sectionIcons = SECTION_ICONS;
@@ -1826,9 +1835,15 @@ export class MonitoringPage {
   /** F11 hace lo mismo que el botón de pantalla completa (2026-12-03), solo con este tablero en pantalla. */
   @HostListener('document:keydown', ['$event'])
   onKeydown(ev: KeyboardEvent) {
-    if (ev.key !== 'F11' || !this.viewActive || this.kiosk) return;
-    ev.preventDefault();
-    this.toggleFullscreen();
+    if (!this.viewActive || this.kiosk) return;
+    if (ev.key === 'F11') {
+      ev.preventDefault();
+      this.toggleFullscreen();
+    } else if (ev.key === 'F9' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+      // F9: ocultar/mostrar la barra del tablero (libre en Chrome y Firefox)
+      ev.preventDefault();
+      this.setToolbarHidden(!this.toolbarHidden);
+    }
   }
 
   /** Pantalla completa del navegador (F11 sin pasar por la app, p. ej. con el foco fuera de la página). */
