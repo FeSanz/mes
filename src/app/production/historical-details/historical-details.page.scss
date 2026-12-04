@@ -22,7 +22,7 @@ ion-toolbar { padding-left: .5rem; }
 }
 @media (max-width: 576px) { .org-pick { ion-icon { display: none; } ::ng-deep .p-select { min-width: 110px; max-width: 140px; } } }
 
-.page { padding: 12px 16px 40px; max-width: 1800px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.page { padding: 12px 16px 40px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
 
 .hx-card {
   background: var(--ion-card-background, var(--ion-color-back-shade)); border-radius: 12px;
@@ -31,12 +31,12 @@ ion-toolbar { padding-left: .5rem; }
 
 /* ---- filtros ---- */
 .hx-filters {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) 48px; gap: 12px; align-items: end; padding: 14px;
-  ion-select { --border-radius: 10px; min-height: 52px; }
+  display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 14px;
+  ion-select { flex: 1 1 170px; min-width: 0; --border-radius: 10px; min-height: 52px; }
 }
-.hx-dates { grid-column: 1 / -2; display: flex; flex-wrap: wrap; gap: 16px; }
+.hx-dates { order: 2; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 16px; }
 .hx-date { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--ion-color-medium); font-weight: 600; }
-.hx-refresh { margin: 0 0 4px; --color: var(--ion-color-primary); }
+.hx-refresh { flex: 0 0 auto; margin: 0 0 4px; --color: var(--ion-color-primary); }
 ion-datetime-button::part(native) { background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .12); color: var(--ion-color-primary);
   border-radius: 8px; padding: 6px 10px; font-size: .85rem; }
 
@@ -108,9 +108,7 @@ ion-datetime-button::part(native) { background: rgba(var(--ion-color-primary-rgb
 /* Celular: filtros y KPIs en dos columnas */
 @media (max-width: 576px) {
   .page { padding: 10px 10px 30px; gap: 10px; }
-  .hx-filters { grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
-  .hx-dates { grid-column: 1 / -1; }
-  .hx-refresh { justify-self: end; }
+  .hx-filters { gap: 10px; padding: 10px; ion-select { flex-basis: calc(50% - 5px); } }
   .hx-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
   .hx-kpi-val { font-size: 1.35rem; }
   .hx-search { flex-basis: 100%; }

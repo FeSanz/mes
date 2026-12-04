@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Dispositivos e Histórico: ancho completo
+
+- Se quitó el ancho máximo (1800px centrado): ambas pantallas ocupan todo el ancho, igual que los tableros. Revisado en 2K (2560×1440) y HD (1366×768).
+- Dispositivos: los sensores de cada tarjeta se acomodan según su ancho (más columnas en tarjetas anchas).
+- Histórico: filtros en fila flexible (sin huecos); el botón de actualizar queda junto a los filtros.
+
 ## 2026-12-03 — Dispositivos e Histórico: nuevo diseño
 
 - Mismo estilo que los tableros: tarjetas de 12px, botones redondos en la barra y textos cortos.
