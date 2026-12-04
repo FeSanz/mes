@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Even
 import { CommonModule } from '@angular/common';
 import { NavRange, NavSeries, clampRange, extent, isFull, seriesPaths } from './chart-navigator';
 
-const H = 40;
+const H = 28;
 type Mode = 'new' | 'move' | 'l' | 'r';
 
 /**
@@ -22,8 +22,8 @@ type Mode = 'new' | 'move' | 'l' | 'r';
       title="Arrastra para acercar o recortar el tiempo · doble clic: ver todo">
       <svg [attr.viewBox]="'0 0 100 ' + h" preserveAspectRatio="none" aria-hidden="true">
         <ng-container *ngFor="let p of paths">
-          <path [attr.d]="p.area" [attr.fill]="p.color" fill-opacity="0.16"></path>
-          <path [attr.d]="p.line" fill="none" [attr.stroke]="p.color" stroke-width="1" stroke-opacity="0.8" vector-effect="non-scaling-stroke"></path>
+          <path [attr.d]="p.area" [attr.fill]="p.color" fill-opacity="0.1"></path>
+          <path [attr.d]="p.line" fill="none" [attr.stroke]="p.color" stroke-width="1" stroke-opacity="0.55" vector-effect="non-scaling-stroke"></path>
         </ng-container>
       </svg>
       <ng-container *ngIf="ext">
@@ -40,9 +40,13 @@ type Mode = 'new' | 'move' | 'l' | 'r';
     </div>
   `,
   styles: [`
-    :host { display: block; flex: 0 0 auto; padding-top: 4px; }
+    :host { display: block; flex: 0 0 auto; padding-top: 8px; }
+    /* Marco propio (2026-12-04): que no se confunda con la gráfica cuando esta es baja */
     .nav { position: relative; height: ${H}px; border-radius: 6px; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair;
-      background: color-mix(in srgb, var(--wa-muted, #888) 8%, transparent); }
+      box-sizing: border-box; border: 1px solid color-mix(in srgb, var(--wa-muted, #888) 40%, transparent);
+      background: repeating-linear-gradient(90deg, transparent 0 24px, color-mix(in srgb, var(--wa-muted, #888) 10%, transparent) 24px 25px),
+        color-mix(in srgb, var(--wa-muted, #888) 12%, transparent);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, .18); }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; }
     .shade { position: absolute; top: 0; bottom: 0; background: color-mix(in srgb, var(--wa-text, #000) 22%, transparent); pointer-events: none; }
     .win { position: absolute; top: 0; bottom: 0; cursor: grab; box-sizing: border-box;
@@ -52,8 +56,8 @@ type Mode = 'new' | 'move' | 'l' | 'r';
     .dragging .win { cursor: grabbing; }
     .grip { position: absolute; top: 0; bottom: 0; width: 12px; cursor: ew-resize; display: flex; align-items: center; justify-content: center; }
     .grip.l { left: -6px; } .grip.r { right: -6px; }
-    .grip i { width: 6px; height: 18px; border-radius: 3px; background: var(--ion-color-primary); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
-    .nav-reset { position: absolute; top: 3px; right: 4px; border: 0; border-radius: 10px; padding: 2px 8px; font: inherit; font-size: 10.5px;
+    .grip i { width: 5px; height: 14px; border-radius: 3px; background: var(--ion-color-primary); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+    .nav-reset { position: absolute; top: 3px; right: 4px; border: 0; border-radius: 10px; padding: 1px 8px; font: inherit; font-size: 10px; line-height: 16px;
       cursor: pointer; color: var(--wa-text, var(--ion-text-color)); background: color-mix(in srgb, var(--wa-bg, var(--ion-background-color, #fff)) 82%, transparent);
       box-shadow: 0 1px 3px rgba(0,0,0,.2); }
     .nav-reset.at-left { right: auto; left: 4px; }

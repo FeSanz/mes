@@ -2,6 +2,10 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Barra de zoom de la gráfica con marco
+
+- La barra para acercar/recortar bajo la *Serie de tiempo* baja de 40 a 28 px, lleva marco, fondo con cuadrícula tenue y la serie atenuada, separada 8 px de la gráfica: ya no se confunde con ella cuando la gráfica es baja (`chart-navigator.component.ts`).
+
 ## 2026-12-04 — Fila fija con el banner, F9 y plantillas de texto
 
 - **Encabezado fijo con su fila**: al ocultar la barra, los widgets que empiezan y terminan a la misma altura que el banner/imagen/separador (p. ej. el reloj al lado) también se quedan fijos arriba, en su misma posición.
