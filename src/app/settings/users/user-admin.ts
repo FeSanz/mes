@@ -38,6 +38,10 @@ export interface UserForm {
   /** Contraseña escrita en el formulario (vacía al editar = se conserva). */
   newPassword: string;
   orgIds: number[];
+  /** Rol nuevo (mes_roles); null = según el rol de arriba. */
+  role_id?: number | null;
+  /** Tableros del usuario; null = los del rol. */
+  dashboards?: number[] | null;
 }
 
 /** Errores del formulario por campo (vacío = válido). */
@@ -78,6 +82,8 @@ export function formFromUser(u: any): UserForm {
     enabled_flag: u.enabled_flag === 'N' ? 'N' : 'Y',
     newPassword: '',
     orgIds: (u.organizations || []).map((o: any) => Number(o.org_id)).filter((n: number) => n > 0),
+    role_id: u.role_id ?? null,
+    dashboards: Array.isArray(u.dashboards) ? u.dashboards.map(Number) : null,
   };
 }
 

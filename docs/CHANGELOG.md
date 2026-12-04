@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Roles y permisos, fase 3 (pantalla de roles)
+
+- Usuarios → pestaña **Roles** (Usuarios: Ver; crear/editar con Usuarios: Administrar): roles de la compañía y las 6 plantillas como tarjetas con resumen. **Copiar** una plantilla o rol, **Editar** y **Eliminar** los propios.
+- Modal de rol: nombre, descripción, matriz área × No/Ver/Editar/Admin (los niveles por encima de los tuyos salen desactivados) y alcance de tableros (Todos / Solo algunos).
+- Formulario de usuario → **Permisos**: «Rol de permisos» (o «Según el rol» = el de siempre) y tableros del usuario (Los del rol / Solo algunos). Solo se mandan si cambian. En la tabla, el rol nuevo sale en verde con sus tableros.
+- `settings/users/role-admin.ts` + spec (17/17 con user-admin, permissions y control). Backend: `iot-services-rd` 5fcbf9d.
+
 ## 2026-12-04 — Roles y permisos, fase 2 (menú, botones y rutas)
 
 - Menú por matriz: Tableros (`dashboards`), Sensores → Dispositivos / Histórico / Eventos, Manufactura, Mantenimiento → Fallas y KPIs (`maintenance`) / Alertas (`events`), Configuraciones → Usuarios (`users`) / API para equipos (`api`). Nuevo tablero, editar y organizar = `dashboards:edit`; borrar tablero = `dashboards:admin` con rol nuevo (sin él, solo SuperAdmin como antes).

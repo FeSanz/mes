@@ -377,3 +377,54 @@ ion-modal.um-modal {
   :host ::ng-deep .um-table .p-datatable-tbody > tr > td { padding: 10px 14px; }
   .um-org-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 }
+
+/* ---------------------------------------------------------------- Roles (fase 3, 2026-12-04) */
+.um-role.rl { --chip: var(--ion-color-success); }
+.um-scope { display: block; margin-top: 2px; font-size: .72rem; color: var(--um-muted); }
+.rl-h { margin: 14px 2px 8px; font-size: .86rem; font-weight: 600; small { font-weight: 400; color: var(--um-muted); margin-left: 6px; } }
+.rl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.rl-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--um-border); border-radius: 12px;
+  background: var(--um-surface);
+  header { display: flex; align-items: center; gap: 8px; ion-icon { color: var(--ion-color-primary); font-size: 18px; } b { flex: 1; } }
+  &.tpl header ion-icon { color: var(--um-muted); }
+  p { margin: 0; font-size: .8rem; color: var(--um-muted); }
+  footer { display: flex; gap: 4px; margin-top: auto; }
+}
+.rl-users { font-size: .72rem; color: var(--um-muted); }
+.rl-scope { font-size: .74rem; color: var(--um-muted); }
+.rl-sum {
+  display: flex; flex-wrap: wrap; gap: 4px;
+  &.sm { margin-top: 8px; }
+  .lv { padding: 2px 8px; border-radius: 999px; font-size: .72rem; background: color-mix(in srgb, var(--c, #888) 15%, transparent); color: var(--c, inherit); }
+  .lv.view { --c: var(--ion-color-medium); }
+  .lv.edit { --c: var(--ion-color-primary); }
+  .lv.admin { --c: var(--ion-color-success); }
+  .lv.none { --c: var(--ion-color-medium); }
+}
+.rl-matrix { display: flex; flex-direction: column; }
+.rl-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; border-bottom: 1px solid var(--um-border);
+  &:last-child { border-bottom: 0; }
+}
+.rl-area {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  ion-icon { font-size: 18px; color: var(--um-muted); flex: none; }
+  span { display: flex; flex-direction: column; font-size: .86rem; }
+  small { font-size: .72rem; color: var(--um-muted); }
+}
+.rl-seg {
+  display: inline-flex; flex: none; border: 1px solid var(--um-border); border-radius: 9px; overflow: hidden;
+  button {
+    min-width: 58px; height: 30px; padding: 0 10px; border: 0; background: transparent; color: inherit; font: inherit; font-size: .78rem; cursor: pointer;
+    & + button { border-left: 1px solid var(--um-border); }
+    &.on { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); font-weight: 600; }
+    &.on.lv-none { background: var(--ion-color-medium); }
+    &:disabled { opacity: .35; cursor: not-allowed; }
+  }
+}
+.rl-scope-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 8px; font-size: .86rem; }
+@media (max-width: 600px) {
+  .rl-row { flex-direction: column; align-items: stretch; }
+  .rl-seg { display: flex; button { flex: 1; min-width: 0; } }
+}

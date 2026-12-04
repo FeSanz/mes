@@ -12,7 +12,9 @@ import { addIcons } from 'ionicons';
 import {
   addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
-  personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline
+  personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
+  gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
+  codeSlashOutline
 } from 'ionicons/icons';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { ApiService } from 'src/app/services/api.service';
@@ -24,6 +26,11 @@ import {
   ROLE_OPTIONS, RoleOption, UserFilter, UserForm, assignableRoles, buildUserPayload, emptyUserForm, filterUsers,
   formFromUser, initials, roleOf, toggleId, validateUser
 } from './user-admin';
+import {
+  AREA_HINTS, AREA_LABELS, LEVEL_LABELS, RoleForm, buildRolePayload, canGrant, emptyRoleForm, roleForm, summary,
+  validateRole, withinOwn
+} from './role-admin';
+import { PermArea, PermLevel } from 'src/app/services/permissions.service';
 
 interface OrgForm {
   mode: 'new' | 'members';
@@ -50,7 +57,7 @@ export class UsersPage implements OnInit {
   readonly initials = initials;
   protected readonly ToggleMenu = ToggleMenu;
 
-  tab: 'users' | 'orgs' = 'users';
+  tab: 'users' | 'orgs' | 'roles' = 'users';
   isSmallScreen = false;
   loading = false;
   company: any = {};
@@ -77,12 +84,29 @@ export class UsersPage implements OnInit {
   memberSearch = '';
   orgTouched = false;
 
+  // Roles (fase 3)
+  readonly areas = AREA_LABELS;
+  readonly levels = LEVEL_LABELS;
+  readonly areaHints = AREA_HINTS;
+  readonly summary = summary;
+  permRoles: any[] = [];
+  /** Tableros de la compañía (para el alcance). */
+  dashGroups: any[] = [];
+  roleModalOpen = false;
+  roleF: RoleForm = emptyRoleForm();
+  roleTouched = false;
+  dashSearch = '';
+  /** Rol y tableros del usuario al abrir el formulario (solo se mandan si cambian). */
+  private origAccess = '';
+
   constructor(private api: ApiService, private alerts: AlertsService, public permissions: PermissionsService,
     private cd: ChangeDetectorRef, breakpoints: BreakpointObserver) {
     addIcons({
       addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
-      personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline
+      personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
+      gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
+      codeSlashOutline
     });
     try { this.company = JSON.parse(String(localStorage.getItem('userData'))).Company || {}; } catch { this.company = {}; }
     breakpoints.observe([Breakpoints.Handset]).subscribe(r => this.isSmallScreen = r.matches);
@@ -94,6 +118,9 @@ export class UsersPage implements OnInit {
 
   get isSuperAdmin(): boolean { return this.permissions.isSuperAdmin(); }
   get canEdit(): boolean { return !this.permissions.isViewer(); }
+  get canSeeRoles(): boolean { return this.permissions.can('users', 'view'); }
+  get canManageRoles(): boolean { return this.permissions.can('users', 'admin'); }
+  get showTabs(): boolean { return this.isSuperAdmin || this.canSeeRoles; }
 
   // ---------------------------------------------------------------- Carga
   async load() {
@@ -106,8 +133,18 @@ export class UsersPage implements OnInit {
     this.users = u?.data?.items || [];
     this.organizations = (o?.data?.items || []).map((x: any) => ({ ...x, OrganizationId: Number(x.OrganizationId) }));
     if (this.isSuperAdmin) await this.loadAdminOrgs();
+    if (this.canSeeRoles) await this.loadRoles();
     this.loading = false;
     this.cd.detectChanges();
+  }
+
+  async loadRoles() {
+    const [r, d] = await Promise.all([
+      this.api.GetRequestRenderQuiet('roles'),
+      this.api.GetRequestRenderQuiet('dashboardsGroup/company/' + this.company.CompanyId),
+    ]);
+    this.permRoles = r?.status === 200 ? (r.data?.items || []) : [];
+    this.dashGroups = d?.status === 200 ? (d.data?.items || []) : [];
   }
 
   async loadAdminOrgs() {
@@ -161,6 +198,8 @@ export class UsersPage implements OnInit {
   openNewUser() {
     this.isNewUser = true;
     this.form = emptyUserForm(this.organizations[0]?.OrganizationId);
+    this.form.role_id = null;
+    this.form.dashboards = null;
     this.openUserModal();
   }
 
@@ -171,6 +210,8 @@ export class UsersPage implements OnInit {
   }
 
   private openUserModal() {
+    this.origAccess = JSON.stringify([this.form.role_id ?? null, this.form.dashboards ?? null]);
+    this.dashSearch = '';
     this.touched = false;
     this.saving = false;
     this.orgSearch = '';
@@ -181,7 +222,11 @@ export class UsersPage implements OnInit {
     this.touched = true;
     if (!this.isValid || this.saving) return;
     this.saving = true;
-    const body = buildUserPayload(this.form);
+    const body: any = buildUserPayload(this.form);
+    if (this.canSeeRoles && JSON.stringify([this.form.role_id ?? null, this.form.dashboards ?? null]) !== this.origAccess) {
+      body.role_id = this.form.role_id ?? null;
+      body.dashboards = this.form.dashboards ?? null;
+    }
     const r = this.isNewUser
       ? await this.api.PostRequestRenderQuiet('users', body)
       : await this.api.PutRequestRenderQuiet('users/' + this.form.user_id, body);
@@ -286,5 +331,86 @@ export class UsersPage implements OnInit {
       this.company = company;
       this.permissions.reloadUserData();
     } catch { /* sesión sin datos: se verá al volver a entrar */ }
+  }
+
+  // ---------------------------------------------------------------- Roles (fase 3)
+  get templates(): any[] { return this.permRoles.filter(r => r.is_system); }
+  get ownRoles(): any[] { return this.permRoles.filter(r => !r.is_system); }
+  get myPerms(): any { return this.permissions.permissions; }
+  private takenNames(exceptId?: number): string[] {
+    return this.permRoles.filter(r => !r.is_system && r.role_id !== exceptId).map(r => r.name);
+  }
+  roleName(id: any): string { return this.permRoles.find(r => r.role_id === Number(id))?.name || ''; }
+  /** El rol cabe en mis permisos (si no, no lo puedo asignar ni copiar tal cual). */
+  grantable(role: any): boolean { return withinOwn(role?.permissions || {}, this.myPerms); }
+  canGrantLevel(area: PermArea, level: PermLevel): boolean { return canGrant(this.myPerms, area, level); }
+  dashLabel(id: number): string { return this.dashGroups.find(g => g.dashboard_group_id === id)?.group_name || '#' + id; }
+
+  get roleErrors(): Record<string, string> { return validateRole(this.roleF, this.takenNames(this.roleF.role_id)); }
+  roleErr(key: string): string { return this.roleTouched ? (this.roleErrors[key] || '') : ''; }
+
+  openNewRole() { this.openRoleModal(emptyRoleForm()); }
+  copyRole(role: any) { this.openRoleModal(roleForm(role, true, this.takenNames())); }
+  editRole(role: any) { this.openRoleModal(roleForm(role, false)); }
+  private openRoleModal(f: RoleForm) {
+    // Lo que no puedo dar baja a mi nivel
+    for (const a of this.areas) if (!this.canGrantLevel(a.area, f.permissions[a.area])) f.permissions[a.area] = this.myPerms[a.area] || 'none';
+    this.roleF = f;
+    this.roleTouched = false;
+    this.saving = false;
+    this.dashSearch = '';
+    this.roleModalOpen = true;
+  }
+  setLevel(area: PermArea, level: PermLevel) {
+    if (!this.canGrantLevel(area, level)) return;
+    this.roleF = { ...this.roleF, permissions: { ...this.roleF.permissions, [area]: level } };
+  }
+
+  // Alcance de tableros: sirve para el rol (roleF) y para el usuario (form)
+  get dashChoices(): any[] { return filterByText<any>(this.dashGroups, this.dashSearch, ['group_name', 'organization_name']); }
+  scopeOf(target: 'role' | 'user'): number[] | null { return (target === 'role' ? this.roleF.dashboards : this.form.dashboards) ?? null; }
+  setScope(target: 'role' | 'user', list: number[] | null) {
+    if (target === 'role') this.roleF = { ...this.roleF, dashboards: list };
+    else this.form = { ...this.form, dashboards: list };
+  }
+  scopeAll(target: 'role' | 'user', all: boolean) {
+    this.setScope(target, all ? null : (this.permissions.dashboardScope ?? this.dashGroups.map(g => g.dashboard_group_id)));
+  }
+  inScope(target: 'role' | 'user', id: number): boolean { const s = this.scopeOf(target); return s === null || s.includes(id); }
+  toggleDash(target: 'role' | 'user', id: number, on: boolean) { this.setScope(target, toggleId(this.scopeOf(target) || [], id, on)); }
+  /** Si yo tengo tableros limitados, no puedo dar «Todos». */
+  get canGiveAllDashboards(): boolean { return this.permissions.dashboardScope === null; }
+
+  async saveRole() {
+    this.roleTouched = true;
+    if (Object.keys(this.roleErrors).length || this.saving) return;
+    this.saving = true;
+    const body = buildRolePayload(this.roleF);
+    const r = this.roleF.role_id
+      ? await this.api.PutRequestRenderQuiet('roles/' + this.roleF.role_id, body)
+      : await this.api.PostRequestRenderQuiet('roles', body);
+    this.saving = false;
+    if (r && r.status < 300 && !r.data?.errorsExistFlag) {
+      this.alerts.Success(this.roleF.role_id ? 'Rol actualizado' : 'Rol creado');
+      this.roleModalOpen = false;
+      await this.loadRoles();
+    } else {
+      this.alerts.Info(r?.data?.message || 'No se pudo guardar');
+    }
+    this.cd.detectChanges();
+  }
+
+  async deleteRole() {
+    if (!this.roleF.role_id) return;
+    if (!(await this.alerts.ShowAlert('¿Eliminar el rol ' + this.roleF.name + '?', 'Eliminar rol', 'Cancelar', 'Eliminar'))) return;
+    const r = await this.api.DeleteRequestRenderQuiet('roles/' + this.roleF.role_id);
+    if (r?.status === 200 && !r.data?.errorsExistFlag) {
+      this.alerts.Success('Rol eliminado');
+      this.roleModalOpen = false;
+      await this.loadRoles();
+    } else {
+      this.alerts.Info(r?.data?.message || 'No se pudo eliminar');
+    }
+    this.cd.detectChanges();
   }
 }
