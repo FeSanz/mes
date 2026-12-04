@@ -6,12 +6,18 @@ export type PermLevel = 'none' | 'view' | 'edit' | 'admin';
 const LEVELS: PermLevel[] = ['none', 'view', 'edit', 'admin'];
 const AREAS: PermArea[] = ['dashboards', 'control', 'devices', 'history', 'events', 'maintenance', 'manufacturing', 'users', 'api'];
 
-/** Rol viejo → matriz equivalente (si el backend aún no manda `Permissions`). Igual que services/iot/permissions.js. */
-function legacyPermissions(role: string): Record<PermArea, PermLevel> {
-  const all = (l: PermLevel) => AREAS.reduce((o, a) => ({ ...o, [a]: l }), {} as Record<PermArea, PermLevel>);
-  const none = all('none');
-  if (role === 'SuperAdmin' || role === 'Admin') return all('admin');
-  if (role === 'Andon') return { ...none, events: 'edit', maintenance: 'edit' };
+/**
+ * Rol viejo → matriz que reproduce el menú y las pantallas de hoy (si el usuario no tiene `role_id`).
+ * Igual que LEGACY_MATRIX en services/iot/permissions.js del backend.
+ */
+function allLevels(l: PermLevel): Record<PermArea, PermLevel> {
+  return AREAS.reduce((o, a) => ({ ...o, [a]: l }), {} as Record<PermArea, PermLevel>);
+}
+export function legacyPermissions(role: string): Record<PermArea, PermLevel> {
+  const none = allLevels('none');
+  if (role === 'SuperAdmin' || role === 'Admin') return allLevels('admin');
+  if (role === 'Andon') return { ...none, devices: 'edit', history: 'edit', events: 'edit', maintenance: 'edit' };
+  if (role === 'AccessManager') return { ...none, dashboards: 'view', control: 'view', users: 'view' };
   return { ...none, dashboards: 'view', control: 'view' };
 }
 
@@ -56,7 +62,7 @@ export class PermissionsService {
   /** Matriz de permisos del usuario (de `/login` o `/permissions/me`; si no viene, la del rol viejo). */
   get permissions(): Record<PermArea, PermLevel> {
     const p = this.user?.Permissions;
-    return p && typeof p === 'object' ? { ...legacyPermissions(''), ...p } : legacyPermissions(this.user?.Role);
+    return p && typeof p === 'object' ? { ...allLevels('none'), ...p } : legacyPermissions(this.user?.Role);
   }
 
   /** ¿Alcanza el nivel? `can('dashboards', 'edit')`. */
@@ -74,7 +80,29 @@ export class PermissionsService {
     return s === null || s.includes(Number(groupId));
   }
 
+  /** ¿Tiene rol nuevo (mes_roles)? Sin él, algunas acciones siguen como antes (p. ej. borrar tablero = SuperAdmin). */
+  hasRole(): boolean {
+    return this.user?.RoleId !== null && this.user?.RoleId !== undefined;
+  }
+
+  canDeleteDashboard(): boolean {
+    return this.hasRole() ? this.can('dashboards', 'admin') : this.isSuperAdmin();
+  }
+
+  /** Primera pantalla permitida cuando no hay tableros o una ruta se niega. */
+  homePath(): string {
+    if (this.can('events')) return '/alerts';
+    if (this.can('devices')) return '/devices';
+    if (this.can('history')) return '/historical-details';
+    if (this.can('users')) return '/settings/users';
+    return '/settings/user';
+  }
+
   reloadUserData() {
-    this.user = JSON.parse(String(localStorage.getItem("userData") == "undefined" ? "{}" : localStorage.getItem("userData")))
+    try {
+      this.user = JSON.parse(String(localStorage.getItem("userData") == "undefined" ? "{}" : localStorage.getItem("userData"))) || {};
+    } catch {
+      this.user = {};
+    }
   }
 }

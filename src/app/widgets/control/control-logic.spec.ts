@@ -19,6 +19,11 @@ describe('control-logic', () => {
     expect(canOperate('Viewer', cfg)).toBeFalse();
     expect(canOperate('Andon', { ...cfg, operators: true })).toBeTrue();
     expect(canOperate('AccessManager', { ...cfg, operators: true })).toBeFalse();
+    // rol nuevo: manda el nivel de Control
+    expect(canOperate('Viewer', cfg, 'edit')).toBeTrue();
+    expect(canOperate('Admin', cfg, 'view')).toBeFalse();
+    expect(canOperate('Admin', { ...cfg, operators: true }, 'view')).toBeTrue();
+    expect(canOperate('Admin', { ...cfg, operators: true }, 'none')).toBeFalse();
   });
 
   it('deslizador: ajusta al paso y al rango', () => {

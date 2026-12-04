@@ -357,7 +357,7 @@ export class MonitoringPage {
   }
   // ---------------------------------------------------------------- Cuadrícula 2D (Fase 3)
   get canEditLayout(): boolean {
-    return this.permissions.canEdit();
+    return this.permissions.can('dashboards', 'edit');
   }
   toggleEditLayout() {
     this.editLayout = !this.editLayout;
@@ -1653,7 +1653,7 @@ export class MonitoringPage {
   }
 
   get isAdmin(): boolean {
-    return this.permissions.isAdmin() || this.permissions.isSuperAdmin();
+    return this.permissions.can('dashboards', 'edit');
   }
 
   async duplicateDashboard() {

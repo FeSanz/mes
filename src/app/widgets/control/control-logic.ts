@@ -45,8 +45,12 @@ export function readControl(p: Record<string, any>): ControlConfig {
   };
 }
 
-/** Admin/SuperAdmin siempre; Visualizador/Andon solo con "Permitir a operadores". */
-export function canOperate(role: string, cfg: ControlConfig): boolean {
+/**
+ * Con rol nuevo (`controlLevel`): Control en Editar opera siempre; en Ver, solo con "Permitir a operadores".
+ * Sin rol nuevo: Admin/SuperAdmin siempre; Visualizador/Andon solo con "Permitir a operadores". Igual que el backend.
+ */
+export function canOperate(role: string, cfg: ControlConfig, controlLevel?: string | null): boolean {
+  if (controlLevel) return controlLevel === 'edit' || controlLevel === 'admin' || (controlLevel === 'view' && cfg.operators);
   if (role === 'Admin' || role === 'SuperAdmin') return true;
   return (role === 'Viewer' || role === 'Andon') && cfg.operators;
 }

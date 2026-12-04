@@ -174,7 +174,10 @@ export class ControlWidgetComponent implements OnInit {
   get accent(): string { return this.data?.['activeColor'] || this.sensor?.color || '#22c55e'; }
   get on(): boolean | null { return isOn(this.reading, this.cfg); }
   get pct(): number { return percent(this.dragValue ?? this.reading, this.cfg); }
-  get allowed(): boolean { return !this.preview && canOperate(this.permissions.user?.Role, this.cfg); }
+  get allowed(): boolean {
+    const level = this.permissions.hasRole() ? this.permissions.permissions.control : null;
+    return !this.preview && canOperate(this.permissions.user?.Role, this.cfg, level);
+  }
   get busy(): boolean { return this.state === 'sending'; }
 
   ngOnInit() {

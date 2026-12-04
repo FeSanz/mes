@@ -139,7 +139,7 @@ export class AppComponent implements OnInit {
     const rawData = localStorage.getItem("userData");
     try {
       this.user = rawData ? JSON.parse(rawData) : {};
-      this.accordeon = permissions.isAndon() ? ['mtto'] : ['dash']
+      this.accordeon = permissions.can('dashboards') ? ['dash'] : ['mtto']
     } catch (e) {
       this.user = {};
     }
@@ -399,7 +399,7 @@ export class AppComponent implements OnInit {
     if (this.user?.Company?.Organizations?.length > 0) {
       const orgsIds = this.user.Company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
       this.api.GetRequestRender('dashboardsGroup/byOrganizations/?organizations=' + orgsIds, false).then((response: any) => {
-        this.dashboardGroups = response.items
+        this.dashboardGroups = this.visibleGroups(response.items)
       })
     } else {
       this.alerts.Error("No hay organizaciones relacionadas con el usuario");
@@ -464,28 +464,30 @@ export class AppComponent implements OnInit {
         this.alerts.Info(response.message);
       } else {
         this.permissions.reloadUserData()
-        if (this.permissions.isAndon()) {
+        if (!this.permissions.can('dashboards')) {
           this.accordeon = ['mtto']
-          this.router.navigate(['/alerts']);
+          this.router.navigate([this.permissions.homePath()]);
         } else {
-          this.dashboardGroups = response.items
+          this.dashboardGroups = this.visibleGroups(response.items)
           //console.log(response.items);
-          if (response.items[0]) {
-            this.router.navigate(['/monitoring/' + response.items[0].dashboard_group_id], {
+          const first = this.dashboardGroups[0];
+          if (first) {
+            this.router.navigate(['/monitoring/' + first.dashboard_group_id], {
               state: {
-                dash: response.items[0]
+                dash: first
               }
             });
           } else {
-            this.router.navigate(['/settings/users'], {
-              state: {
-                dash: response.items[0]
-              }
-            });
+            this.router.navigate([this.permissions.can('users') ? '/settings/users' : this.permissions.homePath()]);
           }
         }
       }
     })
+  }
+
+  /** Solo los tableros del alcance del usuario (el backend ya filtra; esto cubre sesiones viejas). */
+  private visibleGroups(items: any[]): any[] {
+    return (items || []).filter((g: any) => this.permissions.canSeeDashboard(g?.dashboard_group_id));
   }
 
   async ngOnInit() {

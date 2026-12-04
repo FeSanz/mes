@@ -14,7 +14,7 @@ type Lang = 'curl' | 'js' | 'python' | 'esp32';
 /**
  * Documentación de la API para integrar equipos (2026-12-04): cómo mandar valores por HTTP o MQTT,
  * recibir comandos, cuerpos, autorización y errores. Los ejemplos se llenan con la máquina elegida.
- * Solo administradores (el token de la máquina es una credencial).
+ * Requiere permiso "API" (el token de la máquina es una credencial).
  */
 @Component({
   selector: 'app-api-docs',
@@ -41,7 +41,7 @@ export class ApiDocsPage {
     addIcons({ copyOutline, eyeOffOutline, eyeOutline, menuOutline, checkmarkOutline });
   }
 
-  get allowed() { return this.permissions.canEdit(); }
+  get allowed() { return this.permissions.can('api'); }
 
   ionViewDidEnter() {
     this.permissions.reloadUserData();

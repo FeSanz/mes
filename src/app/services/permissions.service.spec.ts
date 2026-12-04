@@ -10,7 +10,19 @@ describe('PermissionsService (matriz de permisos)', () => {
     expect(v.can('dashboards')).toBeTrue();
     expect(v.can('dashboards', 'edit')).toBeFalse();
     expect(v.can('devices')).toBeFalse();
-    expect(make({ Role: 'Andon' }).can('events', 'edit')).toBeTrue();
+    const a = make({ Role: 'Andon' });
+    expect(a.can('events', 'edit')).toBeTrue();
+    expect(a.can('devices', 'edit')).toBeTrue();
+    expect(a.can('dashboards')).toBeFalse();
+    expect(a.homePath()).toBe('/alerts');
+    expect(v.can('history')).toBeFalse();
+  });
+
+  it('borrar tablero: SuperAdmin sin rol nuevo; con rol nuevo, Tableros en Administrar', () => {
+    expect(make({ Role: 'Admin' }).canDeleteDashboard()).toBeFalse();
+    expect(make({ Role: 'SuperAdmin' }).canDeleteDashboard()).toBeTrue();
+    expect(make({ Role: 'Viewer', RoleId: 2, Permissions: { dashboards: 'admin' } }).canDeleteDashboard()).toBeTrue();
+    expect(make({ Role: 'SuperAdmin', RoleId: 4, Permissions: { dashboards: 'view' } }).canDeleteDashboard()).toBeFalse();
   });
 
   it('con Permissions del backend manda la matriz', () => {

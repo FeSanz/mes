@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Roles y permisos, fase 2 (menú, botones y rutas)
+
+- Menú por matriz: Tableros (`dashboards`), Sensores → Dispositivos / Histórico / Eventos, Manufactura, Mantenimiento → Fallas y KPIs (`maintenance`) / Alertas (`events`), Configuraciones → Usuarios (`users`) / API para equipos (`api`). Nuevo tablero, editar y organizar = `dashboards:edit`; borrar tablero = `dashboards:admin` con rol nuevo (sin él, solo SuperAdmin como antes).
+- `AuthGuard` con `data: { perm: [área, nivel] }` y `dashboardParam` (alcance en `monitoring/:groupId`). Sin permiso → `PermissionsService.homePath()` (Alertas, Dispositivos, Histórico, Usuarios o Perfil). `kpis` e `historical-details` ahora piden sesión.
+- Tras entrar: sin `dashboards` va a `homePath()` (Andon sigue yendo a Alertas); la lista de tableros se filtra por alcance.
+- Tablero: `canEditLayout` = `dashboards:edit`. Widget de control: con rol nuevo manda el nivel de Control (Editar opera; Ver solo con «Permitir a operadores»). API para equipos = `api`.
+- La matriz del rol viejo reproduce el menú de hoy (verificado en el navegador con Viewer, Andon y SuperAdmin simulados). Único cambio: AccessManager ya no ve Sensores, Manufactura, Mantenimiento ni «Nuevo tablero» (no hay usuarios con ese rol).
+- Pruebas: `permissions.service.spec.ts`, `control-logic.spec.ts` (8/8).
+
 ## 2026-12-04 — Roles y permisos, fase 1
 
 - Backend: tabla `mes_roles` con 6 plantillas, `mes_users.role_id`/`dashboards`; `/login` y `GET /permissions/me` devuelven `Permissions` (área → `none|view|edit|admin`) y `Dashboards` (null = todos). Ver `iot-services-rd/docs/CHANGELOG.md`.
