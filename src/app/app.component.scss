@@ -2,7 +2,8 @@
 // ESTILOS GENERALES DEL MENÚ
 // ========================================
 ion-menu {
-  --width: 300px;
+  // mismo ancho que tenía fijo en el split-pane (28 %, 300–400px); en celular no pasa del 85 %
+  --width: min(85vw, clamp(300px, 28vw, 400px));
   --background: var(--ion-color-back);
 }
 
@@ -569,13 +570,15 @@ ion-accordion > .menu-header-item {
   --background: rgba(var(--ion-text-color-rgb, 128, 128, 128), 0.06);
   --border-radius: 10px;
   --min-height: 46px;
+  --padding-start: 10px;
+  --inner-padding-end: 4px;
   margin: 6px 8px 2px;
 
   .menu-icon {
     width: 30px;
     height: 30px;
     padding: 6px;
-    margin-right: 12px;
+    margin-right: 10px;
     font-size: 18px;
     border-radius: 8px;
     box-sizing: border-box;
@@ -588,6 +591,9 @@ ion-accordion > .menu-header-item {
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 ion-accordion.accordion-expanded > .menu-header-item {

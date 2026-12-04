@@ -9,6 +9,7 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
   - Necesita el backend con `view.zoom`; con el backend viejo el cambio se ve pero no se guarda.
 - **Menú siempre oculto**: el botón de menú lo abre y lo cierra. En PC, al pasar el mouse por el borde izquierdo se abre con animación y se cierra al salir (si se abrió con el botón, se queda). En pantallas táctiles no hay borde.
   - `app.component.*` (`edgeEnter`, `menuPointer`, `menuHoverOut`; split-pane `[when]="false"`).
+- **Ancho del menú**: igual que cuando estaba fijo (28 % de la pantalla, entre 300 y 400 px; en celular hasta 85 %). Los encabezados del acordeón ya no se parten en dos líneas.
 - **Acordeón del menú**: los encabezados (Tableros, Producción, etc.) tienen fondo, icono en recuadro y texto en mayúsculas; su contenido va con sangría y una línea guía.
 - **Tema oscuro**: texto secundario más legible (`--ion-color-medium` #a9adbb), bordes y divisores más visibles; se corrigieron valores `-rgb` mal escritos (`tab-border`, `grey-nav`, `footer-label`).
 
