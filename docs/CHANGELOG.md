@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — SCADA a la medida, recorte de imágenes, widgets sin scroll y API para equipos
+
+- **SCADA se ajusta a la caja**: el SVG ya no aporta altura propia (va en una capa absoluta). Angosto: se centra en vertical; ancho y bajo: respeta la altura y se centra en horizontal (`scada-widget.component.ts`).
+- **Imágenes (Imagen, Banner)**: al elegir una imagen se abre **Recortar** (libre, 16:9, 4:3, 1:1; *Completa* o *Subir* sin mover = solo reducir). Al subir se comprime a WebP bajando calidad y luego tamaño (1920 → 1024 px) hasta ~700 KB; GIF grande o recortado pasa a WebP fijo. `ImageCropComponent` (`widgets/content/image-crop.component.ts`), `AssetsService.upload(file, org, crop)`.
+- **Sin scroll dentro de los widgets**: el contenido de las tarjetas de la cuadrícula ya no hace scroll (`overflow: hidden`); se quitan los altos mínimos de la vista vieja en Alertas y Sparkline, y la leyenda de ApexCharts no hace scroll (`dashboard-grid.component.scss`).
+- **API para equipos** (`/api-docs`, menú Configuraciones, solo administradores): autorización, `POST /sensorData` y `/sensorsData` (cuerpos, campos, respuestas), MQTT por WebSocket y TCP (topics y cuerpos), comandos y errores. Ejemplos en cURL, JavaScript, Python y ESP32 llenos con la máquina elegida; token oculto hasta mostrarlo, copiar lleva el real. `settings/api-docs/`.
+- **Propuesta de roles y permisos**: [plan-roles.md](plan-roles.md).
+
 ## 2026-12-04 — Escala de color por valor (termómetro) y plantillas del SCADA
 
 - **Indicadores: color *Escala*** (Apariencia → Color, junto a *Degradado* y *Por zonas*): el color cambia por tramos de valor. Plantillas **Temperatura** (azul → verde fuerte → verde → amarillo → naranja → rojo), Calor, Frío, Verde, Semáforo y Violeta, repartidas entre el mínimo y el máximo del sensor. Los cortes se **arrastran en la barra** o se escriben ("Desde 35 °C"); se agregan o quitan colores. *Cambio de color*: **Por tramos** o **Suave** (mezcla entre tramos).

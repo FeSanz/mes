@@ -10,6 +10,8 @@ import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
 import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline } from 'ionicons/icons';
 import { ScadaEditorComponent } from '../scada/scada-editor.component';
+import { ImageCropComponent } from '../content/image-crop.component';
+import { CropRect } from 'src/app/services/assets.service';
 import { ScadaModel, normalizeScada } from '../scada/scada-model';
 import { AssetsService } from 'src/app/services/assets.service';
 import { CATEGORY_LABELS, ConfigField, EditorTab, WidgetDefinition, WidgetPreset } from '../widget-types';
@@ -37,7 +39,7 @@ import { contrastText } from '../widget-shell/widget-shell.component';
   templateUrl: './widget-editor.component.html',
   styleUrls: ['./widget-editor.component.scss'],
   host: { class: 'ion-page' },
-  imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent, EquipArtComponent, PresetThumbComponent,
+  imports: [CommonModule, FormsModule, NgxColorsModule, ImageCropComponent, WidgetHostComponent, StyleEditorComponent, EquipArtComponent, PresetThumbComponent,
     IonHeader, IonFooter, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
     IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner, IonModal,
     ScadaEditorComponent],
@@ -411,14 +413,28 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   uploadError: Record<string, string> = {};
   imageUrl(key: string): string | null { return this.assets.url(this.draft?.params[key]); }
 
-  async onImagePicked(key: string, event: Event) {
+  /** Imagen elegida: primero el recorte (o "Subir" tal cual); al subir se reduce el peso. */
+  crop: { key: string; file: File } | null = null;
+  onImagePicked(key: string, event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
     if (!file || !this.draft) return;
-    this.uploadingKey = key;
     delete this.uploadError[key];
-    const res = await this.assets.upload(file, this.organizationId);
+    // GIF animado sin recortar: se sube tal cual (si pesa ≤ 2 MB)
+    if (file.type === 'image/gif') { this.uploadImage(key, file, null); return; }
+    this.crop = { key, file };
+  }
+  uploadCropped(rect: CropRect | null) {
+    const c = this.crop;
+    this.crop = null;
+    if (c) this.uploadImage(c.key, c.file, rect);
+  }
+  private async uploadImage(key: string, file: File, rect: CropRect | null) {
+    if (!this.draft) return;
+    this.uploadingKey = key;
+    this.cdr.markForCheck();
+    const res = await this.assets.upload(file, this.organizationId, rect);
     this.uploadingKey = null;
     if (res.asset && this.draft) {
       this.draft.params[key] = res.asset.key;

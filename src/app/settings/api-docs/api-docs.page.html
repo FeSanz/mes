@@ -1,0 +1,145 @@
+<ion-header [translucent]="true" style="box-shadow: none !important;">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button autoHide="false">
+        <ion-button size="large" (click)="ToggleMenu()"><ion-icon name="menu-outline" slot="icon-only"></ion-icon></ion-button>
+      </ion-menu-button>
+    </ion-buttons>
+    <ion-title>API para equipos</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="ad" *ngIf="allowed; else denied">
+    <!-- Índice -->
+    <nav class="ad-nav">
+      <button type="button" *ngFor="let s of sections" (click)="go(s.id)">{{ s.l }}</button>
+    </nav>
+
+    <!-- Máquina de los ejemplos -->
+    <section class="ad-card ad-pick">
+      <label>
+        <span>Máquina de los ejemplos</span>
+        <select [(ngModel)]="machineId">
+          <option *ngIf="!machines.length" value="">Sin máquinas con token</option>
+          <option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }} · ID {{ m.machine_id }}</option>
+        </select>
+      </label>
+      <div class="ad-token">
+        <span>Token</span>
+        <code>{{ shownToken }}</code>
+        <button type="button" (click)="showToken = !showToken" [title]="showToken ? 'Ocultar' : 'Mostrar'">
+          <ion-icon [name]="showToken ? 'eye-off-outline' : 'eye-outline'"></ion-icon></button>
+        <button type="button" (click)="copy('tk', token)" title="Copiar">
+          <ion-icon [name]="copied === 'tk' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+      </div>
+      <p class="ad-vars" *ngIf="machine">Variables: <code *ngFor="let v of vars">{{ v }}</code></p>
+    </section>
+
+    <!-- Autorización -->
+    <section class="ad-card" id="ad-auth">
+      <h2>Autorización</h2>
+      <table class="ad-table">
+        <tr><th>Quién</th><th>Cómo</th></tr>
+        <tr><td>Equipo (sensor, PLC, ESP32)</td><td><b>Token de la máquina</b>: en el cuerpo (<code>token</code>) por HTTP o como <b>usuario</b> en MQTT. Se ve en Dispositivos.</td></tr>
+        <tr><td>Aplicación o script de usuario</td><td><code>Authorization: Bearer &lt;JWT&gt;</code> que da <code>POST /login</code>. Vence: responde 440.</td></tr>
+      </table>
+      <p class="ad-note">El token identifica a la máquina: el equipo solo puede escribir en sus sensores y recibir sus comandos. No lo compartas.</p>
+    </section>
+
+    <!-- HTTP -->
+    <section class="ad-card" id="ad-http">
+      <h2>Enviar por HTTP</h2>
+      <p class="ad-base">Base: <code>{{ apiBase }}</code></p>
+
+      <div class="ad-ep">
+        <div class="ad-ep-head"><b class="m post">POST</b><code>/sensorData</code><span>Un valor</span></div>
+        <div class="ad-code">
+          <button type="button" (click)="copyBody('1')"><ion-icon [name]="copied === 'b1' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+          <pre>{{ body1Shown }}</pre>
+        </div>
+        <table class="ad-table small">
+          <tr><th>Campo</th><th>Tipo</th><th></th></tr>
+          <tr><td><code>token</code></td><td>texto</td><td>Obligatorio</td></tr>
+          <tr><td><code>sensor_var</code></td><td>texto</td><td>Obligatorio. Variable del sensor de esa máquina.</td></tr>
+          <tr><td><code>value</code></td><td>número</td><td>Obligatorio</td></tr>
+          <tr><td><code>comment</code></td><td>texto</td><td>Opcional</td></tr>
+        </table>
+        <p class="ad-res">Respuesta <b>201</b> <code>{{ '{' }} "errorsExistFlag": false {{ '}' }}</code> · 400 faltan campos · 404 token o variable no existen</p>
+      </div>
+
+      <div class="ad-ep">
+        <div class="ad-ep-head"><b class="m post">POST</b><code>/sensorsData</code><span>Varios valores</span></div>
+        <div class="ad-code">
+          <button type="button" (click)="copyBody('n')"><ion-icon [name]="copied === 'bn' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+          <pre>{{ bodyNShown }}</pre>
+        </div>
+        <p class="ad-res">Respuesta <b>200</b> con <code>items: [{{ '{' }} sensor_var, status {{ '}' }}]</code>. Una variable nueva crea el sensor ("Sensor creado automáticamente"). 404 token no existe.</p>
+      </div>
+
+      <div class="ad-langs">
+        <button type="button" *ngFor="let l of langs" [class.on]="lang === l.v" (click)="lang = l.v">{{ l.l }}</button>
+      </div>
+      <div class="ad-code">
+        <button type="button" (click)="copyExample('http')"><ion-icon [name]="copied === 'http' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+        <pre>{{ example('http', shownToken) }}</pre>
+      </div>
+    </section>
+
+    <!-- MQTT -->
+    <section class="ad-card" id="ad-mqtt">
+      <h2>Enviar por MQTT</h2>
+      <table class="ad-table">
+        <tr><th>Conexión</th><th>Dirección</th></tr>
+        <tr><td>WebSocket (recomendado en la nube)</td><td><code>{{ wsUrl }}</code> · subprotocolo <code>mqtt</code></td></tr>
+        <tr><td>TCP</td><td><code>{{ tcpHost }}:1883</code> (solo en servidor propio o red local)</td></tr>
+        <tr><td>Usuario</td><td>Token de la máquina (contraseña vacía)</td></tr>
+      </table>
+      <table class="ad-table">
+        <tr><th>Topic</th><th>Cuerpo</th></tr>
+        <tr><td><code>sensores/{{ var1 }}/data</code></td><td><code>{{ mqttPayload }}</code></td></tr>
+        <tr><td><code>sensores/batch/&lt;id&gt;</code></td><td><code>{{ mqttBatch }}</code></td></tr>
+      </table>
+      <div class="ad-langs">
+        <button type="button" *ngFor="let l of langs" [class.on]="lang === l.v" (click)="lang = l.v">{{ l.l === 'cURL' ? 'Mosquitto' : l.l }}</button>
+      </div>
+      <div class="ad-code">
+        <button type="button" (click)="copyExample('mqtt')"><ion-icon [name]="copied === 'mqtt' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+        <pre>{{ example('mqtt', shownToken) }}</pre>
+      </div>
+    </section>
+
+    <!-- Comandos -->
+    <section class="ad-card" id="ad-cmd">
+      <h2>Recibir comandos</h2>
+      <p>Los widgets Interruptor, Botón y Deslizador mandan comandos a la máquina.</p>
+      <ol class="ad-steps">
+        <li>Conecta por MQTT con el token.</li>
+        <li>Suscríbete a <code>comandos/{{ machineIdNum }}/#</code> (o <code>comandos/{{ machineIdNum }}/{{ var1 }}</code>).</li>
+        <li>Llega: <code>{{ cmdPayload }}</code></li>
+        <li>Aplica el valor y <b>repórtalo</b> como dato normal del mismo sensor: el widget marca <i>Confirmado</i>.</li>
+      </ol>
+      <p class="ad-note">Una máquina no puede escuchar comandos de otra ni publicar en <code>comandos/</code>.</p>
+    </section>
+
+    <!-- Errores -->
+    <section class="ad-card" id="ad-err">
+      <h2>Errores</h2>
+      <table class="ad-table small">
+        <tr><th>Código</th><th>Significado</th></tr>
+        <tr><td>400</td><td>Faltan campos o el valor no es válido</td></tr>
+        <tr><td>401 / 440</td><td>Sin sesión / sesión vencida (solo rutas con JWT)</td></tr>
+        <tr><td>403</td><td>Sin permiso</td></tr>
+        <tr><td>404</td><td>Token o variable no existe</td></tr>
+        <tr><td>429</td><td>Demasiado seguido (comandos)</td></tr>
+        <tr><td>500</td><td>Error del servidor</td></tr>
+        <tr><td>MQTT CONNACK 4/5</td><td>Token inválido</td></tr>
+      </table>
+      <p class="ad-note">Todas las respuestas traen <code>errorsExistFlag</code> y <code>message</code>.</p>
+    </section>
+  </div>
+
+  <ng-template #denied>
+    <div class="ad-denied">Solo administradores.</div>
+  </ng-template>
+</ion-content>

@@ -6,10 +6,16 @@ export interface StoredAsset { key: string; mime: string; size: number; }
 
 const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 const MAX_DIMENSION = 1920;
+/** Peso buscado al comprimir (2026-12-04): se baja calidad y luego tamaño hasta quedar debajo. */
+const TARGET_BYTES = 700 * 1024;
+
+/** Recorte en píxeles de la imagen original. */
+export interface CropRect { x: number; y: number; w: number; h: number; }
 
 /**
  * Subida y descarga de imágenes de widgets (Banner, Imagen).
- * - Comprime en el navegador a WebP (máx. 1920 px de lado) antes de subir; GIF se sube tal cual.
+ * - Comprime en el navegador a WebP (máx. 1920 px de lado, ~700 KB) antes de subir; recorte opcional.
+ *   GIF se sube tal cual si pesa ≤ 2 MB y no se recorta (si no, se convierte a WebP fijo).
  * - URL pública: `<api>/assets/<key>` (funciona en <img src> sin token).
  */
 @Injectable({ providedIn: 'root' })
@@ -20,17 +26,18 @@ export class AssetsService {
     return key ? `${this.api.getRenderBaseUrl()}/assets/${encodeURIComponent(key)}` : null;
   }
 
-  async upload(file: File, organizationId: any): Promise<{ asset?: StoredAsset; error?: string }> {
+  async upload(file: File, organizationId: any, crop?: CropRect | null): Promise<{ asset?: StoredAsset; error?: string }> {
     if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) return { error: 'Usa PNG, JPG, WebP o GIF' };
     let blob: Blob = file;
     let mime = file.type;
-    if (file.type !== 'image/gif') {
+    const keepGif = file.type === 'image/gif' && !crop && file.size <= MAX_UPLOAD_BYTES;
+    if (!keepGif) {
       try {
-        const compressed = await this.compress(file);
+        const compressed = await this.compress(file, crop);
         if (compressed) { blob = compressed; mime = compressed.type; }
       } catch { /* si el navegador no puede comprimir, se sube el original */ }
     }
-    if (blob.size > MAX_UPLOAD_BYTES) return { error: 'La imagen supera 2 MB' };
+    if (blob.size > MAX_UPLOAD_BYTES) return { error: 'La imagen supera 2 MB aun reducida' };
     const data = await this.toBase64(blob);
     const res = await this.api.PostRequestRenderQuiet('assets', { organization_id: organizationId, name: file.name, mime, data });
     if (res && res.status >= 200 && res.status < 300 && res.data?.asset?.key) return { asset: res.data.asset };
@@ -59,23 +66,40 @@ export class AssetsService {
     }
   }
 
-  private async compress(file: File): Promise<Blob | null> {
+  /**
+   * Recorta (opcional) y comprime a WebP: baja la calidad (0.85 → 0.6) y, si aún pesa más de ~700 KB,
+   * el tamaño (1920 → 1600 → 1280 → 1024 px). Devuelve null si el original ya era más ligero y no hubo recorte.
+   */
+  async compress(file: Blob, crop?: CropRect | null): Promise<Blob | null> {
     const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
-    const w = Math.max(1, Math.round(bitmap.width * scale));
-    const h = Math.max(1, Math.round(bitmap.height * scale));
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-    ctx.drawImage(bitmap, 0, 0, w, h);
-    bitmap.close?.();
-    for (const quality of [0.85, 0.7, 0.55]) {
-      const out = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/webp', quality));
-      if (out && out.type === 'image/webp' && out.size <= MAX_UPLOAD_BYTES) return out.size < file.size || file.size > MAX_UPLOAD_BYTES ? out : null;
+    const src = crop && crop.w >= 1 && crop.h >= 1
+      ? { x: Math.max(0, crop.x), y: Math.max(0, crop.y), w: Math.min(crop.w, bitmap.width), h: Math.min(crop.h, bitmap.height) }
+      : { x: 0, y: 0, w: bitmap.width, h: bitmap.height };
+    let best: Blob | null = null;
+    try {
+      for (const dim of [MAX_DIMENSION, 1600, 1280, 1024]) {
+        const scale = Math.min(1, dim / Math.max(src.w, src.h));
+        const w = Math.max(1, Math.round(src.w * scale)), h = Math.max(1, Math.round(src.h * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, src.x, src.y, src.w, src.h, 0, 0, w, h);
+        for (const quality of [0.85, 0.72, 0.6]) {
+          const out = await new Promise<Blob | null>(r => canvas.toBlob(r, 'image/webp', quality));
+          if (!out || out.type !== 'image/webp') return null;
+          if (!best || out.size < best.size) best = out;
+          if (out.size <= TARGET_BYTES) break;
+        }
+        if (best && best.size <= TARGET_BYTES) break;
+      }
+    } finally {
+      bitmap.close?.();
     }
-    return null;
+    if (!best) return null;
+    return crop || best.size < file.size || file.size > MAX_UPLOAD_BYTES ? best : null;
   }
 
   private toBase64(blob: Blob): Promise<string> {

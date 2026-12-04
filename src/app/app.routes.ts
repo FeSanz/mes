@@ -151,6 +151,11 @@ export const routes: Routes = [
     loadComponent: () => import('./settings/settings/settings.page').then( m => m.SettingsPage)
   },
   {
+    path: 'api-docs',
+    loadComponent: () => import('./settings/api-docs/api-docs.page').then(m => m.ApiDocsPage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'historical-details',
     loadComponent: () => import('./production/historical-details/historical-details.page').then( m => m.HistoricalDetailsPage)
   },

@@ -340,7 +340,7 @@
             </div>
             <div class="rule-row" *ngFor="let st of stops; let i = index; trackBy: trackByIndex">
               <ngx-colors ngx-colors-trigger [(ngModel)]="st.color" (ngModelChange)="changed()"></ngx-colors>
-              <ng-container *ngIf="i === 0"><span class="rule-sep rule-grow">Menos de {{ stops[1]?.value }} {{ uom }}</span></ng-container>
+              <ng-container *ngIf="i === 0"><span class="rule-sep rule-grow">Menos de {{ stops.length > 1 ? stops[1].value : "" }} {{ uom }}</span></ng-container>
               <ng-container *ngIf="i > 0">
                 <span class="rule-sep">Desde</span>
                 <ion-input class="rule-num" type="number" aria-label="Desde" [(ngModel)]="st.value" [debounce]="600"
@@ -395,6 +395,13 @@
     </ion-buttons>
   </ion-toolbar>
 </ion-footer>
+
+<!-- Recorte de imagen antes de subir (2026-12-04) -->
+<ion-modal [isOpen]="!!crop" (didDismiss)="crop = null" class="image-crop-modal">
+  <ng-template>
+    <app-image-crop *ngIf="crop" [file]="crop.file" (done)="uploadCropped($event)" (cancel)="crop = null"></app-image-crop>
+  </ng-template>
+</ion-modal>
 
 <!-- Editor visual del SCADA -->
 <ion-modal [isOpen]="scadaOpen" (didDismiss)="scadaOpen = false" [canDismiss]="scadaCanDismiss" class="scada-editor-modal">

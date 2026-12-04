@@ -1,0 +1,42 @@
+.ad { max-width: 980px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 14px;
+  --ad-line: rgba(var(--ion-text-color-rgb, 0, 0, 0), .1); --ad-soft: rgba(var(--ion-text-color-rgb, 0, 0, 0), .04); font-size: 14px; }
+.ad-nav { position: sticky; top: 0; z-index: 2; display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0; background: var(--ion-background-color, #fff); }
+.ad-nav button { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--ad-line); background: transparent; color: inherit; font: inherit;
+  font-size: 13px; cursor: pointer; }
+.ad-nav button:hover { border-color: var(--ion-color-primary); color: var(--ion-color-primary); }
+.ad-card { border: 1px solid var(--ad-line); border-radius: 14px; padding: 16px 18px; background: var(--ion-card-background, var(--ion-background-color, #fff));
+  scroll-margin-top: 56px; }
+.ad-card h2 { margin: 0 0 10px; font-size: 17px; }
+.ad-card p { margin: 8px 0; }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; padding: 1px 5px; border-radius: 5px; background: var(--ad-soft); }
+.ad-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.ad-pick label { display: flex; flex-direction: column; gap: 4px; min-width: 240px; flex: 1; }
+.ad-pick span { font-size: 12px; color: var(--ion-color-medium); }
+.ad-pick select { height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--ad-line); background: var(--ion-background-color, #fff); color: inherit; font: inherit; }
+.ad-token { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ad-token code { font-size: 13px; padding: 6px 10px; }
+.ad-token button, .ad-code > button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0;
+  border-radius: 8px; background: var(--ad-soft); color: inherit; font-size: 16px; cursor: pointer; }
+.ad-vars { width: 100%; margin: 0 !important; font-size: 12.5px; color: var(--ion-color-medium); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.ad-table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 13.5px; }
+.ad-table th { text-align: left; font-size: 12px; color: var(--ion-color-medium); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--ad-line); }
+.ad-table td { padding: 7px 8px; border-bottom: 1px solid var(--ad-line); vertical-align: top; }
+.ad-table.small { font-size: 13px; }
+.ad-base { font-size: 13px; }
+.ad-ep { border: 1px solid var(--ad-line); border-radius: 12px; padding: 12px; margin: 10px 0; }
+.ad-ep-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ad-ep-head code { font-size: 14px; font-weight: 600; background: none; padding: 0; }
+.ad-ep-head span { color: var(--ion-color-medium); font-size: 13px; }
+.m { font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; color: #fff; }
+.m.post { background: #16a34a; }
+.ad-code { position: relative; margin: 8px 0; }
+.ad-code pre { margin: 0; padding: 12px 46px 12px 14px; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-all; }
+.ad-code > button { position: absolute; top: 8px; right: 8px; background: rgba(255, 255, 255, .1); color: #e2e8f0; }
+.ad-res { font-size: 13px; color: var(--ion-color-medium); }
+.ad-langs { display: flex; gap: 4px; margin-top: 12px; }
+.ad-langs button { height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--ad-line); background: transparent; color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.ad-langs button.on { border-color: var(--ion-color-primary); color: var(--ion-color-primary); font-weight: 600; }
+.ad-steps { margin: 6px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.ad-note { font-size: 12.5px; color: var(--ion-color-medium); }
+.ad-denied { padding: 40px; text-align: center; color: var(--ion-color-medium); }

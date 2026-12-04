@@ -33,11 +33,20 @@
   flex: 0 0 auto;
 }
 
+/* Sin scroll dentro de los widgets (2026-12-04): el contenido se ajusta a la celda; lo que no cabe se recorta. */
 .dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card > :not(ion-toolbar):not(ion-modal):not(ion-popover) {
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
 }
+
+/* Widgets anteriores con altos mínimos de la vista vieja (fuera de la cuadrícula siguen igual) */
+.dashboard-grid .feed-content,
+.dashboard-grid .feed-content .empty-state,
+.dashboard-grid .sparkline-content { min-height: 0 !important; max-height: none !important; }
+.dashboard-grid .feed-content { overflow: hidden !important; }
+.dashboard-grid .sparkline-content { display: flex; flex-direction: column; }
+.dashboard-grid .sparkline-content .spark-svg { flex: 1 1 0; min-height: 24px; height: auto; }
 
 /* Gráficas con fillHeight: el contenedor de ApexCharts toma todo el alto disponible */
 .dashboard-grid apx-chart {
@@ -131,3 +140,4 @@
 .dashboard-grid app-plant-map .map-container {
   min-height: 80px;
 }
+.dashboard-grid .apexcharts-legend { overflow: hidden !important; }

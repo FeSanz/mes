@@ -33,11 +33,13 @@ import { scadaTheme, themeVars } from './scada-themes';
     </app-widget-shell>
 
     <ng-template #diagram>
+      <div class="sc-fit">
       <svg class="scada-svg" [attr.viewBox]="'0 0 ' + model.view.w + ' ' + model.view.h" preserveAspectRatio="xMidYMid meet"
         role="img" [attr.aria-label]="data['name'] || 'Diagrama'" [ngStyle]="themeVars">
         <rect *ngIf="themeBg" x="0" y="0" [attr.width]="model.view.w" [attr.height]="model.view.h" rx="10" [attr.fill]="themeBg"></rect>
         <g scadaDiagram [model]="model" [nodes]="nodeStates" [links]="linkStates"></g>
       </svg>
+      </div>
     </ng-template>
 
     <ion-modal [isOpen]="full" (didDismiss)="closeFull()" class="scada-full-modal">
@@ -54,8 +56,10 @@ import { scadaTheme, themeVars } from './scada-themes';
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .sc-wrap { position: relative; flex: 1; width: 100%; height: 100%; min-height: 160px; display: flex; }
-    .scada-svg { flex: 1; width: 100%; height: 100%; display: block; overflow: visible;
+    /* El SVG no aporta tamaño propio: llena la caja y se ajusta al lado más corto (meet), centrado. */
+    .sc-wrap { position: relative; flex: 1 1 0; width: 100%; min-height: 120px; display: flex; }
+    .sc-fit { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; }
+    .scada-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible;
       --sc-line: color-mix(in srgb, currentColor 52%, transparent);
       --sc-body: color-mix(in srgb, currentColor 6%, transparent);
       --sc-pipe: color-mix(in srgb, currentColor 14%, transparent);

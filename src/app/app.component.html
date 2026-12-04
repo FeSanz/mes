@@ -284,6 +284,13 @@
                           <ion-label>Usuarios</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.canEdit()">
+                        <ion-item [routerLink]="['/api-docs']" routerLinkActive="selected" detail="false" button
+                          lines="none" class="submenu-item">
+                          <ion-icon slot="start" name="document-text-outline"></ion-icon>
+                          <ion-label>API para equipos</ion-label>
+                        </ion-item>
+                      </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
                         <ion-item [routerLink]="['/grid-data']" routerLinkActive="selected" detail="false"
                           *ngIf="permissions.isSuperAdmin()" button lines="none" class="submenu-item">
