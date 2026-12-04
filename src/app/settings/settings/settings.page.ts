@@ -12,13 +12,15 @@ import { AlertsService } from 'src/app/services/alerts.service';
 import { ApiService } from 'src/app/services/api.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-settings',
   templateUrl: './settings.page.html',
   styleUrls: ['./settings.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, IonGrid, IonRow, IonCol, IonCard, IonButton, IonIcon, IonButtons, IonMenuButton, IonInput, IonItem,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, IonGrid, IonRow, IonCol, IonCard, IonButton, IonIcon, IonButtons, IonMenuButton, IonInput, IonItem,
     IonText, IonLabel, IonList, IonItemGroup, IonListHeader, IonToggle, CommonModule, FormsModule]
 })
 export class SettingsPage {

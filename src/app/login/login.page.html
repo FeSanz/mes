@@ -30,7 +30,8 @@
     </form>
   </div>
 
-  <div class="lg-server">
+  <!-- Solo corriendo en local (ng serve); desplegado siempre usa el servidor remoto -->
+  <div class="lg-server" *ngIf="localDev">
     <ion-toggle [(ngModel)]="remoteServer" (ionChange)="ChangeServerMode()" labelPlacement="start">Servidor remoto</ion-toggle>
   </div>
 </ion-content>

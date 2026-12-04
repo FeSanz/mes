@@ -7,9 +7,12 @@ import {
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
-  menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle
+  menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
+  sunnyOutline, moonOutline, colorPaletteOutline, gridOutline
 } from 'ionicons/icons';
+import { APP_THEMES, AppTheme, ThemeService } from 'src/app/services/theme.service';
 import { ToggleMenu } from 'src/app/models/design';
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
 const ROLE_LABELS: Record<string, string> = {
   SuperAdmin: 'Super Administrador',
@@ -32,7 +35,7 @@ const ROLE_COLORS: Record<string, string> = {
   templateUrl: './user.page.html',
   styleUrls: ['./user.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonMenuButton, IonButtons,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonMenuButton, IonButtons,
     IonIcon, IonButton, IonAvatar, IonList, IonItem, IonLabel, IonBadge, IonItemDivider]
 })
 export class UserPage {
@@ -41,13 +44,24 @@ export class UserPage {
   organizationSelected: any;
   user: any = {};
 
-  constructor() {
-    addIcons({ menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle });
+  /** Plantillas del tema general con sus colores de muestra (claro / oscuro). */
+  readonly themes = APP_THEMES.map(t => ({ t, light: this.swatch(t, false), dark: this.swatch(t, true) }));
+
+  constructor(public theme: ThemeService) {
+    addIcons({ menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
+      sunnyOutline, moonOutline, colorPaletteOutline, gridOutline });
     this.LoadUserData();
   }
 
   ionViewDidEnter() {
     this.LoadUserData();
+  }
+
+  /** Colores de la miniatura (Clásico = los de siempre). */
+  private swatch(t: AppTheme, dark: boolean) {
+    const p = dark ? t.dark : t.light;
+    return p ? { primary: p.primary, back: p.back, card: p.card, menu: p.menu }
+      : dark ? { primary: '#3880ff', back: '#1e1e2f', card: '#27293d', menu: '#2c2f3e' } : { primary: '#0054e9', back: '#f4f5f8', card: '#ffffff', menu: '#fafafa' };
   }
 
   LoadUserData() {

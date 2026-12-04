@@ -34,6 +34,8 @@ import { HeightTable, RowsPerPageProduction } from 'src/app/models/tables.prime'
 import { addIcons } from 'ionicons';
 import { menuOutline } from 'ionicons/icons';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 // 'P' = OT de proceso (ProcessWorkOrders), 'D' = OT discreta (workOrders)
 interface SearchMatch {
   raw: any;
@@ -45,7 +47,7 @@ interface SearchMatch {
   templateUrl: './movil.page.html',
   styleUrls: ['./movil.page.scss'],
   standalone: true,
-  imports: [
+  imports: [ThemeToggleComponent, 
     IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonButton, IonIcon,
     IonGrid, IonRow, IonCol, IonCard,
     CommonModule, FormsModule,

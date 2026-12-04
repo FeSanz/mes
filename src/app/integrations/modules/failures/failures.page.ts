@@ -38,13 +38,15 @@ import { Platform } from "@ionic/angular";
 import { Tag } from "primeng/tag";
 import { Dialog } from "primeng/dialog";
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-failures',
   templateUrl: './failures.page.html',
   styleUrls: ['./failures.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, TableModule, IonGrid, IonRow, IonCol, IonCard,
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, TableModule, IonGrid, IonRow, IonCol, IonCard,
     IonButton, IonIcon, IonButtons, IonMenuButton, Select, Button, IconField, InputText, InputIcon, Tag, Dialog, IonInput, IonItem, IonText, IonLabel, ReactiveFormsModule]
 })
 

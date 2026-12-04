@@ -40,13 +40,15 @@ import { TodayDateForFusion } from "../../../../models/date.format";
 import { Badge } from "primeng/badge";
 import {Dialog} from "primeng/dialog";
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 
 @Component({
   selector: 'app-costs',
   templateUrl: './costs.page.html',
   styleUrls: ['./costs.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, FloatLabel, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, FloatLabel, IonButtons, IonMenuButton,
     Select, IonGrid, IonRow, IonCol, IonIcon, IonButton, InputText, Button, IconField, InputIcon,
     IonCard, PrimeTemplate, TableModule, Tag, Badge, Dialog]
 })

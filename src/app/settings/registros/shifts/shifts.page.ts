@@ -32,12 +32,14 @@ import { IonBreadcrumb, IonBreadcrumbs } from '@ionic/angular/standalone';
 import { DatePicker } from 'primeng/datepicker';
 import { ConfirmationService } from "primeng/api";
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-shifts',
   templateUrl: './shifts.page.html',
   styleUrls: ['./shifts.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, TableModule, 
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, TableModule, 
     CardModule, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon, IonItem, IonInput,
     ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TagModule,

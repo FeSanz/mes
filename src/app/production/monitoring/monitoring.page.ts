@@ -40,6 +40,8 @@ const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; setti
 /** Ancho inicial (de 12) de los widgets de contenido al crearlos. */
 const CONTENT_WIDTH: Record<string, number> = { banner: 12, separator: 12, clock: 3 };
 import { OrgDashboardSettings, resolveTheme, withOrgDefaults } from 'src/app/widgets/widget-appearance';
+import { ThemeService } from 'src/app/services/theme.service';
+import { Subscription, skip } from 'rxjs';
 import { DASHBOARD_THEMES, DashboardTheme, SHAPE_PRESETS, ShapePreset, ThemePreview, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, stylePreview, themePreview } from 'src/app/widgets/dashboard-themes';
 import { WidgetStyle, pageBackground, sanitizeStyle } from 'src/app/widgets/widget-style';
 import { StyleEditorComponent } from 'src/app/widgets/style-editor/style-editor.component';
@@ -58,6 +60,8 @@ import {
 } from 'src/app/widgets/dashboard-sections';
 import { GRID_CELL_HEIGHT, resolveLayouts } from 'src/app/widgets/widget-layout';
 import { responsiveCellHeight, scaleValue } from 'src/app/widgets/widget-scale';
+
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
 export interface SensorData {
   [key: string]: any;
@@ -78,7 +82,7 @@ export type ChartOptions = {
   styleUrls: ['./monitoring.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
     IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
     IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
     IonPopover, IonList, IonCheckbox, IonSpinner]
@@ -172,7 +176,8 @@ export class MonitoringPage {
     private changeDetector: ChangeDetectorRef,
     private dataSvc: DashboardDataService,
     private location: Location,
-    private hostEl: ElementRef<HTMLElement>) {
+    private hostEl: ElementRef<HTMLElement>,
+    private theme: ThemeService) {
     addIcons({ menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
       scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
@@ -186,6 +191,8 @@ export class MonitoringPage {
     this.readKioskParams();
     this.dashRange = this.initialRange();
     this.watchAppTheme();
+    // Preferencia del usuario: tableros con su estilo o con el tema general (Perfil → Apariencia)
+    this.themeSub = this.theme.state$.pipe(skip(1)).subscribe(() => this.applyStyleVariant());
     // Si Angular reutiliza la página al cambiar de tablero (/monitoring/:id), se recarga aquí.
     this.route.paramMap.subscribe(pm => {
       const gid = pm.get('groupId');
@@ -703,8 +710,10 @@ export class MonitoringPage {
     this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
+  private themeSub?: Subscription;
   ngOnDestroy() {
     this.themeObserver?.disconnect();
+    this.themeSub?.unsubscribe();
   }
 
   /** Muestra (y edita) el estilo claro u oscuro. */
@@ -714,8 +723,16 @@ export class MonitoringPage {
     this.applyStyleVariant();
   }
 
+  /** Abre Configuración del tablero (con «Tema general» activo, el editor muestra el estilo propio del tablero). */
+  openGeneralSettings() {
+    this.isGeneralModalOpen = true;
+    this.applyStyleVariant();
+  }
+
   private applyStyleVariant() {
-    const s = pickStyle(this.styleDrafts.light, this.styleDrafts.dark, this.styleVariant === 'dark');
+    const own = pickStyle(this.styleDrafts.light, this.styleDrafts.dark, this.styleVariant === 'dark');
+    // «Tema general»: solo la forma de los recuadros; colores y fondo de página los da el tema de la app
+    const s = this.theme?.followOnDashboards && !this.isGeneralModalOpen ? shapeOnly(own) : own;
     this.dashboardStyleDraft = s;
     this.dashboardStyle = sanitizeStyle(s, 'widget').style; // sin pageBg*: eso solo pinta el fondo de la página
     this.changeDetector.detectChanges();

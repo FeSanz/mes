@@ -24,13 +24,15 @@ import { SimpleStackedColumnsComponent } from 'src/app/components/simple-stacked
 import { DatePicker } from 'primeng/datepicker';
 import { WebSocketService } from 'src/app/services/web-socket.service';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-kpis',
   templateUrl: './kpis.page.html',
   styleUrls: ['./kpis.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [IonContent, IonHeader, IonTitle, SimpleDonutComponent, IonToolbar, CommonModule, IonMenuButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonButton, IonButtons, IonIcon, IonCol, IonRow, DatePicker, IonRefresher, IonRefresherContent,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, SimpleDonutComponent, IonToolbar, CommonModule, IonMenuButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonButton, IonButtons, IonIcon, IonCol, IonRow, DatePicker, IonRefresher, IonRefresherContent,
     IonGrid, FormsModule, Tag, ButtonModule, InputText, IconFieldModule, InputIconModule, DialogModule, Select, TableModule, FloatLabel, SimpleTimelineComponent, SimpleStackedColumnsComponent]
 })
 export class KpisPage {

@@ -174,10 +174,6 @@
                           <ion-label>Dispositivos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
-                    </ion-list>
-                  </div>
-                  <div slot="content" class="accordion-content">
-                    <ion-list class="menu-list">
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('history')">
                         <ion-item [routerLink]="['/historical-details']" routerLinkActive="selected" detail="false"
                           button lines="none" class="submenu-item">
@@ -329,16 +325,7 @@
           <!-- Footer -->
           <ion-footer class="menu-footer ion-no-border">
             <ion-toolbar>
-              <ion-item lines="none" *ngIf="!permissions.isAndon()">
-                <ion-label>Servidor remoto</ion-label>
-                <ion-toggle slot="end" [(ngModel)]="remoteServer" (ionChange)="ChangeServerMode()"
-                  color="primary"></ion-toggle>
-              </ion-item>
-              <ion-item lines="none">
-                <ion-label>Modo oscuro</ion-label>
-                <ion-toggle slot="end" [(ngModel)]="darkMode" (ionChange)="ChangeColorMode()"
-                  color="primary"></ion-toggle>
-              </ion-item>
+              <!-- Modo oscuro: sol/luna en la barra de cada pantalla; plantilla en Perfil. Servidor remoto: solo en el login local. -->
               <ion-item lines="none">
                 <ion-note>Versión: 1.0.0</ion-note>
               </ion-item>

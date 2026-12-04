@@ -44,7 +44,7 @@
           <span class="tb-label">{{ editLayout ? 'Listo' : 'Organizar' }}</span>
         </ion-button>
       </ng-container>
-      <ion-button size="large" title="Configuración del tablero" aria-label="Configuración del tablero" (click)="isGeneralModalOpen = true;">
+      <ion-button size="large" title="Configuración del tablero" aria-label="Configuración del tablero" (click)="openGeneralSettings()">
         <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
       </ion-button>
       <ion-button size="large" title="Más opciones" aria-label="Más opciones" (click)="moreEvent = $event; moreOpen = true">
@@ -71,6 +71,7 @@
       </ion-popover>
     </ion-buttons>
     <ion-title>{{dashboardData?.group_name}} - {{dashboardData?.organization_name}}</ion-title>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
 

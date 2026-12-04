@@ -29,13 +29,15 @@ import { DialogModule } from 'primeng/dialog';
 import { IonBreadcrumb, IonBreadcrumbs } from '@ionic/angular/standalone';
 import { ConfirmationService } from "primeng/api";
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-machines',
   templateUrl: './machines.page.html',
   styleUrls: ['./machines.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, 
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, 
     CommonModule, FormsModule, TableModule, CardModule, IonContent, IonTitle, IonToolbar, 
     CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon, IonItem, IonInput,

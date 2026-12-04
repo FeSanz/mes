@@ -122,3 +122,7 @@ En `monitoring.page`: `gridCellHeight` (se recalcula al cambiar el tamaño de la
 | `widgets/dashboard-grid` | Inputs `moveTargets` y `sectionId`; output `move` (selector "Sección" en modo edición) |
 
 En `monitoring.page`: `widgets` es getter/setter y reparte en `mainWidgets` + `sectionWidgets` (`regroup()`). Una cuadrícula por sección; los cambios de layout de todas se juntan antes de guardar. `addSection/updateSection/moveSection/deleteSection/moveToSection`. Migración: `loadMigration`, `migrateDashboard`, `restoreBackup` (menú ⋮). Sin el backend nuevo todo se ve como antes (una sola cuadrícula).
+
+## Tema general (2026-12-04)
+
+`services/theme.service.ts` (plantillas y modo por usuario, variables CSS en `<body>`), `components/theme-toggle` (sol/luna en cada barra; agrégalo en `ion-buttons slot="end"` de páginas nuevas), Perfil → Apariencia. Tableros: preferencia «Su estilo / Tema general».

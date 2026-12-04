@@ -30,7 +30,7 @@ ion-menu {
 // HEADER CON USUARIO
 // ========================================
 .menu-header {
-  background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+  background: linear-gradient(135deg, var(--menu-accent, #2196F3) 0%, var(--menu-accent-shade, #1976D2) 100%); // tema general
   padding: 24px 16px;
 }
 
@@ -202,7 +202,7 @@ ion-menu {
 // ITEM SELECCIONADO
 // ========================================
 ion-item.selected {
-  --background: rgba(33, 150, 243, 0.2) !important;
+  --background: rgba(var(--menu-accent-rgb, 33, 150, 243), 0.2) !important;
   position: relative;
   border-radius: 8px;
   margin: 2px 8px;
@@ -215,7 +215,7 @@ ion-item.selected {
     transform: translateY(-50%);
     height: 50%;
     width: 3px;
-    background: #2196F3;
+    background: var(--menu-accent, #2196F3);
     border-radius: 2px;
   }
 
@@ -233,7 +233,7 @@ ion-item.selected {
   }
 
   ion-icon {
-    color: #2196F3 !important;
+    color: var(--menu-accent, #2196F3) !important;
   }
 }
 

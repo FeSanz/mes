@@ -51,12 +51,14 @@ import { addIcons } from "ionicons";
 import { ToggleMenu } from 'src/app/models/design';
 import {DatePicker} from "primeng/datepicker";
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-transaction',
   templateUrl: './transaction.page.html',
   styleUrls: ['./transaction.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, FloatLabel, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, FloatLabel, IonButtons, IonMenuButton,
     Select, IonGrid, IonRow, IonCol, IonIcon, IonButton, InputText, Button, IconField, InputIcon,
     IonCard, PrimeTemplate, TableModule, Tag, Dialog, DialogModule, IonSegment, IonSegmentButton, IonLabel, IonSegmentView, IonSegmentContent, DatePicker]
 })

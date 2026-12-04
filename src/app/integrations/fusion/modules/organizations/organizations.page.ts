@@ -24,13 +24,15 @@ import { ToggleMenu } from 'src/app/models/design';
 
 import { arrowForward, chevronDownOutline, closeOutline, cloudOutline, serverOutline, trash, menuOutline } from 'ionicons/icons';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 
 @Component({
   selector: 'app-organizations',
   templateUrl: './organizations.page.html',
   styleUrls: ['./organizations.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon,
     TableModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TagModule, DropdownModule,
     MultiSelectModule]

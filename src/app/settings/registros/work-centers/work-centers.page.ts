@@ -32,12 +32,14 @@ import { IonBreadcrumb, IonBreadcrumbs } from '@ionic/angular/standalone';
 import { DatePicker } from 'primeng/datepicker';
 import { ConfirmationService } from "primeng/api";
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-work-centers',
   templateUrl: './work-centers.page.html',
   styleUrls: ['./work-centers.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, FloatLabel, Select, PrimeTemplate, TableModule, ButtonModule,
     IonText, IonItem, DialogModule, Dialog, InputIconModule, IconFieldModule, IonInput, InputTextModule
   ]

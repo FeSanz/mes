@@ -27,12 +27,14 @@ import { IonBreadcrumb, IonBreadcrumbs } from '@ionic/angular/standalone';
 import { ConfirmationService } from "primeng/api";
 import { Observable } from 'rxjs/internal/Observable';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-verification-codes',
   templateUrl: './verification-codes.page.html',
   styleUrls: ['./verification-codes.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, FloatLabel, Select, PrimeTemplate, TableModule, ButtonModule,
     IonText, IonItem, DialogModule, Dialog, InputIconModule, IconFieldModule, IonInput, InputTextModule, IonLabel,
     IonToggle]

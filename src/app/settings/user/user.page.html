@@ -9,6 +9,7 @@
     </ion-buttons>
 
     <ion-title>Perfil</ion-title>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -21,6 +22,42 @@
     <h2 class="profile-name">{{ user.Name || 'Usuario' }}</h2>
     <ion-badge [color]="roleColor">{{ roleLabel }}</ion-badge>
   </div>
+
+  <!-- Apariencia: tema general por usuario (2026-12-04) -->
+  <section class="ap-card">
+    <header class="ap-head">
+      <ion-icon name="color-palette-outline"></ion-icon>
+      <b>Apariencia</b>
+      <div class="ap-mode" role="radiogroup" aria-label="Modo">
+        <button type="button" role="radio" [class.on]="!theme.isDark" [attr.aria-checked]="!theme.isDark" (click)="theme.setMode('light')">
+          <ion-icon name="sunny-outline"></ion-icon>Claro</button>
+        <button type="button" role="radio" [class.on]="theme.isDark" [attr.aria-checked]="theme.isDark" (click)="theme.setMode('dark')">
+          <ion-icon name="moon-outline"></ion-icon>Oscuro</button>
+      </div>
+    </header>
+    <div class="ap-grid" role="radiogroup" aria-label="Tema">
+      <button type="button" role="radio" class="ap-theme" *ngFor="let x of themes" [class.on]="theme.state.theme === x.t.id"
+        [attr.aria-checked]="theme.state.theme === x.t.id" (click)="theme.setTheme(x.t.id)">
+        <span class="ap-prev">
+          <ng-container *ngFor="let c of [x.light, x.dark]">
+            <span class="ap-mini" [style.background]="c.back">
+              <i class="ap-menu" [style.background]="c.menu"></i>
+              <i class="ap-card-s" [style.background]="c.card"><i class="ap-bar" [style.background]="c.primary"></i></i>
+            </span>
+          </ng-container>
+        </span>
+        <span class="ap-name"><i class="ap-dot" [style.background]="x.light.primary"></i>{{ x.t.label }}</span>
+      </button>
+    </div>
+    <div class="ap-dash">
+      <ion-icon name="grid-outline"></ion-icon>
+      <span>Tableros</span>
+      <div class="ap-mode">
+        <button type="button" [class.on]="theme.state.dashboards === 'own'" (click)="theme.setDashboards('own')">Su estilo</button>
+        <button type="button" [class.on]="theme.state.dashboards === 'theme'" (click)="theme.setDashboards('theme')">Tema general</button>
+      </div>
+    </div>
+  </section>
 
   <ion-list class="profile-list" inset="true">
     <ion-item-divider>

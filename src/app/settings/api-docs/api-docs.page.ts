@@ -11,6 +11,7 @@ import { Clipboard } from '@capacitor/clipboard';
 import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
 type Lang = 'curl' | 'js' | 'python' | 'esp32';
 
@@ -25,7 +26,7 @@ type Lang = 'curl' | 'js' | 'python' | 'esp32';
   styleUrls: ['./api-docs.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonButton, IonIcon, IonMenuButton],
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonButton, IonIcon, IonMenuButton],
 })
 export class ApiDocsPage {
   ToggleMenu = ToggleMenu;

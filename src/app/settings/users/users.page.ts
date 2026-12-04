@@ -32,6 +32,7 @@ import {
   cleanOverrides, effectivePerms, emptyRoleForm, roleColor, roleForm, setOverride, summary, userColor, validateRole, withinOwn
 } from './role-admin';
 import { PermArea, PermLevel } from 'src/app/services/permissions.service';
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
 interface OrgForm {
   mode: 'new' | 'members';
@@ -48,7 +49,7 @@ interface OrgForm {
   templateUrl: './users.page.html',
   styleUrls: ['./users.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
     IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonSegment,
     IonSegmentButton, IonLabel, IonBadge, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
 })

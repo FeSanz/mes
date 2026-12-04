@@ -2,6 +2,16 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Tema general (claro/oscuro + plantillas) por usuario
+
+- `ThemeService`: plantillas **Clásico** (colores de siempre), Océano, Esmeralda, Índigo, Grafito y Atardecer, cada una en claro y oscuro. Cambian color principal (Ionic y PrimeNG), fondos, tarjetas, barra superior y menú (encabezado y elemento elegido). Variables CSS en `<body>`; Clásico no pone ninguna.
+- Se guarda por usuario: localStorage + `PUT /preferences` (backend); al entrar se aplica lo guardado (`Preferences` del login).
+- **Sol / luna** (`app-theme-toggle`) a la derecha de la barra en todas las pantallas con menú. Se quitaron del menú «Modo oscuro» y «Servidor remoto».
+- Perfil → **Apariencia**: modo, plantilla (miniaturas claro/oscuro) y **Tableros: Su estilo / Tema general**. Con Tema general los tableros conservan la forma de sus recuadros y toman los colores del tema (Configuración del tablero sigue mostrando su estilo propio).
+- «Servidor remoto» solo en el login corriendo en local (`models/env.ts` → `isLocalDev`); desplegado o en el celular siempre el remoto (si quedó guardado el local, se corrige al abrir).
+- Menú: Sensores en una sola lista (Dispositivos ya no queda separado de Histórico por su propia línea).
+- Texto del botón principal: blanco si llega a 3:1, si no oscuro. Pruebas: `theme.service.spec.ts`.
+
 ## 2026-12-04 — Avisos abajo al centro, rol Master y plantillas editables
 
 - Avisos (toasts): abajo al centro, compactos y con franja de color; en móvil quedan sobre el pie. Antes salían arriba a la derecha y tapaban las acciones de la barra.

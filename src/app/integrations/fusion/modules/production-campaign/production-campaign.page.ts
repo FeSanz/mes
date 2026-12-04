@@ -28,6 +28,8 @@ import { DatePicker } from 'primeng/datepicker';
 import { ProgressBar } from 'primeng/progressbar';
 import { ToastModule } from 'primeng/toast';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-production-campaign',
   templateUrl: './production-campaign.page.html',
@@ -35,7 +37,7 @@ import { ToastModule } from 'primeng/toast';
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   providers: [MessageService],
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, PrimeTemplate, TableModule, IonSpinner, ProgressBar, ToastModule,
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, PrimeTemplate, TableModule, IonSpinner, ProgressBar, ToastModule,
     IonItem, IonInput, IonMenuButton, Select, FloatLabel, IonBreadcrumb, IonBreadcrumbs, Tag, IonCol,
     ButtonModule, IonButtons, IonButton, InputText, IonPopover, IonList, IonRippleEffect, IconFieldModule, InputIconModule, DialogModule, Dialog, DatePicker, ReactiveFormsModule]
 })

@@ -1,4 +1,6 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
+import { ThemeService } from './services/theme.service';
+import { isLocalDev } from './models/env';
 import { NgZone } from '@angular/core';
 import { addIcons } from 'ionicons';
 import {
@@ -86,7 +88,6 @@ addDgIcons({ colorPaletteOutline });
     IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent]
 })
 export class AppComponent implements OnInit {
-  darkMode = false
   remoteServer = true
   username = "Inicie sesión"
   dashboardGroups: any = []
@@ -123,6 +124,7 @@ export class AppComponent implements OnInit {
     private navCtrl: NavController,
     public permissions: PermissionsService,
     private changeDetector: ChangeDetectorRef,
+    private theme: ThemeService,
   ) {
     addIcons({
       ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
@@ -135,6 +137,13 @@ export class AppComponent implements OnInit {
 
     const isLogged = localStorage.getItem('isLogged') == 'true' ? true : false
     this.remoteServer = localStorage.getItem('remoteServer') == 'false' ? false : true
+    // Servidor remoto: solo se elige corriendo en local; desplegado (o en el celular) siempre el remoto. 2026-12-04
+    if (!isLocalDev() && !this.remoteServer) {
+      this.remoteServer = true
+      localStorage.setItem('remoteServer', 'true')
+      this.api.setUrlRender(true)
+      this.ws.setSocketServer(true)
+    }
     //console.log(isLogged);
     const rawData = localStorage.getItem("userData");
     try {
@@ -145,16 +154,9 @@ export class AppComponent implements OnInit {
     }
 
     isLogged ? this.username = String(localStorage.getItem('user') || "No user") : "Inicie sesión"
-    const theme = localStorage.getItem('theme');
-
-    if (theme == null) {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: light)');
-      this.darkMode = prefersDark.matches;
-      this.ApplyTheme(this.darkMode);
-    } else {
-      this.darkMode = theme == 'true' ? true : false;
-      this.ApplyTheme(this.darkMode);
-    }
+    // Tema general (plantilla + claro/oscuro, por usuario): services/theme.service.ts. 2026-12-04
+    this.theme.init();
+    this.theme.applyPreferences(this.user?.Preferences);
 
     isLogged && this.GetDashGroup()
     // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
@@ -235,23 +237,6 @@ export class AppComponent implements OnInit {
       }
     );
   }
-  ChangeColorMode() {
-    this.ApplyTheme(this.darkMode);
-    localStorage.setItem('theme', String(this.darkMode));
-  }
-  ChangeServerMode() {
-    localStorage.setItem('remoteServer', String(this.remoteServer));
-    this.api.setUrlRender(this.remoteServer)
-    this.ws.setSocketServer(this.remoteServer)
-  }
-
-  ApplyTheme(isDark: boolean) {
-    document.body.classList.toggle('dark', isDark);
-    // Para PrimeNG
-    const element = document.querySelector('html');
-    element?.classList.toggle('my-app-dark', isDark);
-  }
-
   LogOut() {//cierra sesión, resetea la ruta y reasiga el nombre de usuario
     this.username = "Inicie sesión"
     localStorage.setItem("isLogged", "false")

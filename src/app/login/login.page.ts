@@ -1,4 +1,6 @@
 import { Component, OnInit } from '@angular/core';
+import { ThemeService } from '../services/theme.service';
+import { isLocalDev } from '../models/env';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -43,6 +45,8 @@ export class LoginPage {
   password: string = ""
   authRemember: boolean = false
   remoteServer = true
+  /** «Servidor remoto» solo se muestra corriendo en local. */
+  readonly localDev = isLocalDev()
   /** Evita dos envíos seguidos (clic + Enter). */
   busy = false
 
@@ -51,10 +55,11 @@ export class LoginPage {
     private endPoints: EndpointsService, 
     private alerts: AlertsService, 
     private app: AppComponent, 
-    private ws: WebSocketService) {
+    private ws: WebSocketService,
+    private theme: ThemeService) {
     addIcons({ businessOutline, personOutline, lockClosedOutline, mailOutline });
     this.authRemember = localStorage.getItem("authRemember") == "true" ? true : false
-    this.remoteServer = localStorage.getItem('remoteServer') == 'false' ? false : true
+    this.remoteServer = this.localDev ? localStorage.getItem('remoteServer') != 'false' : true
     const credentials: any = this.authRemember ? this.GetCredentials() : {}
     this.username = credentials.user
     this.password = credentials.password
@@ -74,6 +79,7 @@ export class LoginPage {
         localStorage.setItem("tk", response.token)
         localStorage.setItem("user", this.username)
         localStorage.setItem("userData", JSON.stringify(response.items))//Se guarda la información del usuario
+        this.theme.applyPreferences(response.items?.Preferences)//tema guardado del usuario
         // La contraseña solo se guarda si se marcó "Recordar" (antes se guardaba siempre)
         if (this.authRemember) localStorage.setItem("pwd", this.password)
         else localStorage.removeItem("pwd")

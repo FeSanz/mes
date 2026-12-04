@@ -21,6 +21,8 @@ import { FloatLabel } from "primeng/floatlabel"
 import { NgxColorsModule } from 'ngx-colors';
 import { CustomTooltipDirective } from 'app-tooltip.directive';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 
 export type ChartOptions = {
   series: ApexAxisChartSeries;
@@ -40,7 +42,7 @@ export type ChartOptions = {
   styleUrls: ['./historical-details.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [NgApexchartsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, TableModule, MultiSelectModule, Select, IonCard, IonCardContent, IonCardSubtitle, IonCardTitle, IonToggle, IonRange,
+  imports: [ThemeToggleComponent, NgApexchartsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, TableModule, MultiSelectModule, Select, IonCard, IonCardContent, IonCardSubtitle, IonCardTitle, IonToggle, IonRange,
     IonCol, IonGrid, IonList, IonItem, IonSelectOption, IonSelect, IonDatetime, IonModal, IonDatetimeButton, InputTextModule, IonPopover, FloatLabel, NgxColorsModule, CustomTooltipDirective, IonBadge
   ]
 })
