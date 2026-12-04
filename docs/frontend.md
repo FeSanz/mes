@@ -16,8 +16,8 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 |---|---|---|
 | `login`, `setup-page`, `select-location-modal` | Login, alta inicial (código de verificación), selección de ubicación | Acceso (sin guard) |
 | `monitoring/:groupId` | `MonitoringPage` — dashboard de widgets | IoT / Dashboards |
-| `devices` | Máquinas y sensores con último valor | IoT |
-| `historical-details` | Histórico por sensor, agregaciones, export Excel/PDF | IoT |
+| `devices` | Máquinas y sensores con último valor; filtros por estado, buscador; tocar un sensor abre su histórico | IoT |
+| `historical-details` | Histórico por sensor, agregaciones, export Excel/PDF; acepta `?org=&machine=&sensor=` | IoT |
 | `alerts`, `alert-history`, `failures` | Andon/mantenimiento: alertas activas, histórico, catálogo de fallas | Mantenimiento |
 | `events` | Reglas de eventos (WIP) | IoT |
 | `kpis` | KPIs (disponibilidad, MTTR, MTBF…) por máquina/recurso | Mantenimiento |

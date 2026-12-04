@@ -2,21 +2,23 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, inj
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonFab, IonFabButton, IonButtons, IonButton, IonIcon, IonItem, IonText, IonNote, IonCard, IonItemOption, IonItemOptions, IonItemSliding, IonToggle,
+  IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonLabel, IonButtons, IonButton, IonIcon, IonItem, IonText, IonNote, IonCard, IonItemOption, IonItemOptions, IonItemSliding, IonToggle,
   RefresherCustomEvent, IonRefresher, IonRefresherContent, IonMenuButton, IonCardContent, IonPopover, IonList, IonModal, IonInput, IonCol, IonGrid, IonRow, IonSelect, IonSelectOption, IonChip, PopoverController,
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { addCircleOutline, checkmarkOutline, copyOutline, documentOutline, flashOutline, hardwareChipOutline, speedometerOutline, sunnyOutline, thermometerOutline, trashOutline, waterOutline, ellipsisVertical, pencilOutline, helpOutline, menu, menuOutline, addOutline, closeCircleOutline, openOutline, keyOutline } from 'ionicons/icons';
+import { add, addCircleOutline, analyticsOutline, businessOutline, calculatorOutline, checkmarkOutline, closeOutline, copyOutline, createOutline, documentOutline, flashOutline, hardwareChipOutline, pulseOutline, searchOutline, speedometerOutline, sunnyOutline, thermometerOutline, timeOutline, trashOutline, waterOutline, ellipsisVertical, pencilOutline, helpOutline, menuOutline, addOutline, closeCircleOutline, openOutline, keyOutline } from 'ionicons/icons';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { Clipboard } from '@capacitor/clipboard';
 import { EndpointsService } from 'src/app/services/endpoints.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ToggleMenu } from 'src/app/models/design';
 import { CustomTooltipDirective } from 'app-tooltip.directive';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+
+type DeviceStatusKey = 'online' | 'nosignal' | 'off';
 
 interface Block {
   id: string;
@@ -29,14 +31,27 @@ interface Block {
   templateUrl: './devices.page.html',
   styleUrls: ['./devices.page.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFab, IonFabButton, IonButtons, IonButton, IonIcon, IonItemOption, IonItemOptions, IonItem, IonItemSliding, IonToggle, CustomTooltipDirective, IonChip, DragDropModule,
+  imports: [CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonLabel, IonButtons, IonButton, IonIcon, IonItemOption, IonItemOptions, IonItem, IonItemSliding, IonToggle, CustomTooltipDirective, IonChip, DragDropModule,
     IonRefresher, IonRefresherContent, IonText, IonNote, IonCard, IonMenuButton, IonCardContent, IonPopover, IonList, IonModal, IonInput, IonCol, IonGrid, IonRow, IonSelect, IonSelectOption],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DevicesPage implements OnInit {
   organizations: any = []
+  /** Organizaciones filtradas por búsqueda y estado (lo que se pinta). */
+  visibleOrgs: any[] = [];
+  loaded = false;
+  search = '';
+  statusFilter: DeviceStatusKey | 'all' = 'all';
+  stats: Record<string, number> = { all: 0, online: 0, nosignal: 0, off: 0 };
+  readonly statusFilters: { value: DeviceStatusKey | 'all'; label: string }[] = [
+    { value: 'all', label: 'Todos' }, { value: 'online', label: 'En línea' },
+    { value: 'nosignal', label: 'Sin señal' }, { value: 'off', label: 'Desactivados' },
+  ];
+  /** Sensores visibles por tarjeta; el resto se ve en "+N". */
+  readonly MAX_TILES = 6;
   isModalOpen = false;
   private activatedRoute = inject(ActivatedRoute);
+  private router = inject(Router);
   machine: any = {
     isNew: true,
     name: "",
@@ -49,6 +64,7 @@ export class DevicesPage implements OnInit {
     { name: 'speedometer-outline', label: 'Presión' },
     { name: 'sunny-outline', label: 'Luz' },
     { name: 'flash-outline', label: 'Energía' },
+    { name: 'pulse-outline', label: 'Señal' },
   ];
   user: any = {}
   constructor(
@@ -58,7 +74,7 @@ export class DevicesPage implements OnInit {
     private popoverCtrl: PopoverController,
     public permissions: PermissionsService,
     private changeDetector: ChangeDetectorRef) {
-    addIcons({ openOutline, closeCircleOutline, menuOutline, hardwareChipOutline, ellipsisVertical, addCircleOutline, pencilOutline, trashOutline, copyOutline, addOutline, checkmarkOutline, documentOutline, thermometerOutline, waterOutline, speedometerOutline, sunnyOutline, flashOutline, helpOutline, keyOutline });
+    addIcons({ add, analyticsOutline, businessOutline, calculatorOutline, closeOutline, createOutline, pulseOutline, searchOutline, timeOutline, openOutline, closeCircleOutline, menuOutline, hardwareChipOutline, ellipsisVertical, addCircleOutline, pencilOutline, trashOutline, copyOutline, addOutline, checkmarkOutline, documentOutline, thermometerOutline, waterOutline, speedometerOutline, sunnyOutline, flashOutline, helpOutline, keyOutline });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
   }
 
@@ -97,7 +113,53 @@ export class DevicesPage implements OnInit {
           return acc;
         }, {})
       ).sort((a: any, b: any) => a.organization_name.localeCompare(b.organization_name));
+      this.loaded = true;
+      this.applyFilter();
     })
+  }
+  setStatusFilter(v: DeviceStatusKey | 'all') {
+    this.statusFilter = this.statusFilter === v ? 'all' : v;
+    this.applyFilter();
+  }
+  /** Recalcula conteos y lista visible (búsqueda por nombre, código, token o sensor). */
+  applyFilter() {
+    const q = this.search.trim().toLowerCase();
+    const stats: Record<string, number> = { all: 0, online: 0, nosignal: 0, off: 0 };
+    const matches = (m: any) => !q || [m.machine_name, m.machine_code, m.token, ...(m.sensors || []).flatMap((s: any) => [s.sensor_name, s.sensor_var])]
+      .some((t: any) => String(t ?? '').toLowerCase().includes(q));
+    this.visibleOrgs = (this.organizations || []).map((org: any) => {
+      const devices = org.devices.filter((m: any) => {
+        const k = this.deviceStatus(m).key;
+        stats['all']++; stats[k]++;
+        return matches(m) && (this.statusFilter === 'all' || this.statusFilter === k);
+      });
+      return { ...org, devices };
+    }).filter((org: any) => org.devices.length);
+    this.stats = stats;
+  }
+  trackOrg = (_: number, o: any) => o.organization_id;
+  trackMachine = (_: number, m: any) => m.machine_id;
+  /** Último valor con máximo 2 decimales. */
+  fmt(v: any): string {
+    if (v === null || v === undefined || v === '') return '—';
+    const n = Number(v);
+    return Number.isFinite(n) ? n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) : String(v);
+  }
+  tiles(machine: any): any[] { return (machine.sensors || []).slice(0, this.MAX_TILES); }
+  formulaText(sensor: any): string {
+    return (sensor.blocks || []).map((b: any) => this.getBlockDisplay(b).trim()).join(' ');
+  }
+  /** Abre el histórico con el dispositivo (y sensor) ya elegidos. */
+  goHistory(machine: any, sensor?: any) {
+    const sensorId = sensor?.sensor_id ?? machine.sensors?.[0]?.sensor_id;
+    if (!sensorId) return;
+    this.router.navigate(['/historical-details'], {
+      queryParams: { org: machine.organization_id, machine: machine.machine_id, sensor: sensorId },
+    });
+  }
+  async copyToken(machine: any) {
+    await Clipboard.write({ string: machine.token });
+    this.alerts.Success('Token copiado');
   }
   getLastSeen(machine: any): number | null {
     if (!machine.sensors?.length) return null;
@@ -106,15 +168,15 @@ export class DevicesPage implements OnInit {
       .filter((time: number | null): time is number => time !== null && !isNaN(time));
     return times.length ? Math.max(...times) : null;
   }
-  deviceStatus(machine: any): { label: string, color: string, pulse: boolean } {
+  deviceStatus(machine: any): { key: DeviceStatusKey, label: string, color: string, pulse: boolean } {
     if (machine.is_active === 'N') {
-      return { label: 'Desactivado', color: 'medium', pulse: false };
+      return { key: 'off', label: 'Desactivado', color: 'medium', pulse: false };
     }
     const lastSeen = this.getLastSeen(machine);
     if (lastSeen !== null && (Date.now() - lastSeen) < 10 * 60 * 1000) {
-      return { label: 'En línea', color: 'success', pulse: true };
+      return { key: 'online', label: 'En línea', color: 'success', pulse: true };
     }
-    return { label: 'Sin señal', color: 'warning', pulse: false };
+    return { key: 'nosignal', label: 'Sin señal', color: 'warning', pulse: false };
   }
   convertirFormulaABloques(formula: string): any[] {
     if (!formula) return [];
@@ -269,6 +331,7 @@ export class DevicesPage implements OnInit {
     await Clipboard.write({
       string: this.machine.token
     });
+    this.alerts.Success('Token copiado');
   }
   async deleteMachine(machine_id: number = 0) {
     if (await this.alerts.ShowAlert("¿Deseas eliminar esta máquina?", "Alerta", "Atrás", "Eliminar")) {

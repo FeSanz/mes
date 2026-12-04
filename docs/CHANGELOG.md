@@ -2,6 +2,27 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Dispositivos e Histórico: nuevo diseño
+
+- Mismo estilo que los tableros: tarjetas de 12px, botones redondos en la barra y textos cortos.
+- **Dispositivos** (`production/devices`):
+  - Barra con conteos por estado (Todos / En línea / Sin señal / Desactivados): al tocar uno se filtra la lista. También hay buscador por nombre, código, token o sensor.
+  - Botón *Agregar dispositivo* en la barra; se quitó la tarjeta punteada del final.
+  - Tarjeta más clara: el icono y su punto muestran el estado, hasta 6 sensores (más un "+N") sin scroll interno y valores con máximo 2 decimales.
+  - Al tocar un sensor se abre su **histórico**. Pie de tarjeta con *Histórico* y *Editar*; el menú también tiene *Copiar token*.
+  - Editor:
+    - campos con etiqueta arriba y token con botón de copiar;
+    - cada sensor en su tarjeta, con botón visible para quitarlo (antes había que deslizar);
+    - fórmula plegable con vista previa;
+    - abajo, *Cancelar*, *Guardar* y *Eliminar*, en lugar de los botones flotantes.
+- **Histórico** (`production/historical-details`):
+  - Filtros en una sola tarjeta y organización en la barra; *Exportar* (Excel/PDF) también en la barra.
+  - Fila de 4 indicadores: Muestras, Máximo, Mínimo y Promedio.
+  - Gráfica a todo lo ancho, con selector Área/Línea/Barras. El resto de los ajustes queda en un menú.
+  - Tabla de lecturas con buscador y conteo.
+  - Acepta `?org=&machine=&sensor=` para abrir con el dispositivo y el sensor ya elegidos (enlace desde Dispositivos).
+- Sin cambios de backend ni de datos.
+
 ## 2026-12-03 — Indicadores: caben en la celda, termómetro de una pieza y opción de animaciones
 
 - Los indicadores **nunca rebasan su celda**: el dibujo se ajusta al contenedor (pantallas 2K o celdas agrandadas a mano). El SVG ya no aporta altura al layout; la barra usa tamaños relativos a la celda (`container-type: size`).

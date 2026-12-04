@@ -9,7 +9,8 @@ import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
-import { menuOutline, timeOutline, hammerOutline, hourglassOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, closeOutline, documentOutline, textOutline, mailOutline, refreshOutline } from 'ionicons/icons';
+import { menuOutline, timeOutline, hammerOutline, hourglassOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, closeOutline, documentOutline, documentTextOutline, textOutline, mailOutline, refreshOutline, businessOutline, downloadOutline, layersOutline, arrowUpOutline, arrowDownOutline, analyticsOutline, optionsOutline, searchOutline, trendingUpOutline, barChartOutline, pulseOutline } from 'ionicons/icons';
+import { ActivatedRoute } from '@angular/router';
 import { addIcons } from 'ionicons';
 import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext'; // Necesario para el buscador
@@ -151,12 +152,13 @@ export class HistoricalDetailsPage {
     private api: ApiService,
     public alerts: AlertsService,
     public permissions: PermissionsService,
-    private changeDetector: ChangeDetectorRef
+    private changeDetector: ChangeDetectorRef,
+    private route: ActivatedRoute,
   ) {
     this.userData = JSON.parse(String(localStorage.getItem("userData") || '{}'));
     this.organizationSelected = localStorage.getItem("organizationSelected") ? JSON.parse(localStorage.getItem("organizationSelected")!) : this.userData.Company?.Organizations[0];
     this.user = this.userData;
-    addIcons({ menuOutline, timeOutline, hammerOutline, hourglassOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, closeOutline, documentOutline, textOutline, mailOutline, refreshOutline });
+    addIcons({ menuOutline, timeOutline, hammerOutline, hourglassOutline, pencilOutline, checkmarkOutline, trashOutline, addOutline, closeOutline, documentOutline, documentTextOutline, textOutline, mailOutline, refreshOutline, businessOutline, downloadOutline, layersOutline, arrowUpOutline, arrowDownOutline, analyticsOutline, optionsOutline, searchOutline, trendingUpOutline, barChartOutline, pulseOutline });
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     this.startDate = yesterday.toISOString(); // Fecha de ayer
@@ -164,7 +166,52 @@ export class HistoricalDetailsPage {
     this.loadChartPreferences();
   }
   ionViewDidEnter() {
-    this.loadInitialData();
+    // Desde Dispositivos: ?org=&machine=&sensor= llegan ya elegidos
+    const q = this.route.snapshot.queryParamMap;
+    const org = this.userData.Company?.Organizations?.find((o: any) => String(o.OrganizationId) === q.get('org'));
+    if (org) this.organizationSelected = org;
+    this.loadInitialData(q.get('machine'), q.get('sensor'));
+  }
+
+  readonly periods = [
+    { value: 'last_hour', label: 'Última hora' }, { value: 'today', label: 'Hoy' }, { value: 'yesterday', label: 'Ayer' },
+    { value: 'this_week', label: 'Esta semana' }, { value: 'last_7_days', label: 'Últimos 7 días' },
+    { value: 'this_month', label: 'Este mes' }, { value: 'last_30_days', label: 'Últimos 30 días' },
+    { value: 'last_month_calendar', label: 'Mes pasado' }, { value: 'last_2_months', label: 'Últimos 2 meses' },
+    { value: 'last_6_months', label: 'Últimos 6 meses' }, { value: 'custom', label: 'Personalizado' },
+  ];
+  readonly groupings = [
+    { value: '', label: 'Sin agrupar' }, { value: 'minute', label: '1 minuto' }, { value: '5_minutes', label: '5 minutos' },
+    { value: '15_minutes', label: '15 minutos' }, { value: '30_minutes', label: '30 minutos' }, { value: 'hour', label: '1 hora' },
+    { value: '5_hours', label: '5 horas' }, { value: 'day', label: '1 día' },
+  ];
+  readonly aggregations = [
+    { value: 'avg', label: 'Promedio' }, { value: 'max', label: 'Máximo' }, { value: 'min', label: 'Mínimo' },
+    { value: 'median', label: 'Mediana' }, { value: 'sum', label: 'Suma' }, { value: 'count', label: 'Conteo' },
+  ];
+  readonly chartTypes = [
+    { value: 'area', label: 'Área', icon: 'trending-up-outline' }, { value: 'line', label: 'Línea', icon: 'pulse-outline' },
+    { value: 'bar', label: 'Barras', icon: 'bar-chart-outline' },
+  ];
+  get periodLabel(): string {
+    if (this.selectedPeriod === 'custom') {
+      const f = (d: string) => new Date(d).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }); // igual que el selector de fecha
+      return `${f(this.startDate)} – ${f(this.endDate)}`;
+    }
+    return this.periods.find(p => p.value === this.selectedPeriod)?.label || '';
+  }
+  get aggregationLabel(): string {
+    return this.aggregations.find(a => a.value === this.selectedAggregation)?.label || '';
+  }
+  /** Número con máximo 2 decimales (formato es-MX). */
+  fmt(v: any): string {
+    if (v === null || v === undefined || v === '') return '—';
+    const n = Number(v);
+    return Number.isFinite(n) ? n.toLocaleString('es-MX', { maximumFractionDigits: 2 }) : String(v);
+  }
+  setChartType(type: string) {
+    this.chartOptions.chart.type = type;
+    this.updateChartSettings();
   }
 
   async deleteData(item: any) {
@@ -195,19 +242,20 @@ export class HistoricalDetailsPage {
     }
   }
   // 1. Carga inicial
-  async loadInitialData() {
+  async loadInitialData(machineId?: string | null, sensorId?: string | null) {
     localStorage.setItem("organizationSelected", JSON.stringify(this.organizationSelected))
     const url = `machinesAndSensorsByOrganizations?organizations=${this.organizationSelected.OrganizationId}`;
     const res: any = await this.api.GetRequestRender(url);
     this.machines = res.items;
 
     if (this.machines.length > 0) {
-      // Seleccionar la primera máquina
-      this.selectedMachine = this.machines[0];
+      // Dispositivo pedido (desde Dispositivos) o el primero
+      this.selectedMachine = this.machines.find((m: any) => String(m.machine_id) === String(machineId)) || this.machines[0];
 
-      // Seleccionar el primer sensor si existe
+      // Sensor pedido o el primero
       if (this.selectedMachine.sensors && this.selectedMachine.sensors.length > 0) {
-        this.selectedSensor = this.selectedMachine.sensors[0].sensor_id;
+        const wanted = this.selectedMachine.sensors.find((s: any) => String(s.sensor_id) === String(sensorId));
+        this.selectedSensor = (wanted || this.selectedMachine.sensors[0]).sensor_id;
 
         // Cargar historial automáticamente tras la selección
         this.loadHistory();
@@ -217,7 +265,7 @@ export class HistoricalDetailsPage {
 
   // 2. Cuando cambia la máquina, reiniciamos la selección del sensor
   onMachineChange() {
-    this.selectedSensor = this.selectedMachine.sensors[0].sensor_id;
+    this.selectedSensor = this.selectedMachine?.sensors?.[0]?.sensor_id ?? null;
     this.loadHistory()
     this.historyData = [];
   }
@@ -300,7 +348,7 @@ export class HistoricalDetailsPage {
 
     const res: any = await this.api.GetRequestRender(url);
     const rawData = res.items[0]?.data || [];
-    console.log(rawData);
+    this.sensorName = this.selectedMachine?.sensors?.find((s: any) => s.sensor_id === this.selectedSensor)?.sensor_name || '';
 
     // Mapeo para la tabla
     this.historyData = rawData.map((d: any) => ({
