@@ -57,9 +57,9 @@
       <div class="color-presets" *ngIf="def.colorPresets?.length">
         <span>Colores</span>
         <button type="button" *ngFor="let p of def.colorPresets" [class.on]="colorPresetId === p.id" (click)="pickPreset(p)" [title]="p.label"
-          [style.background]="presetBg(p)" [style.color]="p.params['style']?.textColor || null"
+          [style.background]="presetBg(p)" [style.color]="presetFg(p)"
           [style.font-family]="p.params['style']?.font === 'mono' ? 'monospace' : p.params['style']?.font === 'serif' ? 'Georgia, serif' : null">
-          <b>12:45</b><small>{{ p.label }}</small>
+          <b>{{ def.type === 'clock' ? '12:45' : 'Aa' }}</b><small>{{ p.label }}</small>
         </button>
       </div>
 

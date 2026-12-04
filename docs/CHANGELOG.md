@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Plantillas de banner y separador
+
+- **Banner**: plantillas de forma Clásico, Centrado (título grande, subtítulo en mayúsculas), Con franja (barra clara a la izquierda y rayas), Moderno (círculos translúcidos) y Sin fondo (título en color con subrayado; la tarjeta queda transparente y el texto toma el de la página). Colores: Azul, Índigo, Atardecer, Bosque, Violeta, Grafito, Claro. Parámetro `bannerStyle`.
+- **Separador**: plantillas Línea, Difuminada, Pastilla, Pestaña, Franja y Título, y colores Gris, Azul, Verde, Ámbar, Rojo, Violeta (`lineColor`). Parámetro `sepStyle`. La etiqueta lleva el color en línea porque el texto del tema le ganaba.
+- Las muestras de color del editor ahora sirven para cualquier widget (fondo del banner o color de línea, texto con contraste automático).
+- **Barra de zoom**: la línea de la serie se ve más marcada (antes quedó muy tenue).
+
 ## 2026-12-04 — Barra de zoom de la gráfica con marco
 
 - La barra para acercar/recortar bajo la *Serie de tiempo* baja de 40 a 28 px, lleva marco, fondo con cuadrícula tenue y la serie atenuada, separada 8 px de la gráfica: ya no se confunde con ella cuando la gráfica es baja (`chart-navigator.component.ts`).

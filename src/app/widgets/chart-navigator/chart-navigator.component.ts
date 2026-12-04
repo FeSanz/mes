@@ -22,8 +22,8 @@ type Mode = 'new' | 'move' | 'l' | 'r';
       title="Arrastra para acercar o recortar el tiempo · doble clic: ver todo">
       <svg [attr.viewBox]="'0 0 100 ' + h" preserveAspectRatio="none" aria-hidden="true">
         <ng-container *ngFor="let p of paths">
-          <path [attr.d]="p.area" [attr.fill]="p.color" fill-opacity="0.1"></path>
-          <path [attr.d]="p.line" fill="none" [attr.stroke]="p.color" stroke-width="1" stroke-opacity="0.55" vector-effect="non-scaling-stroke"></path>
+          <path [attr.d]="p.area" [attr.fill]="p.color" fill-opacity="0.18"></path>
+          <path [attr.d]="p.line" fill="none" [attr.stroke]="p.color" stroke-width="1.6" stroke-opacity="0.95" vector-effect="non-scaling-stroke"></path>
         </ng-container>
       </svg>
       <ng-container *ngIf="ext">

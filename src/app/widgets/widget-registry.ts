@@ -130,6 +130,37 @@ const TEXT_PRESETS: WidgetPreset[] = [
   { id: 'pasos', label: 'Pasos', thumb: 'text-steps', params: { textStyle: 'steps' } },
   { id: 'pizarra', label: 'Pizarra', thumb: 'text-board', params: { textStyle: 'board' } },
 ];
+const BANNER_PRESETS: WidgetPreset[] = [
+  { id: 'clasico', label: 'Clásico', thumb: 'banner-classic', params: { bannerStyle: null, align: 'left' } },
+  { id: 'centrado', label: 'Centrado', thumb: 'banner-center', params: { bannerStyle: 'center', align: 'center' } },
+  { id: 'franja', label: 'Con franja', thumb: 'banner-accent', params: { bannerStyle: 'accent', align: 'left' } },
+  { id: 'moderno', label: 'Moderno', thumb: 'banner-modern', params: { bannerStyle: 'modern', align: 'left' } },
+  { id: 'minimo', label: 'Sin fondo', thumb: 'banner-minimal', params: { bannerStyle: 'minimal', align: 'left' } },
+];
+const bannerColor = (id: string, label: string, c1: string, c2?: string, angle = 120): WidgetPreset => ({
+  id, label, thumb: 'color', params: c2 ? { bgType: 'gradient', bgColor: c1, bgColor2: c2, angle, textColor: null } : { bgType: 'color', bgColor: c1, textColor: null },
+});
+const BANNER_COLORS: WidgetPreset[] = [
+  bannerColor('azul', 'Azul', '#1e3a8a', '#0ea5e9'),
+  bannerColor('indigo', 'Índigo', '#05022e'),
+  bannerColor('atardecer', 'Atardecer', '#f97316', '#db2777'),
+  bannerColor('bosque', 'Bosque', '#065f46', '#10b981'),
+  bannerColor('violeta', 'Violeta', '#4c1d95', '#a855f7'),
+  bannerColor('grafito', 'Grafito', '#111827', '#374151'),
+  bannerColor('claro', 'Claro', '#f1f5f9'),
+];
+const SEP_PRESETS: WidgetPreset[] = [
+  { id: 'linea', label: 'Línea', thumb: 'sep-line', params: { sepStyle: null } },
+  { id: 'difuminada', label: 'Difuminada', thumb: 'sep-fade', params: { sepStyle: 'fade' } },
+  { id: 'pastilla', label: 'Pastilla', thumb: 'sep-pill', params: { sepStyle: 'pill' } },
+  { id: 'pestana', label: 'Pestaña', thumb: 'sep-tab', params: { sepStyle: 'tab' } },
+  { id: 'franja', label: 'Franja', thumb: 'sep-band', params: { sepStyle: 'band' } },
+  { id: 'titulo', label: 'Título', thumb: 'sep-title', params: { sepStyle: 'title' } },
+];
+const SEP_COLORS: WidgetPreset[] = [
+  ['gris', 'Gris', '#94a3b8'], ['azul', 'Azul', '#2563eb'], ['verde', 'Verde', '#16a34a'],
+  ['ambar', 'Ámbar', '#d97706'], ['rojo', 'Rojo', '#dc2626'], ['violeta', 'Violeta', '#7c3aed'],
+].map(([id, label, c]) => ({ id, label, thumb: 'color', params: { lineColor: c } }));
 const SEMAFORO_RULES = [
   { from: 0, to: 60, name: 'Normal', color: '#2fa35a' },
   { from: 60, to: 80, name: 'Alerta', color: '#f5d142' },
@@ -428,6 +459,8 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'select', key: 'align', label: 'Alineación', tab: 'apariencia', options: ALIGN },
     ],
     // sin textColor: blanco o negro según el fondo
+    presets: BANNER_PRESETS,
+    colorPresets: BANNER_COLORS,
     defaults: () => ({ title: 'Planta 1', subtitle: 'Resumen de producción', bgType: 'gradient', bgColor: '#1e3a8a',
       bgColor2: '#0ea5e9', angle: 120, imageMode: 'cover', overlay: 30, align: 'left' }),
   },
@@ -489,6 +522,8 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
         { value: 'solid', label: 'Continua' }, { value: 'dashed', label: 'Guiones' }, { value: 'dotted', label: 'Puntos' }, { value: 'none', label: 'Sin línea' }] },
       { kind: 'color', key: 'lineColor', label: 'Color', tab: 'apariencia' },
     ],
+    presets: SEP_PRESETS,
+    colorPresets: SEP_COLORS,
     defaults: () => ({ label: 'Sección', labelAlign: 'center', lineStyle: 'solid', lineColor: '#94a3b8' }),
   },
 ];

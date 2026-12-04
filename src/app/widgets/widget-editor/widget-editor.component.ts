@@ -20,6 +20,7 @@ import { INHERIT, OrgDashboardSettings, withOrgDefaults } from '../widget-appear
 import { WidgetStyle } from '../widget-style';
 import { StyleEditorComponent } from '../style-editor/style-editor.component';
 import { PresetThumbComponent } from './preset-thumb.component';
+import { contrastText } from '../widget-shell/widget-shell.component';
 
 /**
  * Editor genérico de widgets (alta y edición). Todo se genera desde el catálogo:
@@ -178,10 +179,17 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   // plantillas
   presetId: string | null = null;
   colorPresetId: string | null = null;
+  /** Fondo de la muestra de color: estilo (reloj), fondo del banner o color de línea (separador). */
   presetBg(p: WidgetPreset): string | null {
-    const st = p.params['style'];
-    if (!st?.bg) return null;
-    return st.bg2 ? `linear-gradient(${st.bgAngle ?? 135}deg, ${st.bg}, ${st.bg2})` : st.bg;
+    const st = p.params['style'], q = p.params;
+    if (st?.bg) return st.bg2 ? `linear-gradient(${st.bgAngle ?? 135}deg, ${st.bg}, ${st.bg2})` : st.bg;
+    if (q['bgColor']) return q['bgType'] === 'gradient' ? `linear-gradient(${q['angle'] ?? 120}deg, ${q['bgColor']}, ${q['bgColor2']})` : q['bgColor'];
+    return q['lineColor'] || null;
+  }
+  presetFg(p: WidgetPreset): string | null {
+    if (p.params['style']?.textColor) return p.params['style'].textColor;
+    const c = p.params['bgColor'] || p.params['lineColor'];
+    return c ? (contrastText(c) === 'white' ? '#ffffff' : '#111827') : null;
   }
   pickPreset(p: WidgetPreset) {
     if (!this.draft) return;

@@ -14,6 +14,7 @@ import { HEAT_PALETTES, normRules, paletteColor, ruleColor } from '../heatgrid/h
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg viewBox="0 0 72 52" [ngSwitch]="preset.thumb" aria-hidden="true">
+      <defs><linearGradient id="bnr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1e3a8a"></stop><stop offset="1" stop-color="#0ea5e9"></stop></linearGradient></defs>
       <!-- relojes -->
       <g *ngSwitchCase="'clock-digital'">
         <text x="36" y="27" text-anchor="middle" font-size="17" font-weight="800" fill="currentColor">12:45</text>
@@ -132,6 +133,51 @@ import { HEAT_PALETTES, normRules, paletteColor, ruleColor } from '../heatgrid/h
         <text x="14" y="21" font-size="9" font-weight="700" fill="#fde68a" font-family="'Segoe Print', cursive">Turno A</text>
         <rect *ngFor="let y of [27, 34]" x="14" [attr.y]="y" width="40" height="2.5" rx="1.25" fill="#f1f5f0" fill-opacity=".7"></rect>
       </g>
+
+      <!-- banner -->
+      <g *ngSwitchCase="'banner-classic'">
+        <rect x="4" y="12" width="64" height="28" rx="4" fill="url(#bnr)"></rect>
+        <rect x="10" y="20" width="30" height="5" rx="2" fill="#fff"></rect><rect x="10" y="29" width="22" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect>
+      </g>
+      <g *ngSwitchCase="'banner-center'">
+        <rect x="4" y="12" width="64" height="28" rx="4" fill="url(#bnr)"></rect>
+        <rect x="18" y="19" width="36" height="6" rx="2" fill="#fff"></rect><rect x="24" y="30" width="24" height="2.5" rx="1.25" fill="#fff" fill-opacity=".75"></rect>
+      </g>
+      <g *ngSwitchCase="'banner-accent'">
+        <rect x="4" y="12" width="64" height="28" rx="4" fill="url(#bnr)"></rect>
+        <rect x="4" y="12" width="3.5" height="28" fill="#fff" fill-opacity=".85"></rect>
+        <path d="M30 40 L48 12 H52 L34 40 Z M44 40 L62 12 H66 L48 40 Z" fill="#fff" fill-opacity=".1"></path>
+        <rect x="13" y="20" width="28" height="5" rx="2" fill="#fff"></rect><rect x="13" y="29" width="20" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect>
+      </g>
+      <g *ngSwitchCase="'banner-modern'">
+        <clipPath id="bnm"><rect x="4" y="12" width="64" height="28" rx="4"></rect></clipPath>
+        <g clip-path="url(#bnm)"><rect x="4" y="12" width="64" height="28" fill="url(#bnr)"></rect>
+          <circle cx="64" cy="10" r="16" fill="#fff" fill-opacity=".15"></circle><circle cx="48" cy="44" r="10" fill="#fff" fill-opacity=".1"></circle></g>
+        <rect x="10" y="20" width="30" height="5.5" rx="2" fill="#fff"></rect><rect x="10" y="29" width="22" height="3" rx="1.5" fill="#fff" fill-opacity=".75"></rect>
+      </g>
+      <g *ngSwitchCase="'banner-minimal'">
+        <rect x="8" y="17" width="34" height="6" rx="2" fill="#0ea5e9"></rect>
+        <rect x="8" y="26" width="12" height="2.5" rx="1.25" fill="#0ea5e9"></rect>
+        <rect x="8" y="32" width="26" height="3" rx="1.5" class="mut"></rect>
+      </g>
+
+      <!-- separador -->
+      <g *ngSwitchCase="'sep-line'"><rect x="4" y="25" width="18" height="2" class="mut"></rect><rect x="50" y="25" width="18" height="2" class="mut"></rect>
+        <text x="36" y="29" text-anchor="middle" font-size="7.5" font-weight="800" class="mut-t">SECCIÓN</text></g>
+      <g *ngSwitchCase="'sep-fade'"><defs><linearGradient id="sfl"><stop offset="0" stop-color="#2563eb" stop-opacity="0"></stop><stop offset="1" stop-color="#2563eb"></stop></linearGradient>
+        <linearGradient id="sfr"><stop offset="0" stop-color="#2563eb"></stop><stop offset="1" stop-color="#2563eb" stop-opacity="0"></stop></linearGradient></defs>
+        <rect x="2" y="25" width="20" height="2" fill="url(#sfl)"></rect><rect x="50" y="25" width="20" height="2" fill="url(#sfr)"></rect>
+        <text x="36" y="29" text-anchor="middle" font-size="7.5" font-weight="800" fill="#2563eb">SECCIÓN</text></g>
+      <g *ngSwitchCase="'sep-pill'"><rect x="2" y="25.5" width="16" height="1" fill="#2563eb" fill-opacity=".6"></rect><rect x="54" y="25.5" width="16" height="1" fill="#2563eb" fill-opacity=".6"></rect>
+        <rect x="18" y="19" width="36" height="14" rx="7" fill="#2563eb"></rect>
+        <text x="36" y="28.5" text-anchor="middle" font-size="7" font-weight="800" fill="#fff">SECCIÓN</text></g>
+      <g *ngSwitchCase="'sep-tab'"><text x="6" y="27" font-size="7.5" font-weight="800" fill="#2563eb">SECCIÓN</text>
+        <rect x="4" y="30" width="38" height="2.5" fill="#2563eb"></rect><rect x="42" y="31" width="26" height="1" class="mut"></rect></g>
+      <g *ngSwitchCase="'sep-band'"><rect x="4" y="17" width="64" height="18" rx="3" fill="#2563eb" fill-opacity=".15"></rect>
+        <rect x="4" y="17" width="3.5" height="18" fill="#2563eb"></rect>
+        <text x="12" y="29" font-size="7.5" font-weight="800" fill="#2563eb">SECCIÓN</text></g>
+      <g *ngSwitchCase="'sep-title'"><rect x="6" y="20" width="7" height="7" rx="2" fill="#2563eb"></rect>
+        <text x="17" y="27.5" font-size="10" font-weight="800" fill="currentColor">Sección</text></g>
 
       <!-- mapa de calor -->
       <g *ngSwitchCase="'heat'">
