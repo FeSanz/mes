@@ -79,7 +79,7 @@ ALTER TABLE mes_users ADD COLUMN IF NOT EXISTS dashboards INTEGER[];  -- NULL = 
 
 ## Fases
 
-1. Tabla, plantillas y login con permisos (sin cambiar lo que ve nadie).
+1. ✅ Tabla, plantillas y login con permisos (sin cambiar lo que ve nadie). 2026-12-04: `mes_roles` (ids 1–6 = plantillas), `services/iot/permissions.js`, `/login` + `GET /permissions/me`, `PermissionsService.can()`.
 2. Middleware en el backend + `can()` en el frontend, menú y botones.
 3. Pantalla de roles y alcance por tablero.
 4. Pasar usuarios a `role_id` y retirar los `isViewer()` sueltos.

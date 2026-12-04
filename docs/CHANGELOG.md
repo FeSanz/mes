@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Roles y permisos, fase 1
+
+- Backend: tabla `mes_roles` con 6 plantillas, `mes_users.role_id`/`dashboards`; `/login` y `GET /permissions/me` devuelven `Permissions` (área → `none|view|edit|admin`) y `Dashboards` (null = todos). Ver `iot-services-rd/docs/CHANGELOG.md`.
+- `PermissionsService.can(area, nivel)`, `permissions` y `canSeeDashboard(id)`: usan la matriz del login o, si no viene (backend viejo o sesión anterior), la equivalencia del rol viejo. Spec `permissions.service.spec.ts`.
+- Nada cambia en pantalla todavía: el menú y los botones siguen con `isViewer()`/`canEdit()` (fase 2).
+
 ## 2026-12-04 — SCADA a la medida, recorte de imágenes, widgets sin scroll y API para equipos
 
 - **SCADA se ajusta a la caja**: el SVG ya no aporta altura propia (va en una capa absoluta). Angosto: se centra en vertical; ancho y bajo: respeta la altura y se centra en horizontal (`scada-widget.component.ts`).
