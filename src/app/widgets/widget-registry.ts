@@ -197,17 +197,18 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     load: () => import('../components/onoff/onoff.component').then(m => m.OnoffComponent),
     fields: [
       sensorsField('Sensor', { multiple: false, uom: true, onOff: true }),
-      { kind: 'select', key: 'variant', label: 'Estilo', tab: 'apariencia', options: [
-        { value: 'real', label: 'Equipo realista' }, { value: 'icon', label: 'Icono' }, { value: 'indicator', label: 'Indicador (círculo)' },
-        { value: 'pill', label: 'Etiqueta' }, { value: 'pilot', label: 'Piloto realista' }] },
+      { kind: 'segment', key: 'variant', label: 'Estilo', tab: 'apariencia', options: [
+        { value: 'real', label: 'Equipo' }, { value: 'icon', label: 'Icono' }, { value: 'pill', label: 'Etiqueta' },
+        { value: 'pilot', label: 'Piloto' }] },
       { kind: 'icon', key: 'selectedIcon', label: 'Icono', tab: 'apariencia', equipArtWhen: { key: 'variant', value: 'real' },
+        showWhen: { key: 'variant', in: ['real', 'icon', 'pill', 'indicator', undefined, null, ''] },
         options: ONOFF_ICONS.map(i => ({ value: i.value, label: i.label, paths: [...i.paths, ...(i.spinPaths || [])] })) },
       { kind: 'text', key: 'onLabel', label: 'Texto encendido', tab: 'apariencia' },
       { kind: 'text', key: 'offLabel', label: 'Texto apagado', tab: 'apariencia' },
       { kind: 'color', key: 'offColor', label: 'Color apagado', tab: 'apariencia' },
       { kind: 'toggle', key: 'showValue', label: 'Mostrar valor', tab: 'apariencia' },
-      { kind: 'color', key: 'equipColor', label: 'Color del equipo (realista)', tab: 'apariencia' },
-      { kind: 'toggle', key: 'pulse', label: 'Pulso al encender (piloto)', tab: 'apariencia' },
+      { kind: 'color', key: 'equipColor', label: 'Color del equipo', tab: 'apariencia', showWhen: { key: 'variant', in: ['real'] } },
+      { kind: 'toggle', key: 'pulse', label: 'Pulso al encender', tab: 'apariencia', showWhen: { key: 'variant', in: ['real', 'pilot'] } },
       { kind: 'toggle', key: 'invert', label: 'Encendido bajo el umbral', tab: 'avanzado' },
     ],
     defaults: () => ({ variant: 'real', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', offColor: '#9aa0a6', equipColor: '#1f5fa8',

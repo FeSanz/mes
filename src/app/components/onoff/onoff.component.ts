@@ -18,7 +18,8 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
 /**
  * On / Off de un sensor. Mismos parámetros que antes (`sensors[0].max` = umbral "apagado menor a",
  * `sensors[0].maxColor` = color encendido, `selectedIcon`) + opcionales nuevos:
- *  - `variant`: 'icon' (icono con halo) | 'indicator' (círculo de color) | 'pill' (etiqueta) | 'pilot' (piloto realista)
+ *  - `variant`: 'icon' (icono con halo) | 'pill' (etiqueta) | 'pilot' (piloto realista)
+ *    ('indicator', guardado por versiones anteriores, se muestra como el icono "Indicador" en estilo Icono)
  *    | 'real' (equipo a color; solo cambia la parte que indica encendido; ver `EquipArtComponent`)
  *  - `equipColor`: pintura del equipo en el estilo 'real'.
  *  - `pulse`: 'Y' = el piloto encendido late suavemente.
@@ -39,10 +40,10 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
       <div #box class="oo" [class.row]="compact" [class.is-on]="isOn" [style.--oo-on]="onColor" [style.--oo-off]="offColor"
         [style.--oo-gfx.px]="gfx" [attr.aria-label]="(data['name'] || '') + ': ' + stateLabel">
 
-        <div class="oo-caption" *ngIf="variant === 'indicator' && !compact">{{ sensorName }}</div>
+        <div class="oo-caption" *ngIf="isDisc && !compact">{{ sensorName }}</div>
 
         <!-- Icono con halo -->
-        <svg *ngIf="variant === 'icon'" class="oo-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <svg *ngIf="variant === 'icon' && !isDisc" class="oo-icon" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="11.2" class="oo-halo" [attr.fill]="gfxColor" [attr.fill-opacity]="isOn ? .16 : .08"></circle>
           <g transform="translate(3.6 3.6) scale(.7)" fill="none" [attr.stroke]="gfxColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
             <path *ngFor="let d of icon.paths" [attr.d]="d"></path>
@@ -50,8 +51,8 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
           </g>
         </svg>
 
-        <!-- Indicador: círculo de color con medio tono -->
-        <svg *ngIf="variant === 'indicator'" class="oo-indicator" viewBox="0 0 100 100" aria-hidden="true">
+        <!-- Icono "Indicador": círculo de color con medio tono (antes estilo 'indicator') -->
+        <svg *ngIf="isDisc" class="oo-indicator" viewBox="0 0 100 100" aria-hidden="true">
           <defs><clipPath [attr.id]="clipId"><circle cx="50" cy="50" r="48"></circle></clipPath></defs>
           <circle cx="50" cy="50" r="48" class="oo-disc" [attr.fill]="gfxColor"></circle>
           <path d="M0 22 L86 100 L0 100 Z" class="oo-shade" fill="#fff" fill-opacity=".32" [attr.clip-path]="'url(#' + clipId + ')'"></path>
@@ -190,7 +191,9 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
   compact = false;
   gfx = 120;
 
-  variant: 'icon' | 'indicator' | 'pill' | 'pilot' | 'real' = 'icon';
+  variant: 'icon' | 'pill' | 'pilot' | 'real' = 'icon';
+  /** Icono "Indicador" en estilo Icono: círculo de color con medio tono. */
+  get isDisc() { return this.variant === 'icon' && this.icon.value === 'indicator'; }
   equipColor = '#1f5fa8';
   icon: OnOffIcon = getOnOffIcon('power');
   onColor = '#22c55e';
@@ -210,9 +213,10 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit() {
     const d = this.data || {};
-    this.variant = ['icon', 'indicator', 'pill', 'pilot', 'real'].includes(d['variant']) ? d['variant'] : 'icon';
+    this.variant = ['icon', 'pill', 'pilot', 'real'].includes(d['variant']) ? d['variant'] : 'icon';
     this.pulse = d['pulse'] === 'Y';
-    this.icon = getOnOffIcon(d['selectedIcon']);
+    // El antiguo estilo "Indicador" ahora es el icono "Indicador" en estilo Icono (se ve igual).
+    this.icon = getOnOffIcon(d['variant'] === 'indicator' ? 'indicator' : d['selectedIcon']);
     if (this.variant === 'real' && !EQUIP_ART_KINDS.includes(this.icon.value)) this.variant = 'icon'; // sin dibujo
     this.equipColor = hex(d['equipColor'], '#1f5fa8');
     this.onColor = hex(this.sensor?.maxColor, '#22c55e');
@@ -263,7 +267,7 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
     const inGrid = !!this.host.nativeElement.closest('.dashboard-grid');
     const bodyH = inGrid ? h - 64 : 260;             // 64 ≈ encabezado + márgenes
     const compact = inGrid && bodyH < 150 && w > bodyH * 1.6;
-    const textH = compact ? 0 : (this.showValue ? 52 : 34) + (this.variant === 'indicator' ? 20 : 0) + (this.variant === 'pilot' ? 10 : 0);
+    const textH = compact ? 0 : (this.showValue ? 52 : 34) + (this.isDisc ? 20 : 0) + (this.variant === 'pilot' ? 10 : 0);
     // El equipo realista es apaisado (200×140): su alto se limita por el ancho disponible.
     const maxByW = this.variant === 'real' ? (compact ? w * 0.5 : w * 0.88) * 140 / 200 : w * 0.62;
     const gfx = Math.max(40, Math.min(compact ? bodyH - 16 : maxByW, compact && this.variant === 'real' ? maxByW : 1e9, bodyH - textH - 16, 240));

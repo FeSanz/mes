@@ -22,7 +22,7 @@ export interface SelectOption { value: any; label: string; }
  * Campo del formulario de configuración. `key` es la clave dentro de `parameters`
  * (formato actual, plano), salvo los campos comunes `name`, `color`, `borderFlag`, `dateRange`.
  */
-export type ConfigField =
+export type ConfigField = (
   | { kind: 'text'; key: string; label: string; tab: EditorTab; placeholder?: string }
   | { kind: 'textarea'; key: string; label: string; tab: EditorTab; rows?: number; placeholder?: string }
   | { kind: 'image'; key: string; label: string; tab: EditorTab }          // guarda la clave pública de mes_assets
@@ -38,7 +38,12 @@ export type ConfigField =
   | { kind: 'machine'; key: string; label: string; tab: EditorTab }           // machine_id + machine_name
   | { kind: 'sensors'; key: 'sensors'; label: string; tab: EditorTab; sensors: SensorFieldConfig }
   | { kind: 'rules'; key: 'rules'; label: string; tab: EditorTab }            // reglas de color (heatmap)
-  | { kind: 'annotations'; key: 'annotations'; label: string; tab: EditorTab }; // anotaciones eje Y (chart)
+  | { kind: 'annotations'; key: 'annotations'; label: string; tab: EditorTab } // anotaciones eje Y (chart)
+  | { kind: 'segment'; key: string; label: string; tab: EditorTab; options: SelectOption[] } // como select, en botones
+) & {
+  /** Mostrar el campo solo cuando otro parámetro tiene uno de estos valores. */
+  showWhen?: { key: string; in: any[] };
+};
 
 /** Qué sub-campos pide cada sensor del widget. */
 export interface SensorFieldConfig {

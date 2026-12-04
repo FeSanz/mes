@@ -105,7 +105,7 @@
 
       <!-- Campos del tipo -->
       <ng-container *ngFor="let f of fieldsFor(tab); trackBy: trackByKey">
-        <ng-container [ngSwitch]="f.kind">
+        <ng-container *ngIf="isVisible(f)" [ngSwitch]="f.kind">
 
           <ion-item *ngSwitchCase="'text'">
             <ion-input [label]="f.label" labelPlacement="floating" [(ngModel)]="draft.params[f.key]" (ionInput)="changed()"></ion-input>
@@ -154,6 +154,13 @@
               {{ f.label }}
             </ion-toggle>
           </ion-item>
+
+          <div *ngSwitchCase="'segment'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <ion-segment class="field-segment" [scrollable]="true" [(ngModel)]="draft.params[f.key]" (ionChange)="changed()">
+              <ion-segment-button *ngFor="let o of $any(f).options" [value]="o.value"><ion-label>{{ o.label }}</ion-label></ion-segment-button>
+            </ion-segment>
+          </div>
 
           <ion-item *ngSwitchCase="'select'">
             <ion-select [label]="f.label" interface="popover" [(ngModel)]="draft.params[f.key]" (ionChange)="changed()">

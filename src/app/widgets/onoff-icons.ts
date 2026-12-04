@@ -52,6 +52,8 @@ export const ONOFF_ICONS: OnOffIcon[] = [
   { value: 'door', label: 'Puerta', paths: ['M6 3h10v18H6z', 'M13 12h.01', 'M3 21h18'] },
   { value: 'plug', label: 'Conexión', paths: ['M9 3v5', 'M15 3v5', 'M7 8h10v3a5 5 0 0 1-10 0z', 'M12 16v5'] },
   { value: 'check', label: 'Estado', paths: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M8 12.5l2.5 2.5L16 9.5'] },
+  /** Círculo de color con medio tono (antes era el estilo "Indicador"). */
+  { value: 'indicator', label: 'Indicador', paths: ['M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z', 'M5.6 8.4 15.6 18.4'] },
 ];
 
 /** Valores guardados por la versión anterior → icono nuevo. */

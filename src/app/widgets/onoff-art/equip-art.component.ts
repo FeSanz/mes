@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { PilotColors, mixHex, pilotColors } from '../pilot-light';
 
 /** Iconos del On/Off que tienen dibujo "Equipo realista" (mismos `value` que `ONOFF_ICONS`). */
-export const EQUIP_ART_KINDS = ['power', 'motor', 'pump', 'fan', 'bulb', 'valve', 'conveyor', 'heater', 'tank', 'alarm', 'door', 'plug', 'check'];
+export const EQUIP_ART_KINDS = ['power', 'motor', 'pump', 'fan', 'bulb', 'valve', 'conveyor', 'heater', 'tank', 'alarm', 'door', 'plug', 'check', 'indicator'];
 
 /**
  * Equipos "realistas" del On/Off (estilo `real`): dibujo a color con volumen y sombra.
@@ -12,7 +12,7 @@ export const EQUIP_ART_KINDS = ['power', 'motor', 'pump', 'fan', 'bulb', 'valve'
  *  - bulb: foco y haz de luz · valve: actuador con piloto + flujo en la mirilla · conveyor: cajas y rodillos avanzan + piloto
  *  - heater: resistencias al rojo + piloto · tank (compresor): volante girando, manómetro sube + piloto
  *  - alarm: torreta encendida con reflector girando · door: luz sobre la puerta · plug: piloto de la toma
- *  - check: segmento de la torre de señalización.
+ *  - check: segmento de la torre de señalización · indicator: lámpara de panel (domo con medio tono).
  * Viewbox común 200×140. `body` = pintura del equipo; `light` = color de la luz (el "color encendido" del widget).
  * Colores como atributos SVG (no variables CSS) para que la captura PNG/PDF salga igual.
  */
@@ -412,6 +412,24 @@ export const EQUIP_ART_KINDS = ['power', 'motor', 'pump', 'fan', 'bulb', 'valve'
             <rect x="76" [attr.y]="41 + i * 24" width="48" height="3" [attr.fill]="url('steel')"></rect>
           </g>
           <rect x="76" y="89" width="48" height="6" rx="1" [attr.fill]="url('steel')"></rect>
+        </g>
+
+        <!-- ===== Indicador (lámpara de panel: domo de color con medio tono) ===== -->
+        <g *ngSwitchCase="'indicator'">
+          <ng-container *ngTemplateOutlet="shadowT; context: { cx: 100, rx: 56 }"></ng-container>
+          <rect x="46" y="8" width="108" height="110" rx="12" [attr.fill]="url('motor')" [attr.stroke]="tone(.7)" stroke-width="1"></rect>
+          <rect x="48" y="10" width="104" height="3" rx="1.5" fill="#fff" fill-opacity=".22"></rect>
+          <g fill="#c4c8ce" stroke="#2a2e35" stroke-width=".6">
+            <circle cx="55" cy="17" r="2.2"></circle><circle cx="145" cy="17" r="2.2"></circle>
+            <circle cx="55" cy="109" r="2.2"></circle><circle cx="145" cy="109" r="2.2"></circle>
+          </g>
+          <circle *ngIf="led.glow" class="ea-glow" cx="100" cy="63" r="66" [attr.fill]="url('glow')"></circle>
+          <circle cx="100" cy="63" r="45" [attr.fill]="url('steel')" stroke="#2a2e35" stroke-width=".8"></circle>
+          <circle cx="100" cy="63" r="40" fill="#12151b"></circle>
+          <circle cx="100" cy="63" r="37" [attr.fill]="url('lens')"></circle>
+          <clipPath [attr.id]="id('dome')"><circle cx="100" cy="63" r="37"></circle></clipPath>
+          <path d="M40 30 L150 140 L40 140 Z" fill="#fff" [attr.fill-opacity]="on ? .2 : .08" [attr.clip-path]="url('dome')"></path>
+          <ellipse cx="88" cy="46" rx="15" ry="8" fill="#fff" [attr.fill-opacity]="on ? .55 : .2" transform="rotate(-25 88 46)"></ellipse>
         </g>
 
         <!-- ===== Encendido (estación con botón luminoso) ===== -->

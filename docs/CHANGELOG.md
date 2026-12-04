@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — On/Off: estilos en segmento e icono "Indicador"
+
+- *Estilo* ahora es un segmento: **Equipo · Icono · Etiqueta · Piloto**. Campo nuevo `segment` en el editor.
+- Los campos solo aparecen cuando aplican (`showWhen`): el *Icono* no sale con Piloto; *Color del equipo* solo con Equipo; *Pulso* con Equipo y Piloto.
+- "Indicador" deja de ser estilo y pasa a ser un **icono** (círculo con medio tono) y un **equipo realista** (lámpara de panel con domo). Los widgets guardados con `variant: indicator` se ven igual (se leen como Icono + icono Indicador).
+
 ## 2026-12-03 — On/Off: estilo "Equipo realista"
 
 - Nuevo estilo del On/Off (Apariencia → *Estilo* → Equipo realista): cada icono tiene su equipo dibujado a color, con volumen y sombra (`widgets/onoff-art/equip-art.component.ts`, un solo componente con degradados compartidos).

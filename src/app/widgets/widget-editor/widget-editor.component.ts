@@ -143,6 +143,12 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     return this.fieldsByTab[tab] || [];
   }
 
+  /** `showWhen`: el campo solo aplica con ciertos valores de otro parámetro (p. ej. el icono no aplica al piloto). */
+  isVisible(f: ConfigField): boolean {
+    const w = f.showWhen;
+    return !w || !this.draft || w.in.includes(this.draft.params[w.key]);
+  }
+
   hasTab(tab: EditorTab): boolean {
     // Datos (nombre) y Apariencia (color/borde) siempre tienen campos comunes.
     return tab !== 'avanzado' || this.fieldsFor('avanzado').length > 0;
