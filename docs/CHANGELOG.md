@@ -11,6 +11,7 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
   - Compresor: volante girando, manómetro sube + piloto · Alarma: torreta con reflector giratorio · Puerta: luz encima · Conexión: piloto de la toma · Estado: segmento de la torre de señalización.
 - Opción nueva *Color del equipo* (`parameters.equipColor`, por defecto azul). La luz usa el *color encendido* del sensor. *Pulso al encender* también aplica.
 - Colores como atributos SVG: la captura PNG/PDF sale igual. Animaciones desactivadas con "reducir movimiento". Los widgets existentes no cambian.
+- Fix: Interruptor, Botón y Deslizador no mostraban icono en *Agregar widget* (faltaba registrar `toggle-outline`, `radio-button-on-outline` y `options-outline` en `widget-registry.ts`).
 - Editor: con *Equipo realista*, el selector de *Icono* muestra cada equipo a color con su nombre (`equipArtWhen` en el campo `icon`). Los On/Off **nuevos** empiezan con este estilo; los existentes conservan el suyo (cambiar *Estilo* en Apariencia).
 
 ## 2026-12-03 — Widgets de control y autoscroll al organizar

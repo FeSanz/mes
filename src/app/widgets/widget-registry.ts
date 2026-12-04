@@ -4,6 +4,7 @@ import {
   calculatorOutline, keypadOutline, barChartOutline, listOutline, notificationsOutline, trendingUpOutline,
   checkmarkCircleOutline, mapOutline, statsChartOutline, pulseOutline,
   imageOutline, textOutline, timeOutline, removeOutline, browsersOutline,
+  toggleOutline, radioButtonOnOutline, optionsOutline,
 } from 'ionicons/icons';
 import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition } from './widget-types';
 import { ONOFF_ICONS } from './onoff-icons';
@@ -14,6 +15,7 @@ addIcons({
   calculatorOutline, keypadOutline, barChartOutline, listOutline, notificationsOutline, trendingUpOutline,
   checkmarkCircleOutline, mapOutline, statsChartOutline, pulseOutline,
   imageOutline, textOutline, timeOutline, removeOutline, browsersOutline,
+  toggleOutline, radioButtonOnOutline, optionsOutline,
 });
 
 const AGGREGATIONS: SelectOption[] = [
