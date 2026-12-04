@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS mes_roles (
   created_at  TIMESTAMPTZ DEFAULT now()
 );
 ALTER TABLE mes_users ADD COLUMN IF NOT EXISTS role_id INTEGER REFERENCES mes_roles(role_id);
+ALTER TABLE mes_users ADD COLUMN IF NOT EXISTS dashboards INTEGER[];  -- NULL = los del rol; lista = recorta más
 ```
 
 - `mes_users.role` se queda; si `role_id` es NULL se usa el rol viejo con su equivalencia (SuperAdmin/Admin → Administrador, Viewer → Visualizador, Andon → Andon). Nada deja de funcionar.
@@ -83,8 +84,8 @@ ALTER TABLE mes_users ADD COLUMN IF NOT EXISTS role_id INTEGER REFERENCES mes_ro
 3. Pantalla de roles y alcance por tablero.
 4. Pasar usuarios a `role_id` y retirar los `isViewer()` sueltos.
 
-## Por decidir
+## Decisiones (2026-12-04)
 
-- Alcance de tableros: ¿en el rol, en el usuario, o en ambos?
-- Qué es "manejar el random" en el rol de solo ver (¿operar controles? ¿el selector de rango de fechas? ¿el interruptor *Servidor remoto*?).
-- ¿Roles propios por compañía o solo las plantillas?
+- **Alcance de tableros en el rol y en el usuario**: el rol trae su lista (o todos) y al usuario se le puede recortar más; ve la intersección.
+- **«Manejar el random» = operar controles**: un rol de solo ver puede tener *Control de equipos: Editar* (Interruptor, Botón, Deslizador) sin poder editar tableros.
+- **Roles propios por compañía**: las seis plantillas se copian y se ajusta la matriz.
