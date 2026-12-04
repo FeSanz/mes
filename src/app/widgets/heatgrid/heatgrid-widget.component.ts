@@ -4,7 +4,7 @@ import { WidgetShellComponent } from '../widget-shell/widget-shell.component';
 import { RealtimeService } from 'src/app/services/realtime.service';
 import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { rangeFromOption } from '../widget-time';
-import { HeatCell, HeatGrid, HeatRow, buildHeatGrid, paletteGradient, textOn } from './heatgrid';
+import { HeatCell, HeatGrid, HeatRow, HeatRule, buildHeatGrid, normRules, paletteGradient, textOn } from './heatgrid';
 
 /** Mínimo entre recargas por datos en vivo (el agregado por hora no cambia más rápido que esto). */
 const LIVE_RELOAD_MS = 60_000;
@@ -47,9 +47,14 @@ const LIVE_RELOAD_MS = 60_000;
             </ng-container>
             <ng-template #summary>{{ aggLabel }}{{ sensor?.sensor_name ? ' · ' + sensor.sensor_name : '' }}</ng-template>
           </span>
+          <span class="hg-rules" *ngIf="rules.length; else scale">
+            <span *ngFor="let r of rules" [title]="r.from + ' – ' + r.to"><b [style.background]="r.color"></b>{{ r.name || (r.from + '–' + r.to) }}</span>
+          </span>
+          <ng-template #scale>
           <span class="hg-legend" *ngIf="grid.min !== null">
             <small>{{ grid.min | number: numberFormat }}</small><b [style.background]="gradient"></b><small>{{ grid.max | number: numberFormat }} {{ uom }}</small>
           </span>
+          </ng-template>
         </div>
       </div>
     </app-widget-shell>
@@ -72,6 +77,9 @@ const LIVE_RELOAD_MS = 60_000;
       color: var(--wa-muted, var(--ion-color-medium)); }
     .hg-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
     .hg-info b { color: var(--wa-text, var(--ion-text-color)); }
+    .hg-rules { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 10px; font-size: 11px; color: var(--wa-muted, var(--ion-color-medium)); min-width: 0; }
+    .hg-rules span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .hg-rules b { width: 10px; height: 10px; border-radius: 3px; }
     .hg-legend { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .hg-legend b { width: 90px; height: 8px; border-radius: 4px; }
     .hg-legend small { font-size: 11px; white-space: nowrap; }
@@ -103,6 +111,16 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
   get sensor(): any { return this.data?.['sensors']?.[0]; }
   get uom(): string { return this.sensor?.uom || ''; }
   get radius(): number { const r = Number(this.data?.['cellRadius']); return Number.isFinite(r) ? Math.max(0, Math.min(12, r)) : 3; }
+  /** Reglas de color (solo con "Colores: por reglas"). */
+  get rules(): HeatRule[] {
+    if (this.rulesFor !== this.data) {
+      this.rulesFor = this.data;
+      this.rulesCache = this.data?.['colorMode'] === 'rules' ? normRules(this.data?.['rules']) : [];
+    }
+    return this.rulesCache;
+  }
+  private rulesFor: any = null;
+  private rulesCache: HeatRule[] = [];
   get gradient(): string { return paletteGradient(this.data?.['palette']); }
   get numberFormat(): string {
     const d = Math.max(0, Math.min(4, Number(this.data?.['decimals'] ?? 1) || 0));
@@ -143,7 +161,7 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
       const res = await this.dataSvc.heatmap([sensorId], start.toISOString(), end.toISOString(), this.data?.['aggregation'] || 'avg');
       if (seq !== this.reqSeq) return;
       this.grid = buildHeatGrid(res?.items?.[0]?.data, start, end,
-        { palette: this.data?.['palette'], min: this.data?.['scaleMin'], max: this.data?.['scaleMax'] });
+        { palette: this.data?.['palette'], min: this.data?.['scaleMin'], max: this.data?.['scaleMax'], rules: this.rules });
       this.error = null;
     } catch {
       if (seq !== this.reqSeq) return;

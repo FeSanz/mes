@@ -1,4 +1,4 @@
-import { PAGE_LEVEL_KEYS, WidgetDefinition } from './widget-types';
+import { PAGE_LEVEL_KEYS, WidgetDefinition, WidgetPreset } from './widget-types';
 import { getWidgetDefinition } from './widget-registry';
 
 /**
@@ -139,7 +139,8 @@ export function changeDraftType(draft: WidgetDraft, type: string): WidgetDraft {
   // se quitan para no heredar valores sin sentido. Las claves comunes del modal anterior se conservan.
   if (prev && prev.type !== type) {
     const keep = new Set(Object.keys(legacyDefaultParams()));
-    const own = new Set([...prev.fields.map(f => f.key), ...Object.keys(prev.defaults?.() || {})]);
+    const own = new Set([...prev.fields.map(f => f.key), ...Object.keys(prev.defaults?.() || {}),
+      ...([] as string[]).concat(...(prev.presets || []).map(p => Object.keys(p.params)))]);
     for (const k of own) if (!keep.has(k)) delete base[k];
   }
   const params: Record<string, any> = { ...base, ...(def?.defaults?.() || {}), widgetType: type };
@@ -152,7 +153,8 @@ export function changeDraftType(draft: WidgetDraft, type: string): WidgetDraft {
 export function buildCreateBody(draft: WidgetDraft, ctx: { groupId: any; userId: any; index: number }) {
   const params = clone(draft.params);
   params['widgetType'] = draft.type;
-  if (draft.type !== 'heatmap') delete params['rules']; // el alta anterior solo guardaba rules en heatmap
+  // el alta anterior solo guardaba rules en heatmap; el mapa de calor nuevo también las usa (plantillas con reglas)
+  if (draft.type !== 'heatmap' && draft.type !== 'heatgrid') delete params['rules'];
   return {
     user_id: ctx.userId,
     color: draft.color,
@@ -214,4 +216,25 @@ export function validateDraft(draft: WidgetDraft): string | null {
   }
   if (def.fields.some(f => f.kind === 'machine') && !draft.params['machine_id']) return 'Selecciona una máquina';
   return null;
+}
+
+/** Aplica una plantilla al borrador (`null` quita la clave). Devuelve parámetros nuevos. */
+export function applyPreset(params: Record<string, any>, preset: WidgetPreset): Record<string, any> {
+  const out = { ...params };
+  for (const [k, v] of Object.entries(preset.params)) {
+    if (v === null) delete out[k];
+    else out[k] = Array.isArray(v) || (v && typeof v === 'object') ? JSON.parse(JSON.stringify(v)) : v;
+  }
+  return out;
+}
+
+/** Plantilla que coincide con los parámetros (las listas, como las reglas, se comparan por nombre). */
+export function matchPreset(params: Record<string, any>, presets: WidgetPreset[] | undefined): string | null {
+  const empty = (v: any) => v === null || v === undefined || v === '';
+  return (presets || []).find(p => Object.entries(p.params).every(([k, v]) => {
+    const cur = params?.[k];
+    if (v === null) return empty(cur);
+    if (Array.isArray(v)) return Array.isArray(cur) && cur.length === v.length && v.every((x: any, i: number) => (x?.name ?? '') === (cur[i]?.name ?? ''));
+    return String(cur) === String(v);
+  }))?.id ?? null;
 }

@@ -119,8 +119,25 @@ import {
           <text x="100" y="150" text-anchor="middle" class="ix-name" font-size="10">{{ cfg.sensorName }}</text>
         </svg>
 
+        <!-- ===================== Termómetro plano (plantilla) ===================== -->
+        <svg *ngIf="cfg.kind === 'thermo' && cfg.look === 'flat'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+          <rect x="44" y="18" width="22" height="164" rx="11" class="ix-flat-track"></rect>
+          <rect x="44" [attr.y]="flatY(r) - 11" width="22" [attr.height]="182 - flatY(r) + 11" rx="11" [attr.fill]="valueColor"></rect>
+          <g class="ix-ticks">
+            <line *ngFor="let t of ticks" x1="72" [attr.y1]="flatY(pos(t))" x2="80" [attr.y2]="flatY(pos(t))" stroke-width="1.6"></line>
+          </g>
+          <text *ngFor="let t of ticks" x="84" [attr.y]="flatY(pos(t)) + 3.5" class="ix-scale" font-size="10">{{ short(t) }}</text>
+          <g *ngFor="let l of limits">
+            <line x1="38" [attr.y1]="flatY(l.r)" x2="72" [attr.y2]="flatY(l.r)" [attr.stroke]="l.color" stroke-width="1.8" stroke-dasharray="4 3"></line>
+          </g>
+          <text x="150" y="98" text-anchor="middle" class="ix-val" font-size="32" font-weight="800" [attr.fill]="valueColor">{{ text }}</text>
+          <text x="150" y="120" text-anchor="middle" class="ix-uom" font-size="13" font-weight="600">{{ cfg.uom }}<tspan *ngIf="trendGlyph"
+            dx="4" [attr.fill]="valueColor">{{ trendGlyph }}</tspan></text>
+          <text x="150" y="140" text-anchor="middle" class="ix-name" font-size="9.5">{{ cfg.sensorName }}</text>
+        </svg>
+
         <!-- ===================== Termómetro ===================== -->
-        <svg *ngSwitchCase="'thermo'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+        <svg *ngIf="cfg.kind === 'thermo' && cfg.look !== 'flat'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
           <defs>
             <linearGradient [attr.id]="id('glass')" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stop-color="#ffffff" stop-opacity=".1"></stop><stop offset=".35" stop-color="#ffffff" stop-opacity=".28"></stop>
@@ -157,8 +174,40 @@ import {
           <text x="158" y="130" text-anchor="middle" class="ix-name" font-size="9.5">{{ cfg.sensorName }}</text>
         </svg>
 
+        <!-- ===================== Nivel plano (plantilla) ===================== -->
+        <svg *ngIf="cfg.kind === 'tank' && cfg.look === 'flat'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+          <defs><clipPath [attr.id]="id('box')"><rect x="24" y="18" width="80" height="164" rx="12"></rect></clipPath></defs>
+          <rect x="24" y="18" width="80" height="164" rx="12" class="ix-flat-track"></rect>
+          <g [attr.clip-path]="url('box')">
+            <rect x="24" [attr.y]="flatY(r)" width="80" [attr.height]="182 - flatY(r)" [attr.fill]="valueColor" fill-opacity=".9"></rect>
+            <path *ngIf="r > 0" class="ix-wave" [attr.d]="waveAt(flatY(r), 12, 130)" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"></path>
+          </g>
+          <g *ngFor="let l of limits">
+            <line x1="24" [attr.y1]="flatY(l.r)" x2="104" [attr.y2]="flatY(l.r)" [attr.stroke]="l.color" stroke-width="1.8" stroke-dasharray="5 3"></line>
+          </g>
+          <text x="64" y="106" text-anchor="middle" class="ix-val ix-on-liquid" font-size="20" font-weight="800" fill="#fff">{{ (r * 100) | number: '1.0-0' }}%</text>
+          <text x="154" y="96" text-anchor="middle" class="ix-val" font-size="26" font-weight="800" [attr.fill]="valueColor">{{ text }}</text>
+          <text x="154" y="116" text-anchor="middle" class="ix-uom" font-size="12" font-weight="600">{{ cfg.uom }}<tspan *ngIf="trendGlyph"
+            dx="4" [attr.fill]="valueColor">{{ trendGlyph }}</tspan></text>
+          <text x="154" y="134" text-anchor="middle" class="ix-name" font-size="9.5">{{ cfg.sensorName }}</text>
+        </svg>
+
+        <!-- ===================== Nivel circular (plantilla) ===================== -->
+        <svg *ngIf="cfg.kind === 'tank' && cfg.look === 'round'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+          <defs><clipPath [attr.id]="id('ball')"><circle cx="100" cy="92" r="70"></circle></clipPath></defs>
+          <circle cx="100" cy="92" r="70" class="ix-flat-track"></circle>
+          <g [attr.clip-path]="url('ball')">
+            <path [attr.d]="waveAt(roundY(r), 10, 210) + ' V170 H10 Z'" class="ix-wave" [attr.fill]="valueColor" fill-opacity=".9"></path>
+          </g>
+          <circle cx="100" cy="92" r="76" fill="none" [attr.stroke]="valueColor" stroke-width="3" stroke-opacity=".7"></circle>
+          <text x="100" y="94" text-anchor="middle" class="ix-val ix-on-liquid" font-size="30" font-weight="800" fill="#fff">{{ (r * 100) | number: '1.0-0' }}%</text>
+          <text x="100" y="116" text-anchor="middle" class="ix-on-liquid" font-size="12" font-weight="700" fill="#fff">{{ text }} {{ cfg.uom }}<tspan
+            *ngIf="trendGlyph" dx="4">{{ trendGlyph }}</tspan></text>
+          <text x="100" y="190" text-anchor="middle" class="ix-name" font-size="10">{{ cfg.sensorName }}</text>
+        </svg>
+
         <!-- ===================== Nivel (tanque) ===================== -->
-        <svg *ngSwitchCase="'tank'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+        <svg *ngIf="cfg.kind === 'tank' && !cfg.look" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
           <defs>
             <linearGradient [attr.id]="id('liq')" x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" [attr.stop-color]="shade(.4)"></stop><stop offset=".4" [attr.stop-color]="tint(.25)"></stop>
@@ -254,6 +303,7 @@ import {
     .ix-hub { fill: var(--ion-background-color, #111); stroke: var(--wa-muted, #9aa0a6); stroke-width: 2; }
     .ix-glass-stroke { stroke: #cbd5e1; stroke-opacity: .55; }
     .ix-channel { fill: #0f172a; fill-opacity: .45; }
+    .ix-flat-track { fill: color-mix(in srgb, var(--wa-muted, #9aa0a6) 20%, transparent); }
     .ix-on-liquid { paint-order: stroke; stroke: #0b1220; stroke-opacity: .55; stroke-width: 3px; stroke-linejoin: round; }
 
     .ix-wave { transform-box: view-box; animation: ix-wave 2.4s linear infinite; }
@@ -386,6 +436,14 @@ export class IndicatorWidgetComponent implements OnInit, OnDestroy {
     return `M62 153.17 V${y + 6} A6 6 0 0 1 74 ${y + 6} V153.17 A16 16 0 1 1 62 153.17 Z`;
   }
   tankLevelY(r: number) { return 176 - r * 140; }
+  flatY(r: number) { return 182 - r * 164; }
+  roundY(r: number) { return 162 - r * 140; }
+  /** Onda horizontal a la altura `y`, de `x0` a `x1` (se desplaza con la animación CSS). */
+  waveAt(y: number, x0: number, x1: number) {
+    let d = `M${x0} ${y}`;
+    for (let x = x0, i = 0; x < x1; x += 12, i++) d += ` q6 ${i % 2 ? 3 : -3} 12 0`;
+    return d;
+  }
 
   /** Marcas principales del gauge: línea de `r1` a `r2` y etiqueta en `rl` (por defecto, hacia dentro). */
   majorTicks(r1: number, r2: number, rl?: number) {

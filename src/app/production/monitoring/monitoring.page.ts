@@ -2,7 +2,7 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostL
 import { FormsModule } from '@angular/forms';
 import { CommonModule, Location } from '@angular/common';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonItem, IonButton, IonSelectOption, IonAccordion, IonAccordionGroup,
+  IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonItem, IonButton, IonSelectOption, IonAccordion, IonAccordionGroup,
   IonText, IonModal, IonInput, IonSelect, IonLoading, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
   IonPopover, IonList, IonCheckbox, IonSpinner
 } from '@ionic/angular/standalone';
@@ -79,7 +79,7 @@ export type ChartOptions = {
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
-    IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
+    IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
     IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
     IonPopover, IonList, IonCheckbox, IonSpinner]
 })

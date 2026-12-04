@@ -38,6 +38,17 @@ describe('widget-style', () => {
     expect(mergeStyles({ bg: '#000', textColor: '#fff' }, { bg: '#111' })).toEqual({ bg: '#111', textColor: '#fff' });
   });
 
+  it('mergeStyles elige texto legible si el widget cambia el fondo', () => {
+    // widget blanco en un tablero de texto blanco → texto oscuro
+    expect(mergeStyles({ bg: '#000', textColor: '#fff' }, { bg: '#ffffff' })['textColor']).toBe('#1f2328');
+    // sin texto definido: según el fondo
+    expect(mergeStyles({}, { bg: '#05022e' })['textColor']).toBe('#f3f4f6');
+    // el texto que elige el widget se respeta
+    expect(mergeStyles({}, { bg: '#fff', textColor: '#eee' })['textColor']).toBe('#eee');
+    // fondo translúcido: no se adivina
+    expect(mergeStyles({}, { bg: '#ffffff40' })['textColor']).toBeUndefined();
+  });
+
   it('styleToCss genera clases y variables solo de lo definido', () => {
     const r = styleToCss({ bg: '#000', borderWidth: 2 });
     expect(r.classes).toEqual(['ws-bg', 'ws-border']);

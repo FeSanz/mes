@@ -646,24 +646,11 @@
           <app-style-editor scope="dashboard" [value]="styleDrafts[styleVariant]" (styleChange)="setDashboardStyle($event)"></app-style-editor>
         </div>
 
-        <div class="org-actions" *ngIf="settingsTab === 'board' || settingsTab === 'style'">
-          <ion-button fill="outline" size="small" (click)="resetDashboardSettings()">Descartar</ion-button>
-          <ion-button size="small" [disabled]="savingDashboardSettings || !dashboardSettingsAvailable || !canEditLayout" (click)="saveDashboardSettings()">
-            Guardar tablero
-          </ion-button>
-        </div>
-
         <!-- Apariencia de la organización (todos sus tableros) -->
         <div *ngIf="settingsTab === 'org'" class="settings-pane">
           <p class="org-warning" *ngIf="!orgSettingsAvailable">Vista previa (aún no se puede guardar)</p>
           <p class="imp-hint">Aplica a todos los tableros de la organización.</p>
           <app-appearance-fields [value]="orgSettingsDraft" (valueChange)="setOrgSettings($event)"></app-appearance-fields>
-          <div class="org-actions">
-            <ion-button fill="outline" size="small" (click)="resetOrgSettingsDraft()">Descartar</ion-button>
-            <ion-button size="small" [disabled]="savingOrgSettings || !orgSettingsAvailable || !canEditLayout" (click)="saveOrgSettings()">
-              Guardar apariencia
-            </ion-button>
-          </div>
         </div>
 
         <!-- Colores masivos (antes: modal "general"): cambia color/borde de todos los widgets -->
@@ -680,11 +667,26 @@
           <ion-item lines="none">
             <ion-toggle [checked]="general.borderFlag == 'Y'" (ionChange)="general.borderFlag = $event.detail.checked ? 'Y' : 'N'">Borde</ion-toggle>
           </ion-item>
-          <div class="org-actions">
-            <ion-button size="small" [disabled]="!canEditLayout" (click)="applyBulkColors()">Aplicar a todos</ion-button>
-          </div>
         </div>
       </ion-content>
+      <!-- Guardar siempre visible (sin scroll); cerrar el modal descarta los cambios -->
+      <ion-footer class="settings-footer">
+        <ion-toolbar>
+          <ion-buttons slot="end">
+            <ion-button *ngIf="settingsTab === 'board' || settingsTab === 'style'" fill="solid" color="primary"
+              [disabled]="savingDashboardSettings || !dashboardSettingsAvailable || !canEditLayout" (click)="saveDashboardSettings()">
+              <ion-icon slot="start" name="checkmark"></ion-icon> Guardar tablero
+            </ion-button>
+            <ion-button *ngIf="settingsTab === 'org'" fill="solid" color="primary"
+              [disabled]="savingOrgSettings || !orgSettingsAvailable || !canEditLayout" (click)="saveOrgSettings()">
+              <ion-icon slot="start" name="checkmark"></ion-icon> Guardar apariencia
+            </ion-button>
+            <ion-button *ngIf="settingsTab === 'bulk'" fill="solid" color="primary" [disabled]="!canEditLayout" (click)="applyBulkColors()">
+              Aplicar a todos
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-footer>
     </ng-template>
   </ion-modal>
   <!-- Importar tablero (Fase 6) -->

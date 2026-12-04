@@ -52,6 +52,28 @@ export function textOn(bg: string): string {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.36 ? '#1f2937' : '#ffffff';
 }
 
+/** Regla de color por rango (plantillas Semáforo / Encendido, 2026-12-04). */
+export interface HeatRule { from: number; to: number; color: string; name?: string }
+
+/** Reglas válidas, ordenadas por `from`. */
+export function normRules(rules: any): HeatRule[] {
+  if (!Array.isArray(rules)) return [];
+  return rules
+    .map(r => ({ from: Number(r?.from), to: Number(r?.to), color: String(r?.color || ''), name: r?.name ? String(r.name) : '' }))
+    .filter(r => Number.isFinite(r.from) && Number.isFinite(r.to) && /^#[0-9a-f]{6}$/i.test(r.color))
+    .sort((a, b) => a.from - b.from);
+}
+
+/** Color de la regla que contiene `v` (debajo de la primera → primera; arriba de la última → última). */
+export function ruleColor(rules: HeatRule[], v: number): string | null {
+  if (!rules.length) return null;
+  for (let i = 0; i < rules.length; i++) {
+    const r = rules[i];
+    if (v < r.to || (i === rules.length - 1 && v <= r.to)) return v < r.from && i > 0 ? rules[i - 1].color : r.color;
+  }
+  return rules[rules.length - 1].color;
+}
+
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -64,7 +86,7 @@ const num = (v: any): number | null => (v === '' || v === null || v === undefine
 export function buildHeatGrid(
   points: { value: any; time: string }[] | null | undefined,
   start: Date, end: Date,
-  opts: { palette?: string; min?: any; max?: any; now?: Date } = {},
+  opts: { palette?: string; min?: any; max?: any; now?: Date; rules?: any } = {},
 ): HeatGrid {
   const sums = new Map<string, { s: number; n: number }>();
   let count = 0;
@@ -93,6 +115,7 @@ export function buildHeatGrid(
   const stops = (HEAT_PALETTES[opts.palette || ''] || HEAT_PALETTES[DEFAULT_PALETTE]).stops;
   const span = min !== null && max !== null ? max - min : 0;
   const now = opts.now || new Date();
+  const rules = normRules(opts.rules);
 
   const rows: HeatRow[] = shown.map(day => {
     const key = dayKey(day);
@@ -101,7 +124,8 @@ export function buildHeatGrid(
       const a = sums.get(key + '|' + h);
       const value = a ? Math.round((a.s / a.n) * 100) / 100 : null;
       const hourStart = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h);
-      const color = value === null || min === null ? null : paletteColor(stops, span ? (value - min) / span : 0.5);
+      const color = value === null || min === null ? null
+        : rules.length ? ruleColor(rules, value) : paletteColor(stops, span ? (value - min) / span : 0.5);
       cells.push({ hour: h, value, color, future: value === null && hourStart > now });
     }
     const label = day.toLocaleDateString('es-MX', { weekday: 'short', day: '2-digit' }).replace('.', '');

@@ -40,6 +40,7 @@ export type ConfigField = (
   | { kind: 'rules'; key: 'rules'; label: string; tab: EditorTab }            // reglas de color (heatmap)
   | { kind: 'annotations'; key: 'annotations'; label: string; tab: EditorTab } // anotaciones eje Y (chart)
   | { kind: 'segment'; key: string; label: string; tab: EditorTab; options: SelectOption[] } // como select, en botones
+  | { kind: 'swatches'; key: string; label: string; tab: EditorTab; options: (SelectOption & { css: string })[] } // muestras de color
 ) & {
   /** Mostrar el campo solo cuando otro parámetro tiene uno de estos valores. */
   showWhen?: { key: string; in: any[] };
@@ -53,6 +54,17 @@ export interface SensorFieldConfig {
   minMax?: boolean;        // min, minColor, max, maxColor
   onOff?: boolean;         // max ("apagado menor a") + maxColor
   target?: boolean;
+}
+
+/**
+ * Plantilla de un tipo (2026-12-04): variante lista para elegir con vista previa.
+ * `params` se aplican encima del borrador; `null` quita la clave. `thumb` = dibujo de la miniatura.
+ */
+export interface WidgetPreset {
+  id: string;
+  label: string;
+  params: Record<string, any>;
+  thumb: string;
 }
 
 export interface WidgetDefinition {
@@ -79,6 +91,8 @@ export interface WidgetDefinition {
   defaults?: () => Record<string, any>;
   /** Ventana inicial al crear el widget (si no, 'last1h'). */
   defaultDateRange?: string;
+  /** Plantillas para elegir rápido (la primera coincide con `defaults`). */
+  presets?: WidgetPreset[];
   /** Ventana de tiempo guardada en la columna date_range (no en parameters). */
   dateRangeOptions?: SelectOption[];
 }

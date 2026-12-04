@@ -161,9 +161,39 @@ const SHADOWS: Record<string, string> = {
   none: 'none', soft: '0 2px 10px rgba(0,0,0,.12)', strong: '0 8px 28px rgba(0,0,0,.35)',
 };
 
-/** Tablero → widget (los valores del widget ganan). Ambos se validan. */
+/**
+ * Tablero → widget (los valores del widget ganan). Ambos se validan.
+ * Texto automático (2026-12-04): si hay fondo opaco y el texto no se definió (o viene del tablero y no se lee
+ * sobre el fondo del widget), se usa texto oscuro o claro según el fondo. Así un widget blanco en modo oscuro
+ * no queda con letra blanca.
+ */
 export function mergeStyles(dashboard: any, widget: any): WidgetStyle {
-  return { ...sanitizeStyle(dashboard, 'widget').style, ...sanitizeStyle(widget, 'widget').style };
+  const w = sanitizeStyle(widget, 'widget').style;
+  const out: WidgetStyle = { ...sanitizeStyle(dashboard, 'widget').style, ...w };
+  const light = isLightBg(out['bg']);
+  if (light === null) return out;
+  const fits = (fg: any, min: number) => { const r = contrastRatio(String(fg), String(out['bg'])); return r === null || r >= min; };
+  if (out['textColor'] === undefined || (w['textColor'] === undefined && !fits(out['textColor'], 3))) {
+    out['textColor'] = light ? '#1f2328' : '#f3f4f6';
+    if (w['mutedColor'] === undefined) out['mutedColor'] = light ? '#5f6672' : '#a3aac0';
+  } else if (out['mutedColor'] !== undefined && w['mutedColor'] === undefined && !fits(out['mutedColor'], 2)) {
+    out['mutedColor'] = light ? '#5f6672' : '#a3aac0';
+  }
+  return out;
+}
+
+/** ¿Fondo claro? null si no hay fondo, es degradado o es translúcido (depende de lo que haya detrás). */
+function isLightBg(bg: any): boolean | null {
+  if (bg === undefined || bg === null) return null;
+  const c = String(bg).trim();
+  const m = RGB.exec(c);
+  if (m && m[4] !== undefined && Number(m[4]) < 0.6) return null;
+  if (HEX.test(c) && (c.length === 9 || c.length === 5)) {
+    const a = c.length === 9 ? parseInt(c.slice(7, 9), 16) / 255 : parseInt(c[4] + c[4], 16) / 255;
+    if (a < 0.6) return null;
+  }
+  const r = contrastRatio(c, '#000000');
+  return r === null ? null : r > Math.sqrt(21);
 }
 
 const bgValue = (c1: any, c2: any, angle: any) => (c2 !== undefined ? `linear-gradient(${angle ?? 135}deg, ${c1}, ${c2})` : String(c1));

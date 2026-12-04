@@ -56,18 +56,18 @@ Fase 2 del plan. Todo nuevo tipo de widget se registra aquí.
 | Archivo | Rol |
 |---|---|
 | `widget-types.ts` | Tipos: `WidgetDefinition`, `ConfigField` (text, number, color, toggle, select, range, icon, statuses, machine, sensors, rules, annotations), categorías. |
-| `widget-registry.ts` | `WIDGET_REGISTRY` (24 tipos), `getWidgetDefinition`, `widgetsByCategory`. Cada tipo: categoría, icono, `load: () => import(...)`, `fields`, `defaults`, `legacy`, `acceptsRefresh`, `dateRangeOptions`. |
+| `widget-registry.ts` | `WIDGET_REGISTRY` (24 tipos), `getWidgetDefinition`, `widgetsByCategory`. Cada tipo: categoría, icono, `load: () => import(...)`, `fields`, `defaults`, `presets` (plantillas con miniatura), `legacy`, `acceptsRefresh`, `dateRangeOptions`. |
 | `widget-config.ts` | Funciones puras: `normalizeLegacy` (fila BD → widget de página), `createDraft`, `draftFromWidget`, `buildCreateBody`/`buildUpdateBody` (formato BD actual; el update fusiona sobre params existentes), `applyDraftToJsonParams`, `validateDraft`. |
 | `widget-host/` | `<app-widget-host [widget]="jsonParams">`: carga perezosa, pasa `data`/`refreshData`/`preview`, reenvía `remove`/`duplicate`/`edit`. Nueva referencia en `widget` → recrea. |
 | `widget-shell/` | Marco de los widgets nuevos (toolbar con color, menú, estados cargando/vacío/error, handle de arrastre). Opciones `headerless` (menú flotante) y `flush` (sin relleno). |
-| `widget-editor/` | Galería + formulario por pestañas generado desde `fields` + vista previa (host con `preview=true`, `dashboard_id=-1`). Emite `save(draft)`; la página llama al backend. |
+| `widget-editor/` | Galería + formulario por pestañas generado desde `fields` + vista previa (host con `preview=true`, `dashboard_id=-1`). Emite `save(draft)`; la página llama al backend. Arriba, plantillas del tipo (`preset-thumb.component.ts`, `applyPreset`/`matchPreset`); Apariencia con botones; reglas con barra de colores. |
 | `metric/`, `indicator/` | Widgets nuevos (OnPush, `DashboardDataService` + `RealtimeService`). |
 | `widget-style.ts` | Estilo personalizado: `STYLE_SPEC` (lista cerrada, igual a la del backend), `sanitizeStyle`, `parseCssText` / `styleToCssText` (modo CSS), `mergeStyles` (tablero → widget), `styleToCss` (clases `ws-*` + variables `--ws-*`), `pageBackground`, `styleWarnings` (contraste). |
 | `style-editor/` | Editor de estilo (campos o CSS) usado en Configuración general (tablero) y en el editor de widgets (Apariencia). Input `value`, output `styleChange` (ya validado). |
 | `content/` | Widgets de contenido sin datos: `banner-`, `text-`, `image-`, `clock-`, `separator-widget`. Utilidades: `mini-markdown.ts` (HTML escapado), `content-utils.ts` (`safeLink`, `safeColor`). |
 | `widget-time.ts` | `rangeFromOption`, `interpolateColor`. |
 | `chart-navigator/` | Barra para acercar/recortar el tiempo de la *Serie de tiempo*: miniatura SVG (`seriesPaths`, reduce a mín./máx. por columna) y ventana arrastrable (`clampRange`). |
-| `heatgrid/` | Mapa de calor día × hora (`heatgrid`): `buildHeatGrid`, paletas `HEAT_PALETTES`, componente sin ApexCharts que llena la celda. |
+| `heatgrid/` | Mapa de calor día × hora (`heatgrid`): `buildHeatGrid`, paletas `HEAT_PALETTES`, reglas de color (`normRules`, `ruleColor`; `colorMode: 'rules'`), componente sin ApexCharts que llena la celda. |
 | `dashboard-themes.ts` | Temas del tablero (Original, De la app, Índigo —tablero 7—, Noche, Limpio, Grafito, Aurora, Atardecer, Océano, Bosque), cada uno con colores claro y oscuro; `themePreview` (miniatura), `pickStyle` (elige la variante según la app) y `matchTheme`. Fondo con manchas: `pagePattern: 'blobs'` + `pageAccent`/`pageAccent2` (`blobLayers` en `widget-style.ts`). Formas de los recuadros sin cambiar colores: `SHAPE_PRESETS`, `applyShape`, `matchShape`, `shapeOnly`. |
 | `widget-appearance.ts` | Apariencia: `OrgDashboardSettings` (tema, fondos, encabezado, título, esquinas) + claves del widget `headerStyle`/`titleAlign`/`cardRadius` → `resolveAppearance`. Se aplica con el contenedor `.wa` del host y las reglas de `global.scss`. |
 | `widget-layout.ts` | Fase 3: `readLayout`, `resolveLayouts` (migración en flujo desde `index`/`col_size`), `nextFreeLayout`, constantes de la cuadrícula (12 col, celda 52 px). |

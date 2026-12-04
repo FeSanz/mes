@@ -35,8 +35,9 @@ export const DASHBOARD_THEMES: DashboardTheme[] = [
     label: 'Índigo',
     appearance: { headerStyle: 'color' },
     light: {
-      pageBg: '#eef0f6', bg: '#ffffff', headerBg: '#05022e', headerText: '#ffffff', textColor: '#14163a', mutedColor: '#5d6485',
-      radius: 6, shadow: 'none',
+      // tarjetas azules en ambos modos (como el tablero 7); solo cambia el fondo de la página
+      pageBg: '#eef0f6', bg: '#05022e', headerBg: '#05022e', headerText: '#ffffff', textColor: '#ffffff', mutedColor: '#9aa3c7',
+      radius: 6, shadow: 'soft',
     },
     dark: {
       pageBg: '#14161a', bg: '#05022e', headerBg: '#05022e', headerText: '#ffffff', textColor: '#ffffff', mutedColor: '#9aa3c7',

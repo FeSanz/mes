@@ -40,6 +40,8 @@ export interface IndicatorConfig {
   /** false = sin animación (valor, destello, onda y burbujas). */
   animate: boolean;
   sensorName: string;
+  /** Variante de dibujo (plantillas, 2026-12-04): termómetro 'flat'; tanque 'flat' | 'round'; '' = la clásica. */
+  look: string;
 }
 
 const num = (v: any): number | null => {
@@ -79,6 +81,7 @@ export function readIndicator(p: Record<string, any>): IndicatorConfig {
     orientation: p?.['orientation'] === 'vertical' ? 'vertical' : 'horizontal',
     animate: p?.['animate'] !== 'N',
     sensorName: s.sensor_name || '',
+    look: ['flat', 'round'].includes(p?.['look']) ? p['look'] : '',
   };
 }
 

@@ -2,6 +2,21 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Plantillas de widgets, reglas visibles, editor más simple
+
+- **Plantillas con vista previa** arriba del editor (*Agregar/Editar widget*), para elegir rápido:
+  - **Reloj**: Digital, Solo número, Analógico (nuevo), Analógico y fecha, Solo fecha. Formato 24 h, segundos, zona horaria y qué mostrar pasan a *Avanzado*.
+  - **Termómetro**: Tubo de vidrio, Plano (nuevo) y Carátula.
+  - **Nivel**: Cilindro, Plano (nuevo), Circular (nuevo, con onda) y Barra.
+  - **Gauge**: Arco, Aguja y Carátula (reemplaza el selector "Estilo").
+  - **Mapa de calor**: Escala de calor, fría o verde; **Semáforo** y **Encendido** con reglas listas.
+  - `WidgetDefinition.presets` (`params` se aplican encima; `null` quita la clave), `applyPreset`/`matchPreset` en `widget-config.ts`, miniaturas en `widget-editor/preset-thumb.component.ts`. Nuevo parámetro `look` en indicadores (`flat` | `round`) y `clockStyle` (`digital` | `analog`) en el reloj.
+- **Reglas del mapa de calor visibles**: el mapa nuevo acepta *Colores: Escala | Por reglas*. Las reglas están en *Datos* (antes en *Apariencia* en el clásico) con una barra que muestra cada color y su rango; el widget muestra las reglas como leyenda. Se guardan al crear (`rules` ya no se borra en `heatgrid`).
+- **Apariencia más simple**: encabezado, título, esquinas, color y borde son botones con dibujo en lugar de listas. Decimales y animaciones pasan a *Avanzado*; las escalas de color se eligen con muestras.
+- **Texto legible automático**: si un widget tiene fondo opaco y no se eligió color de texto (o el del tablero no se lee), se usa texto oscuro o claro según el fondo (`mergeStyles`). Arregla el reloj con letra blanca sobre fondo blanco.
+- **Índigo**: tarjetas azules en claro y oscuro; solo cambia el fondo del tablero.
+- **Configuración del tablero**: *Guardar* queda fijo abajo (sin scroll). Se quitaron los botones *Descartar*; cerrar el modal descarta.
+
 ## 2026-12-04 — Formas de los recuadros y plantilla Índigo (tablero 7)
 
 - **Formas** (*Configuración → Estilo → Forma de los recuadros*): cambian bordes, esquinas, sombra, relleno y encabezado **sin tocar los colores**, en claro y oscuro: Tarjeta suave, Contorno, Recto, Flotante, Redondeado, Con encabezado y Sin recuadro. Si el estilo no tiene color de borde, Contorno/Recto usan un gris translúcido que se ve en ambos modos.

@@ -1,4 +1,4 @@
-import { buildHeatGrid, paletteColor, textOn, HEAT_PALETTES, MAX_DAYS } from './heatgrid';
+import { buildHeatGrid, normRules, paletteColor, ruleColor, textOn, HEAT_PALETTES, MAX_DAYS } from './heatgrid';
 
 const iso = (y: number, m: number, d: number, h: number) => new Date(y, m - 1, d, h).toISOString();
 
@@ -39,5 +39,14 @@ describe('heatgrid', () => {
     expect(g.rows.length).toBe(MAX_DAYS);
     expect([g.min, g.max]).toEqual([0, 100]);
     expect(g.rows[MAX_DAYS - 1].cells[1].color).toBe(paletteColor(HEAT_PALETTES['frio'].stops, 0.5));
+  });
+  it('reglas: color por rango, fuera de rango usa la regla más cercana', () => {
+    const rules = normRules([{ from: 50, to: 100, color: '#ff0000' }, { from: 0, to: 50, color: '#00ff00' }, { from: 1, to: 2, color: 'rojo' }]);
+    expect(rules.length).toBe(2);
+    expect(ruleColor(rules, 10)).toBe('#00ff00');
+    expect(ruleColor(rules, 50)).toBe('#ff0000');
+    expect(ruleColor(rules, 100)).toBe('#ff0000');
+    expect(ruleColor(rules, -5)).toBe('#00ff00');
+    expect(ruleColor(rules, 500)).toBe('#ff0000');
   });
 });

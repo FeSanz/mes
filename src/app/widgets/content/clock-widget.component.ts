@@ -13,9 +13,18 @@ import { clampNum, safeColor } from './content-utils';
     <app-widget-shell [headerless]="data['showTitle'] !== 'Y'" [title]="data['name']" [color]="data['color']"
       [borderFlag]="data['borderFlag']" [showActions]="!preview" (edit)="edit.emit()"
       (duplicate)="duplicate.emit(data['dashboard_id'])" (remove)="remove.emit(data['dashboard_id'])">
-      <div class="clock">
-        <div class="clock-time" *ngIf="format !== 'date'" [style.color]="color" [style.font-size.px]="size">{{ time }}</div>
-        <div class="clock-date" *ngIf="format !== 'time'" [style.font-size.px]="format === 'date' ? size * 0.6 : size * 0.3">{{ date }}</div>
+      <div class="clock" [class.analog]="analog">
+        <svg *ngIf="analog && format !== 'date'" class="clock-face" viewBox="0 0 100 100" [style.color]="color" aria-hidden="true">
+          <circle cx="50" cy="50" r="46" class="cf-ring"></circle>
+          <line *ngFor="let t of marks" [attr.x1]="t.x1" [attr.y1]="t.y1" [attr.x2]="t.x2" [attr.y2]="t.y2" [attr.stroke-width]="t.major ? 2.4 : 1"
+            class="cf-mark"></line>
+          <line x1="50" y1="50" x2="50" y2="27" class="cf-hand" stroke-width="4" [attr.transform]="'rotate(' + hAng + ' 50 50)'"></line>
+          <line x1="50" y1="50" x2="50" y2="15" class="cf-hand" stroke-width="2.6" [attr.transform]="'rotate(' + mAng + ' 50 50)'"></line>
+          <line *ngIf="seconds" x1="50" y1="58" x2="50" y2="12" class="cf-sec" stroke-width="1" [attr.transform]="'rotate(' + sAng + ' 50 50)'"></line>
+          <circle cx="50" cy="50" r="3" class="cf-hub"></circle>
+        </svg>
+        <div class="clock-time" *ngIf="!analog && format !== 'date'" [style.color]="color" [style.font-size.px]="size">{{ time }}</div>
+        <div class="clock-date" *ngIf="format !== 'time'" [style.font-size.px]="format === 'date' ? size * 0.6 : (analog ? 13 : size * 0.3)">{{ date }}</div>
       </div>
     </app-widget-shell>
   `,
@@ -25,6 +34,13 @@ import { clampNum, safeColor } from './content-utils';
     .clock-time { color: var(--wa-text, var(--ion-text-color, #1f2328)); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
     .clock-date { color: var(--wa-muted, var(--ion-color-medium)); text-align: center; }
     .clock-date::first-letter { text-transform: uppercase; }
+    .clock.analog { gap: 6px; }
+    .clock-face { flex: 1 1 0; min-height: 0; width: 100%; max-height: 100%; color: var(--wa-text, var(--ion-text-color, #1f2328)); }
+    .cf-ring { fill: color-mix(in srgb, currentColor 5%, transparent); stroke: currentColor; stroke-opacity: .35; stroke-width: 2; }
+    .cf-mark { stroke: currentColor; stroke-opacity: .7; stroke-linecap: round; }
+    .cf-hand { stroke: currentColor; stroke-linecap: round; }
+    .cf-sec { stroke: var(--ion-color-danger, #ef4444); stroke-linecap: round; }
+    .cf-hub { fill: currentColor; }
   `],
 })
 export class ClockWidgetComponent implements OnInit, OnChanges, OnDestroy {
@@ -39,6 +55,17 @@ export class ClockWidgetComponent implements OnInit, OnChanges, OnDestroy {
   format: 'time' | 'date' | 'both' = 'both';
   size = 48;
   color: string | null = null;
+  /** Plantilla analógica (2026-12-04). */
+  analog = false;
+  seconds = false;
+  hAng = 0; mAng = 0; sAng = 0;
+  readonly marks = Array.from({ length: 12 }, (_, i) => {
+    const a = (i * 30 * Math.PI) / 180, major = i % 3 === 0, r2 = major ? 34 : 37;
+    const p = (r: number) => [50 + r * Math.sin(a), 50 - r * Math.cos(a)];
+    const [x1, y1] = p(42), [x2, y2] = p(r2);
+    return { x1, y1, x2, y2, major };
+  });
+  private partsFmt!: Intl.DateTimeFormat;
   private timeFmt!: Intl.DateTimeFormat;
   private dateFmt!: Intl.DateTimeFormat;
   private timer: any = null;
@@ -52,6 +79,10 @@ export class ClockWidgetComponent implements OnInit, OnChanges, OnDestroy {
     this.color = d['textColor'] ? safeColor(d['textColor'], '') || null : null;
     const tz = typeof d['timeZone'] === 'string' && d['timeZone'] ? d['timeZone'] : undefined;
     const hour12 = d['hour24'] === 'N';
+    this.analog = d['clockStyle'] === 'analog';
+    this.seconds = d['showSeconds'] === 'Y';
+    try { this.partsFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false, timeZone: tz }); }
+    catch { this.partsFmt = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false }); }
     try {
       this.timeFmt = new Intl.DateTimeFormat('es-MX', { hour: '2-digit', minute: '2-digit', second: d['showSeconds'] === 'Y' ? '2-digit' : undefined, hour12, timeZone: tz });
       this.dateFmt = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: tz });
@@ -73,6 +104,15 @@ export class ClockWidgetComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.timeFmt) return;
     const now = new Date();
     const t = this.timeFmt.format(now), dd = this.dateFmt.format(now);
+    if (this.analog) {
+      const part = (k: string) => Number(this.partsFmt.formatToParts(now).find(p => p.type === k)?.value || 0);
+      const h = part('hour'), m = part('minute'), sec = part('second');
+      const sA = sec * 6, mA = m * 6 + sec * 0.1, hA = (h % 12) * 30 + m * 0.5;
+      if (sA !== this.sAng || mA !== this.mAng) {
+        this.hAng = hA; this.mAng = mA; this.sAng = sA;
+        if (detect && (this.seconds || t !== this.time)) { this.time = t; this.date = dd; this.cdr.detectChanges(); return; }
+      }
+    }
     if (t !== this.time || dd !== this.date) {
       this.time = t;
       this.date = dd;

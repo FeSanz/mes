@@ -10,15 +10,16 @@ import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
 import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline } from 'ionicons/icons';
 import { AssetsService } from 'src/app/services/assets.service';
-import { CATEGORY_LABELS, ConfigField, EditorTab, WidgetDefinition } from '../widget-types';
+import { CATEGORY_LABELS, ConfigField, EditorTab, WidgetDefinition, WidgetPreset } from '../widget-types';
 import { getWidgetDefinition, widgetsByCategory } from '../widget-registry';
 import {
-  WidgetDraft, applyDraftToJsonParams, changeDraftType, createDraft, newSensor, randomColor, sensorConfig, validateDraft,
+  WidgetDraft, applyDraftToJsonParams, applyPreset, changeDraftType, createDraft, matchPreset, newSensor, randomColor, sensorConfig, validateDraft,
 } from '../widget-config';
 import { WidgetHostComponent } from '../widget-host/widget-host.component';
 import { INHERIT, OrgDashboardSettings, withOrgDefaults } from '../widget-appearance';
 import { WidgetStyle } from '../widget-style';
 import { StyleEditorComponent } from '../style-editor/style-editor.component';
+import { PresetThumbComponent } from './preset-thumb.component';
 
 /**
  * Editor genérico de widgets (alta y edición). Todo se genera desde el catálogo:
@@ -32,7 +33,7 @@ import { StyleEditorComponent } from '../style-editor/style-editor.component';
   templateUrl: './widget-editor.component.html',
   styleUrls: ['./widget-editor.component.scss'],
   host: { class: 'ion-page' },
-  imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent, EquipArtComponent,
+  imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent, EquipArtComponent, PresetThumbComponent,
     IonHeader, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
     IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
@@ -134,6 +135,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     this.fieldsByTab = {};
     for (const f of this.def?.fields || []) (this.fieldsByTab[f.tab] ||= []).push(f);
     this.validationError = null;
+    this.presetId = matchPreset(draft.params, this.def?.presets);
     this.schedulePreview(0);
   }
 
@@ -157,7 +159,23 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   /** Llamar tras cualquier cambio del formulario. */
   changed() {
     this.validationError = null;
+    const p = this.draft?.params;
+    // "Por reglas" sin reglas: arranca con las de la primera plantilla con reglas (semáforo)
+    if (p && p['colorMode'] === 'rules' && !(p['rules'] || []).length) {
+      const withRules = this.def?.presets?.find(x => x.params['colorMode'] === 'rules');
+      if (withRules) p['rules'] = JSON.parse(JSON.stringify(withRules.params['rules']));
+    }
+    this.presetId = matchPreset(p || {}, this.def?.presets);
     this.schedulePreview();
+  }
+
+  // plantillas
+  presetId: string | null = null;
+  pickPreset(p: WidgetPreset) {
+    if (!this.draft) return;
+    this.draft.params = applyPreset(this.draft.params, p);
+    this.changed();
+    this.schedulePreview(0);
   }
 
   toggleValue(key: string, checked: boolean) {
@@ -227,6 +245,11 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     for (let i = 1; i < rules.length; i++) rules[i].from = rules[i - 1].to;
     this.draft.params['rules'] = rules;
     this.changed();
+  }
+  /** Ancho relativo de la regla en la barra (mínimo para que se lea). */
+  ruleWidth(r: any): number {
+    const all = this.rules, span = Math.abs(Number(all[all.length - 1]?.to) - Number(all[0]?.from)) || 1;
+    return Math.max(0.12, Math.abs(Number(r.to) - Number(r.from)) / span);
   }
   onRuleToChange(index: number) {
     const rules = this.rules;
@@ -310,9 +333,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
 
   // ------------------------------------------------------------- apariencia (común a todos los tipos)
   readonly radiusOptions = [
-    { value: '0', label: 'Rectas' }, { value: '4', label: 'Poco redondeadas (4 px)' },
-    { value: '8', label: 'Redondeadas (8 px)' }, { value: '12', label: 'Redondeadas (12 px)' },
-    { value: '20', label: 'Muy redondeadas (20 px)' },
+    { value: '0', label: 'Rectas' }, { value: '8', label: 'Redondeadas (8 px)' }, { value: '20', label: 'Muy redondeadas (20 px)' },
   ];
 
   /** Valor actual (string) de una clave de apariencia del widget; 'inherit' si no la define. */

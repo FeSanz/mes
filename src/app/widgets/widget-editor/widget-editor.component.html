@@ -46,6 +46,14 @@
   <!-- =========================== Paso 2: formulario + vista previa =========================== -->
   <div *ngIf="step === 'form' && draft && def" class="editor">
     <div class="editor-form">
+      <!-- Plantillas del tipo (2026-12-04): elegir rápido con vista previa -->
+      <div class="presets" *ngIf="def.presets?.length">
+        <button type="button" class="preset" *ngFor="let p of def.presets" [class.on]="presetId === p.id" (click)="pickPreset(p)" [title]="p.label">
+          <app-preset-thumb [preset]="p"></app-preset-thumb>
+          <span>{{ p.label }}</span>
+        </button>
+      </div>
+
       <ion-segment [(ngModel)]="tab">
         <ion-segment-button value="datos"><ion-label>Datos</ion-label></ion-segment-button>
         <ion-segment-button value="apariencia"><ion-label>Apariencia</ion-label></ion-segment-button>
@@ -64,39 +72,54 @@
         </ion-item>
       </ng-container>
       <ng-container *ngIf="tab === 'apariencia'">
-        <ion-item>
-          <ion-select label="Encabezado" interface="popover" [ngModel]="appearance('headerStyle')"
-            (ngModelChange)="setAppearance('headerStyle', $event)">
-            <ion-select-option value="inherit">Como la organización ({{ orgLabel('headerStyle') }})</ion-select-option>
-            <ion-select-option value="color">Con color</ion-select-option>
-            <ion-select-option value="none">Sin color</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-select label="Título" interface="popover" [ngModel]="appearance('titleAlign')"
-            (ngModelChange)="setAppearance('titleAlign', $event)">
-            <ion-select-option value="inherit">Como la organización ({{ orgLabel('titleAlign') }})</ion-select-option>
-            <ion-select-option value="left">A la izquierda</ion-select-option>
-            <ion-select-option value="center">Centrado</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-select label="Esquinas" interface="popover" [ngModel]="appearance('cardRadius')"
-            (ngModelChange)="setAppearance('cardRadius', $event)">
-            <ion-select-option value="inherit">Como la organización ({{ orgLabel('cardRadius') }})</ion-select-option>
-            <ion-select-option *ngFor="let r of radiusOptions" [value]="r.value">{{ r.label }}</ion-select-option>
-          </ion-select>
-        </ion-item>
-        <ion-item>
-          <ion-label>Color del encabezado</ion-label>
-          <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" [(ngModel)]="draft.color"
-            (ngModelChange)="changed()"></ngx-colors>
-        </ion-item>
-        <ion-item lines="none">
-          <ion-toggle [checked]="draft.borderFlag === 'Y'" (ionChange)="draft.borderFlag = $event.detail.checked ? 'Y' : 'N'; changed()">
-            Borde
-          </ion-toggle>
-        </ion-item>
+        <!-- Apariencia compacta: botones con dibujo en lugar de listas -->
+        <div class="ap">
+          <div class="ap-row">
+            <span>Encabezado</span>
+            <div class="ap-chips">
+              <button type="button" [class.on]="appearance('headerStyle') === 'inherit'" (click)="setAppearance('headerStyle', 'inherit')"
+                [title]="'Como la organización (' + orgLabel('headerStyle') + ')'">Auto</button>
+              <button type="button" [class.on]="appearance('headerStyle') === 'color'" (click)="setAppearance('headerStyle', 'color')" title="Con color">
+                <svg viewBox="0 0 24 18"><rect x="1" y="1" width="22" height="16" rx="3" class="o"></rect><path d="M1 4a3 3 0 0 1 3-3h16a3 3 0 0 1 3 3v2H1Z" class="f"></path></svg>
+              </button>
+              <button type="button" [class.on]="appearance('headerStyle') === 'none'" (click)="setAppearance('headerStyle', 'none')" title="Sin color">
+                <svg viewBox="0 0 24 18"><rect x="1" y="1" width="22" height="16" rx="3" class="o"></rect><rect x="4" y="4" width="10" height="2" rx="1" class="f"></rect></svg>
+              </button>
+            </div>
+          </div>
+          <div class="ap-row">
+            <span>Título</span>
+            <div class="ap-chips">
+              <button type="button" [class.on]="appearance('titleAlign') === 'inherit'" (click)="setAppearance('titleAlign', 'inherit')"
+                [title]="'Como la organización (' + orgLabel('titleAlign') + ')'">Auto</button>
+              <button type="button" [class.on]="appearance('titleAlign') === 'left'" (click)="setAppearance('titleAlign', 'left')" title="A la izquierda">
+                <svg viewBox="0 0 24 18"><rect x="2" y="3" width="16" height="3" rx="1.5" class="f"></rect><rect x="2" y="9" width="10" height="2" rx="1" class="f m"></rect><rect x="2" y="13" width="13" height="2" rx="1" class="f m"></rect></svg>
+              </button>
+              <button type="button" [class.on]="appearance('titleAlign') === 'center'" (click)="setAppearance('titleAlign', 'center')" title="Centrado">
+                <svg viewBox="0 0 24 18"><rect x="4" y="3" width="16" height="3" rx="1.5" class="f"></rect><rect x="7" y="9" width="10" height="2" rx="1" class="f m"></rect><rect x="5.5" y="13" width="13" height="2" rx="1" class="f m"></rect></svg>
+              </button>
+            </div>
+          </div>
+          <div class="ap-row">
+            <span>Esquinas</span>
+            <div class="ap-chips">
+              <button type="button" [class.on]="appearance('cardRadius') === 'inherit'" (click)="setAppearance('cardRadius', 'inherit')"
+                [title]="'Como la organización (' + orgLabel('cardRadius') + ')'">Auto</button>
+              <button type="button" *ngFor="let r of radiusOptions" [class.on]="appearance('cardRadius') === r.value" (click)="setAppearance('cardRadius', r.value)" [title]="r.label">
+                <svg viewBox="0 0 24 18"><rect x="3" y="2" width="18" height="14" [attr.rx]="+r.value / 2.5" class="o"></rect></svg>
+              </button>
+            </div>
+          </div>
+          <div class="ap-row">
+            <span>Color</span>
+            <div class="ap-chips">
+              <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" [(ngModel)]="draft.color" (ngModelChange)="changed()" title="Color del encabezado"></ngx-colors>
+              <button type="button" [class.on]="draft.borderFlag === 'Y'" (click)="draft.borderFlag = draft.borderFlag === 'Y' ? 'N' : 'Y'; changed()" title="Borde">
+                <svg viewBox="0 0 24 18"><rect x="2" y="2" width="20" height="14" rx="3" class="o b"></rect></svg> Borde
+              </button>
+            </div>
+          </div>
+        </div>
         <details class="style-section" [open]="!!draft.params['style']">
           <summary>Estilo personalizado</summary>
           <app-style-editor scope="widget" [value]="widgetStyle" (styleChange)="setWidgetStyle($event)"></app-style-editor>
@@ -160,6 +183,14 @@
             <ion-segment class="field-segment" [scrollable]="true" [(ngModel)]="draft.params[f.key]" (ionChange)="changed()">
               <ion-segment-button *ngFor="let o of $any(f).options" [value]="o.value"><ion-label>{{ o.label }}</ion-label></ion-segment-button>
             </ion-segment>
+          </div>
+
+          <div *ngSwitchCase="'swatches'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="swatches">
+              <button type="button" *ngFor="let o of $any(f).options" [class.on]="draft.params[f.key] === o.value" [title]="o.label"
+                (click)="draft.params[f.key] = o.value; changed()"><b [style.background]="o.css"></b>{{ o.label }}</button>
+            </div>
           </div>
 
           <ion-item *ngSwitchCase="'select'">
@@ -254,16 +285,21 @@
           <!-- Reglas (heatmap) -->
           <div *ngSwitchCase="'rules'" class="field-block">
             <ion-label color="primary">{{ f.label }}</ion-label>
-            <div class="sensor-card" *ngFor="let r of rules; let i = index; trackBy: trackByIndex">
-              <div class="sensor-row">
-                <ion-input label="Etiqueta" labelPlacement="floating" [(ngModel)]="r.name" (ionInput)="changed()"></ion-input>
-                <ion-input type="number" label="Desde" labelPlacement="floating" [(ngModel)]="r.from" [disabled]="i !== 0" (ionInput)="changed()"></ion-input>
-                <ion-input type="number" label="Hasta" labelPlacement="floating" [(ngModel)]="r.to" [debounce]="800" (ionInput)="onRuleToChange(i)"></ion-input>
-                <ngx-colors ngx-colors-trigger [(ngModel)]="r.color" (ngModelChange)="changed()"></ngx-colors>
-                <ion-button *ngIf="i !== 0" fill="clear" color="danger" (click)="removeRule(i)">
-                  <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-                </ion-button>
-              </div>
+            <!-- Las reglas de un vistazo: cada color con su rango -->
+            <div class="rules-bar" *ngIf="rules.length">
+              <span *ngFor="let r of rules; let i = index" [style.flex]="ruleWidth(r)" [style.background]="r.color" [title]="(r.name || 'Regla ' + (i + 1)) + ': ' + r.from + ' – ' + r.to">
+                <em>{{ r.name || 'Regla ' + (i + 1) }}</em><small>{{ r.from }} – {{ r.to }}</small>
+              </span>
+            </div>
+            <div class="rule-row" *ngFor="let r of rules; let i = index; trackBy: trackByIndex">
+              <ngx-colors ngx-colors-trigger [(ngModel)]="r.color" (ngModelChange)="changed()"></ngx-colors>
+              <ion-input class="rule-name" aria-label="Nombre" placeholder="Nombre" [(ngModel)]="r.name" (ionInput)="changed()"></ion-input>
+              <ion-input class="rule-num" type="number" aria-label="Desde" [(ngModel)]="r.from" [disabled]="i !== 0" (ionInput)="changed()"></ion-input>
+              <span class="rule-sep">a</span>
+              <ion-input class="rule-num" type="number" aria-label="Hasta" [(ngModel)]="r.to" [debounce]="800" (ionInput)="onRuleToChange(i)"></ion-input>
+              <ion-button *ngIf="i !== 0" fill="clear" color="danger" size="small" (click)="removeRule(i)" title="Quitar">
+                <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+              </ion-button>
             </div>
             <ion-button fill="outline" size="small" (click)="addRule()"><ion-icon slot="start" name="add-outline"></ion-icon> Agregar regla</ion-button>
           </div>

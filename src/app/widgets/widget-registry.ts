@@ -6,10 +6,10 @@ import {
   imageOutline, textOutline, timeOutline, removeOutline, browsersOutline,
   toggleOutline, radioButtonOnOutline, optionsOutline,
 } from 'ionicons/icons';
-import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition } from './widget-types';
+import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition, WidgetPreset } from './widget-types';
 import { ONOFF_ICONS } from './onoff-icons';
 import { SCALE_OPTIONS, canScale } from './widget-scale';
-import { HEAT_PALETTES } from './heatgrid/heatgrid';
+import { HEAT_PALETTES, paletteGradient } from './heatgrid/heatgrid';
 
 addIcons({
   analyticsOutline, gridOutline, thermometerOutline, powerOutline, speedometerOutline, beakerOutline,
@@ -80,14 +80,55 @@ const indicatorFields = (kind: IndicatorFieldsKind): ConfigField[] => {
       { value: 'gradient', label: 'Degradado' }, { value: 'zones', label: 'Por zonas' }] },
     { kind: 'number', key: 'lowLimit', label: 'Límite bajo', tab: 'datos', placeholder: 'Opcional' },
     { kind: 'number', key: 'highLimit', label: 'Límite alto', tab: 'datos', placeholder: 'Opcional' },
-    { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 6 },
     { kind: 'toggle', key: 'showTrend', label: 'Mostrar tendencia', tab: 'apariencia' },
-    { kind: 'toggle', key: 'animate', label: 'Animaciones', tab: 'apariencia', defaultOn: true },
+    { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'avanzado', min: 0, max: 6 },
+    { kind: 'toggle', key: 'animate', label: 'Animaciones', tab: 'avanzado', defaultOn: true },
   );
   if (has('tank')) f.push({ kind: 'toggle', key: 'showPercent', label: 'Mostrar %', tab: 'apariencia', ...when('tank') });
   f.push({ kind: 'number', key: 'staleMinutes', label: 'Avisar sin datos (min)', tab: 'avanzado', min: 0, max: 1440, placeholder: '0 = no avisar' });
   return f;
 };
+// ------------------------------------------------------------ plantillas (2026-12-04)
+const GAUGE_PRESETS: WidgetPreset[] = [
+  { id: 'arco', label: 'Arco', thumb: 'gauge-arc', params: { gaugeStyle: 'arc', variant: null } },
+  { id: 'aguja', label: 'Aguja', thumb: 'gauge-needle', params: { gaugeStyle: 'needle', variant: null } },
+  { id: 'caratula', label: 'Carátula', thumb: 'gauge-dial', params: { gaugeStyle: 'dial', variant: null } },
+];
+const THERMO_PRESETS: WidgetPreset[] = [
+  { id: 'tubo', label: 'Tubo de vidrio', thumb: 'thermo-tube', params: { look: null, variant: null } },
+  { id: 'plano', label: 'Plano', thumb: 'thermo-flat', params: { look: 'flat', variant: null } },
+  { id: 'caratula', label: 'Carátula', thumb: 'gauge-dial', params: { look: null, variant: 'arc', gaugeStyle: 'dial' } },
+];
+const TANK_PRESETS: WidgetPreset[] = [
+  { id: 'cilindro', label: 'Cilindro', thumb: 'tank-cylinder', params: { look: null, variant: null } },
+  { id: 'plano', label: 'Plano', thumb: 'tank-flat', params: { look: 'flat', variant: null } },
+  { id: 'circular', label: 'Circular', thumb: 'tank-round', params: { look: 'round', variant: null } },
+  { id: 'barra', label: 'Barra', thumb: 'tank-bar', params: { look: null, variant: 'bar', orientation: 'vertical' } },
+];
+const CLOCK_PRESETS: WidgetPreset[] = [
+  { id: 'digital', label: 'Digital', thumb: 'clock-digital', params: { clockStyle: 'digital', format: 'both' } },
+  { id: 'numero', label: 'Solo número', thumb: 'clock-number', params: { clockStyle: 'digital', format: 'time' } },
+  { id: 'analogico', label: 'Analógico', thumb: 'clock-analog', params: { clockStyle: 'analog', format: 'time' } },
+  { id: 'analogico-fecha', label: 'Analógico y fecha', thumb: 'clock-analog-date', params: { clockStyle: 'analog', format: 'both' } },
+  { id: 'fecha', label: 'Solo fecha', thumb: 'clock-date', params: { clockStyle: 'digital', format: 'date' } },
+];
+const SEMAFORO_RULES = [
+  { from: 0, to: 60, name: 'Normal', color: '#2fa35a' },
+  { from: 60, to: 80, name: 'Alerta', color: '#f5d142' },
+  { from: 80, to: 100, name: 'Crítico', color: '#d7263d' },
+];
+const ONOFF_RULES = [
+  { from: 0, to: 0.5, name: 'Apagado', color: '#9aa0a6' },
+  { from: 0.5, to: 1, name: 'Encendido', color: '#2fa35a' },
+];
+const HEAT_PRESETS: WidgetPreset[] = [
+  { id: 'calor', label: 'Escala de calor', thumb: 'heat', params: { colorMode: 'scale', palette: 'calor' } },
+  { id: 'frio', label: 'Escala fría', thumb: 'heat', params: { colorMode: 'scale', palette: 'frio' } },
+  { id: 'verde', label: 'Escala verde', thumb: 'heat', params: { colorMode: 'scale', palette: 'verde' } },
+  { id: 'semaforo', label: 'Semáforo (reglas)', thumb: 'heat', params: { colorMode: 'rules', rules: SEMAFORO_RULES } },
+  { id: 'encendido', label: 'Encendido (reglas)', thumb: 'heat', params: { colorMode: 'rules', rules: ONOFF_RULES, aggregation: 'avg', decimals: 2 } },
+];
+
 const INDICATOR_DEFAULTS = () => ({ gaugeStyle: 'arc', colorMode: 'gradient', decimals: 1, showTrend: 'Y', showPercent: 'Y', staleMinutes: 30, animate: 'Y' });
 const loadIndicator = () => import('./indicator/indicator-widget.component').then(m => m.IndicatorWidgetComponent);
 
@@ -182,15 +223,20 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     fields: [
       sensorsField('Sensor', { multiple: false, uom: true }),
       { kind: 'select', key: 'aggregation', label: 'Cálculo por hora', tab: 'datos', options: AGGREGATIONS },
-      { kind: 'select', key: 'palette', label: 'Colores', tab: 'apariencia', options: Object.entries(HEAT_PALETTES).map(([value, p]) => ({ value, label: p.label })) },
-      { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 4 },
+      { kind: 'segment', key: 'colorMode', label: 'Colores', tab: 'datos', options: [
+        { value: 'scale', label: 'Escala' }, { value: 'rules', label: 'Por reglas' }] },
+      { kind: 'swatches', key: 'palette', label: 'Escala', tab: 'datos', showWhen: { key: 'colorMode', in: ['scale', '', null, undefined] },
+        options: Object.entries(HEAT_PALETTES).map(([value, p]) => ({ value, label: p.label, css: paletteGradient(value) })) },
+      { kind: 'rules', key: 'rules', label: 'Reglas de color', tab: 'datos', showWhen: { key: 'colorMode', in: ['rules'] } },
       { kind: 'toggle', key: 'showValues', label: 'Mostrar valor en cada celda', tab: 'apariencia' },
       { kind: 'range', key: 'cellRadius', label: 'Redondeo de celda', tab: 'apariencia', min: 0, max: 12 },
-      { kind: 'number', key: 'scaleMin', label: 'Escala mínima (opcional)', tab: 'avanzado' },
-      { kind: 'number', key: 'scaleMax', label: 'Escala máxima (opcional)', tab: 'avanzado' },
+      { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'avanzado', min: 0, max: 4 },
+      { kind: 'number', key: 'scaleMin', label: 'Escala mínima (opcional)', tab: 'avanzado', showWhen: { key: 'colorMode', in: ['scale', '', null, undefined] } },
+      { kind: 'number', key: 'scaleMax', label: 'Escala máxima (opcional)', tab: 'avanzado', showWhen: { key: 'colorMode', in: ['scale', '', null, undefined] } },
       OWN_RANGE,
     ],
-    defaults: () => ({ aggregation: 'avg', palette: 'calor', decimals: 1, showValues: 'N', cellRadius: 3 }),
+    presets: HEAT_PRESETS,
+    defaults: () => ({ aggregation: 'avg', colorMode: 'scale', palette: 'calor', decimals: 1, showValues: 'N', cellRadius: 3 }),
     dateRangeOptions: HEAT_WINDOWS,
     defaultDateRange: 'last7days',
   },
@@ -201,7 +247,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     fields: [
       sensorsField('Sensor', { multiple: false }),
       { kind: 'select', key: 'aggregation', label: 'Tipo de cálculo', tab: 'datos', options: AGGREGATIONS },
-      { kind: 'rules', key: 'rules', label: 'Reglas de color', tab: 'apariencia' },
+      { kind: 'rules', key: 'rules', label: 'Reglas de color', tab: 'datos' },
       { kind: 'toggle', key: 'showNumber', label: 'Mostrar valor', tab: 'apariencia' },
       { kind: 'toggle', key: 'border', label: 'Borde en celda', tab: 'apariencia' },
       { kind: 'toggle', key: 'shades', label: 'Degradado entre reglas', tab: 'apariencia' },
@@ -221,7 +267,8 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     type: 'gauge', category: 'indicadores', label: 'Gauge', icon: 'speedometer-outline', defaultColSize: 4,
     description: 'Arco, aguja o carátula.',
     load: loadIndicator,
-    fields: indicatorFields('arc'),
+    fields: indicatorFields('arc').filter(f => f.key !== 'gaugeStyle'),
+    presets: GAUGE_PRESETS,
     defaults: INDICATOR_DEFAULTS,
   },
   {
@@ -229,6 +276,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     description: 'Tubo de vidrio con escala.',
     load: loadIndicator,
     fields: indicatorFields('thermo'),
+    presets: THERMO_PRESETS,
     defaults: INDICATOR_DEFAULTS,
   },
   {
@@ -236,6 +284,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     description: 'Tanque con nivel y %.',
     load: loadIndicator,
     fields: indicatorFields('tank'),
+    presets: TANK_PRESETS,
     defaults: INDICATOR_DEFAULTS,
   },
   {
@@ -396,16 +445,17 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     description: 'Hora y fecha.',
     load: () => import('./content/clock-widget.component').then(m => m.ClockWidgetComponent),
     fields: [
-      { kind: 'select', key: 'format', label: 'Mostrar', tab: 'datos', options: [
-        { value: 'both', label: 'Hora y fecha' }, { value: 'time', label: 'Solo hora' }, { value: 'date', label: 'Solo fecha' }] },
-      { kind: 'select', key: 'timeZone', label: 'Zona horaria', tab: 'datos', options: TIME_ZONES },
-      { kind: 'toggle', key: 'hour24', label: 'Formato 24 h', tab: 'apariencia' },
-      { kind: 'toggle', key: 'showSeconds', label: 'Segundos', tab: 'apariencia' },
-      { kind: 'range', key: 'clockSize', label: 'Tamaño', tab: 'apariencia', min: 20, max: 120 },
+      { kind: 'range', key: 'clockSize', label: 'Tamaño', tab: 'apariencia', min: 20, max: 120, showWhen: { key: 'clockStyle', in: ['digital', '', null, undefined] } },
       { kind: 'color', key: 'textColor', label: 'Color', tab: 'apariencia' },
       { kind: 'toggle', key: 'showTitle', label: 'Mostrar encabezado', tab: 'apariencia' },
+      { kind: 'select', key: 'format', label: 'Mostrar', tab: 'avanzado', options: [
+        { value: 'both', label: 'Hora y fecha' }, { value: 'time', label: 'Solo hora' }, { value: 'date', label: 'Solo fecha' }] },
+      { kind: 'select', key: 'timeZone', label: 'Zona horaria', tab: 'avanzado', options: TIME_ZONES },
+      { kind: 'toggle', key: 'hour24', label: 'Formato 24 h', tab: 'avanzado', showWhen: { key: 'clockStyle', in: ['digital', '', null, undefined] } },
+      { kind: 'toggle', key: 'showSeconds', label: 'Segundos', tab: 'avanzado' },
     ],
-    defaults: () => ({ format: 'both', timeZone: '', hour24: 'Y', showSeconds: 'N', clockSize: 48, showTitle: 'N' }),
+    presets: CLOCK_PRESETS,
+    defaults: () => ({ clockStyle: 'digital', format: 'both', timeZone: '', hour24: 'Y', showSeconds: 'N', clockSize: 48, showTitle: 'N' }),
   },
   {
     type: 'separator', category: 'contenido', label: 'Separador', icon: 'remove-outline', defaultColSize: 12,

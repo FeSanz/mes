@@ -1,6 +1,6 @@
 import {
   normalizeLegacy, createDraft, draftFromWidget, buildCreateBody, buildUpdateBody,
-  applyDraftToJsonParams, changeDraftType, validateDraft,
+  applyDraftToJsonParams, changeDraftType, validateDraft, applyPreset, matchPreset,
 } from './widget-config';
 import { WIDGET_REGISTRY, getWidgetDefinition, widgetsByCategory } from './widget-registry';
 
@@ -120,5 +120,26 @@ describe('widget-config', () => {
     const a = createDraft('availability', [], 0);
     expect(validateDraft(a)).toContain('máquina');
     expect(validateDraft(createDraft('gauge', machines, 0))).toBeNull();
+  });
+
+  it('plantillas: la primera coincide con los valores por defecto y se aplican sin perder datos', () => {
+    for (const def of WIDGET_REGISTRY.filter(d => d.presets?.length)) {
+      const d = createDraft(def.type, machines, 0);
+      expect(matchPreset(d.params, def.presets)).withContext(def.type).toBe(def.presets![0].id);
+      for (const p of def.presets!) {
+        const out = applyPreset(d.params, p);
+        expect(matchPreset(out, def.presets)).withContext(def.type + '/' + p.id).toBe(p.id);
+        expect(out['sensors']).toEqual(d.params['sensors']);
+      }
+    }
+    const tank = getWidgetDefinition('watertank')!;
+    const bar = applyPreset(createDraft('watertank', machines, 0).params, tank.presets!.find(p => p.id === 'barra')!);
+    expect(applyPreset(bar, tank.presets![0])['variant']).toBeUndefined();
+  });
+
+  it('el mapa de calor nuevo guarda sus reglas al crearlo', () => {
+    const d = createDraft('heatgrid', machines, 0);
+    d.params = applyPreset(d.params, getWidgetDefinition('heatgrid')!.presets!.find(p => p.id === 'semaforo')!);
+    expect(buildCreateBody(d, { groupId: 1, userId: 1, index: 1 }).parameters['rules'].length).toBe(3);
   });
 });
