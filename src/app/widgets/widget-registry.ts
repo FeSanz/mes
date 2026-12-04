@@ -52,6 +52,39 @@ const TIME_ZONES: SelectOption[] = [
 const sensorsField = (label: string, cfg: Extract<ConfigField, { kind: 'sensors' }>['sensors']): ConfigField =>
   ({ kind: 'sensors', key: 'sensors', label, tab: 'datos', sensors: cfg });
 
+/** Campos comunes de los indicadores (ver widgets/indicator). `kind`: visual fija del tipo, o 'any' (elige el usuario). */
+type IndicatorFieldsKind = 'arc' | 'thermo' | 'tank' | 'bar' | 'any';
+const indicatorFields = (kind: IndicatorFieldsKind): ConfigField[] => {
+  const when = (...v: string[]) => (kind === 'any' ? { showWhen: { key: 'variant', in: v } } : {});
+  const has = (k: IndicatorFieldsKind) => kind === k || kind === 'any';
+  const f: ConfigField[] = [sensorsField('Sensor', { multiple: false, uom: true, minMax: true, target: has('bar') })];
+  if (kind === 'any') {
+    f.push({ kind: 'segment', key: 'variant', label: 'Tipo', tab: 'apariencia', options: [
+      { value: 'arc', label: 'Gauge' }, { value: 'thermo', label: 'Termómetro' }, { value: 'tank', label: 'Tanque' }, { value: 'bar', label: 'Barra' }] });
+  }
+  if (has('arc')) {
+    f.push({ kind: 'segment', key: 'gaugeStyle', label: 'Estilo', tab: 'apariencia', ...when('arc', '', null as any, undefined as any),
+      options: [{ value: 'arc', label: 'Arco' }, { value: 'needle', label: 'Aguja' }, { value: 'dial', label: 'Carátula' }] });
+  }
+  if (has('bar')) {
+    f.push({ kind: 'select', key: 'orientation', label: 'Orientación', tab: 'apariencia', ...when('bar'), options: [
+      { value: 'horizontal', label: 'Horizontal' }, { value: 'vertical', label: 'Vertical' }] });
+  }
+  f.push(
+    { kind: 'segment', key: 'colorMode', label: 'Color', tab: 'apariencia', options: [
+      { value: 'gradient', label: 'Degradado' }, { value: 'zones', label: 'Por zonas' }] },
+    { kind: 'number', key: 'lowLimit', label: 'Límite bajo', tab: 'datos', placeholder: 'Opcional' },
+    { kind: 'number', key: 'highLimit', label: 'Límite alto', tab: 'datos', placeholder: 'Opcional' },
+    { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 6 },
+    { kind: 'toggle', key: 'showTrend', label: 'Mostrar tendencia', tab: 'apariencia' },
+  );
+  if (has('tank')) f.push({ kind: 'toggle', key: 'showPercent', label: 'Mostrar %', tab: 'apariencia', ...when('tank') });
+  f.push({ kind: 'number', key: 'staleMinutes', label: 'Avisar sin datos (min)', tab: 'avanzado', min: 0, max: 1440, placeholder: '0 = no avisar' });
+  return f;
+};
+const INDICATOR_DEFAULTS = () => ({ gaugeStyle: 'arc', colorMode: 'gradient', decimals: 1, showTrend: 'Y', showPercent: 'Y', staleMinutes: 30 });
+const loadIndicator = () => import('./indicator/indicator-widget.component').then(m => m.IndicatorWidgetComponent);
+
 /**
  * Catálogo de tipos de widget. Agregar un tipo = agregar una entrada aquí
  * (y su componente). La página, la galería y el editor se generan a partir de esta lista.
@@ -152,44 +185,38 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
   // ------------------------------------------------------------ Indicadores
   {
     type: 'indicator', category: 'indicadores', label: 'Indicador', icon: 'speedometer-outline', defaultColSize: 3,
-    description: 'Arco, barra, tanque o termómetro.',
-    load: () => import('./indicator/indicator-widget.component').then(m => m.IndicatorWidgetComponent),
-    fields: [
-      sensorsField('Sensor', { multiple: false, uom: true, minMax: true }),
-      { kind: 'select', key: 'variant', label: 'Estilo', tab: 'apariencia', options: [
-        { value: 'arc', label: 'Arco (gauge)' }, { value: 'bar', label: 'Barra' },
-        { value: 'tank', label: 'Tanque' }, { value: 'thermo', label: 'Termómetro' }] },
-      { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 6 },
-    ],
-    defaults: () => ({ variant: 'arc', decimals: 1 }),
+    description: 'Gauge, termómetro, tanque o barra.',
+    load: loadIndicator,
+    fields: indicatorFields('any'),
+    defaults: () => ({ ...INDICATOR_DEFAULTS(), variant: 'arc' }),
   },
   {
-    type: 'gauge', category: 'indicadores', label: 'Gauge', icon: 'speedometer-outline', legacy: true, defaultColSize: 4,
-    description: 'Medidor semicircular.',
-    load: () => import('../components/gauge/gauge.component').then(m => m.GaugeComponent),
-    fields: [sensorsField('Sensor', { multiple: false, uom: true, minMax: true })],
+    type: 'gauge', category: 'indicadores', label: 'Gauge', icon: 'speedometer-outline', defaultColSize: 4,
+    description: 'Arco, aguja o carátula.',
+    load: loadIndicator,
+    fields: indicatorFields('arc'),
+    defaults: INDICATOR_DEFAULTS,
   },
   {
-    type: 'thermo', category: 'indicadores', label: 'Termómetro', icon: 'thermometer-outline', legacy: true, defaultColSize: 3,
-    description: 'Escala mín./máx.',
-    load: () => import('../components/thermometer/thermometer.component').then(m => m.ThermometerComponent),
-    fields: [sensorsField('Sensor', { multiple: false, uom: true, minMax: true })],
+    type: 'thermo', category: 'indicadores', label: 'Termómetro', icon: 'thermometer-outline', defaultColSize: 3,
+    description: 'Tubo de vidrio con escala.',
+    load: loadIndicator,
+    fields: indicatorFields('thermo'),
+    defaults: INDICATOR_DEFAULTS,
   },
   {
-    type: 'watertank', category: 'indicadores', label: 'Nivel', icon: 'beaker-outline', legacy: true, defaultColSize: 3,
-    description: 'Nivel de tanque.',
-    load: () => import('../components/watertank/watertank.component').then(m => m.WaterTankComponent),
-    fields: [sensorsField('Sensor', { multiple: false, uom: true, minMax: true })],
+    type: 'watertank', category: 'indicadores', label: 'Nivel', icon: 'beaker-outline', defaultColSize: 3,
+    description: 'Tanque con nivel y %.',
+    load: loadIndicator,
+    fields: indicatorFields('tank'),
+    defaults: INDICATOR_DEFAULTS,
   },
   {
-    type: 'progressbar', category: 'indicadores', label: 'Barra de progreso', icon: 'stats-chart-outline', legacy: true, defaultColSize: 4,
+    type: 'progressbar', category: 'indicadores', label: 'Barra de progreso', icon: 'stats-chart-outline', defaultColSize: 4,
     description: 'Barra con meta.',
-    load: () => import('../components/progress-bar/progress-bar.component').then(m => m.ProgressBarComponent),
-    fields: [
-      sensorsField('Sensor', { multiple: false, uom: true, minMax: true, target: true }),
-      { kind: 'select', key: 'orientation', label: 'Orientación', tab: 'apariencia', options: [
-        { value: 'horizontal', label: 'Horizontal' }, { value: 'vertical', label: 'Vertical' }] },
-    ],
+    load: loadIndicator,
+    fields: indicatorFields('bar'),
+    defaults: () => ({ ...INDICATOR_DEFAULTS(), orientation: 'horizontal' }),
   },
   {
     type: 'onoff', category: 'indicadores', label: 'On / Off', icon: 'power-outline', defaultColSize: 3,

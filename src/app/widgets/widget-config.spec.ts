@@ -8,11 +8,10 @@ const machines = [{ machine_id: 7, machine_name: 'Prensa', sensors: [{ sensor_id
 
 describe('widget-registry', () => {
   it('cubre los 14 tipos heredados con tipo único', () => {
-    const legacy = ['chart', 'heatmap', 'thermo', 'gauge', 'watertank', 'number',
-      'progressbar', 'table', 'alerts', 'sparkline', 'availability', 'plantmap'];
+    const legacy = ['chart', 'heatmap', 'number', 'table', 'alerts', 'sparkline', 'availability', 'plantmap'];
     legacy.forEach(t => expect(getWidgetDefinition(t)?.legacy).withContext(t).toBeTrue());
-    // On/Off y Contador se rehicieron con WidgetShell (mismos parámetros guardados).
-    ['onoff', 'counter'].forEach(t => expect(getWidgetDefinition(t)?.legacy).withContext(t).toBeFalsy());
+    // On/Off, Contador e indicadores (Gauge, Termómetro, Nivel, Barra) se rehicieron con los mismos parámetros guardados.
+    ['onoff', 'counter', 'gauge', 'thermo', 'watertank', 'progressbar'].forEach(t => expect(getWidgetDefinition(t)?.legacy).withContext(t).toBeFalsy());
     const types = WIDGET_REGISTRY.map(d => d.type);
     expect(new Set(types).size).toBe(types.length);
   });

@@ -2,6 +2,17 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Indicadores renovados (Gauge, Termómetro, Nivel, Barra)
+
+- Un solo componente SVG para los 4 (`widgets/indicator/indicator-widget.component.ts` + reglas en `indicator-logic.ts`). Usan los **mismos parámetros guardados**; los widgets existentes se ven mejor sin tocarlos.
+- **Gauge**: se ajusta a la celda; estilos *Arco*, *Aguja* y *Carátula* (realista, con lectura digital); marca de meta.
+- **Termómetro**: tubo de vidrio, color según el valor, escala clara, líneas de límite, llenado animado.
+- **Nivel (tanque)**: cilindro con onda y burbujas, valor + %, líneas de límite, escala más grande.
+- **Barra**: más gruesa, degradado, meta ("Meta X"), escala; horizontal o vertical.
+- Todos: valor animado, destello con lectura nueva, flecha de tendencia, aviso "Sin datos hace X", colores *Degradado* o *Por zonas* (bajo/normal/alto).
+- Parámetros nuevos opcionales: `gaugeStyle`, `colorMode`, `lowLimit`, `highLimit`, `decimals`, `showTrend`, `showPercent`, `staleMinutes`.
+- Los componentes anteriores (`components/gauge`, `thermometer`, `water-tank`, progress bar) ya no se cargan desde el tablero; quedan sin uso.
+
 ## 2026-12-03 — On/Off: estilos en segmento e icono "Indicador"
 
 - *Estilo* ahora es un segmento: **Equipo · Icono · Etiqueta · Piloto**. Campo nuevo `segment` en el editor.
