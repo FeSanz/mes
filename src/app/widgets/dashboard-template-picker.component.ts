@@ -16,23 +16,24 @@ import { DASHBOARD_TEMPLATES } from './dashboard-templates';
       <button type="button" class="dtp-card" *ngFor="let t of options" [class.active]="value === t.id" (click)="valueChange.emit(t.id)">
         <ion-icon class="dtp-check" name="checkmark-circle" *ngIf="value === t.id"></ion-icon>
         <span class="dtp-icon"><ion-icon [name]="t.icon"></ion-icon></span>
-        <strong>{{ t.name }}</strong>
-        <small>{{ t.description }}</small>
+        <span class="dtp-text"><strong>{{ t.name }}</strong><small>{{ t.description }}</small></span>
       </button>
     </div>
   `,
   styles: [`
-    .dtp { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-    .dtp-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; text-align: left;
+    .dtp { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .dtp-card { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 26px 10px 10px; text-align: left;
       border-radius: 12px; border: 1.5px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12); background: var(--ion-background-color, #fff);
-      color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; }
-    .dtp-card:hover { border-color: rgba(var(--ion-color-primary-rgb), .5); transform: translateY(-1px); }
+      color: inherit; font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; min-width: 0; }
+    .dtp-card:hover { border-color: rgba(var(--ion-color-primary-rgb), .5); }
     .dtp-card.active { border-color: var(--ion-color-primary); box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb), .15); }
-    .dtp-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; margin-bottom: 4px;
+    .dtp-icon { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
       border-radius: 10px; font-size: 18px; color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .12); }
-    .dtp-card strong { font-size: 13.5px; }
-    .dtp-card small { font-size: 12px; line-height: 1.3; color: var(--ion-color-medium); }
-    .dtp-check { position: absolute; top: 8px; right: 8px; font-size: 18px; color: var(--ion-color-primary); }
+    .dtp-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .dtp-card strong { font-size: 13px; line-height: 1.2; }
+    .dtp-card small { font-size: 11.5px; line-height: 1.25; color: var(--ion-color-medium); }
+    .dtp-check { position: absolute; top: 7px; right: 7px; font-size: 16px; color: var(--ion-color-primary); }
+    @media (max-width: 420px) { .dtp { grid-template-columns: 1fr; } }
   `],
 })
 export class DashboardTemplatePickerComponent {

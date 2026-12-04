@@ -1,4 +1,4 @@
-import { DASHBOARD_THEMES, SHAPE_PRESETS, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, themePreview } from './dashboard-themes';
+import { DASHBOARD_THEMES, SHAPE_PRESETS, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, themePreview, themeSettings } from './dashboard-themes';
 import { pageBackground, sanitizeStyle } from './widget-style';
 import { resolveTheme, withOrgDefaults } from './widget-appearance';
 
@@ -69,5 +69,17 @@ describe('dashboard-themes', () => {
     const indigo = DASHBOARD_THEMES.find(t => t.id === 'indigo')!;
     expect(indigo.dark).toEqual(jasmine.objectContaining({ bg: '#05022e', pageBg: '#14161a', headerBg: '#05022e', radius: 6 }));
     expect(indigo.appearance?.headerStyle).toBe('color');
+  });
+
+  it('themeSettings: tablero nuevo con el tema (igual que aplicarlo; Original sin nada, De la app sin colores)', () => {
+    const get = (id: string) => DASHBOARD_THEMES.find(t => t.id === id)!;
+    expect(themeSettings(get('original'))).toEqual({ appearance: {}, style: {}, styleDark: {} });
+    expect(themeSettings(get('app'))).toEqual({ appearance: { theme: 'auto', headerStyle: 'none' }, style: {}, styleDark: {} });
+    const indigo = themeSettings(get('indigo'));
+    expect(indigo.appearance).toEqual({ theme: 'auto', headerStyle: 'color' });
+    expect(indigo.style['bg']).toBe('#05022e');
+    expect(matchTheme(indigo.style, indigo.styleDark)).toBe('indigo');
+    indigo.style['bg'] = '#000';
+    expect(get('indigo').light['bg']).toBe('#05022e');   // copia, no referencia
   });
 });

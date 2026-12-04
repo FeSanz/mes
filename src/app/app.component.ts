@@ -70,6 +70,11 @@ import { filterByText, Page, pageSizeFor, paginate } from './models/list-pager';
 import { ConfirmDialog } from "primeng/confirmdialog";
 import { Device } from '@capacitor/device';
 import { DashboardTemplatePickerComponent } from './widgets/dashboard-template-picker.component';
+import { DashboardStylePickerComponent } from './widgets/dashboard-style-picker.component';
+import { DASHBOARD_THEMES, themeSettings } from './widgets/dashboard-themes';
+import { addIcons as addDgIcons } from 'ionicons';
+import { colorPaletteOutline } from 'ionicons/icons';
+addDgIcons({ colorPaletteOutline });
 @Component({
   selector: 'app-root',
   styleUrls: ['app.component.scss'],
@@ -77,7 +82,7 @@ import { DashboardTemplatePickerComponent } from './widgets/dashboard-template-p
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, DashboardTemplatePickerComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, DashboardTemplatePickerComponent, DashboardStylePickerComponent]
 })
 export class AppComponent implements OnInit {
   darkMode = false
@@ -95,6 +100,10 @@ export class AppComponent implements OnInit {
   isModalOpen = false
   /** Plantilla elegida al crear un tablero ('' = en blanco); se aplica en el tablero recién creado. */
   newDashTemplate = ''
+  /** Estilo del tablero nuevo: 'current' (copiar el del tablero abierto) o id de tema. */
+  newDashStyle = 'original'
+  /** Tablero abierto (/monitoring/:id) del que se puede copiar el estilo. */
+  get currentDashId(): string | null { return /^\/monitoring\/(\d+)/.exec(this.router.url)?.[1] ?? null }
   user: any = {}
   showMenu = false;
   editDashOrder = false
@@ -321,6 +330,7 @@ export class AppComponent implements OnInit {
   setOpen(isOpen: boolean) {//abrir modal para nuevo grupo de tableros
     this.isModalOpen = isOpen
     this.newDashTemplate = ''
+    this.newDashStyle = this.currentDashId ? 'current' : 'original'
     this.dashboardGroupData = {
       group_name: "Dashboard " + (Number(this.dashboardGroups.length) + 1),
       description: "",
@@ -332,8 +342,9 @@ export class AppComponent implements OnInit {
   addNewWidgetGroup() {//llamada a la api para crear el grupo de tableros
     this.dashboardGroupData.created_by = this.user.UserId
     this.dashboardGroupData.index = Number(this.dashboardGroups.length) + 1
-    this.api.PostRequestRender('dashboardsGroup', this.dashboardGroupData).then((response: any) => {
+    this.api.PostRequestRender('dashboardsGroup', this.dashboardGroupData).then(async (response: any) => {
       if (!response.errorsExistFlag) {
+        await this.applyNewDashStyle(response?.items?.dashboard_group_id)
         this.alerts.Success("Tablero creado")
         this.isModalOpen = false
         // Con plantilla: se abre el tablero nuevo y él muestra la plantilla para asignar sensores
@@ -353,6 +364,24 @@ export class AppComponent implements OnInit {
         this.alerts.Info(response.error)
       }
     })
+  }
+  /** Guarda en el tablero recién creado el estilo elegido (copia del tablero abierto o un tema). */
+  private async applyNewDashStyle(newId: any) {
+    if (!newId || this.newDashStyle === 'original') return
+    let settings: any = null
+    if (this.newDashStyle === 'current') {
+      const res: any = this.currentDashId ? await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.currentDashId + '/settings') : null
+      const s = res?.status === 200 ? res.data?.settings : null
+      if (s && (Object.keys(s.style || {}).length || Object.keys(s.styleDark || {}).length || Object.keys(s.appearance || {}).length)) {
+        settings = { appearance: s.appearance || {}, style: s.style || {}, styleDark: s.styleDark || {}, view: s.view || {} }
+      }
+    } else {
+      const t = DASHBOARD_THEMES.find(x => x.id === this.newDashStyle)
+      if (t) settings = themeSettings(t)
+    }
+    if (!settings) return
+    const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + newId + '/settings', { settings })
+    if (!res || res.status !== 200) this.alerts.Info('El tablero se creó, pero no se pudo aplicar el estilo')
   }
   GetDashGroup() {//extrae todos los grupos de tableros
     if (this.user?.Company?.Organizations?.length > 0) {

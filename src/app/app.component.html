@@ -346,7 +346,7 @@
 
     <!-- Modal: nuevo / editar tablero (2026-12-04: plantillas, secciones en tarjetas y botones abajo) -->
     <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false"
-      class="dashgroup-modal">
+      class="dashgroup-modal" [class.dg-new]="dashboardGroupData.isNew">
       <ng-template>
         <ion-header>
           <ion-toolbar class="dg-toolbar">
@@ -363,27 +363,35 @@
           </ion-toolbar>
         </ion-header>
         <ion-content class="dg-content">
-          <section class="dg-card" *ngIf="dashboardGroupData.isNew">
-            <div class="section-title"><ion-icon name="layers-outline"></ion-icon> Empezar con</div>
-            <app-dashboard-template-picker [(value)]="newDashTemplate"></app-dashboard-template-picker>
-          </section>
-
-          <section class="dg-card">
-            <div class="section-title"><ion-icon name="pricetag-outline"></ion-icon> Información</div>
-            <ion-input class="dg-field" fill="outline" label="Nombre" labelPlacement="stacked" placeholder="Producción planta 1"
-              [(ngModel)]="dashboardGroupData.group_name" maxlength="200"></ion-input>
-            <ion-textarea class="dg-field" fill="outline" label="Descripción" labelPlacement="stacked" placeholder="Para qué sirve (opcional)"
-              [(ngModel)]="dashboardGroupData.description" [autoGrow]="true" [counter]="true" maxlength="150"></ion-textarea>
-          </section>
-
-          <section class="dg-card">
-            <div class="section-title"><ion-icon name="business-outline"></ion-icon> Organización</div>
-            <ion-select class="dg-field" fill="outline" label="Organización" labelPlacement="stacked" interface="popover"
-              [disabled]="!dashboardGroupData.isNew" [(ngModel)]="dashboardGroupData.organization_id">
-              <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
-            </ion-select>
-            <ion-note class="group-org-hint" *ngIf="!dashboardGroupData.isNew">No se puede cambiar después de crearlo.</ion-note>
-          </section>
+          <div class="dg-grid" [class.dg-two]="dashboardGroupData.isNew">
+            <div class="dg-col" *ngIf="dashboardGroupData.isNew">
+              <section class="dg-card">
+                <div class="section-title"><ion-icon name="layers-outline"></ion-icon> Empezar con</div>
+                <app-dashboard-template-picker [(value)]="newDashTemplate"></app-dashboard-template-picker>
+              </section>
+            </div>
+            <div class="dg-col">
+              <section class="dg-card">
+                <div class="section-title"><ion-icon name="pricetag-outline"></ion-icon> Información</div>
+                <ion-input class="dg-field" fill="outline" label="Nombre" labelPlacement="stacked" placeholder="Producción planta 1"
+                  [(ngModel)]="dashboardGroupData.group_name" maxlength="200"></ion-input>
+                <ion-textarea class="dg-field" fill="outline" label="Descripción" labelPlacement="stacked" placeholder="Para qué sirve (opcional)"
+                  [(ngModel)]="dashboardGroupData.description" [rows]="2" [counter]="true" maxlength="150"></ion-textarea>
+              </section>
+              <section class="dg-card">
+                <div class="section-title"><ion-icon name="business-outline"></ion-icon> Organización</div>
+                <ion-select class="dg-field" fill="outline" label="Organización" labelPlacement="stacked" interface="popover"
+                  [disabled]="!dashboardGroupData.isNew" [(ngModel)]="dashboardGroupData.organization_id">
+                  <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
+                </ion-select>
+                <ion-note class="group-org-hint" *ngIf="!dashboardGroupData.isNew">No se puede cambiar después de crearlo.</ion-note>
+              </section>
+            </div>
+            <section class="dg-card dg-wide" *ngIf="dashboardGroupData.isNew">
+              <div class="section-title"><ion-icon name="color-palette-outline"></ion-icon> Estilo</div>
+              <app-dashboard-style-picker [(value)]="newDashStyle" [currentAvailable]="!!currentDashId"></app-dashboard-style-picker>
+            </section>
+          </div>
         </ion-content>
         <ion-footer class="dg-footer">
           <ion-toolbar>

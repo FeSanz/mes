@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Tablero nuevo: estilo inicial y modal sin scroll
+
+- **Estilo del tablero nuevo**: además de *Empezar con*, se elige el estilo: **Como este** (copia `appearance`, `style`, `styleDark` y `view` del tablero abierto; es la opción por defecto si se crea desde un tablero) o cualquiera de los temas (Original, De la app, Índigo, Noche…), con miniatura en el modo actual. Se guarda con `PUT dashboardsGroup/:id/settings` justo después de crear. `themeSettings(t)` en `dashboard-themes.ts` (+ spec) da lo mismo que aplicar el tema en *Configuración del tablero*.
+- **Modal más ancho y sin scroll**: al crear, dos columnas (plantilla | datos) y el estilo en una fila completa abajo; plantillas en tarjetas horizontales. Editar usa un modal más pequeño. En pantallas angostas pasa a una columna (ahí sí puede desplazarse).
+
 ## 2026-12-04 — Modal de tablero con plantillas y menú más claro
 
 - **Nuevo / editar tablero** (desde el menú): encabezado claro con icono, nombre e ID; secciones en tarjetas (*Empezar con*, *Información*, *Organización*) con campos de contorno; abajo, botón redondo *Crear tablero* / *Guardar* y *Eliminar* a la izquierda (solo superadmin, igual que en el menú) en lugar de los FAB.

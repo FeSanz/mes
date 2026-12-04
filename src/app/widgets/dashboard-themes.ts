@@ -211,3 +211,12 @@ export function shapeOnly(style: WidgetStyle | null | undefined): WidgetStyle {
   if (Number(out['borderWidth']) > 0) out['borderColor'] = NEUTRAL_BORDER;
   return out;
 }
+
+// ------------------------------------------------------------------ tablero nuevo (2026-12-04)
+/** Settings de un tablero nuevo con el tema dado (mismo resultado que aplicarlo en Configuración del tablero). */
+export function themeSettings(t: DashboardTheme): { appearance: Record<string, any>; style: WidgetStyle; styleDark: WidgetStyle } {
+  const original = t.id === 'original';
+  const appearance: Record<string, any> = original ? {} : { theme: 'auto', headerStyle: t.keepShape ? 'none' : (t.appearance?.headerStyle || 'none') };
+  if (!original && t.appearance?.titleAlign) appearance['titleAlign'] = t.appearance.titleAlign;
+  return { appearance, style: t.keepShape ? {} : { ...t.light }, styleDark: t.keepShape ? {} : { ...t.dark } };
+}
