@@ -35,7 +35,7 @@ import { clampNum, safeColor } from './content-utils';
     .clock-date { color: var(--wa-muted, var(--ion-color-medium)); text-align: center; }
     .clock-date::first-letter { text-transform: uppercase; }
     .clock.analog { gap: 6px; }
-    .clock-face { flex: 1 1 0; min-height: 0; width: 100%; max-height: 100%; color: var(--wa-text, var(--ion-text-color, #1f2328)); }
+    .clock-face { flex: 1 1 auto; min-height: 80px; height: 0; width: 100%; color: var(--wa-text, var(--ion-text-color, #1f2328)); }
     .cf-ring { fill: color-mix(in srgb, currentColor 5%, transparent); stroke: currentColor; stroke-opacity: .35; stroke-width: 2; }
     .cf-mark { stroke: currentColor; stroke-opacity: .7; stroke-linecap: round; }
     .cf-hand { stroke: currentColor; stroke-linecap: round; }

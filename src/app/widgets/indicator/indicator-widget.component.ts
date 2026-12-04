@@ -185,7 +185,7 @@ import {
           <g *ngFor="let l of limits">
             <line x1="24" [attr.y1]="flatY(l.r)" x2="104" [attr.y2]="flatY(l.r)" [attr.stroke]="l.color" stroke-width="1.8" stroke-dasharray="5 3"></line>
           </g>
-          <text x="64" y="106" text-anchor="middle" class="ix-val ix-on-liquid" font-size="20" font-weight="800" fill="#fff">{{ (r * 100) | number: '1.0-0' }}%</text>
+          <text x="64" y="106" text-anchor="middle" class="ix-val" [class.ix-on-liquid]="r > .5" [class.ix-off-liquid]="r <= .5" font-size="20" font-weight="800">{{ (r * 100) | number: '1.0-0' }}%</text>
           <text x="154" y="96" text-anchor="middle" class="ix-val" font-size="26" font-weight="800" [attr.fill]="valueColor">{{ text }}</text>
           <text x="154" y="116" text-anchor="middle" class="ix-uom" font-size="12" font-weight="600">{{ cfg.uom }}<tspan *ngIf="trendGlyph"
             dx="4" [attr.fill]="valueColor">{{ trendGlyph }}</tspan></text>
@@ -200,8 +200,8 @@ import {
             <path [attr.d]="waveAt(roundY(r), 10, 210) + ' V170 H10 Z'" class="ix-wave" [attr.fill]="valueColor" fill-opacity=".9"></path>
           </g>
           <circle cx="100" cy="92" r="76" fill="none" [attr.stroke]="valueColor" stroke-width="3" stroke-opacity=".7"></circle>
-          <text x="100" y="94" text-anchor="middle" class="ix-val ix-on-liquid" font-size="30" font-weight="800" fill="#fff">{{ (r * 100) | number: '1.0-0' }}%</text>
-          <text x="100" y="116" text-anchor="middle" class="ix-on-liquid" font-size="12" font-weight="700" fill="#fff">{{ text }} {{ cfg.uom }}<tspan
+          <text x="100" y="94" text-anchor="middle" class="ix-val" [class.ix-on-liquid]="r > .45" [class.ix-off-liquid]="r <= .45" font-size="30" font-weight="800">{{ (r * 100) | number: '1.0-0' }}%</text>
+          <text x="100" y="116" text-anchor="middle" [class.ix-on-liquid]="r > .35" [class.ix-off-liquid]="r <= .35" font-size="12" font-weight="700">{{ text }} {{ cfg.uom }}<tspan
             *ngIf="trendGlyph" dx="4">{{ trendGlyph }}</tspan></text>
           <text x="100" y="190" text-anchor="middle" class="ix-name" font-size="10">{{ cfg.sensorName }}</text>
         </svg>
@@ -303,6 +303,8 @@ import {
     .ix-hub { fill: var(--ion-background-color, #111); stroke: var(--wa-muted, #9aa0a6); stroke-width: 2; }
     .ix-glass-stroke { stroke: #cbd5e1; stroke-opacity: .55; }
     .ix-channel { fill: #0f172a; fill-opacity: .45; }
+    .ix-on-liquid { fill: #fff; }
+    .ix-off-liquid { fill: var(--wa-text, var(--ion-text-color, #1f2328)); }
     .ix-flat-track { fill: color-mix(in srgb, var(--wa-muted, #9aa0a6) 20%, transparent); }
     .ix-on-liquid { paint-order: stroke; stroke: #0b1220; stroke-opacity: .55; stroke-width: 3px; stroke-linejoin: round; }
 

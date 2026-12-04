@@ -117,6 +117,10 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
 
   pickType(def: WidgetDefinition) {
     const draft = this.draft ? changeDraftType(this.draft, def.type) : createDraft(def.type, this.machines, this.existingCount);
+    // la ventana del tipo anterior puede no existir en el nuevo (p. ej. "Última hora" en el mapa de calor)
+    if (def.dateRangeOptions && !def.dateRangeOptions.some(o => o.value === draft.dateRange)) {
+      draft.dateRange = def.defaultDateRange || def.dateRangeOptions[0].value;
+    }
     this.setDraft(draft);
     this.step = 'form';
     this.tab = 'datos';

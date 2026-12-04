@@ -106,7 +106,7 @@
               <button type="button" [class.on]="appearance('cardRadius') === 'inherit'" (click)="setAppearance('cardRadius', 'inherit')"
                 [title]="'Como la organización (' + orgLabel('cardRadius') + ')'">Auto</button>
               <button type="button" *ngFor="let r of radiusOptions" [class.on]="appearance('cardRadius') === r.value" (click)="setAppearance('cardRadius', r.value)" [title]="r.label">
-                <svg viewBox="0 0 24 18"><rect x="3" y="2" width="18" height="14" [attr.rx]="+r.value / 2.5" class="o"></rect></svg>
+                <svg viewBox="0 0 24 18"><rect x="3" y="2" width="18" height="14" [attr.rx]="+r.value / 4" class="o"></rect></svg>
               </button>
             </div>
           </div>

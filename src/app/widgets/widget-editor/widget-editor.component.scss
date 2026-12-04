@@ -132,6 +132,6 @@
 }
 .rule-row { display: flex; align-items: center; gap: 6px; border: 1px solid var(--we-line); background: var(--we-surface); border-radius: 8px; padding: 2px 8px;
   .rule-name { flex: 1 1 120px; min-width: 90px; }
-  .rule-num { flex: 0 0 70px; }
+  .rule-num { flex: 0 0 70px; text-align: center; --padding-start: 0; }
   .rule-sep { color: var(--we-muted); font-size: 12px; }
 }

@@ -98,10 +98,10 @@ import { HEAT_PALETTES, normRules, paletteColor, ruleColor } from '../heatgrid/h
     </svg>
 
     <ng-template #face let-cy="cy" let-r="r">
-      <circle cx="36" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"></circle>
-      <line x1="36" [attr.y1]="cy" x2="36" [attr.y2]="cy - r * 0.75" stroke="currentColor" stroke-width="2" stroke-linecap="round"></line>
-      <line x1="36" [attr.y1]="cy" [attr.x2]="36 + r * 0.45" [attr.y2]="cy + r * 0.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></line>
-      <circle cx="36" [attr.cy]="cy" r="2" fill="currentColor"></circle>
+      <svg:circle cx="36" [attr.cy]="cy" [attr.r]="r" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"></svg:circle>
+      <svg:line x1="36" [attr.y1]="cy" x2="36" [attr.y2]="cy - r * 0.75" stroke="currentColor" stroke-width="2" stroke-linecap="round"></svg:line>
+      <svg:line x1="36" [attr.y1]="cy" [attr.x2]="36 + r * 0.45" [attr.y2]="cy + r * 0.2" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></svg:line>
+      <svg:circle cx="36" [attr.cy]="cy" r="2" fill="currentColor"></svg:circle>
     </ng-template>
   `,
   styles: [`
