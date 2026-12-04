@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Icono del tablero, organización en el encabezado y tablero Catálogo de widgets
+
+- **Icono por tablero**: en *Información* del modal se elige entre 20 iconos (`DashboardIconPickerComponent`, `DASHBOARD_ICONS`); el menú lo muestra en lugar del icono fijo. Se guarda en `settings.icon` (al crear, junto con el estilo; al editar, se leen los ajustes y se vuelven a guardar con el icono). Requiere el backend del mismo día (`byOrganizations` devuelve `icon` y el PUT de ajustes conserva el icono); sin él se ve el icono de siempre.
+- **Organización en el encabezado** del modal (pastilla con selector; al editar solo se muestra): ya no ocupa una tarjeta aparte.
+- Separador: también quita el borde del estilo del tablero (se veía un recuadro con estilos con borde).
+- **Tablero 32 "Catálogo de widgets"** (Planta Demo, datos en la BD; ver bitácora del backend): los 25 tipos de widget con sensores reales, estilo propio *carbono y ámbar* (claro y oscuro), seis secciones con separadores distintos e imagen de plano de planta.
+
 ## 2026-12-04 — Tablero nuevo: estilo inicial y modal sin scroll
 
 - **Estilo del tablero nuevo**: además de *Empezar con*, se elige el estilo: **Como este** (copia `appearance`, `style`, `styleDark` y `view` del tablero abierto; es la opción por defecto si se crea desde un tablero) o cualquiera de los temas (Original, De la app, Índigo, Noche…), con miniatura en el modo actual. Se guarda con `PUT dashboardsGroup/:id/settings` justo después de crear. `themeSettings(t)` en `dashboard-themes.ts` (+ spec) da lo mismo que aplicar el tema en *Configuración del tablero*.

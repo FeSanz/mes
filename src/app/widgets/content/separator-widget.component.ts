@@ -24,7 +24,7 @@ import { safeColor } from './content-utils';
   styles: [`
     :host { display: block; height: 100%; }
     /* Sin tarjeta visible: solo la línea */
-    :host ::ng-deep app-widget-shell.sep-shell > ion-card.shell.shell-headerless { background: transparent !important; --background: transparent !important; box-shadow: none !important; }
+    :host ::ng-deep app-widget-shell.sep-shell > ion-card.shell.shell-headerless { background: transparent !important; --background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
     .sep { flex: 1; display: flex; align-items: center; gap: 12px; width: 100%; height: 100%; min-height: 40px; padding: 0 8px; box-sizing: border-box; }
     .sep.left .sep-line:first-child { flex: 0 0 16px; }
     .sep-line { flex: 1; border-top-width: 2px; border-top-color: var(--sep-color); }

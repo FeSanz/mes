@@ -71,6 +71,7 @@ import { ConfirmDialog } from "primeng/confirmdialog";
 import { Device } from '@capacitor/device';
 import { DashboardTemplatePickerComponent } from './widgets/dashboard-template-picker.component';
 import { DashboardStylePickerComponent } from './widgets/dashboard-style-picker.component';
+import { DashboardIconPickerComponent } from './widgets/dashboard-icon-picker.component';
 import { DASHBOARD_THEMES, themeSettings } from './widgets/dashboard-themes';
 import { addIcons as addDgIcons } from 'ionicons';
 import { colorPaletteOutline } from 'ionicons/icons';
@@ -82,7 +83,7 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, DashboardTemplatePickerComponent, DashboardStylePickerComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent]
 })
 export class AppComponent implements OnInit {
   darkMode = false
@@ -102,6 +103,8 @@ export class AppComponent implements OnInit {
   newDashTemplate = ''
   /** Estilo del tablero nuevo: 'current' (copiar el del tablero abierto) o id de tema. */
   newDashStyle = 'original'
+  /** Icono del tablero en el menú ('' = el de siempre); se guarda en settings.icon. */
+  dashIcon = ''
   /** Tablero abierto (/monitoring/:id) del que se puede copiar el estilo. */
   get currentDashId(): string | null { return /^\/monitoring\/(\d+)/.exec(this.router.url)?.[1] ?? null }
   user: any = {}
@@ -331,6 +334,7 @@ export class AppComponent implements OnInit {
     this.isModalOpen = isOpen
     this.newDashTemplate = ''
     this.newDashStyle = this.currentDashId ? 'current' : 'original'
+    this.dashIcon = ''
     this.dashboardGroupData = {
       group_name: "Dashboard " + (Number(this.dashboardGroups.length) + 1),
       description: "",
@@ -365,9 +369,16 @@ export class AppComponent implements OnInit {
       }
     })
   }
+  /** Cambia solo el icono: se leen los ajustes del tablero y se vuelven a guardar con el icono nuevo. */
+  private async saveDashIcon(id: any) {
+    const cur: any = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + id + '/settings')
+    const settings = cur?.status === 200 && cur.data?.settings ? cur.data.settings : {}
+    const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + id + '/settings', { settings: { ...settings, icon: this.dashIcon } })
+    if (!res || res.status !== 200) this.alerts.Info('No se pudo guardar el icono')
+  }
   /** Guarda en el tablero recién creado el estilo elegido (copia del tablero abierto o un tema). */
   private async applyNewDashStyle(newId: any) {
-    if (!newId || this.newDashStyle === 'original') return
+    if (!newId || (this.newDashStyle === 'original' && !this.dashIcon)) return
     let settings: any = null
     if (this.newDashStyle === 'current') {
       const res: any = this.currentDashId ? await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.currentDashId + '/settings') : null
@@ -379,7 +390,8 @@ export class AppComponent implements OnInit {
       const t = DASHBOARD_THEMES.find(x => x.id === this.newDashStyle)
       if (t) settings = themeSettings(t)
     }
-    if (!settings) return
+    if (!settings && !this.dashIcon) return
+    settings = { ...(settings || {}), icon: this.dashIcon }
     const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + newId + '/settings', { settings })
     if (!res || res.status !== 200) this.alerts.Info('El tablero se creó, pero no se pudo aplicar el estilo')
   }
@@ -396,6 +408,7 @@ export class AppComponent implements OnInit {
   editDashGroup(dashGroup: any) {
     this.dashboardGroupData = JSON.parse(JSON.stringify(dashGroup))
     this.dashboardGroupData.organization_id = Number(this.dashboardGroupData.organization_id)
+    this.dashIcon = dashGroup.icon || ''
     this.isModalOpen = true
     this.dashboardGroupData.isNew = false
   }
@@ -416,10 +429,12 @@ export class AppComponent implements OnInit {
     }
   }
   updateWidgetGroup() {
-    this.api.PutRequestRender('dashboardsGroup/' + this.dashboardGroupData.dashboard_group_id, this.dashboardGroupData).then((response: any) => {
+    const { icon, ...group } = this.dashboardGroupData
+    this.api.PutRequestRender('dashboardsGroup/' + group.dashboard_group_id, group).then(async (response: any) => {
       if (response.errorsExistFlag) {
         this.alerts.Info(response.message);
       } else {
+        if ((icon || '') !== this.dashIcon) await this.saveDashIcon(group.dashboard_group_id)
         this.alerts.Success("Dashboard actualizado");
         this.dashboardGroupData = {
           group_name: "",

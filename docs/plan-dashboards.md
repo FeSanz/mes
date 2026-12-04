@@ -156,6 +156,7 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 - [x] Plantillas de forma y color para banner y separador (2026-12-04).
 - [x] Modal de nuevo/editar tablero con plantillas, tarjetas y botones; guía del menú, botón *Nuevo tablero* y nuevo aspecto del tablero vacío (2026-12-04).
 - [x] Tablero nuevo con estilo inicial (copiar el abierto o un tema) y modal sin scroll (2026-12-04).
+- [x] Icono por tablero en el menú (`settings.icon`), organización en el encabezado del modal y tablero 32 *Catálogo de widgets* (2026-12-04).
 - [x] Barra de navegación en la serie de tiempo para acercar y recortar el periodo (2026-12-03).
 - [x] Mapa de calor nuevo (`heatgrid`) y gráficas de serie de tiempo sin scroll (2026-12-03).
 - [x] Tema automático claro/oscuro: `appearance.theme = 'auto'`, `settings.styleDark` y temas predefinidos en *Estilo* (2026-12-03).

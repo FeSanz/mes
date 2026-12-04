@@ -100,7 +100,7 @@
                             *ngFor="let dashGroup of dashView.items; trackBy: trackByGroup"
                             (click)="GoToDashboards(dashGroup)"
                             [routerLink]="['/monitoring', dashGroup.dashboard_group_id]">
-                            <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
+                            <ion-icon slot="start" [name]="dashGroup.icon || 'stats-chart-outline'"></ion-icon>
                             <ion-label>
                               <h3>{{ dashGroup.group_name }}</h3>
                               <p>{{ dashGroup.organization_name }}</p>
@@ -351,13 +351,22 @@
         <ion-header>
           <ion-toolbar class="dg-toolbar">
             <div class="dg-head">
-              <span class="group-icon-badge"><ion-icon name="stats-chart-outline"></ion-icon></span>
+              <span class="group-icon-badge"><ion-icon [name]="dashIcon || 'stats-chart-outline'"></ion-icon></span>
               <div class="dg-head-text">
                 <strong>{{ dashboardGroupData.isNew ? 'Nuevo tablero' : 'Editar tablero' }}</strong>
                 <small>{{ dashboardGroupData.group_name || 'Sin nombre' }}<ng-container *ngIf="!dashboardGroupData.isNew"> · ID {{ dashboardGroupData.dashboard_group_id }}</ng-container></small>
               </div>
             </div>
             <ion-buttons slot="end">
+              <!-- Organización en el encabezado (2026-12-04): al editar solo se muestra -->
+              <label class="dg-org" [class.locked]="!dashboardGroupData.isNew"
+                [title]="dashboardGroupData.isNew ? 'Organización' : 'La organización no se puede cambiar'">
+                <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+                <ion-select interface="popover" aria-label="Organización" [disabled]="!dashboardGroupData.isNew"
+                  [(ngModel)]="dashboardGroupData.organization_id">
+                  <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
+                </ion-select>
+              </label>
               <ion-button (click)="setOpen(false)">Cerrar</ion-button>
             </ion-buttons>
           </ion-toolbar>
@@ -377,14 +386,8 @@
                   [(ngModel)]="dashboardGroupData.group_name" maxlength="200"></ion-input>
                 <ion-textarea class="dg-field" fill="outline" label="Descripción" labelPlacement="stacked" placeholder="Para qué sirve (opcional)"
                   [(ngModel)]="dashboardGroupData.description" [rows]="2" [counter]="true" maxlength="150"></ion-textarea>
-              </section>
-              <section class="dg-card">
-                <div class="section-title"><ion-icon name="business-outline"></ion-icon> Organización</div>
-                <ion-select class="dg-field" fill="outline" label="Organización" labelPlacement="stacked" interface="popover"
-                  [disabled]="!dashboardGroupData.isNew" [(ngModel)]="dashboardGroupData.organization_id">
-                  <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
-                </ion-select>
-                <ion-note class="group-org-hint" *ngIf="!dashboardGroupData.isNew">No se puede cambiar después de crearlo.</ion-note>
+                <div class="dg-sub">Icono en el menú</div>
+                <app-dashboard-icon-picker [(value)]="dashIcon"></app-dashboard-icon-picker>
               </section>
             </div>
             <section class="dg-card dg-wide" *ngIf="dashboardGroupData.isNew">
