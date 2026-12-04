@@ -3,7 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonMenuButton, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { copyOutline, eyeOffOutline, eyeOutline, menuOutline, checkmarkOutline } from 'ionicons/icons';
+import {
+  alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
+  keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline,
+} from 'ionicons/icons';
 import { Clipboard } from '@capacitor/clipboard';
 import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
@@ -33,12 +36,26 @@ export class ApiDocsPage {
   copied: string | null = null;
   readonly langs: { v: Lang; l: string }[] = [{ v: 'curl', l: 'cURL' }, { v: 'js', l: 'JavaScript' }, { v: 'python', l: 'Python' }, { v: 'esp32', l: 'ESP32' }];
   readonly sections = [
-    { id: 'auth', l: 'Autorización' }, { id: 'http', l: 'Enviar por HTTP' }, { id: 'mqtt', l: 'Enviar por MQTT' },
-    { id: 'cmd', l: 'Recibir comandos' }, { id: 'err', l: 'Errores' },
+    { id: 'auth', l: 'Autorización', icon: 'key-outline' }, { id: 'http', l: 'Enviar por HTTP', icon: 'globe-outline' },
+    { id: 'mqtt', l: 'Enviar por MQTT', icon: 'radio-outline' }, { id: 'cmd', l: 'Recibir comandos', icon: 'git-pull-request-outline' },
+    { id: 'err', l: 'Errores', icon: 'alert-circle-outline' },
+  ];
+  /** k = color de la etiqueta: warn (4xx), bad (5xx / MQTT rechazado). */
+  readonly errors = [
+    { c: '400', k: 'warn', t: 'Faltan campos o el valor no es válido' },
+    { c: '401 / 440', k: 'warn', t: 'Sin sesión / sesión vencida (solo rutas con JWT)' },
+    { c: '403', k: 'warn', t: 'Sin permiso' },
+    { c: '404', k: 'warn', t: 'Token o variable no existe' },
+    { c: '429', k: 'warn', t: 'Demasiado seguido (comandos)' },
+    { c: '500', k: 'bad', t: 'Error del servidor' },
+    { c: 'MQTT CONNACK 4/5', k: 'bad', t: 'Token inválido' },
   ];
 
   constructor(private api: ApiService, public permissions: PermissionsService, private cdr: ChangeDetectorRef) {
-    addIcons({ copyOutline, eyeOffOutline, eyeOutline, menuOutline, checkmarkOutline });
+    addIcons({
+      alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
+      keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline,
+    });
   }
 
   get allowed() { return this.permissions.can('api'); }
@@ -108,6 +125,12 @@ export class ApiDocsPage {
       case 'python': return `import json, paho.mqtt.client as mqtt\n\nc = mqtt.Client(transport="websockets")\nc.username_pw_set("${t}")\n${this.secure ? 'c.tls_set()\n' : ''}c.ws_set_options(path="/mqtt")\nc.on_message = lambda cl, u, m: print(m.topic, json.loads(m.payload))\nc.connect("${this.tcpHost}", ${this.secure ? 443 : (this.host.split(':')[1] || 80)})\nc.subscribe("comandos/${mid}/#")\nc.publish("sensores/${v}/data", json.dumps({"value": 21.5}))\nc.loop_forever()`;
       case 'esp32': return `// ESP-IDF: esp_mqtt_client (soporta WebSocket)\nesp_mqtt_client_config_t cfg = {\n  .broker.address.uri = "${this.wsUrl}",\n  .credentials.username = "${t}",\n};\nesp_mqtt_client_handle_t c = esp_mqtt_client_init(&cfg);\nesp_mqtt_client_start(c);\n// al conectar:\nesp_mqtt_client_subscribe(c, "comandos/${mid}/#", 1);\nesp_mqtt_client_publish(c, "sensores/${v}/data", "{\\"value\\":21.5}", 0, 1, 0);`;
     }
+  }
+
+  /** Etiqueta de la barra del bloque de código. */
+  langLabel(kind: 'http' | 'mqtt'): string {
+    if (kind === 'mqtt' && this.lang === 'curl') return 'Shell · Mosquitto';
+    return { curl: 'Shell · cURL', js: 'JavaScript', python: 'Python', esp32: 'C++ · ESP32' }[this.lang];
   }
 
   async copy(id: string, text: string) {

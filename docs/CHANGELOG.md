@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — API para equipos: legible en 2K, colores y móvil
+
+- Letra que escala con el ancho (14 px en móvil → 17 px en 2K) y ancho máximo de 1640 px (antes 980 px fijos y 14 px).
+- Desde 1200 px: columna lateral fija con la máquina de los ejemplos y el índice; desde 1700 px los dos endpoints van lado a lado.
+- Secciones con ícono de color; endpoints con borde verde (POST); código con barra de lenguaje y botón «Copiar»; etiquetas Obligatorio/Opcional y códigos de respuesta por color (2xx verde, 4xx ámbar, 5xx rojo), con tonos claros en tema oscuro.
+- Tablas con encabezado sombreado y desplazables en móvil; índice en píldoras desplazables; texto secundario más oscuro (mejor contraste).
+- `settings/api-docs/api-docs.page.html|scss|ts`.
+
 ## 2026-12-04 — Login sin recuadros raros
 
 - Los campos iban dentro de `ion-item`, que dibujaban fondo y borde detrás de cada input (y de la fila «Recordarme»). Ahora son campos propios: ícono + input, borde suave y anillo de color al enfocar; sin espaciadores vacíos.
