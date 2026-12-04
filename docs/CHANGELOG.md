@@ -4,7 +4,7 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 ## 2026-12-03 — Borde del menú con brillo, Usuarios a todo lo ancho
 
-- **Borde del menú**: con el menú oculto, al acercar el mouse a la orilla izquierda (a menos de 120 px) aparece un brillo azul **a la altura del mouse**, más intenso entre más cerca. A 28 px (antes 10 px) se abre el menú. Corre fuera de Angular para no recalcular la pantalla en cada movimiento. No aplica en pantallas táctiles.
+- **Borde del menú**: con el menú oculto, al acercar el mouse a la orilla izquierda (a menos de 240 px) aparece un brillo azul **a la altura del mouse**, más intenso entre más cerca. A 70 px (antes 10 px) se abre el menú. Al abrirse no se cierra solo: antes de cerrar se comprueba que el puntero de verdad salió del panel (mientras entra deslizándose, el mouse pasa un instante por el fondo). Corre fuera de Angular para no recalcular la pantalla en cada movimiento. No aplica en pantallas táctiles.
   - `app.component.ts` (`setupEdgeGlow`, `onEdgeMove`, `setGlow`; variables CSS `--gi` y `--gy`), `.menu-glow` en `app.component.scss` (reemplaza `.menu-edge`).
 - **Acordeón**: la línea guía vertical ya no cruza el buscador de tableros: empieza debajo de él.
 - **Usuarios**: sin ancho máximo (antes 2200 px centrado); usa todo el ancho con el mismo margen que Dispositivos y los tableros.

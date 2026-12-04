@@ -461,9 +461,11 @@ export class AppComponent implements OnInit {
   private zone = inject(NgZone);
   private glowEl: HTMLElement | null = null;
   private glowShown = false;
+  /** Última posición X del mouse (para no cerrar el menú si el puntero sigue sobre él). */
+  private mouseX = -1;
   /** Distancia (px) al borde a la que empieza el brillo y a la que se abre el menú. */
-  private static readonly GLOW_FROM = 120;
-  private static readonly OPEN_AT = 28;
+  private static readonly GLOW_FROM = 240;
+  private static readonly OPEN_AT = 70;
 
   /**
    * Con el menú oculto, al acercar el mouse al borde izquierdo aparece un brillo a la altura del
@@ -480,13 +482,14 @@ export class AppComponent implements OnInit {
 
   private onEdgeMove(e: MouseEvent) {
     const x = e.clientX;
+    this.mouseX = x;
     if (this.menuOpen || !this.showMenu || x >= AppComponent.GLOW_FROM) {
       this.setGlow(0);
       this.edgeLeave();
       return;
     }
     const k = 1 - x / AppComponent.GLOW_FROM;
-    this.setGlow(Math.pow(k, 1.5), e.clientY); // curva: tenue lejos, intenso junto a la orilla
+    this.setGlow(Math.pow(k, 1.2), e.clientY); // curva: tenue lejos, intenso junto a la orilla
     if (x <= AppComponent.OPEN_AT) this.edgeEnter(); else this.edgeLeave();
   }
 
@@ -524,6 +527,10 @@ export class AppComponent implements OnInit {
     this.leaveTimer = setTimeout(() => {
       // no cerrar si hay un menú emergente abierto desde el menú (p. ej. el del usuario)
       if (document.querySelector('ion-popover:not(.overlay-hidden)')) return;
+      // al abrirse, el panel entra deslizándose y el mouse pasa un instante por el fondo:
+      // solo se cierra si el puntero de verdad quedó fuera del panel
+      const panel = document.querySelector('ion-menu')?.shadowRoot?.querySelector('.menu-inner');
+      if (panel && this.mouseX >= 0 && this.mouseX <= panel.getBoundingClientRect().right) return;
       this.menuCtrl.close('main');
     }, 350);
   }
