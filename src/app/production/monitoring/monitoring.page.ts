@@ -40,7 +40,7 @@ const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; setti
 /** Ancho inicial (de 12) de los widgets de contenido al crearlos. */
 const CONTENT_WIDTH: Record<string, number> = { banner: 12, separator: 12, clock: 3 };
 import { OrgDashboardSettings, resolveTheme, withOrgDefaults } from 'src/app/widgets/widget-appearance';
-import { DASHBOARD_THEMES, DashboardTheme, matchTheme, pickStyle } from 'src/app/widgets/dashboard-themes';
+import { DASHBOARD_THEMES, DashboardTheme, ThemePreview, matchTheme, pickStyle, themePreview } from 'src/app/widgets/dashboard-themes';
 import { WidgetStyle, pageBackground, sanitizeStyle } from 'src/app/widgets/widget-style';
 import { StyleEditorComponent } from 'src/app/widgets/style-editor/style-editor.component';
 import { DASHBOARD_RANGES, isDashboardRange, supportsDashboardRange } from 'src/app/widgets/dashboard-range';
@@ -49,7 +49,7 @@ import {
 } from 'src/app/widgets/dashboard-transfer';
 import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
 import {
-  DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, ZOOM_MAX, ZOOM_MIN, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
+  DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
 } from 'src/app/widgets/dashboard-settings';
 import { DASHBOARD_TEMPLATES, DashboardTemplate, autoAssign } from 'src/app/widgets/dashboard-templates';
 import { AppearanceFieldsComponent } from 'src/app/widgets/appearance-fields/appearance-fields.component';
@@ -230,7 +230,9 @@ export class MonitoringPage {
     this.machines = []
     this.shouldRefresh = false;*/
   }
+  private viewActive = false;
   ionViewDidEnter() {
+    this.viewActive = true;
     this.GetDasboards()
     if (this.kioskFromUrl && !this.kiosk) this.enterKiosk(false);
   }
@@ -360,6 +362,7 @@ export class MonitoringPage {
     this.layoutStatus = '';
   }
   ionViewWillLeave() {
+    this.viewActive = false;
     this.flushLayout();
     this.editLayout = false;
     if (this.kiosk) this.exitKiosk(false);
@@ -599,6 +602,9 @@ export class MonitoringPage {
   /** Variante que se muestra/edita; sigue el modo de la app salvo que se elija otra en Estilo. */
   styleVariant: 'light' | 'dark' = document.body.classList.contains('dark') ? 'dark' : 'light';
   readonly dashboardThemes = DASHBOARD_THEMES;
+  /** Miniaturas de los temas: modo claro y oscuro lado a lado. */
+  readonly themePreviews: { t: DashboardTheme; modes: ThemePreview[] }[] =
+    DASHBOARD_THEMES.map(t => ({ t, modes: [themePreview(t, false), themePreview(t, true)] }));
   private themeObserver?: MutationObserver;
   /** Apariencia propia del tablero (borrador; claves ausentes = como la organización). */
   dashAppearanceDraft: OrgDashboardSettings = {};
@@ -1261,17 +1267,16 @@ export class MonitoringPage {
     setTimeout(() => this.shouldRefresh = false, 100);
   }
   isFullscreen = false;
+  /** El ícono (isFullscreen) lo actualiza el evento fullscreenchange: así refleja el estado real. */
   enterFullScreen() {
     const el = document.documentElement;
-    this.isFullscreen = true;
 
-    if (el.requestFullscreen) el.requestFullscreen();
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => { });
     else if ((el as any).webkitRequestFullscreen) (el as any).webkitRequestFullscreen();
     else if ((el as any).mozRequestFullScreen) (el as any).mozRequestFullScreen();
     else if ((el as any).msRequestFullscreen) (el as any).msRequestFullscreen();
   }
   exitFullScreen() {
-    this.isFullscreen = false;
 
     if (document.exitFullscreen) document.exitFullscreen();
     else if ((document as any).webkitExitFullscreen) (document as any).webkitExitFullscreen();
@@ -1279,7 +1284,12 @@ export class MonitoringPage {
     else if ((document as any).msExitFullscreen) (document as any).msExitFullscreen();
   }
   toggleFullscreen() {
-    if (!this.isFullscreen) {
+    // Si el navegador ya está en pantalla completa (F11 nativo), el botón no puede salir: se avisa.
+    if (!document.fullscreenElement && this.browserFullscreen()) {
+      this.alerts.Info('Pulsa F11 para salir.', 'Pantalla completa', 4000);
+      return;
+    }
+    if (!document.fullscreenElement) {
       this.enterFullScreen();
     } else {
       this.exitFullScreen();
@@ -1659,12 +1669,18 @@ export class MonitoringPage {
   // ---------------------------------------------------------------- Tamaño de todos los widgets (modo Organizar)
   readonly zoomMin = ZOOM_MIN;
   readonly zoomMax = ZOOM_MAX;
+  readonly zoomStep = ZOOM_STEP;
+  /** Marcas del control (cada paso). */
+  readonly zoomTicks = Array.from({ length: (ZOOM_MAX - ZOOM_MIN) / ZOOM_STEP + 1 }, (_, i) => ZOOM_MIN + i * ZOOM_STEP);
   private zoomTimer: any = null;
   get zoom(): number { return this.dashViewDraft.zoom || 100; }
 
   /** Cambia el alto de fila de todo el tablero (vista previa al instante, se guarda poco después). */
   setZoom(value: any) {
-    this.setDashView('zoom', Number(value));
+    // por pasos de 10 % (50, 60 … 150): el control no deja valores intermedios
+    const z = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(Number(value) / ZOOM_STEP) * ZOOM_STEP));
+    if (z === this.zoom) return;
+    this.setDashView('zoom', z);
     clearTimeout(this.zoomTimer);
     this.zoomTimer = setTimeout(() => this.saveViewQuiet(), 700);
   }
@@ -1685,6 +1701,7 @@ export class MonitoringPage {
 
   @HostListener('window:resize')
   onWindowResize() {
+    this.isFullscreen = !!document.fullscreenElement || this.browserFullscreen();
     clearTimeout(this.resizeCellTimer);
     this.resizeCellTimer = setTimeout(() => {
       const before = this.gridCellHeight;
@@ -1714,6 +1731,20 @@ export class MonitoringPage {
   onEscape() {
     if (this.picking) this.cancelPick();
     else if (this.kiosk) this.exitKiosk();
+  }
+
+  /** F11 hace lo mismo que el botón de pantalla completa (2026-12-03), solo con este tablero en pantalla. */
+  @HostListener('document:keydown', ['$event'])
+  onKeydown(ev: KeyboardEvent) {
+    if (ev.key !== 'F11' || !this.viewActive || this.kiosk) return;
+    ev.preventDefault();
+    this.toggleFullscreen();
+  }
+
+  /** Pantalla completa del navegador (F11 sin pasar por la app, p. ej. con el foco fuera de la página). */
+  private browserFullscreen(): boolean {
+    return window.matchMedia('(display-mode: fullscreen)').matches
+      || (window.innerHeight >= screen.height - 1 && window.innerWidth >= screen.width - 1);
   }
 
   @HostListener('document:fullscreenchange')

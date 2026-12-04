@@ -360,8 +360,9 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'color', key: 'textColor', label: 'Color del texto', tab: 'apariencia' },
       { kind: 'select', key: 'align', label: 'Alineación', tab: 'apariencia', options: ALIGN },
     ],
+    // sin textColor: blanco o negro según el fondo
     defaults: () => ({ title: 'Planta 1', subtitle: 'Resumen de producción', bgType: 'gradient', bgColor: '#1e3a8a',
-      bgColor2: '#0ea5e9', angle: 120, imageMode: 'cover', overlay: 30, textColor: '#ffffff', align: 'left' }),
+      bgColor2: '#0ea5e9', angle: 120, imageMode: 'cover', overlay: 30, align: 'left' }),
   },
   {
     type: 'text', category: 'contenido', label: 'Texto', icon: 'text-outline', defaultColSize: 4,

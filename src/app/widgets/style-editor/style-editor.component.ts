@@ -10,8 +10,8 @@ import { STYLE_SPEC, StyleScope, WidgetStyle, parseCssText, sanitizeStyle, style
 interface Row { key: string; spec: (typeof STYLE_SPEC)[string]; }
 
 /** Solo se muestran cuando su "padre" tiene valor (degradado y ángulo). */
-const DEPENDS: Record<string, string> = { bg2: 'bg', bgAngle: 'bg2', pageBg2: 'pageBg', pageAngle: 'pageBg2' };
-const ORDER = ['pageBg', 'pageBg2', 'pageAngle', 'bg', 'bg2', 'bgAngle', 'textColor', 'mutedColor', 'headerBg', 'headerText',
+const DEPENDS: Record<string, string> = { bg2: 'bg', bgAngle: 'bg2', pageBg2: 'pageBg', pageAngle: 'pageBg2', pagePattern: 'pageBg', pageAccent: 'pagePattern', pageAccent2: 'pagePattern' };
+const ORDER = ['pageBg', 'pageBg2', 'pageAngle', 'pagePattern', 'pageAccent', 'pageAccent2', 'bg', 'bg2', 'bgAngle', 'textColor', 'mutedColor', 'headerBg', 'headerText',
   'borderColor', 'borderWidth', 'radius', 'shadow', 'font', 'titleSize', 'titleWeight', 'padding'];
 
 /**

@@ -1,4 +1,4 @@
-import { WidgetStyle } from './widget-style';
+import { WidgetStyle, pageBackground, sanitizeStyle } from './widget-style';
 
 /**
  * Temas predefinidos del tablero (2026-12-03).
@@ -14,9 +14,22 @@ export interface DashboardTheme {
 }
 
 const base = { headerBg: 'transparent', shadow: 'soft', titleWeight: '700' };
+/** Plantillas con manchas difuminadas: tarjetas translúcidas sobre el fondo. */
+const glass = { headerBg: 'transparent', shadow: 'soft', titleWeight: '600', pagePattern: 'blobs', borderWidth: 1, radius: 16, font: 'sans', titleSize: 12, padding: 10 };
+const glassLight = (page: string, a1: string, a2: string, text: string, muted: string, header: string): WidgetStyle =>
+  ({ ...glass, pageBg: page, pageAccent: a1, pageAccent2: a2, bg: '#ffffffd9', borderColor: '#ffffffb3', textColor: text, mutedColor: muted, headerText: header });
+const glassDark = (page: string, a1: string, a2: string, card: string, text: string, muted: string, header: string): WidgetStyle =>
+  ({ ...glass, pageBg: page, pageAccent: a1, pageAccent2: a2, bg: card, borderColor: '#ffffff14', textColor: text, mutedColor: muted, headerText: header });
 
 export const DASHBOARD_THEMES: DashboardTheme[] = [
   { id: 'original', label: 'Original', light: {}, dark: {} },
+  {
+    // Colores de la app (claro/oscuro), sin barra de color ni bordes.
+    id: 'app',
+    label: 'Según la app',
+    light: { headerBg: 'transparent', borderWidth: 0, shadow: 'soft', radius: 12 },
+    dark: { headerBg: 'transparent', borderWidth: 0, shadow: 'soft', radius: 12 },
+  },
   {
     id: 'noche',
     label: 'Noche',
@@ -55,7 +68,47 @@ export const DASHBOARD_THEMES: DashboardTheme[] = [
       borderColor: '#3f3f46', borderWidth: 1, radius: 8, font: 'condensed', titleSize: 13, padding: 10,
     },
   },
+  {
+    id: 'aurora', label: 'Aurora',
+    light: glassLight('#f5f7fb', '#22d3ee5c', '#a78bfa5c', '#1e293b', '#64748b', '#475569'),
+    dark: glassDark('#0b1020', '#06b6d455', '#8b5cf655', '#141a2ecc', '#e2e8f0', '#94a3b8', '#a5b4fc'),
+  },
+  {
+    id: 'atardecer', label: 'Atardecer',
+    light: glassLight('#fff7f2', '#fb923c5c', '#f472b65c', '#3b1d14', '#8a5a44', '#9a3412'),
+    dark: glassDark('#1a0f14', '#f9731650', '#ec489950', '#2a1820cc', '#fde7dc', '#c9a297', '#fdba74'),
+  },
+  {
+    id: 'oceano', label: 'Océano',
+    light: glassLight('#f0f7ff', '#38bdf85c', '#2563eb5c', '#0c1e3a', '#4b6584', '#1d4ed8'),
+    dark: glassDark('#06121f', '#0ea5e955', '#1d4ed855', '#0d1f33cc', '#e0f2fe', '#7aa5c7', '#7dd3fc'),
+  },
+  {
+    id: 'bosque', label: 'Bosque',
+    light: glassLight('#f3faf5', '#34d3995c', '#a3e6355c', '#14301f', '#4d6b58', '#15803d'),
+    dark: glassDark('#08140d', '#10b98150', '#84cc1640', '#10241acc', '#dcfce7', '#86b39a', '#86efac'),
+  },
 ];
+
+/** Colores para la miniatura de un tema (en el modo indicado). */
+export interface ThemePreview { page: string; card: string; border: string; radius: number; shadow: string; text: string; muted: string; header: string; headerBar: boolean }
+
+export function themePreview(t: DashboardTheme, dark: boolean): ThemePreview {
+  const s = sanitizeStyle(dark && Object.keys(t.dark).length ? t.dark : t.light, 'dashboard').style;
+  const page = pageBackground(s) || (dark ? '#15181d' : '#eef0f4');
+  const card = s['bg'] !== undefined ? (s['bg2'] !== undefined ? `linear-gradient(${s['bgAngle'] ?? 135}deg, ${s['bg']}, ${s['bg2']})` : String(s['bg'])) : (dark ? '#22262e' : '#ffffff');
+  const bw = Number(s['borderWidth'] ?? (s['borderColor'] !== undefined ? 1 : 0));
+  return {
+    page, card,
+    border: bw > 0 ? `1px solid ${s['borderColor'] ?? (dark ? '#ffffff22' : '#00000022')}` : 'none',
+    radius: Math.round(Number(s['radius'] ?? 10) / 3),
+    shadow: s['shadow'] === 'none' ? 'none' : '0 1px 3px rgba(0,0,0,.18)',
+    text: String(s['textColor'] ?? (dark ? '#e8eaed' : '#1f2328')),
+    muted: String(s['mutedColor'] ?? (dark ? '#9aa0a6' : '#6b7280')),
+    header: String(s['headerText'] ?? s['mutedColor'] ?? (dark ? '#9aa0a6' : '#6b7280')),
+    headerBar: t.id === 'original',
+  };
+}
 
 const hasKeys = (s: any) => !!s && typeof s === 'object' && Object.keys(s).length > 0;
 

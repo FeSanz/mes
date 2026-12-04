@@ -466,6 +466,8 @@ export class AppComponent implements OnInit {
   /** Distancia (px) al borde a la que empieza el brillo y a la que se abre el menú. */
   private static readonly GLOW_FROM = 240;
   private static readonly OPEN_AT = 70;
+  /** Apertura del menú (y brillo) al acercar el mouse a la orilla. Desactivada temporalmente (2026-12-03). */
+  private static readonly EDGE_HOVER = false;
 
   /**
    * Con el menú oculto, al acercar el mouse al borde izquierdo aparece un brillo a la altura del
@@ -473,6 +475,7 @@ export class AppComponent implements OnInit {
    * (mousemove no dispara detección de cambios). Solo en equipos con mouse.
    */
   private setupEdgeGlow() {
+    if (!AppComponent.EDGE_HOVER) return;
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     this.zone.runOutsideAngular(() => {
       document.addEventListener('mousemove', (e) => this.onEdgeMove(e), { passive: true });

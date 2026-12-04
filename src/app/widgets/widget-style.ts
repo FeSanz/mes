@@ -40,6 +40,10 @@ export const STYLE_SPEC: Record<string, Spec> = {
   pageBg: { type: 'color', label: 'Fondo del tablero', scope: 'dashboard' },
   pageBg2: { type: 'color', label: 'Fondo 2 del tablero', scope: 'dashboard' },
   pageAngle: { type: 'number', label: 'Ángulo del fondo', min: 0, max: 360, scope: 'dashboard' },
+  // Fondo con manchas difuminadas (2026-12-03)
+  pagePattern: { type: 'enum', label: 'Textura del fondo', values: [{ value: 'none', label: 'Lisa' }, { value: 'blobs', label: 'Manchas difuminadas' }], scope: 'dashboard' },
+  pageAccent: { type: 'color', label: 'Color de manchas 1', scope: 'dashboard' },
+  pageAccent2: { type: 'color', label: 'Color de manchas 2', scope: 'dashboard' },
 };
 
 export type WidgetStyle = Record<string, string | number>;
@@ -188,7 +192,19 @@ export function styleToCss(style: WidgetStyle): { classes: string[]; vars: Recor
 /** Fondo de la página del tablero, o null si el tablero no lo define. */
 export function pageBackground(style: any): string | null {
   const s = sanitizeStyle(style, 'dashboard').style;
-  return s['pageBg'] !== undefined ? bgValue(s['pageBg'], s['pageBg2'], s['pageAngle']) : null;
+  if (s['pageBg'] === undefined) return null;
+  const base = bgValue(s['pageBg'], s['pageBg2'], s['pageAngle']);
+  return s['pagePattern'] === 'blobs' ? blobLayers(s['pageAccent'], s['pageAccent2']) + ', ' + base : base;
+}
+
+/** Manchas difuminadas: degradados radiales suaves en posiciones fijas, alternando los dos colores. */
+const BLOBS: [number, number, number, number][] = [
+  [12, 18, 38, 32], [88, 12, 30, 28], [70, 62, 34, 30], [22, 80, 32, 28], [50, 38, 22, 20], [95, 92, 26, 24],
+];
+export function blobLayers(c1: any, c2: any): string {
+  const a = isColor(c1) ? String(c1) : '#60a5fa55';
+  const b = isColor(c2) ? String(c2) : a;
+  return BLOBS.map(([x, y, w, h], i) => `radial-gradient(${w}% ${h}% at ${x}% ${y}%, ${i % 2 ? b : a} 0%, transparent 70%)`).join(', ');
 }
 
 // ------------------------------------------------------------------ comprobaciones

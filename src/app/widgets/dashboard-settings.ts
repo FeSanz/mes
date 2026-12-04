@@ -16,6 +16,8 @@ export interface DashboardView { density?: Density; refreshSec?: number; fit?: '
 
 export const ZOOM_MIN = 50;
 export const ZOOM_MAX = 150;
+/** Paso del control de tamaño (2026-12-03: de 10 en 10). El backend acepta múltiplos de 5. */
+export const ZOOM_STEP = 10;
 
 export const FIT_OPTIONS: SelectOption[] = [
   { value: 'screen', label: 'Ajustar a la pantalla' }, { value: 'fixed', label: 'Tamaño fijo' },

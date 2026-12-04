@@ -22,6 +22,20 @@
           <ion-icon name="add" slot="start"></ion-icon>
           <span class="tb-label">Agregar widget</span>
         </ion-button>
+        <!-- Al organizar: tamaño de todos los widgets, de 10 en 10 % -->
+        <label class="zoom-ctl" *ngIf="editLayout" title="Tamaño de todos los widgets">
+          <ion-icon name="resize-outline"></ion-icon>
+          <span class="zoom-steps">
+            <input type="range" [min]="zoomMin" [max]="zoomMax" [step]="zoomStep" [value]="zoom" list="zoom-ticks"
+              (input)="setZoom($any($event.target).value)" aria-label="Tamaño de todos los widgets" />
+            <span class="zoom-ticks" aria-hidden="true"><i *ngFor="let t of zoomTicks" [class.mid]="t === 100" [class.on]="t === zoom"></i></span>
+          </span>
+          <datalist id="zoom-ticks"><option *ngFor="let t of zoomTicks" [value]="t"></option></datalist>
+          <span class="zoom-val">{{ zoom }}%</span>
+          <button type="button" class="zoom-reset" *ngIf="zoom !== 100" (click)="setZoom(100)" title="Volver a 100 %" aria-label="Volver a 100 %">
+            <ion-icon name="refresh-outline"></ion-icon>
+          </button>
+        </label>
         <!-- Organizar: mover y cambiar tamaño de los widgets -->
         <ion-button [fill]="editLayout ? 'solid' : 'outline'" [color]="editLayout ? 'success' : undefined" shape="round" class="tb-btn organize-btn"
           [title]="editLayout ? 'Terminar de organizar' : 'Organizar widgets (mover y cambiar tamaño)'"
@@ -75,16 +89,6 @@
       <ion-icon name="move-outline"></ion-icon>
       Modo edición
       <span class="layout-status">{{ layoutStatus }}</span>
-      <label class="zoom-ctl" title="Tamaño de todos los widgets">
-        <ion-icon name="resize-outline"></ion-icon>
-        <span class="zoom-label">Tamaño</span>
-        <input type="range" [min]="zoomMin" [max]="zoomMax" step="5" [value]="zoom" (input)="setZoom($any($event.target).value)"
-          aria-label="Tamaño de todos los widgets" />
-        <span class="zoom-val">{{ zoom }}%</span>
-        <button type="button" class="zoom-reset" *ngIf="zoom !== 100" (click)="setZoom(100)" title="Volver a 100 %" aria-label="Volver a 100 %">
-          <ion-icon name="refresh-outline"></ion-icon>
-        </button>
-      </label>
     </div>
     <app-dashboard-grid #grid [widgets]="mainWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
       [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
@@ -600,15 +604,20 @@
         <div *ngIf="settingsTab === 'style'" class="settings-pane">
           <h3>Tema</h3>
           <div class="theme-picks">
-            <button type="button" *ngFor="let t of dashboardThemes" class="theme-pick" [class.on]="currentThemeId === t.id" (click)="applyDashboardTheme(t)">
-              <span class="theme-swatch">
-                <i [style.background]="t.light['pageBg'] || '#f4f5f8'"><b [style.background]="t.light['bg'] || '#fff'"></b></i>
-                <i [style.background]="t.dark['pageBg'] || '#15181d'"><b [style.background]="t.dark['bg'] || '#1f2329'"></b></i>
+            <button type="button" *ngFor="let it of themePreviews" class="theme-pick" [class.on]="currentThemeId === it.t.id" (click)="applyDashboardTheme(it.t)">
+              <span class="tp-pair">
+                <span class="tp" *ngFor="let p of it.modes" [style.background]="p.page">
+                  <i *ngFor="let k of [0, 1]" class="tp-card" [style.background]="p.card" [style.border]="p.border"
+                    [style.border-radius.px]="p.radius" [style.box-shadow]="p.shadow">
+                    <u [style.background]="p.headerBar ? 'var(--ion-color-primary)' : p.header"></u>
+                    <b [style.background]="p.text"></b><s [style.background]="p.muted"></s>
+                  </i>
+                </span>
               </span>
-              {{ t.label }}
+              {{ it.t.label }}
             </button>
           </div>
-          <p class="theme-hint">Cada tema trae colores para modo claro y oscuro; el tablero cambia con la app.</p>
+          <p class="theme-hint">Cada miniatura: modo claro | modo oscuro. El tablero cambia con la app.</p>
           <h3>Colores para</h3>
           <ion-segment class="variant-seg" [value]="styleVariant" (ionChange)="setStyleVariant($any($event.detail.value))">
             <ion-segment-button value="light"><ion-label>Modo claro</ion-label></ion-segment-button>

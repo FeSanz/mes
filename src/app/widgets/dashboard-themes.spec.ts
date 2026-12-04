@@ -1,5 +1,5 @@
-import { DASHBOARD_THEMES, matchTheme, pickStyle } from './dashboard-themes';
-import { sanitizeStyle } from './widget-style';
+import { DASHBOARD_THEMES, matchTheme, pickStyle, themePreview } from './dashboard-themes';
+import { pageBackground, sanitizeStyle } from './widget-style';
 import { resolveTheme, withOrgDefaults } from './widget-appearance';
 
 describe('dashboard-themes', () => {
@@ -30,5 +30,19 @@ describe('dashboard-themes', () => {
     expect(resolveTheme({ theme: 'auto' }, true).theme).toBe('dark');
     expect(resolveTheme({ theme: 'auto' }, false).theme).toBe('light');
     expect(resolveTheme({ theme: 'dark' }, false).theme).toBe('dark');
+  });
+
+  it('las miniaturas de los temas son distintas entre sí', () => {
+    const sig = (dark: boolean) => DASHBOARD_THEMES.map(t => JSON.stringify(themePreview(t, dark)));
+    expect(new Set(sig(false)).size).toBe(DASHBOARD_THEMES.length);
+    expect(new Set(sig(true)).size).toBe(DASHBOARD_THEMES.length);
+  });
+
+  it('las plantillas con manchas generan degradados radiales sobre el fondo', () => {
+    const aurora = DASHBOARD_THEMES.find(t => t.id === 'aurora')!;
+    const bg = pageBackground(aurora.dark)!;
+    expect(bg.split('radial-gradient').length - 1).toBe(6);
+    expect(bg.endsWith('#0b1020')).toBeTrue();
+    expect(pageBackground({ pageBg: '#fff', pagePattern: 'none' })).toBe('#fff');
   });
 });

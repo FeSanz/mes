@@ -2,6 +2,20 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Temas con vista previa y manchas, banner legible, tamaño en la barra, F11
+
+- **Menú**: se desactivó temporalmente la apertura (y el brillo) al acercar el mouse a la orilla. Se abre con el botón. Para reactivar: `EDGE_HOVER = true` en `app.component.ts`.
+- **Temas del tablero** (*Configuración → Estilo → Tema*):
+  - Cada miniatura muestra el tema de verdad (fondo, tarjetas, bordes, título y texto) en **modo claro | modo oscuro**. Antes todas se veían iguales.
+  - Nuevo **Según la app**: colores de la app (claro/oscuro), sin barra de color ni bordes.
+  - Nuevas plantillas **Aurora, Atardecer, Océano y Bosque**: colores fijos para cada modo de la app, fondo con **manchas difuminadas** y tarjetas translúcidas; texto oscuro en claro y claro en oscuro.
+  - Estilo: nuevas propiedades de tablero `pagePattern` (`none` | `blobs`), `pageAccent` y `pageAccent2` (colores de las manchas), también en el editor de estilo. `pageBackground` las dibuja con 6 degradados radiales.
+  - `widgets/dashboard-themes.ts` (`themePreview`) + spec, `widget-style.ts` (`blobLayers`), `style-editor`, `monitoring.page.*`.
+  - Necesita el backend con las nuevas propiedades; con el anterior la textura se descarta al guardar.
+- **Banner legible**: el color de texto del tema del tablero ya no se impone al banner (era negro sobre azul oscuro en el tablero 30 en modo claro). Sin color elegido, el banner usa blanco o negro según su fondo (con imagen de portada, blanco). Los banners nuevos ya no traen blanco fijo.
+- **Tamaño de widgets**: el control pasó a la barra superior (aparece al pulsar *Organizar*) y va de **10 en 10 %** (50–150) con marcas; no admite valores intermedios.
+- **F11** en un tablero hace lo mismo que el botón de pantalla completa (Fullscreen API). El ícono del botón sigue el estado real (`fullscreenchange`). Si el navegador ya estaba en pantalla completa por su cuenta, el botón avisa que se sale con F11.
+
 ## 2026-12-03 — Gráficas: barra para acercar y recortar el tiempo
 
 - **Barra de navegación** bajo la *Serie de tiempo* (como la de Ubidots): miniatura de todo el periodo con una ventana.

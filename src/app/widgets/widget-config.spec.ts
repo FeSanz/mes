@@ -95,9 +95,10 @@ describe('widget-config', () => {
 
   it('cambiar de tipo no hereda claves propias del tipo anterior', () => {
     const banner = createDraft('banner', machines, 0);
-    expect(banner.params['textColor']).toBe('#ffffff');
+    expect(banner.params['subtitle']).toBe('Resumen de producción');
+    expect(banner.params['textColor']).toBeUndefined(); // sin color fijo: blanco o negro según el fondo
     const text = changeDraftType(banner, 'text');
-    expect(text.params['textColor']).toBeUndefined();
+    expect(text.params['subtitle']).toBeUndefined();
     expect(text.params['title']).toBeUndefined();
     expect(text.params['text']).toContain('Indicaciones');
     expect(text.params['sensors'].length).toBe(1); // las claves comunes se conservan
