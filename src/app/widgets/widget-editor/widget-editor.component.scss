@@ -154,3 +154,10 @@
 .we-name { padding-left: 16px; font-size: 13px; color: var(--we-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 50vw; }
 .we-save { --box-shadow: 0 3px 10px rgba(var(--ion-color-primary-rgb, 56, 128, 255), .35); transition: transform .15s ease; }
 .we-save:hover { transform: translateY(-1px); }
+
+/* Campo del diagrama SCADA (2026-12-04) */
+.scada-field { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 12px;
+  background: rgba(var(--ion-color-primary-rgb), .07);
+  > ion-icon { font-size: 22px; color: var(--ion-color-primary); }
+  > span { flex: 1; font-size: 13px; color: var(--ion-color-medium); }
+}

@@ -49,6 +49,7 @@
 | `alerts` | `AlertsFeedComponent` | `alertsByOrganizations/*` | WS `alerts` + polling |
 | `availability` | `AvailabilityCardComponent` | alertas pendientes/finalizadas | WS `alerts` + polling |
 | `plantmap` | `PlantMapComponent` | organizaciones, máquinas, alertas | WS `alerts` |
+| `scada` | `ScadaWidgetComponent` | `sensorsLatest` (último valor de los sensores del diagrama) | `RealtimeService` por sensor |
 | `metric` *(nuevo)* | `widgets/metric/` | `latestOne` + `series` (60 pts) | WS |
 | `indicator` *(nuevo)* | `widgets/indicator/` | `latestOne` | WS |
 

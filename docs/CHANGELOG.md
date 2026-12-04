@@ -2,6 +2,17 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Widget SCADA: visor animado y editor visual (fases 1 y 2)
+
+- **Widget `scada`** (categoría Mapas): diagrama de proceso en un solo SVG, con datos en vivo (último valor con `latestMany` y suscripción por sensor en `RealtimeService`). Modelo en `parameters.scada` (`version`, `view`, `nodes`, `links`; ver [plan-scada.md](plan-scada.md)).
+- **Símbolos** (estilo plano, salen de `currentColor` y sirven en claro y oscuro): tanque (nivel con oleaje), bomba (rodete que gira), válvula (abierta/cerrada), motor (ventilador con velocidad), valor (tarjeta con unidad), indicador LED y texto. Alarma = marco rojo que parpadea.
+- **Tuberías** entre puertos con trazo ortogonal automático y esquinas redondeadas; flujo animado según un sensor (más caudal, más rápido) o siempre animado.
+- **Reglas puras** (`scada-bindings.ts`): nivel/velocidad por rango, encendido/abierta por umbral, alarma por límites (mayor/menor que), formato del valor.
+- **Pantalla completa** desde el botón del widget.
+- **Editor visual** (botón *Editar diagrama* en Datos del editor de widgets, modal casi a pantalla completa): paleta (clic o arrastrar), mover, girar 90°, cambiar tamaño (los símbolos fijos mantienen proporción), unir puertos con tuberías, selección por área (Shift), imán a cuadrícula, deshacer/rehacer, copiar/pegar/duplicar (también entre widgets), teclas (Ctrl+Z/Y/C/V/D/A, Supr, R, flechas, + − 0), zoom y arrastre del lienzo, panel de propiedades con ligas a sensores y lienzo *Ajustar al contenido*. Cerrar con cambios pide confirmación.
+- **Diagrama de ejemplo** en el tablero 32 (widget 393 *Proceso en vivo (SCADA)*, Planta Demo): tanque de agua, válvula, bomba, compresor y pulmón de aire, motor de la línea, indicador de paro y lecturas, con los sensores 286–298.
+- Archivos: `src/app/widgets/scada/` (`scada-model.ts`, `scada-symbols.ts`, `scada-bindings.ts`, `scada-symbol.component.ts`, `scada-diagram.component.ts`, `scada-widget.component.ts`, `scada-editor.component.*`, `scada.spec.ts`), `widget-registry.ts`, `widget-types.ts` (campo `scada`), `widget-editor.component.*`, `global.scss`. 120 pruebas de widgets en verde.
+
 ## 2026-12-04 — Disponibilidad sin recorte, visor de imagen y propuesta SCADA
 
 - **Disponibilidad**: el brillo del anillo usaba el color del texto (halo gris) y se cortaba en el borde del SVG; ahora usa el color del anillo, suave, y el SVG no recorta (`overflow: visible`). Se quitó la sombra grande al pasar el mouse, que la cuadrícula recortaba.

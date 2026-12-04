@@ -291,6 +291,16 @@
             </ion-button>
           </div>
 
+          <!-- Diagrama SCADA (2026-12-04) -->
+          <div *ngSwitchCase="'scada'" class="field-block">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <div class="scada-field">
+              <ion-icon name="git-network-outline"></ion-icon>
+              <span>{{ scadaSummary }}</span>
+              <ion-button size="small" (click)="scadaOpen = true"><ion-icon slot="start" name="create-outline"></ion-icon> Editar diagrama</ion-button>
+            </div>
+          </div>
+
           <!-- Reglas (heatmap) -->
           <div *ngSwitchCase="'rules'" class="field-block">
             <ion-label color="primary">{{ f.label }}</ion-label>
@@ -354,3 +364,11 @@
     </ion-buttons>
   </ion-toolbar>
 </ion-footer>
+
+<!-- Editor visual del SCADA -->
+<ion-modal [isOpen]="scadaOpen" (didDismiss)="scadaOpen = false" [canDismiss]="scadaCanDismiss" class="scada-editor-modal">
+  <ng-template>
+    <app-scada-editor [value]="draft?.params?.['scada']" [machines]="machines" [title]="draft?.name || 'Diagrama'"
+      (apply)="applyScada($event)" (close)="closeScada()"></app-scada-editor>
+  </ng-template>
+</ion-modal>

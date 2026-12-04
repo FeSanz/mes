@@ -1,14 +1,16 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EquipArtComponent } from '../onoff-art/equip-art.component';
 import {
   IonHeader, IonFooter, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
-  IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner,
+  IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner, IonModal,
 } from '@ionic/angular/standalone';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
-import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline } from 'ionicons/icons';
+import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline } from 'ionicons/icons';
+import { ScadaEditorComponent } from '../scada/scada-editor.component';
+import { ScadaModel, normalizeScada } from '../scada/scada-model';
 import { AssetsService } from 'src/app/services/assets.service';
 import { CATEGORY_LABELS, ConfigField, EditorTab, WidgetDefinition, WidgetPreset } from '../widget-types';
 import { getWidgetDefinition, widgetsByCategory } from '../widget-registry';
@@ -36,7 +38,8 @@ import { contrastText } from '../widget-shell/widget-shell.component';
   host: { class: 'ion-page' },
   imports: [CommonModule, FormsModule, NgxColorsModule, WidgetHostComponent, StyleEditorComponent, EquipArtComponent, PresetThumbComponent,
     IonHeader, IonFooter, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
-    IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner],
+    IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner, IonModal,
+    ScadaEditorComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class WidgetEditorComponent implements OnChanges, OnDestroy {
@@ -69,7 +72,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   private previewTimer: any = null;
 
   constructor(private cdr: ChangeDetectorRef, private assets: AssetsService) {
-    addIcons({ addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline });
+    addIcons({ addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline });
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -86,6 +89,29 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   }
 
   ngOnDestroy() { clearTimeout(this.previewTimer); }
+
+  // ------------------------------------------------------------- SCADA (2026-12-04)
+  scadaOpen = false;
+  @ViewChild(ScadaEditorComponent) scadaEditor?: ScadaEditorComponent;
+  /** Cerrar con Esc o fuera del modal: el editor pregunta si hay cambios (sus botones ya lo resolvieron). */
+  private scadaClosing = false;
+  scadaCanDismiss = async () => {
+    if (this.scadaClosing || !this.scadaEditor?.dirty) { this.scadaClosing = false; return true; }
+    return window.confirm('¿Cerrar el editor sin aplicar los cambios?');
+  };
+  get scadaSummary() {
+    const m = normalizeScada(this.draft?.params['scada']);
+    return `${m.nodes.length} símbolos · ${m.links.length} tuberías`;
+  }
+  applyScada(m: ScadaModel) {
+    if (this.draft) { this.draft.params['scada'] = m; this.changed(); }
+    this.closeScada();
+  }
+  closeScada() {
+    this.scadaClosing = true;
+    this.scadaOpen = false;
+    this.cdr.markForCheck();
+  }
 
   // ------------------------------------------------------------- galería
 

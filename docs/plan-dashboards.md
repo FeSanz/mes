@@ -158,7 +158,8 @@ Cada entrega se valida comparando la respuesta de endpoints existentes antes/des
 - [x] Tablero nuevo con estilo inicial (copiar el abierto o un tema) y modal sin scroll (2026-12-04).
 - [x] Icono por tablero en el menú (`settings.icon`), organización en el encabezado del modal y tablero 32 *Catálogo de widgets* (2026-12-04).
 - [x] Visor con zoom para el widget Imagen y brillo de Disponibilidad sin recorte (2026-12-04).
-- [ ] Widget SCADA: propuesta en [plan-scada.md](plan-scada.md), por decidir fases.
+- [x] Widget SCADA, fases 1 y 2: visor animado con datos en vivo, 7 símbolos, tuberías con flujo y editor visual ([plan-scada.md](plan-scada.md)) (2026-12-04).
+- [ ] Widget SCADA, fases 3–5: detalle al clic y control, más símbolos y plantillas, fondo con imagen, modo TV.
 - [x] Barra de navegación en la serie de tiempo para acercar y recortar el periodo (2026-12-03).
 - [x] Mapa de calor nuevo (`heatgrid`) y gráficas de serie de tiempo sin scroll (2026-12-03).
 - [x] Tema automático claro/oscuro: `appearance.theme = 'auto'`, `settings.styleDark` y temas predefinidos en *Estilo* (2026-12-03).

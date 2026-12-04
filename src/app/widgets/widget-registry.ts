@@ -4,19 +4,20 @@ import {
   calculatorOutline, keypadOutline, barChartOutline, listOutline, notificationsOutline, trendingUpOutline,
   checkmarkCircleOutline, mapOutline, statsChartOutline, pulseOutline,
   imageOutline, textOutline, timeOutline, removeOutline, browsersOutline,
-  toggleOutline, radioButtonOnOutline, optionsOutline,
+  toggleOutline, radioButtonOnOutline, optionsOutline, gitNetworkOutline,
 } from 'ionicons/icons';
 import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition, WidgetPreset } from './widget-types';
 import { ONOFF_ICONS } from './onoff-icons';
 import { SCALE_OPTIONS, canScale } from './widget-scale';
 import { HEAT_PALETTES, paletteGradient } from './heatgrid/heatgrid';
+import { starterScada } from './scada/scada-model';
 
 addIcons({
   analyticsOutline, gridOutline, thermometerOutline, powerOutline, speedometerOutline, beakerOutline,
   calculatorOutline, keypadOutline, barChartOutline, listOutline, notificationsOutline, trendingUpOutline,
   checkmarkCircleOutline, mapOutline, statsChartOutline, pulseOutline,
   imageOutline, textOutline, timeOutline, removeOutline, browsersOutline,
-  toggleOutline, radioButtonOnOutline, optionsOutline,
+  toggleOutline, radioButtonOnOutline, optionsOutline, gitNetworkOutline,
 });
 
 const AGGREGATIONS: SelectOption[] = [
@@ -436,6 +437,16 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     description: 'Estado de la planta.',
     load: () => import('../components/plant-map/plant-map.component').then(m => m.PlantMapComponent),
     fields: [],
+  },
+  {
+    type: 'scada', category: 'mapas', label: 'SCADA', icon: 'git-network-outline', defaultColSize: 8,
+    description: 'Diagrama de proceso animado.',
+    load: () => import('./scada/scada-widget.component').then(m => m.ScadaWidgetComponent),
+    fields: [
+      { kind: 'scada', key: 'scada', label: 'Diagrama', tab: 'datos' },
+      { kind: 'toggle', key: 'showTitle', label: 'Mostrar encabezado', tab: 'apariencia', defaultOn: true },
+    ],
+    defaults: () => ({ scada: starterScada(), showTitle: 'Y' }),
   },
   // ------------------------------------------------------------ Contenido (sin datos de sensores)
   {

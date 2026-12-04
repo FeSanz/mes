@@ -1,6 +1,6 @@
 # Propuesta: widget SCADA (diagrama de proceso animado)
 
-Estado: **propuesta** (2026-12-04), sin código. Un widget más del tablero (`type: 'scada'`) que muestra un diagrama de proceso (tanques, bombas, válvulas, motores, tuberías) con datos en vivo, animado e interactivo, y que se dibuja con un editor visual dentro de la app.
+Estado: **fases 1 y 2 hechas** (2026-12-04): visor animado con datos en vivo y editor visual. Faltan las fases 3–5. Un widget más del tablero (`type: 'scada'`) que muestra un diagrama de proceso (tanques, bombas, válvulas, motores, tuberías) con datos en vivo, animado e interactivo, y que se dibuja con un editor visual dentro de la app.
 
 ## Qué debe lograr
 
@@ -26,10 +26,9 @@ Estado: **propuesta** (2026-12-04), sin código. Un widget más del tablero (`ty
         "action": { "type": "toggle", "sensor_id": 296, "confirm": true } }
     ],
     "links": [
-      { "id": "l1", "from": ["t1", "out"], "to": ["p1", "in"], "points": [[200, 300], [260, 300]],
+      { "id": "l1", "from": ["t1", "out"], "to": ["p1", "in"], "color": "#3b82f6",
         "bind": { "flow": { "sensor_id": 297, "min": 0, "max": 60 } } }
-    ],
-    "labels": [ { "id": "v1", "x": 300, "y": 400, "sensor_id": 294, "format": "0.0 'bar'" } ]
+    ]
   }
   ```
 - **Motor de dibujo**: un solo `<svg>` por widget (Angular, `OnPush`), un `<g>` por nodo. Animaciones con CSS (`stroke-dashoffset` para el flujo, `transform` para el giro), sin librerías pesadas. Con muchos datos: actualizar solo atributos (sin redibujar).
@@ -37,19 +36,54 @@ Estado: **propuesta** (2026-12-04), sin código. Un widget más del tablero (`ty
 - **Catálogo de símbolos** (`scada-symbols.ts`): cada símbolo declara sus puertos (entradas/salidas para tuberías), sus "propiedades animables" (`level`, `run`, `open`, `speed`, `alarm`, `value`) y su SVG. Primer set: tanque (vertical, horizontal, silo), bomba, válvula (2 vías, 3 vías), motor, ventilador, compresor, intercambiador, banda transportadora, sensor/medidor, indicador LED, texto/valor, imagen de fondo.
 - **Editor**: modal a pantalla casi completa (como el visor de imagen): paleta a la izquierda, lienzo al centro (zoom/arrastre con el mismo código del visor), propiedades y ligas a la derecha. Tuberías con trazo ortogonal automático entre puertos y puntos editables.
 
+## Lo implementado (fases 1 y 2)
+
+Código en `src/app/widgets/scada/`:
+
+| Archivo | Qué hace |
+|---|---|
+| `scada-model.ts` | Tipos, `normalizeScada` (descarta tipos desconocidos, ids repetidos y tuberías sueltas), puertos con giro (`portPos`), trazo ortogonal (`routeOrtho`, `pathD`), pegar/borrar, diagrama inicial. |
+| `scada-symbols.ts` | Catálogo: tamaño, si se estira, puertos y propiedades ligables. |
+| `scada-bindings.ts` | Reglas puras: `level`/`speed` por rango (`min`/`max`, 0–100 por defecto), `run`/`open` si el valor es mayor que `above` (0), `alarm` con `above` y/o `below`, flujo de tubería y formato. |
+| `scada-symbol.component.ts` | Dibujo de cada símbolo (`<g scadaSymbol>`), animaciones CSS. |
+| `scada-diagram.component.ts` | Tuberías + símbolos + etiquetas; lo comparten widget y editor. |
+| `scada-widget.component.ts` | Widget: datos en vivo y pantalla completa. En la vista previa del editor, sin datos, se ve animado como demostración. |
+| `scada-editor.component.*` | Editor visual. |
+| `scada.spec.ts` | Pruebas del modelo y las reglas. |
+
+Cambios respecto a la propuesta:
+- Sin arreglo `labels`: los valores y textos son nodos (`value`, `text`).
+- Las tuberías no guardan `points`: se trazan solas entre puertos (al mover un símbolo, se reacomodan). Puntos editables queda para después.
+- Símbolos de la fase 1: tanque, bomba, válvula, motor, valor, LED y texto. Motor, valor, LED y texto no tienen puertos.
+- Sin acciones de control (fase 3).
+
+Ligas por propiedad (`node.bind`):
+
+| Propiedad | Símbolos | Campos |
+|---|---|---|
+| `level` | tanque | `sensor_id`, `min`, `max` |
+| `run` | bomba, motor, LED | `sensor_id`, `above` |
+| `speed` | motor | `sensor_id`, `min`, `max` |
+| `open` | válvula | `sensor_id`, `above` |
+| `value` | valor | `sensor_id`, `decimals`, `unit` |
+| `alarm` | todos menos texto | `sensor_id`, `above`, `below` |
+| `flow` (tubería) | — | `sensor_id`, `min`, `max`, `above`; sin sensor, `always: true` = siempre animado |
+
+Ejemplo en la BD: widget 393 del tablero 32 (Planta Demo).
+
 ## Fases sugeridas
 
-1. **Visor + símbolos base**: modelo, render, 6 símbolos (tanque, bomba, válvula, motor, valor, LED), tuberías con flujo, ligas a sensores y tema claro/oscuro. Diagrama de ejemplo para Planta Demo. *Ya sirve en tableros, editando el JSON desde Avanzado.*
-2. **Editor visual**: paleta, arrastrar/mover/rotar/escalar, unir puertos con tuberías, imán a cuadrícula, deshacer/rehacer, copiar/pegar.
+1. ✅ **Visor + símbolos base**: modelo, render, 6 símbolos (tanque, bomba, válvula, motor, valor, LED), tuberías con flujo, ligas a sensores y tema claro/oscuro. Diagrama de ejemplo para Planta Demo.
+2. ✅ **Editor visual**: paleta, arrastrar/mover/rotar/escalar, unir puertos con tuberías, imán a cuadrícula, deshacer/rehacer, copiar/pegar.
 3. **Interacción y control**: detalle al clic (valor + mini tendencia), acciones de control con confirmación y permisos, alarmas visibles (parpadeo, borde rojo).
 4. **Más símbolos y plantillas**: banda, ventilador, compresor, intercambiador, silos; plantillas de proceso (llenado, compresión de aire, bombeo) y fondo con imagen (plano subido).
 5. **Pulido**: modo TV, rendimiento con 100+ símbolos, exportar como imagen, accesibilidad (teclado y lectores de pantalla).
 
-## Decisiones a tomar
+## Decisiones
 
-- ¿Fase 1 sola primero (rápido de ver en el tablero) o fases 1 y 2 juntas?
-- ¿Control desde el SCADA desde el inicio o solo vista?
-- Estilo de símbolos: **plano moderno** (como la maqueta) o **más realista** (degradados, metal). Se pueden ofrecer ambos como tema del widget.
+- Fases 1 y 2 juntas (decidido 2026-12-04).
+- Estilo **plano moderno** por ahora; un tema "realista" puede sumarse en la fase 4.
+- Pendiente: control desde el SCADA (fase 3).
 
 ## Riesgos
 

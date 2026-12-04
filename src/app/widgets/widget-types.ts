@@ -41,6 +41,7 @@ export type ConfigField = (
   | { kind: 'annotations'; key: 'annotations'; label: string; tab: EditorTab } // anotaciones eje Y (chart)
   | { kind: 'segment'; key: string; label: string; tab: EditorTab; options: SelectOption[] } // como select, en botones
   | { kind: 'swatches'; key: string; label: string; tab: EditorTab; options: (SelectOption & { css: string })[] } // muestras de color
+  | { kind: 'scada'; key: 'scada'; label: string; tab: EditorTab }           // diagrama SCADA (abre el editor visual)
 ) & {
   /** Mostrar el campo solo cuando otro parámetro tiene uno de estos valores. */
   showWhen?: { key: string; in: any[] };

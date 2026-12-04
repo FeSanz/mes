@@ -314,3 +314,6 @@ ion-modal.dashgroup-modal.dg-new { --width: min(940px, 96vw); --height: min(640p
 
 /* Visor del widget Imagen (2026-12-04) */
 ion-modal.image-viewer-modal { --width: 96vw; --height: 92vh; --border-radius: 16px; --background: #0d0f13; }
+/* SCADA (2026-12-04): editor visual y vista a pantalla completa */
+ion-modal.scada-editor-modal { --width: 97vw; --height: 94vh; --border-radius: 16px; }
+ion-modal.scada-full-modal { --width: 96vw; --height: 92vh; --border-radius: 16px; }
