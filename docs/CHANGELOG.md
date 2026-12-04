@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-03 — Tableros: temas claro/oscuro
+
+- **Tema automático**: nueva opción *Automático (como la app)* en *Tema de los widgets* (tablero u organización). El tablero cambia solo al pasar la app de claro a oscuro.
+- **Temas predefinidos** (*Configuración del tablero → Estilo → Tema*): Original, Noche, Limpio (sin bordes) y Grafito. Cada uno trae colores para modo claro **y** oscuro, pone el tema en Automático y el encabezado sin color. Se marca el que coincide con lo guardado.
+- **Colores para Modo claro / Modo oscuro**: el editor de estilo edita una u otra variante y muestra la vista previa de esa variante. Se guardan en `settings.style` y `settings.styleDark` (vacío = usa los del claro).
+  - `widgets/dashboard-themes.ts` (+ spec), `widget-appearance.ts` (`'auto'`, `resolveTheme`), `appearance-fields`, `monitoring.page` (`styleDrafts`, `styleVariant`, `applyDashboardTheme`; `MutationObserver` sobre la clase `dark` del body).
+  - Necesita el backend con `styleDark`/`auto`; con el anterior se ve pero se pierde al guardar.
+- **Planta Demo**: el tablero 30 usa *Noche* (claro y oscuro). Nuevo tablero 31 *Monitoreo de planta (compacto)*: tema *Limpio*, sin bordes, widgets de 2 columnas (6 por fila) y densidad compacta.
+
 ## 2026-12-03 — Borde del menú con brillo, Usuarios a todo lo ancho
 
 - **Borde del menú**: con el menú oculto, al acercar el mouse a la orilla izquierda (a menos de 240 px) aparece un brillo azul **a la altura del mouse**, más intenso entre más cerca. A 70 px (antes 10 px) se abre el menú. Al abrirse no se cierra solo: antes de cerrar se comprueba que el puntero de verdad salió del panel (mientras entra deslizándose, el mouse pasa un instante por el fondo). Corre fuera de Angular para no recalcular la pantalla en cada movimiento. No aplica en pantallas táctiles.

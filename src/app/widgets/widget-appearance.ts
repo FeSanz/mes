@@ -11,7 +11,8 @@
  * "Apariencia de widgets"), así funciona también con los 14 widgets anteriores sin modificarlos.
  */
 
-export type WidgetTheme = 'light' | 'dark';
+/** 'auto' = según el modo claro/oscuro de la app (lo resuelve el tablero con resolveTheme). */
+export type WidgetTheme = 'light' | 'dark' | 'auto';
 export type HeaderStyle = 'color' | 'none';
 export type TitleAlign = 'left' | 'center';
 
@@ -27,7 +28,7 @@ export interface OrgDashboardSettings {
 }
 
 export interface EffectiveAppearance {
-  theme: WidgetTheme;
+  theme: 'light' | 'dark';
   widgetBg: string;
   cardRadius: number;
   headerStyle: HeaderStyle;
@@ -52,7 +53,7 @@ const clampRadius = (v: number) => Math.min(Math.max(Math.round(v), 0), 32);
 export function withOrgDefaults(org: OrgDashboardSettings | null | undefined): Required<OrgDashboardSettings> {
   const o = org || {};
   return {
-    theme: o.theme === 'dark' ? 'dark' : 'light',
+    theme: o.theme === 'dark' || o.theme === 'auto' ? o.theme : 'light',
     dashboardBg: typeof o.dashboardBg === 'string' ? o.dashboardBg : '',
     widgetBg: typeof o.widgetBg === 'string' ? o.widgetBg : '',
     cardRadius: num(o.cardRadius) === null ? DEFAULT_ORG_SETTINGS.cardRadius : clampRadius(num(o.cardRadius)!),
@@ -61,13 +62,18 @@ export function withOrgDefaults(org: OrgDashboardSettings | null | undefined): R
   };
 }
 
+/** Cambia 'auto' por 'light'/'dark' según el modo de la app. */
+export function resolveTheme<T extends OrgDashboardSettings>(a: T, appDark: boolean): T {
+  return a?.theme === 'auto' ? { ...a, theme: appDark ? 'dark' : 'light' } : a;
+}
+
 /** Apariencia final de un widget: lo del widget si lo define, si no lo de la organización. */
 export function resolveAppearance(params: Record<string, any> | null | undefined, org: OrgDashboardSettings | null | undefined): EffectiveAppearance {
   const o = withOrgDefaults(org);
   const p = params || {};
   const radius = num(p['cardRadius']);
   return {
-    theme: o.theme,
+    theme: o.theme === 'dark' ? 'dark' : 'light',
     widgetBg: o.widgetBg,
     cardRadius: radius === null ? o.cardRadius : clampRadius(radius),
     headerStyle: p['headerStyle'] === 'color' || p['headerStyle'] === 'none' ? p['headerStyle'] : o.headerStyle,

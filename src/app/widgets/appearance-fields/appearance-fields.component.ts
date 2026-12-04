@@ -21,6 +21,7 @@ import { OrgDashboardSettings } from '../widget-appearance';
     <ion-item>
       <ion-select label="Tema de los widgets" interface="popover" [ngModel]="val('theme')" (ngModelChange)="set('theme', $event)">
         <ion-select-option *ngIf="inherit" value="">{{ inheritLabel }}</ion-select-option>
+        <ion-select-option value="auto">Automático (como la app)</ion-select-option>
         <ion-select-option value="light">Claro</ion-select-option>
         <ion-select-option value="dark">Oscuro</ion-select-option>
       </ion-select>

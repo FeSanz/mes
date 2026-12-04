@@ -598,7 +598,24 @@
 
         <!-- Estilo personalizado que heredan los widgets -->
         <div *ngIf="settingsTab === 'style'" class="settings-pane">
-          <app-style-editor scope="dashboard" [value]="dashboardStyleDraft" (styleChange)="setDashboardStyle($event)"></app-style-editor>
+          <h3>Tema</h3>
+          <div class="theme-picks">
+            <button type="button" *ngFor="let t of dashboardThemes" class="theme-pick" [class.on]="currentThemeId === t.id" (click)="applyDashboardTheme(t)">
+              <span class="theme-swatch">
+                <i [style.background]="t.light['pageBg'] || '#f4f5f8'"><b [style.background]="t.light['bg'] || '#fff'"></b></i>
+                <i [style.background]="t.dark['pageBg'] || '#15181d'"><b [style.background]="t.dark['bg'] || '#1f2329'"></b></i>
+              </span>
+              {{ t.label }}
+            </button>
+          </div>
+          <p class="theme-hint">Cada tema trae colores para modo claro y oscuro; el tablero cambia con la app.</p>
+          <h3>Colores para</h3>
+          <ion-segment class="variant-seg" [value]="styleVariant" (ionChange)="setStyleVariant($any($event.detail.value))">
+            <ion-segment-button value="light"><ion-label>Modo claro</ion-label></ion-segment-button>
+            <ion-segment-button value="dark"><ion-label>Modo oscuro</ion-label></ion-segment-button>
+          </ion-segment>
+          <p class="theme-hint" *ngIf="styleVariant === 'dark' && !(styleDrafts.dark | keyvalue)?.length">Sin colores propios: usa los del modo claro.</p>
+          <app-style-editor scope="dashboard" [value]="styleDrafts[styleVariant]" (styleChange)="setDashboardStyle($event)"></app-style-editor>
         </div>
 
         <div class="org-actions" *ngIf="settingsTab === 'board' || settingsTab === 'style'">

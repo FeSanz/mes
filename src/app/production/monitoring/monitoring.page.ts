@@ -39,7 +39,8 @@ const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; setti
 
 /** Ancho inicial (de 12) de los widgets de contenido al crearlos. */
 const CONTENT_WIDTH: Record<string, number> = { banner: 12, separator: 12, clock: 3 };
-import { OrgDashboardSettings, withOrgDefaults } from 'src/app/widgets/widget-appearance';
+import { OrgDashboardSettings, resolveTheme, withOrgDefaults } from 'src/app/widgets/widget-appearance';
+import { DASHBOARD_THEMES, DashboardTheme, matchTheme, pickStyle } from 'src/app/widgets/dashboard-themes';
 import { WidgetStyle, pageBackground, sanitizeStyle } from 'src/app/widgets/widget-style';
 import { StyleEditorComponent } from 'src/app/widgets/style-editor/style-editor.component';
 import { DASHBOARD_RANGES, isDashboardRange, supportsDashboardRange } from 'src/app/widgets/dashboard-range';
@@ -184,6 +185,7 @@ export class MonitoringPage {
     this.id = this.route.snapshot.paramMap.get('groupId');
     this.readKioskParams();
     this.dashRange = this.initialRange();
+    this.watchAppTheme();
     // Si Angular reutiliza la página al cambiar de tablero (/monitoring/:id), se recarga aquí.
     this.route.paramMap.subscribe(pm => {
       const gid = pm.get('groupId');
@@ -591,7 +593,13 @@ export class MonitoringPage {
   dashboardStyleDraft: WidgetStyle = {};
   dashboardSettingsAvailable = true;
   savingDashboardSettings = false;
-  private savedDashboardSettings: { appearance: OrgDashboardSettings; style: WidgetStyle; view: DashboardView } = { appearance: {}, style: {}, view: {} };
+  private savedDashboardSettings: { appearance: OrgDashboardSettings; style: WidgetStyle; styleDark: WidgetStyle; view: DashboardView } = { appearance: {}, style: {}, styleDark: {}, view: {} };
+  /** Borradores de estilo: claro (settings.style) y oscuro (settings.styleDark, vacío = usa el claro). */
+  styleDrafts: { light: WidgetStyle; dark: WidgetStyle } = { light: {}, dark: {} };
+  /** Variante que se muestra/edita; sigue el modo de la app salvo que se elija otra en Estilo. */
+  styleVariant: 'light' | 'dark' = document.body.classList.contains('dark') ? 'dark' : 'light';
+  readonly dashboardThemes = DASHBOARD_THEMES;
+  private themeObserver?: MutationObserver;
   /** Apariencia propia del tablero (borrador; claves ausentes = como la organización). */
   dashAppearanceDraft: OrgDashboardSettings = {};
   /** Densidad y recarga (borrador con vista previa). */
@@ -610,11 +618,52 @@ export class MonitoringPage {
   settingsTab: 'board' | 'style' | 'org' | 'bulk' = 'board';
 
   private recomputeAppearance() {
-    this.pageAppearance = mergeAppearance(this.orgSettings, this.dashAppearanceDraft);
+    this.pageAppearance = resolveTheme(mergeAppearance(this.orgSettings, this.dashAppearanceDraft), this.styleVariant === 'dark');
+  }
+
+  /** Sigue el modo claro/oscuro de la app (clase dark del body). */
+  private watchAppTheme() {
+    this.themeObserver = new MutationObserver(() => {
+      const v = document.body.classList.contains('dark') ? 'dark' : 'light';
+      if (v !== this.styleVariant) this.setStyleVariant(v);
+    });
+    this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  ngOnDestroy() {
+    this.themeObserver?.disconnect();
+  }
+
+  /** Muestra (y edita) el estilo claro u oscuro. */
+  setStyleVariant(v: 'light' | 'dark') {
+    this.styleVariant = v;
+    this.recomputeAppearance();
+    this.applyStyleVariant();
+  }
+
+  private applyStyleVariant() {
+    const s = pickStyle(this.styleDrafts.light, this.styleDrafts.dark, this.styleVariant === 'dark');
+    this.dashboardStyleDraft = s;
+    this.dashboardStyle = sanitizeStyle(s, 'widget').style; // sin pageBg*: eso solo pinta el fondo de la página
+    this.changeDetector.detectChanges();
+  }
+
+  /** Tema predefinido que coincide con los borradores (null = personalizado). */
+  get currentThemeId(): string | null {
+    return matchTheme(this.styleDrafts.light, this.styleDrafts.dark);
+  }
+
+  /** Aplica un tema predefinido: ambos juegos de colores, tema automático y encabezado sin color. */
+  applyDashboardTheme(t: DashboardTheme) {
+    const original = t.id === 'original';
+    this.styleDrafts = { light: { ...t.light }, dark: { ...t.dark } };
+    this.dashAppearanceDraft = compactAppearance({ ...this.dashAppearanceDraft, theme: original ? '' : 'auto', headerStyle: original ? '' : 'none' });
+    this.recomputeAppearance();
+    this.applyStyleVariant();
   }
 
   private parseGroupSettings(s: any) {
-    return { appearance: compactAppearance(s?.appearance), style: s?.style || {}, view: sanitizeView(s?.view) };
+    return { appearance: compactAppearance(s?.appearance), style: s?.style || {}, styleDark: s?.styleDark || {}, view: sanitizeView(s?.view) };
   }
 
   setDashAppearance(a: OrgDashboardSettings) {
@@ -648,6 +697,7 @@ export class MonitoringPage {
 
   /** Descarta los borradores de tablero (estilo, apariencia y vista). */
   resetDashboardSettings() {
+    this.styleVariant = document.body.classList.contains('dark') ? 'dark' : 'light';
     this.dashAppearanceDraft = { ...this.savedDashboardSettings.appearance };
     this.dashViewDraft = { ...this.savedDashboardSettings.view };
     this.recomputeAppearance();
@@ -688,20 +738,21 @@ export class MonitoringPage {
   }
 
   setDashboardStyle(style: WidgetStyle) {
-    this.dashboardStyleDraft = style;
-    this.dashboardStyle = sanitizeStyle(style, 'widget').style; // sin pageBg*: eso solo pinta el fondo de la página
-    this.changeDetector.detectChanges();
+    this.styleDrafts = { ...this.styleDrafts, [this.styleVariant]: style };
+    this.applyStyleVariant();
   }
 
   resetDashboardStyle() {
-    this.setDashboardStyle(sanitizeStyle(this.savedDashboardSettings.style, 'dashboard').style);
+    const saved = this.savedDashboardSettings;
+    this.styleDrafts = { light: sanitizeStyle(saved.style, 'dashboard').style, dark: sanitizeStyle(saved.styleDark, 'dashboard').style };
+    this.applyStyleVariant();
   }
 
   async saveDashboardSettings() {
     if (!this.id || this.savingDashboardSettings) return;
     this.savingDashboardSettings = true;
     try {
-      const settings = { appearance: this.dashAppearanceDraft, style: this.dashboardStyleDraft, view: this.dashViewDraft };
+      const settings = { appearance: this.dashAppearanceDraft, style: this.styleDrafts.light, styleDark: this.styleDrafts.dark, view: this.dashViewDraft };
       const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/settings', { settings });
       if (res && res.status === 200 && !res.data?.errorsExistFlag) {
         this.savedDashboardSettings = this.parseGroupSettings(res.data.settings);
@@ -1305,6 +1356,7 @@ export class MonitoringPage {
     this.dashboardLoaded = false;
     this.dashboardStyle = {};
     this.dashboardStyleDraft = {};
+    this.styleDrafts = { light: {}, dark: {} };
     if (!this.kiosk) this.dashRange = this.initialRange();
     this.GetDasboards();
     if (updateUrl) this.kiosk ? this.updateKioskUrl() : this.location.replaceState('/monitoring/' + this.id);
@@ -1621,7 +1673,7 @@ export class MonitoringPage {
   private async saveViewQuiet() {
     if (!this.id || !this.dashboardSettingsAvailable || !this.canEditLayout) return;
     const saved = this.savedDashboardSettings;
-    const settings = { appearance: saved.appearance, style: saved.style, view: this.dashViewDraft };
+    const settings = { appearance: saved.appearance, style: saved.style, styleDark: saved.styleDark, view: this.dashViewDraft };
     const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/settings', { settings });
     if (res && res.status === 200 && !res.data?.errorsExistFlag) {
       this.savedDashboardSettings = { ...saved, view: sanitizeView(res.data.settings?.view) };
