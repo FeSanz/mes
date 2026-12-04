@@ -131,17 +131,23 @@ export class UsersPage implements OnInit {
   async load() {
     if (!this.company?.CompanyId) return;
     this.loading = true;
-    const [u, o] = await Promise.all([
-      this.api.GetRequestRenderQuiet('users?company_id=' + this.company.CompanyId),
-      this.api.GetRequestRenderQuiet('organizations/' + this.company.CompanyId),
-    ]);
-    this.users = u?.data?.items || [];
-    this.organizations = (o?.data?.items || []).map((x: any) => ({ ...x, OrganizationId: Number(x.OrganizationId) }));
-    if (this.isSuperAdmin) await this.loadAdminOrgs();
-    if (this.canSeeRoles) await this.loadRoles();
-    this.buildViews();
-    this.loading = false;
-    this.cd.detectChanges();
+    try {
+      const [u, o] = await Promise.all([
+        this.api.GetRequestRenderQuiet('users?company_id=' + this.company.CompanyId),
+        this.api.GetRequestRenderQuiet('organizations/' + this.company.CompanyId),
+      ]);
+      this.users = u?.data?.items || [];
+      this.organizations = (o?.data?.items || []).map((x: any) => ({ ...x, OrganizationId: Number(x.OrganizationId) }));
+      // Lo secundario no debe dejar la tabla oculta si falla
+      if (this.isSuperAdmin) await this.loadAdminOrgs().catch(() => { });
+      if (this.canSeeRoles) await this.loadRoles().catch(() => { });
+      this.buildViews();
+    } catch (e) {
+      console.error('Usuarios: error al cargar', e);
+    } finally {
+      this.loading = false;
+      this.cd.detectChanges();
+    }
   }
 
   async loadRoles() {

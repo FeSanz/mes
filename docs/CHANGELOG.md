@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Usuarios: la tabla siempre aparece
+
+- Si falla la carga de roles u organizaciones, la tabla de usuarios se muestra igual (antes quedaba oculta). `settings/users/users.page.ts` (`load` con try/finally).
+- Revisado con sesión nueva en local: Usuarios (16) y gráficas del tablero cargan bien. Lo que fallaba venía de una sesión guardada dañada (localStorage apuntando a Render); se corrige al volver a entrar.
+
 ## 2026-12-04 — Servidor local por defecto al correr en local
 
 - Corriendo en local, sin elección guardada, la app usa el backend local (`localhost:3000`); «Servidor remoto» solo si se activa en el login. Antes el valor por defecto era Render, que aún no tiene esta versión y bloquea (CORS) las llamadas desde localhost: no cargaban usuarios ni gráficas y el login fallaba.
