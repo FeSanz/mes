@@ -1,64 +1,36 @@
-<ion-header [translucent]="true" class="ion-no-border" style="display: none;">
-  <ion-toolbar>
-    <ion-title>Inicio de sesión</ion-title>
-  </ion-toolbar>
-</ion-header>
+<ion-content [fullscreen]="true" class="lg-content">
+  <div class="lg-wrap">
+    <form class="lg-card" autocomplete="on" (submit)="$event.preventDefault()">
+      <div class="lg-avatar"><ion-icon name="person-outline" aria-hidden="true"></ion-icon></div>
+      <h1>Iniciar sesión</h1>
+      <p class="lg-sub">Entra con tu correo</p>
 
-<ion-content class="ion-padding" [fullscreen]="true" style="--offset-top: 0 !important;">
-  <div class="login-container">
-    <ion-card class="login-card"><br>
-      <ion-card-header>
-        <ion-card-title class="login-title ion-text-center">Login</ion-card-title>
-      </ion-card-header>
+      <label class="lg-field">
+        <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+        <ion-input placeholder="Correo" type="email" aria-label="Correo" [(ngModel)]="username" name="username"
+          autocomplete="username" inputmode="email"></ion-input>
+      </label>
 
-      <div class="avatar-container">
-        <ion-avatar class="login-avatar">
-          <ion-icon name="person-outline" size="large"></ion-icon>
-          <!--<img src="assets/icon/mes_logo_white_l.png" alt="avatar">-->
-        </ion-avatar>
+      <label class="lg-field">
+        <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
+        <ion-input placeholder="Contraseña" type="password" aria-label="Contraseña" [(ngModel)]="password" name="password"
+          autocomplete="current-password" (keyup.enter)="LogIn()">
+          <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+        </ion-input>
+      </label>
+
+      <div class="lg-row">
+        <ion-checkbox labelPlacement="end" justify="start" [(ngModel)]="authRemember" name="remember">Recordarme</ion-checkbox>
+        <span class="lg-forgot">Olvidé mi contraseña</span>
       </div>
 
-      <ion-card-content>
-        <ion-item lines="none" class="invisible">
-          <ion-input placeholder="Usuario" type="email" fill="outline" [(ngModel)]="username" name="username"
-            autocomplete="username">
-            <ion-icon name="person-outline" slot="start" aria-hidden="true" color="white"></ion-icon>
-          </ion-input>
-        </ion-item>
-        <ion-item lines="none" class="invisible">
-          <ion-input placeholder="Contraseña" type="password" fill="outline" [(ngModel)]="password" name="password"
-            autocomplete="current-password">
-            <ion-icon name="lock-closed-outline" slot="start" aria-hidden="true" color="white"></ion-icon>
-            <ion-input-password-toggle slot="end" color="white"
-              style="--color: white; --placeholder-color: rgba(255, 255, 255, 0.5);"></ion-input-password-toggle>
-          </ion-input>
-        </ion-item>
-        <ion-item lines="none" class="invisible">
-          <ion-checkbox justify="end" [(ngModel)]="authRemember" color="primary"><span
-              style="color: var(--ion-color-white)">Recordarme</span>
-          </ion-checkbox>
-        </ion-item>
-        <ion-item lines="none" class="invisible"> </ion-item>
-        <ion-button expand="block" class="login-btn" (click)="LogIn()">Iniciar sesión</ion-button>
+      <ion-button expand="block" class="lg-btn" [disabled]="busy" (click)="LogIn()">{{ busy ? 'Entrando…' : 'Iniciar sesión' }}</ion-button>
 
-        <div class="forgot-password ion-text-center">
-          <ion-text color="medium">Olvidé mi contraseña</ion-text>
-        </div>
-
-        <ion-item lines="none" class="invisible"> </ion-item>
-        <div class="signup ion-text-center">
-          <ion-text style="color: white">No eres miembro 
-            <strong>            
-              <a class="signup-link" href="/setup-page" style="color: #007bff; cursor: pointer;">Regístrate ahora</a>
-            </strong>
-          </ion-text>
-        </div>
-      </ion-card-content>
-    </ion-card>
+      <p class="lg-signup">¿No eres miembro? <a href="/setup-page">Regístrate</a></p>
+    </form>
   </div>
-  <ion-item lines="none" class="bottom-toggle">
-    <ion-toggle [(ngModel)]="remoteServer" slot="end" (ionChange)="ChangeServerMode()" color="primary">
-      Servidor remoto
-    </ion-toggle>
-  </ion-item>
+
+  <div class="lg-server">
+    <ion-toggle [(ngModel)]="remoteServer" (ionChange)="ChangeServerMode()" labelPlacement="start">Servidor remoto</ion-toggle>
+  </div>
 </ion-content>

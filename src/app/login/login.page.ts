@@ -21,7 +21,7 @@ import {
   IonAvatar
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { businessOutline, lockClosedOutline, personOutline } from 'ionicons/icons';
+import { businessOutline, lockClosedOutline, mailOutline, personOutline } from 'ionicons/icons';
 import { ApiService } from '../services/api.service';
 import { NavController } from '@ionic/angular';
 import { EndpointsService } from '../services/endpoints.service';
@@ -43,6 +43,8 @@ export class LoginPage {
   password: string = ""
   authRemember: boolean = false
   remoteServer = true
+  /** Evita dos envíos seguidos (clic + Enter). */
+  busy = false
 
   constructor(private api: ApiService, 
     private navCtrl: NavController, 
@@ -50,7 +52,7 @@ export class LoginPage {
     private alerts: AlertsService, 
     private app: AppComponent, 
     private ws: WebSocketService) {
-    addIcons({ businessOutline, personOutline, lockClosedOutline });
+    addIcons({ businessOutline, personOutline, lockClosedOutline, mailOutline });
     this.authRemember = localStorage.getItem("authRemember") == "true" ? true : false
     this.remoteServer = localStorage.getItem('remoteServer') == 'false' ? false : true
     const credentials: any = this.authRemember ? this.GetCredentials() : {}
@@ -60,7 +62,10 @@ export class LoginPage {
   }
 
   LogIn() {
+    if (this.busy) return;
+    this.busy = true;
     this.api.AuthRequestDatabase('login', this.username, this.password).then((response: any) => {//obtener resultado del intento de login
+      this.busy = false;
       if (response.errorsExistFlag) {
         this.alerts.Info(response.message);
       } else {
@@ -76,7 +81,7 @@ export class LoginPage {
         this.alerts.Success("Bienvenido")
         this.app.SaveLogin(response.items, this.username)
       }
-    })
+    }).catch(() => { this.busy = false; })
   }
 
   GetCredentials() {//Retorna el usuario y contraseña

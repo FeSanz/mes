@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Login sin recuadros raros
+
+- Los campos iban dentro de `ion-item`, que dibujaban fondo y borde detrás de cada input (y de la fila «Recordarme»). Ahora son campos propios: ícono + input, borde suave y anillo de color al enfocar; sin espaciadores vacíos.
+- Tarjeta de vidrio oscura, título «Iniciar sesión», Recordarme y «Olvidé mi contraseña» en una fila, «Servidor remoto» como píldora abajo a la derecha. Ojo de la contraseña en blanco; autorrelleno sin fondo amarillo.
+- Enter en la contraseña entra; el botón se bloquea mientras responde («Entrando…») para no enviar dos veces.
+- `login/login.page.html|scss|ts`.
+
 ## 2026-12-04 — Usuarios: permisos por usuario, colores por rol y pestañas nuevas
 
 - Tabla: columna **Permisos** (un ícono por área con acceso; gris Ver, azul Editar, verde Admin; punto amarillo = ajuste del usuario). Rol, avatar y filtros con el **color de su rol** (plantillas con color fijo, roles propios por id).
