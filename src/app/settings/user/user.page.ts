@@ -1,124 +1,24 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton, IonButtons, IonIcon, IonButton,
-  IonAvatar, IonList, IonItem, IonLabel, IonBadge, IonItemDivider, IonToggle
-} from '@ionic/angular/standalone';
+import { Component, ViewChild } from '@angular/core';
+import { IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton, IonButtons, IonIcon, IonButton } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import {
-  menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
-  sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline
-} from 'ionicons/icons';
-import { APP_THEMES, AppTheme, ThemeService } from 'src/app/services/theme.service';
+import { menuOutline } from 'ionicons/icons';
 import { ToggleMenu } from 'src/app/models/design';
-import { ApiService } from 'src/app/services/api.service';
-import { AlertsService } from 'src/app/services/alerts.service';
-import { PermissionsService } from 'src/app/services/permissions.service';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+import { ProfilePanelComponent } from './profile-panel.component';
 
-const ROLE_LABELS: Record<string, string> = {
-  SuperAdmin: 'Super Administrador',
-  Admin: 'Administrador',
-  Viewer: 'Visualizador',
-  Andon: 'Andon',
-  AccessManager: 'Gestor de accesos'
-};
-
-const ROLE_COLORS: Record<string, string> = {
-  SuperAdmin: 'danger',
-  Admin: 'primary',
-  Viewer: 'medium',
-  Andon: 'warning',
-  AccessManager: 'tertiary'
-};
-
+/** Página de perfil: el contenido vive en `ProfilePanelComponent` (también se abre en modal desde el menú). */
 @Component({
   selector: 'app-user',
   templateUrl: './user.page.html',
   styleUrls: ['./user.page.scss'],
   standalone: true,
-  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonMenuButton, IonButtons,
-    IonIcon, IonButton, IonAvatar, IonList, IonItem, IonLabel, IonBadge, IonItemDivider, IonToggle]
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton, IonButtons, IonIcon, IonButton, ProfilePanelComponent]
 })
 export class UserPage {
-
-  userData: any = {};
-  organizationSelected: any;
-  user: any = {};
-
-  /** Plantillas del tema general con sus colores de muestra (claro / oscuro). */
-  readonly themes = APP_THEMES.map(t => ({ t, light: this.swatch(t, false), dark: this.swatch(t, true) }));
-
-  /** Notificaciones de la compañía (ALERTS_FLAG, PUSH_FLAG, EMAIL_FLAG). Antes vivían en la pantalla Ajustes. */
-  notif: { alerts?: any; push?: any; email?: any } = {};
-
-  constructor(public theme: ThemeService, private api: ApiService, private alerts: AlertsService, private permissions: PermissionsService) {
-    addIcons({ menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
-      sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline });
-    this.LoadUserData();
-  }
-
-  ionViewDidEnter() {
-    this.LoadUserData();
-    this.loadNotif();
-  }
-
-  get canNotif(): boolean { return this.permissions.canDo('events', 'edit', !this.permissions.isViewer()); }
-  on(s: any): boolean { return s?.Value === true || s?.Value === 'true'; }
-
-  async loadNotif() {
-    const id = this.userData?.Company?.CompanyId;
-    if (!id || !this.canNotif) return;
-    const r: any = await this.api.GetRequestRenderQuiet('settings/' + id);
-    const items: any[] = r?.data?.items || [];
-    const by = (n: string) => items.find(x => x.Name === n);
-    this.notif = { alerts: by('ALERTS_FLAG'), push: by('PUSH_FLAG'), email: by('EMAIL_FLAG') };
-  }
-
-  async setNotif(s: any, ev: any) {
-    const value = !!ev.detail.checked, prev = s.Value;
-    s.Value = value;
-    const r: any = await this.api.PutRequestRenderQuiet('alerts/settings/update', { setting_id: s.SettingId, value, username: this.userData.Name });
-    if (r?.status !== 200 || r.data?.errorsExistFlag) { s.Value = prev; this.alerts.Error('No se pudo guardar.'); }
-  }
-
-  /** Colores de la miniatura (Clásico = los de siempre). */
-  private swatch(t: AppTheme, dark: boolean) {
-    const p = dark ? t.dark : t.light;
-    return p ? { primary: p.primary, back: p.back, card: p.card, menu: p.menu }
-      : dark ? { primary: '#3880ff', back: '#1e1e2f', card: '#27293d', menu: '#2c2f3e' } : { primary: '#0054e9', back: '#f4f5f8', card: '#ffffff', menu: '#fafafa' };
-  }
-
-  LoadUserData() {
-    this.userData = JSON.parse(String(localStorage.getItem('userData') || '{}'));
-    this.organizationSelected = localStorage.getItem('organizationSelected')
-      ? JSON.parse(localStorage.getItem('organizationSelected')!)
-      : this.userData.Company?.Organizations?.[0];
-    this.user = this.userData;
-
-  }
-
-  SelectOrganization(org: any) {
-    this.organizationSelected = org;
-    localStorage.setItem('organizationSelected', JSON.stringify(org));
-  }
-
-  get roleLabel(): string {
-    return ROLE_LABELS[this.user.Role] || this.user.Role || 'Sin rol';
-  }
-
-  get roleColor(): string {
-    return ROLE_COLORS[this.user.Role] || 'medium';
-  }
-
-  get organizations(): any[] {
-    return this.user.Company?.Organizations || [];
-  }
-
-  isSelectedOrganization(org: any): boolean {
-    return org.OrganizationId === this.organizationSelected?.OrganizationId;
-  }
-
+  @ViewChild(ProfilePanelComponent) panel?: ProfilePanelComponent;
   protected readonly ToggleMenu = ToggleMenu;
+
+  constructor() { addIcons({ menuOutline }); }
+
+  ionViewDidEnter() { this.panel?.refresh(); }
 }

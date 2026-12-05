@@ -71,6 +71,14 @@ ion-menu {
     justify-content: center;
   }
 
+  // Avatar con iniciales y el color del tema (2026-12-04)
+  .user-avatar {
+    flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 16px; font-weight: 700; letter-spacing: .02em; color: #fff;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .12));
+    border: 1.5px solid rgba(255, 255, 255, .55);
+  }
+
   .user-details {
     flex: 1;
 
@@ -95,8 +103,10 @@ ion-menu {
 
     ion-icon {
       color: white;
-      font-size: 18px;
+      font-size: 20px;
     }
+
+    &:hover ion-icon { color: #fecaca; }
   }
 }
 

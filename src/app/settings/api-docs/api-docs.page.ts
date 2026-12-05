@@ -5,7 +5,7 @@ import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonMenuButton, I
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
-  keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline,
+  keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline,
 } from 'ionicons/icons';
 import { Clipboard } from '@capacitor/clipboard';
 import { ToggleMenu } from 'src/app/models/design';
@@ -18,6 +18,7 @@ type Lang = 'curl' | 'js' | 'python' | 'esp32';
 /**
  * Documentación de la API para integrar equipos (2026-12-04): cómo mandar valores por HTTP o MQTT,
  * recibir comandos, cuerpos, autorización y errores. Los ejemplos se llenan con la máquina elegida.
+ * Solo documenta lo que puede hacer el dispositivo con su token; «Guía para IA» lo junta todo en Markdown.
  * Requiere permiso "API" (el token de la máquina es una credencial).
  */
 @Component({
@@ -44,8 +45,6 @@ export class ApiDocsPage {
   /** k = color de la etiqueta: warn (4xx), bad (5xx / MQTT rechazado). */
   readonly errors = [
     { c: '400', k: 'warn', t: 'Faltan campos o el valor no es válido' },
-    { c: '401 / 440', k: 'warn', t: 'Sin sesión / sesión vencida (solo rutas con JWT)' },
-    { c: '403', k: 'warn', t: 'Sin permiso' },
     { c: '404', k: 'warn', t: 'Token o variable no existe' },
     { c: '429', k: 'warn', t: 'Demasiado seguido (comandos)' },
     { c: '500', k: 'bad', t: 'Error del servidor' },
@@ -55,7 +54,7 @@ export class ApiDocsPage {
   constructor(private api: ApiService, public permissions: PermissionsService, private cdr: ChangeDetectorRef) {
     addIcons({
       alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
-      keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline,
+      keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline,
     });
   }
 
@@ -143,6 +142,92 @@ export class ApiDocsPage {
   /** Copiar siempre lleva el token real (si hay máquina elegida). */
   copyExample(kind: 'http' | 'mqtt') { this.copy(kind, this.example(kind, this.token)); }
   copyBody(which: '1' | 'n') { this.copy('b' + which, which === '1' ? this.body1(this.token) : this.bodyN(this.token)); }
+
+  // ------------------------------------------------------------ guía en Markdown (para un agente de IA)
+  aiWithToken = false;
+
+  /** Todo lo que puede hacer el dispositivo, en un solo texto con sus datos reales. */
+  guide(withToken: boolean): string {
+    const t = withToken ? this.token : '<TOKEN_DEL_DISPOSITIVO>';
+    const m = this.machine, mid = this.machineIdNum, keep = this.lang;
+    const ex = (kind: 'http' | 'mqtt', lang: Lang) => { this.lang = lang; const out = this.example(kind, t); this.lang = keep; return out; };
+    const sensors = (m?.sensors || []).map((x: any) => `| \`${x.var || x.sensor_var || ''}\` | ${x.sensor_name || ''} | ${x.uom || x.sensor_uom || ''} |`).join('\n');
+    const F = '```';
+    return [
+      `# API para dispositivos — ${m?.machine_name || 'dispositivo'}`,
+      '',
+      'Guía para programar un equipo (ESP32, PLC, gateway, script) que envía lecturas y recibe comandos. Solo incluye lo que el dispositivo puede hacer con su token.',
+      '',
+      '## Datos',
+      `- Base HTTP: \`${this.apiBase}\``,
+      `- MQTT por WebSocket: \`${this.wsUrl}\` (subprotocolo \`mqtt\`)`,
+      `- MQTT por TCP: \`${this.tcpHost}:1883\` (solo servidor propio o red local)`,
+      `- ID del dispositivo: \`${mid}\``,
+      `- Token: \`${t}\`` + (withToken ? ' (secreto: no publicarlo)' : ' (pedirlo al usuario; está en Dispositivos)'),
+      '',
+      '## Sensores (variables)',
+      sensors ? '| Variable | Nombre | Unidad |\n|---|---|---|\n' + sensors : `Variables de ejemplo: ${this.vars.join(', ')}`,
+      '',
+      'En `/sensorsData` y en el lote MQTT, una variable nueva crea el sensor.',
+      '',
+      '## Autorización',
+      '- HTTP: el token va en el cuerpo JSON (`token`). No se usan cabeceras de autorización.',
+      '- MQTT: el token es el **usuario** al conectar; contraseña vacía.',
+      '',
+      '## HTTP',
+      '### POST /sensorData — un valor',
+      F + 'json', this.body1(t), F,
+      '- `token`, `sensor_var`, `value` (número): obligatorios. `comment`: opcional.',
+      '- 201 `{ "errorsExistFlag": false }` · 400 faltan campos · 404 token o variable no existen.',
+      '',
+      '### POST /sensorsData — varios valores',
+      F + 'json', this.bodyN(t), F,
+      '- 200 con `items: [{ sensor_var, status }]` · 404 token no existe.',
+      '',
+      '### Ejemplos',
+      F + 'bash', ex('http', 'curl'), F,
+      F + 'python', ex('http', 'python'), F,
+      F + 'cpp', ex('http', 'esp32'), F,
+      '',
+      '## MQTT',
+      '| Topic | Cuerpo |',
+      '|---|---|',
+      `| \`sensores/<variable>/data\` | \`${this.mqttPayload}\` |`,
+      `| \`sensores/batch/<id>\` | \`${this.mqttBatch}\` |`,
+      '',
+      F + 'javascript', ex('mqtt', 'js'), F,
+      F + 'python', ex('mqtt', 'python'), F,
+      F + 'c', ex('mqtt', 'esp32'), F,
+      '',
+      '## Recibir comandos',
+      `1. Conectar por MQTT con el token.`,
+      `2. Suscribirse a \`comandos/${mid}/#\` (o \`comandos/${mid}/<variable>\`).`,
+      `3. Llega: \`${this.cmdPayload}\``,
+      '4. Aplicar el valor y reportarlo como dato normal del mismo sensor (así se confirma en pantalla).',
+      '',
+      'Un dispositivo no puede escuchar comandos de otro ni publicar en `comandos/`.',
+      '',
+      '## Errores',
+      ...this.errors.map(e => `- **${e.c}**: ${e.t}`),
+      '',
+      'Todas las respuestas HTTP traen `errorsExistFlag` y `message`.',
+      '',
+      '## Buenas prácticas',
+      '- Enviar valores numéricos; reintentar con espera creciente si hay 5xx o se cae la red.',
+      '- Preferir el lote cuando hay varios sensores; no enviar más seguido de lo necesario (1 s o más).',
+      '- En MQTT, reconectar y volver a suscribirse a los comandos.',
+      '',
+    ].join('\n');
+  }
+  copyGuide() { this.copy('ai', this.guide(this.aiWithToken)); }
+  downloadGuide() {
+    const blob = new Blob([this.guide(this.aiWithToken)], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `api-dispositivo-${this.machineIdNum}.md`.replace(/[<>]/g, '');
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
 
   go(id: string) { document.getElementById('ad-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }

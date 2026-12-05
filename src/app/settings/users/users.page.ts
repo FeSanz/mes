@@ -15,8 +15,12 @@ import {
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
   personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
   gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
-  codeSlashOutline
+  codeSlashOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
+  cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
+  schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline
 } from 'ionicons/icons';
+import { resizeImageFile } from 'src/app/models/image-resize';
+import { OrgMapComponent, parseCoordinates } from './org-map.component';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
@@ -35,7 +39,9 @@ import { PermArea, PermLevel } from 'src/app/services/permissions.service';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
 interface OrgForm {
-  mode: 'new' | 'members';
+  mode: 'new' | 'members' | 'edit';
+  icon?: string | null;
+  image?: string | null;
   organization_id?: number;
   code: string;
   name: string;
@@ -49,7 +55,7 @@ interface OrgForm {
   templateUrl: './users.page.html',
   styleUrls: ['./users.page.scss'],
   standalone: true,
-  imports: [ThemeToggleComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
+  imports: [ThemeToggleComponent, OrgMapComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
     IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
 })
 export class UsersPage implements OnInit {
@@ -111,7 +117,9 @@ export class UsersPage implements OnInit {
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
       personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
       gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
-      codeSlashOutline, add, warningOutline
+      codeSlashOutline, add, warningOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
+      cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
+      schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline
     });
     try { this.company = JSON.parse(String(localStorage.getItem('userData'))).Company || {}; } catch { this.company = {}; }
     breakpoints.observe([Breakpoints.Handset]).subscribe(r => this.isSmallScreen = r.matches);
@@ -295,8 +303,8 @@ export class UsersPage implements OnInit {
     if (this.orgForm.mode === 'new') {
       if (!this.orgForm.code.trim()) e['code'] = 'Escribe un código';
       else if (this.adminOrgs.some(o => String(o.Code).toUpperCase() === this.orgForm.code.trim().toUpperCase())) e['code'] = 'Ese código ya existe';
-      if (!this.orgForm.name.trim()) e['name'] = 'Escribe el nombre';
     }
+    if (this.orgForm.mode !== 'members' && !this.orgForm.name.trim()) e['name'] = 'Escribe el nombre';
     return e;
   }
   orgErr(key: string): string { return this.orgTouched ? (this.orgErrors[key] || '') : ''; }
@@ -304,6 +312,33 @@ export class UsersPage implements OnInit {
   openNewOrg() {
     this.orgForm = { ...this.emptyOrgForm(), userIds: this.myUserId ? [this.myUserId] : [] };
     this.openOrgModal();
+  }
+
+  /** Vista de organizaciones: tarjetas o mapa (se recuerda). */
+  orgView: 'cards' | 'map' = localStorage.getItem('orgView') === 'map' ? 'map' : 'cards';
+  setOrgView(v: 'cards' | 'map') { this.orgView = v; localStorage.setItem('orgView', v); }
+  get orgsWithoutPlace(): any[] { return this.adminOrgs.filter(o => !parseCoordinates(o.Coordinates)); }
+
+  readonly orgIcons = ['business-outline', 'storefront-outline', 'home-outline', 'construct-outline', 'build-outline', 'hammer-outline', 'cog-outline',
+    'hardware-chip-outline', 'server-outline', 'flask-outline', 'beaker-outline', 'medkit-outline', 'leaf-outline', 'water-outline', 'flash-outline',
+    'flame-outline', 'snow-outline', 'cube-outline', 'archive-outline', 'layers-outline', 'restaurant-outline', 'shirt-outline', 'car-outline',
+    'airplane-outline', 'boat-outline', 'school-outline', 'earth-outline'];
+
+  openEditOrg(org: any) {
+    this.orgForm = { mode: 'edit', organization_id: org.OrganizationId, code: org.Code, name: org.Name, location: org.Location || '',
+      work_method: org.WorkMethod || '', icon: org.Icon || null, image: org.Image || null, userIds: [...(org.UserIds || [])] };
+    this.openOrgModal();
+  }
+
+  /** La imagen se reduce a 256 px antes de guardarla. */
+  async onOrgImage(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try { this.orgForm = { ...this.orgForm, image: await resizeImageFile(file, 256) }; }
+    catch (e: any) { this.alerts.Info(e?.message || 'No se pudo usar la imagen'); }
+    this.cd.detectChanges();
   }
 
   openMembers(org: any) {
@@ -324,14 +359,17 @@ export class UsersPage implements OnInit {
     if (Object.keys(this.orgErrors).length || this.saving) return;
     this.saving = true;
     const f = this.orgForm;
+    const look = { icon: f.image ? null : (f.icon || null), image: f.image || null };
     const r = f.mode === 'new'
       ? await this.api.PostRequestRenderQuiet('admin/organizations', {
-        code: f.code, name: f.name, location: f.location, work_method: f.work_method, user_ids: f.userIds })
+        code: f.code, name: f.name, location: f.location, work_method: f.work_method, user_ids: f.userIds, ...look })
+      : f.mode === 'edit'
+      ? await this.api.PutRequestRenderQuiet('admin/organizations/' + f.organization_id, { name: f.name, location: f.location, work_method: f.work_method, ...look })
       : await this.api.PutRequestRenderQuiet('admin/organizations/' + f.organization_id + '/members', { user_ids: f.userIds });
     this.saving = false;
     if (r && r.status < 300 && !r.data?.errorsExistFlag) {
       const kept: number[] = r.data?.kept_only_org || [];
-      this.alerts.Success(f.mode === 'new' ? 'Organización creada' : 'Miembros actualizados');
+      this.alerts.Success(f.mode === 'new' ? 'Organización creada' : f.mode === 'edit' ? 'Organización actualizada' : 'Miembros actualizados');
       if (kept.length) this.alerts.Info(kept.length + ' usuario(s) se quedaron: es su única organización');
       this.orgModalOpen = false;
       await this.refreshSession();

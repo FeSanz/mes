@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — API para equipos, perfil en modal y organizaciones con icono y mapa
+- **API para equipos** (`settings/api-docs`): usa todo el ancho (en 2K las secciones van en dos columnas), el selector de dispositivo ya no se sale, y solo documenta **lo que puede hacer el dispositivo** con su token (se quitó lo de sesión/JWT). **Guía para IA**: copia o descarga un Markdown con los datos reales del dispositivo elegido (URLs, variables, cuerpos, ejemplos, comandos, errores), con o sin token.
+- **Perfil en modal ancho** (`settings/user/profile-panel.component`): cuenta a la izquierda, apariencia y notificaciones a la derecha. El avatar son las **iniciales con el color del tema**. La ruta `/settings/user` sigue funcionando con el mismo panel.
+- **Menú**: el usuario abre el perfil; a su lado, **botón directo de salir** (ya no hay tres puntos).
+- **Organizaciones** (Usuarios → Organizaciones): vista **Tarjetas** o **Mapa** (las que tienen coordenadas; las demás se listan debajo), con **icono** a elegir o **imagen** subida (se reduce a 256 px). Editar nombre, ubicación y método desde la tarjeta (`PUT /admin/organizations/:id`).
+
 ## 2026-12-04 — Widgets: globos al pasar el puntero, plantillas de gráfica, texto con editor partido y SCADA ampliado
 - **Interacción** (`widgets/widget-tip.directive.ts`, `[appWidgetTip]`): al pasar el puntero (o tocar) el dibujo se resalta y sale un globo con el valor, estado, límites y hora. En indicadores (bomba, tanque, termómetro, motor…), on/off, métrica, contador, mapa de calor y **cada símbolo del SCADA**.
 - **Tooltip y menú de las gráficas** con los colores del tema (antes fondo blanco con texto blanco en oscuro) — `global.scss`.

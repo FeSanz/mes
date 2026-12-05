@@ -25,8 +25,8 @@ const LABEL_BELOW = new Set(['tank', 'silo', 'pump', 'valve', 'motor', 'fan', 'c
         <ng-container [ngSwitch]="l.style || ''">
           <!-- Línea / señal: un solo trazo delgado -->
           <svg:path *ngSwitchCase="'line'" class="sc-thin" [attr.d]="d" [attr.stroke-width]="thin(l)" [style.stroke]="l.color || null"></svg:path>
-          <svg:path *ngSwitchCase="'signal'" class="sc-thin sc-signal" [class.sc-signal-on]="links[l.id]?.dur" [attr.d]="d" [attr.stroke-width]="thin(l)"
-            [style.stroke]="l.color || null" [style.animation-duration]="(links[l.id]?.dur || 1) + 's'"></svg:path>
+          <svg:path *ngSwitchCase="'signal'" class="sc-thin sc-signal" [class.sc-signal-on]="links[l.id].dur" [attr.d]="d" [attr.stroke-width]="thin(l)"
+            [style.stroke]="l.color || null" [style.animation-duration]="(links[l.id].dur || 1) + 's'"></svg:path>
           <!-- Ducto: ancho y hueco -->
           <ng-container *ngSwitchCase="'duct'">
             <svg:path class="sc-pipe-out sc-duct-out" [attr.d]="d" [attr.stroke-width]="(l.width || 10) * 2 + 4" [style.stroke]="l.color || null"></svg:path>

@@ -36,12 +36,12 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [x] Varios sensores / dispositivo completo; distintas vistas si aporta; exportación a criterio; tamaño de tabla a criterio.
 
 ## F. APIs para equipos
-- [ ] En 2K el contenido queda centrado con márgenes: usar el ancho. El selector «Máquina» se sale del contenedor.
-- [ ] Documentación de endpoints **solo de lo que puede hacer el dispositivo**, con ejemplos; apta para dársela a un agente de IA. Mantener el selector de dispositivo que rellena los ejemplos.
+- [x] En 2K el contenido queda centrado con márgenes: usar el ancho. El selector «Máquina» se sale del contenedor.
+- [x] Documentación de endpoints **solo de lo que puede hacer el dispositivo**, con ejemplos; apta para dársela a un agente de IA. Mantener el selector de dispositivo que rellena los ejemplos.
 
 ## G. Perfil y menú
-- [ ] Perfil de usuario en un **modal ancho** (no página); cambiar la imagen de persona y que contraste con el tema.
-- [ ] En el menú, en vez de los 3 puntos + popover, botón directo de **cerrar sesión**.
+- [x] Perfil de usuario en un **modal ancho** (no página); cambiar la imagen de persona y que contraste con el tema.
+- [x] En el menú, en vez de los 3 puntos + popover, botón directo de **cerrar sesión**.
 
 ## H. KPIs, alertas y fallas (hechos sin IA: rehacer apariencia)
 - [ ] KPIs: organización, periodo y filtros bien distribuidos; selección fácil de máquinas; por periodos; indicadores correctos (OEE, disponibilidad, rendimiento, calidad, MTBF, MTTR…); plantilla general no configurable.
@@ -50,7 +50,7 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [ ] Que KPIs/alertas/fallas puedan usarse en tableros (widgets con sus límites).
 
 ## I. Organizaciones (settings/users)
-- [ ] Ver organizaciones en **tarjetas o en mapa** (si tienen latitud/longitud), con su icono; icono editable o imagen subida (reducirla para que quepa).
+- [x] Ver organizaciones en **tarjetas o en mapa** (si tienen latitud/longitud), con su icono; icono editable o imagen subida (reducirla para que quepa).
 
 ## J. Notificaciones, correos y contraseñas
 - [ ] Notificaciones en el móvil en segundo plano: revisar que sigan funcionando y que se vean bien.

@@ -16,9 +16,9 @@
     <aside class="ad-side">
       <section class="ad-card ad-pick">
         <label>
-          <span>Máquina de los ejemplos</span>
+          <span>Dispositivo de los ejemplos</span>
           <select [(ngModel)]="machineId">
-            <option *ngIf="!machines.length" value="">Sin máquinas con token</option>
+            <option *ngIf="!machines.length" value="">Sin dispositivos con token</option>
             <option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }} · ID {{ m.machine_id }}</option>
           </select>
         </label>
@@ -34,6 +34,16 @@
         <p class="ad-vars" *ngIf="machine"><span>Variables</span><code *ngFor="let v of vars">{{ v }}</code></p>
       </section>
 
+      <!-- Guía completa en Markdown: para pegarla a un agente de IA o guardarla con el firmware -->
+      <section class="ad-card ad-ai">
+        <div class="ad-ai-head"><ion-icon name="sparkles-outline"></ion-icon><b>Guía para IA</b></div>
+        <label class="ad-check"><input type="checkbox" [(ngModel)]="aiWithToken"> Incluir el token</label>
+        <div class="ad-ai-btns">
+          <button type="button" (click)="copyGuide()"><ion-icon [name]="copied === 'ai' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'ai' ? 'Copiada' : 'Copiar' }}</button>
+          <button type="button" (click)="downloadGuide()"><ion-icon name="download-outline"></ion-icon>.md</button>
+        </div>
+      </section>
+
       <nav class="ad-nav" aria-label="Secciones">
         <button type="button" *ngFor="let s of sections" (click)="go(s.id)">
           <ion-icon [name]="s.icon" aria-hidden="true"></ion-icon><span>{{ s.l }}</span>
@@ -47,12 +57,12 @@
         <h2><span class="ad-ico c-auth"><ion-icon name="key-outline"></ion-icon></span>Autorización</h2>
         <div class="ad-tw">
           <table class="ad-table">
-            <tr><th>Quién</th><th>Cómo</th></tr>
-            <tr><td>Equipo (sensor, PLC, ESP32)</td><td><b>Token de la máquina</b>: en el cuerpo (<code>token</code>) por HTTP o como <b>usuario</b> en MQTT. Se ve en Dispositivos.</td></tr>
-            <tr><td>Aplicación o script de usuario</td><td><code>Authorization: Bearer &lt;JWT&gt;</code> que da <code>POST /login</code>. Vence: responde 440.</td></tr>
+            <tr><th>Canal</th><th>Dónde va el token del dispositivo</th></tr>
+            <tr><td>HTTP</td><td>En el cuerpo JSON: <code>"token"</code>. Sin cabeceras de autorización.</td></tr>
+            <tr><td>MQTT</td><td>Como <b>usuario</b> al conectar (contraseña vacía).</td></tr>
           </table>
         </div>
-        <p class="ad-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>El token identifica a la máquina: el equipo solo puede escribir en sus sensores y recibir sus comandos. No lo compartas.</span></p>
+        <p class="ad-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>El token está en Dispositivos. Solo deja escribir en los sensores de ese dispositivo y recibir sus comandos.</span></p>
       </section>
 
       <!-- HTTP -->
@@ -90,6 +100,13 @@
                   <ion-icon [name]="copied === 'bn' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'bn' ? 'Copiado' : 'Copiar' }}</button></div>
               <pre>{{ bodyNShown }}</pre>
             </div>
+            <div class="ad-tw">
+              <table class="ad-table small">
+                <tr><th>Campo</th><th>Tipo</th><th></th></tr>
+                <tr><td><code>token</code></td><td>texto</td><td><span class="tag req">Obligatorio</span></td></tr>
+                <tr><td><code>items[]</code></td><td>lista</td><td><span class="tag req">Obligatorio</span> <code>sensor_var</code>, <code>value</code> y <code>comment</code> opcional.</td></tr>
+              </table>
+            </div>
             <p class="ad-res"><span class="st ok">200</span>con <code>items: [{{ '{' }} sensor_var, status {{ '}' }}]</code></p>
             <p class="ad-res">Una variable nueva crea el sensor.</p>
             <p class="ad-res"><span class="st warn">404</span>token no existe</p>
@@ -116,7 +133,7 @@
             <tr><th>Conexión</th><th>Dirección</th></tr>
             <tr><td>WebSocket <span class="tag ok">recomendado en la nube</span></td><td><code>{{ wsUrl }}</code> · subprotocolo <code>mqtt</code></td></tr>
             <tr><td>TCP</td><td><code>{{ tcpHost }}:1883</code> (solo en servidor propio o red local)</td></tr>
-            <tr><td>Usuario</td><td>Token de la máquina (contraseña vacía)</td></tr>
+            <tr><td>Usuario</td><td>Token del dispositivo (contraseña vacía)</td></tr>
           </table>
         </div>
         <div class="ad-tw">
@@ -141,14 +158,14 @@
       <!-- Comandos -->
       <section class="ad-card" id="ad-cmd">
         <h2><span class="ad-ico c-cmd"><ion-icon name="git-pull-request-outline"></ion-icon></span>Recibir comandos</h2>
-        <p>Los widgets Interruptor, Botón y Deslizador mandan comandos a la máquina.</p>
+        <p>Los widgets Interruptor, Botón y Deslizador mandan comandos al dispositivo.</p>
         <ol class="ad-steps">
           <li>Conecta por MQTT con el token.</li>
           <li>Suscríbete a <code>comandos/{{ machineIdNum }}/#</code> (o <code>comandos/{{ machineIdNum }}/{{ var1 }}</code>).</li>
           <li>Llega: <code>{{ cmdPayload }}</code></li>
           <li>Aplica el valor y <b>repórtalo</b> como dato normal del mismo sensor: el widget marca <i>Confirmado</i>.</li>
         </ol>
-        <p class="ad-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>Una máquina no puede escuchar comandos de otra ni publicar en <code>comandos/</code>.</span></p>
+        <p class="ad-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>Un dispositivo no puede escuchar comandos de otro ni publicar en <code>comandos/</code>.</span></p>
       </section>
 
       <!-- Errores -->

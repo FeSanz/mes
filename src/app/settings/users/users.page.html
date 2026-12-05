@@ -210,13 +210,37 @@
         </ion-button>
       </div>
 
-      <div class="um-org-grid">
+      <!-- Vista: tarjetas o mapa (2026-12-04) -->
+      <div class="um-view" role="tablist" aria-label="Vista">
+        <button type="button" role="tab" [class.on]="orgView === 'cards'" (click)="setOrgView('cards')"><ion-icon name="grid-outline"></ion-icon>Tarjetas</button>
+        <button type="button" role="tab" [class.on]="orgView === 'map'" (click)="setOrgView('map')"><ion-icon name="map-outline"></ion-icon>Mapa</button>
+      </div>
+
+      <ng-container *ngIf="orgView === 'map'">
+        <app-org-map [orgs]="adminOrgs" (pick)="openEditOrg($event)"></app-org-map>
+        <p class="um-hint" *ngIf="orgsWithoutPlace.length">Sin coordenadas:
+          <button type="button" class="um-link" *ngFor="let o of orgsWithoutPlace" (click)="openEditOrg(o)">{{ o.Name }}</button>
+        </p>
+      </ng-container>
+
+      <div class="um-org-grid" *ngIf="orgView === 'cards'">
         <article class="um-org-card" *ngFor="let o of adminOrgs">
-          <header>
-            <span class="um-code">{{ o.Code }}</span>
-            <span class="um-method" *ngIf="o.WorkMethod">{{ o.WorkMethod }}</span>
-          </header>
-          <h3>{{ o.Name }}</h3>
+          <div class="um-org-top">
+            <button type="button" class="um-org-ico" (click)="openEditOrg(o)" title="Cambiar icono o imagen" aria-label="Cambiar icono o imagen">
+              <img *ngIf="o.Image" [src]="o.Image" alt="">
+              <ion-icon *ngIf="!o.Image" [name]="o.Icon || 'business-outline'"></ion-icon>
+            </button>
+            <div class="um-org-name">
+              <h3>{{ o.Name }}</h3>
+              <header>
+                <span class="um-code">{{ o.Code }}</span>
+                <span class="um-method" *ngIf="o.WorkMethod">{{ o.WorkMethod }}</span>
+              </header>
+            </div>
+            <ion-button fill="clear" size="small" class="um-org-edit" (click)="openEditOrg(o)" title="Editar" aria-label="Editar">
+              <ion-icon slot="icon-only" name="pencil-outline"></ion-icon>
+            </ion-button>
+          </div>
           <p class="um-loc" *ngIf="o.Location"><ion-icon name="location-outline"></ion-icon>{{ o.Location }}</p>
           <footer>
             <div class="um-stack">
@@ -458,17 +482,33 @@
     <ng-template>
       <ion-header>
         <ion-toolbar>
-          <ion-title>{{ orgForm.mode === 'new' ? 'Nueva organización' : 'Miembros · ' + orgForm.code }}</ion-title>
+          <ion-title>{{ orgForm.mode === 'new' ? 'Nueva organización' : orgForm.mode === 'edit' ? 'Editar · ' + orgForm.code : 'Miembros · ' + orgForm.code }}</ion-title>
           <ion-buttons slot="end">
             <ion-button (click)="orgModalOpen = false" aria-label="Cerrar"><ion-icon slot="icon-only" name="close-outline"></ion-icon></ion-button>
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
       <ion-content class="um-form">
-        <fieldset *ngIf="orgForm.mode === 'new'">
+        <fieldset *ngIf="orgForm.mode !== 'members'">
           <legend><ion-icon name="business-outline"></ion-icon> Datos</legend>
+          <!-- Icono o imagen de la organización -->
+          <div class="um-look">
+            <span class="um-org-ico lg">
+              <img *ngIf="orgForm.image" [src]="orgForm.image" alt="">
+              <ion-icon *ngIf="!orgForm.image" [name]="orgForm.icon || 'business-outline'"></ion-icon>
+            </span>
+            <div class="um-look-btns">
+              <button type="button" class="um-chip" (click)="orgFile.click()"><ion-icon name="image-outline"></ion-icon>Subir imagen</button>
+              <button type="button" class="um-chip" *ngIf="orgForm.image" (click)="orgForm.image = null"><ion-icon name="close-outline"></ion-icon>Quitar imagen</button>
+              <input #orgFile type="file" accept="image/*" hidden (change)="onOrgImage($event)">
+            </div>
+          </div>
+          <div class="um-icons" *ngIf="!orgForm.image" role="radiogroup" aria-label="Icono">
+            <button type="button" role="radio" *ngFor="let i of orgIcons" [class.on]="(orgForm.icon || 'business-outline') === i" [attr.aria-checked]="(orgForm.icon || 'business-outline') === i"
+              (click)="orgForm.icon = i" [attr.aria-label]="i"><ion-icon [name]="i"></ion-icon></button>
+          </div>
           <div class="um-grid">
-            <ion-input label="Código" labelPlacement="stacked" fill="outline" [(ngModel)]="orgForm.code" placeholder="PLANTA_2"
+            <ion-input *ngIf="orgForm.mode === 'new'" label="Código" labelPlacement="stacked" fill="outline" [(ngModel)]="orgForm.code" placeholder="PLANTA_2"
               maxlength="30" [class.ion-invalid]="!!orgErr('code')" [class.ion-touched]="!!orgErr('code')"
               [errorText]="orgErr('code')"></ion-input>
             <ion-input label="Nombre" labelPlacement="stacked" fill="outline" [(ngModel)]="orgForm.name" placeholder="Planta 2"
@@ -484,7 +524,7 @@
           <p class="um-hint">Coordenadas y demás datos: Registros → Organizaciones.</p>
         </fieldset>
 
-        <fieldset>
+        <fieldset *ngIf="orgForm.mode !== 'edit'">
           <legend>
             <ion-icon name="people-outline"></ion-icon> Usuarios con acceso
             <small>{{ orgForm.userIds.length }} de {{ users.length }}</small>

@@ -356,6 +356,14 @@ ion-modal.image-viewer-modal { --width: 96vw; --height: 92vh; --border-radius: 1
 /* SCADA (2026-12-04): editor visual y vista a pantalla completa */
 ion-modal.scada-editor-modal { --width: 97vw; --height: 94vh; --border-radius: 16px; }
 ion-modal.image-crop-modal { --width: min(900px, 96vw); --height: min(680px, 92vh); --border-radius: 16px; }
+// Perfil en modal ancho (2026-12-04)
+ion-modal.profile-modal { --width: min(1180px, 96vw); --height: min(820px, 94vh); --border-radius: 16px; }
+.pm { display: flex; flex-direction: column; height: 100%; background: var(--ion-color-back, var(--ion-background-color)); color: var(--ion-text-color); }
+.pm-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 20px; border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .08); }
+.pm-bar b { font-size: 1.05rem; }
+.pm-bar button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px;
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .07); color: inherit; font-size: 20px; cursor: pointer; }
+.pm-body { flex: 1; min-height: 0; overflow-y: auto; }
 ion-modal.scada-full-modal { --width: 96vw; --height: 92vh; --border-radius: 16px; }
 
 /* Avisos (p-toast, 2026-12-04): abajo al centro, compactos, con franja de color y sombra; en móvil quedan sobre el pie de página */

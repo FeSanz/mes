@@ -23,35 +23,29 @@
 
             <!-- Usuario actual -->
             <ion-menu-toggle auto-hide="false">
-              <div class="user-profile-section" [routerLink]="['/settings/user']">
-                <ion-avatar>
-                  <img src="../assets/images/avatar.png" alt="usuario" />
-                </ion-avatar>
+              <div class="user-profile-section" (click)="OpenProfile()">
+                <div class="user-avatar" aria-hidden="true">{{ userInitials }}</div>
                 <div class="user-details">
                   <h3>{{ username }}</h3>
                   <p>Ver perfil</p>
                 </div>
-                <ion-button fill="clear" id="popover-button-user" class="button-panel"
-                  (click)="$event.stopPropagation()">
-                  <ion-icon name="ellipsis-vertical-outline"></ion-icon>
+                <ion-button fill="clear" class="button-panel" title="Salir" aria-label="Salir"
+                  (click)="$event.stopPropagation(); LogOut()">
+                  <ion-icon name="power-outline"></ion-icon>
                 </ion-button>
               </div>
             </ion-menu-toggle>
 
-            <ion-popover trigger="popover-button-user" [dismissOnSelect]="true">
+            <!-- Perfil en modal (2026-12-04) -->
+            <ion-modal class="profile-modal" [isOpen]="profileOpen" (didDismiss)="CloseProfile()">
               <ng-template>
-                <ion-content>
-                  <ion-list>
-                    <ion-menu-toggle auto-hide="false">
-                      <ion-item (click)="LogOut()" lines="none" detail="false" button>
-                        <ion-icon slot="start" name="power-outline" color="danger"></ion-icon>
-                        <ion-label>Salir</ion-label>
-                      </ion-item>
-                    </ion-menu-toggle>
-                  </ion-list>
-                </ion-content>
+                <div class="pm">
+                  <div class="pm-bar"><b>Perfil</b>
+                    <button type="button" (click)="CloseProfile()" title="Cerrar" aria-label="Cerrar"><ion-icon name="close-outline"></ion-icon></button></div>
+                  <div class="pm-body"><app-profile-panel></app-profile-panel></div>
+                </div>
               </ng-template>
-            </ion-popover>
+            </ion-modal>
           </div>
 
           <!-- Contenido del menú -->

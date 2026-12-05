@@ -68,6 +68,7 @@ import { filterByText, Page, pageSizeFor, paginate } from './models/list-pager';
 import { ConfirmDialog } from "primeng/confirmdialog";
 import { Device } from '@capacitor/device';
 import { DashboardTemplatePickerComponent } from './widgets/dashboard-template-picker.component';
+import { ProfilePanelComponent, initialsOf } from './settings/user/profile-panel.component';
 import { DashboardStylePickerComponent } from './widgets/dashboard-style-picker.component';
 import { DashboardIconPickerComponent } from './widgets/dashboard-icon-picker.component';
 import { DASHBOARD_THEMES, themeSettings } from './widgets/dashboard-themes';
@@ -81,7 +82,7 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent]
 })
 export class AppComponent implements OnInit {
   remoteServer = true
@@ -231,7 +232,14 @@ export class AppComponent implements OnInit {
       }
     );
   }
+  /** Perfil en modal (2026-12-04): se abre desde el usuario del menú. */
+  profileOpen = false
+  get userInitials(): string { return initialsOf(this.username) }
+  OpenProfile() { this.profileOpen = true; this.changeDetector.detectChanges() }
+  CloseProfile() { if (!this.profileOpen) return; this.profileOpen = false; this.changeDetector.detectChanges() }
+
   LogOut() {//cierra sesión, resetea la ruta y reasiga el nombre de usuario
+    this.profileOpen = false
     this.username = "Inicie sesión"
     localStorage.setItem("isLogged", "false")
     this.navCtrl.navigateRoot('/login');

@@ -12,8 +12,6 @@
   font-size: clamp(14px, .3vw + 10px, 17px);
   line-height: 1.55;
   color: var(--ad-text);
-  max-width: 1640px;
-  margin: 0 auto;
   padding: clamp(12px, 1.6vw, 36px) clamp(12px, 2vw, 44px) 56px;
   display: flex;
   flex-direction: column;
@@ -48,9 +46,10 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
 // ---------------------------------------------------------------- máquina e índice
 .ad-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .9em; }
-.ad-pick label { display: flex; flex-direction: column; gap: .35em; min-width: 220px; flex: 1; }
+.ad-pick label { display: flex; flex-direction: column; gap: .35em; min-width: min(220px, 100%); flex: 1; }
+.ad-token { min-width: 0; max-width: 100%; }
 .ad-pick label > span, .ad-token > span, .ad-vars > span { font-size: .8em; font-weight: 600; color: var(--ad-muted); }
-.ad-pick select { height: 2.6em; padding: 0 .7em; border-radius: 10px; border: 1px solid var(--ad-line); background: var(--ion-background-color, #fff);
+.ad-pick select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; height: 2.6em; padding: 0 .7em; border-radius: 10px; border: 1px solid var(--ad-line); background: var(--ion-background-color, #fff);
   color: var(--ad-text); font: inherit; }
 .ad-pick select:focus-visible { outline: 2px solid var(--ad-accent); outline-offset: 1px; }
 .ad-token { display: flex; align-items: center; gap: .4em; flex-wrap: wrap; }
@@ -67,6 +66,17 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
   border: 1px solid var(--ad-line); background: var(--ad-card); color: var(--ad-text); font: inherit; font-size: .9em; cursor: pointer; white-space: nowrap; }
 .ad-nav button ion-icon { color: var(--ad-accent); font-size: 1.1em; }
 .ad-nav button:hover { border-color: var(--ad-accent); color: var(--ad-accent); }
+
+// Guía para IA
+.ad-ai { display: flex; flex-wrap: wrap; align-items: center; gap: .6em .9em; }
+.ad-ai-head { display: flex; align-items: center; gap: .45em; font-size: 1em; }
+.ad-ai-head ion-icon { color: var(--ad-accent); font-size: 1.15em; }
+.ad-check { display: inline-flex; align-items: center; gap: .4em; font-size: .88em; color: var(--ad-muted); cursor: pointer; }
+.ad-ai-btns { display: flex; gap: .4em; margin-left: auto; }
+.ad-ai-btns button { display: inline-flex; align-items: center; gap: .35em; height: 2.3em; padding: 0 .8em; border-radius: 9px; border: 1px solid var(--ad-line);
+  background: transparent; color: var(--ad-text); font: inherit; font-size: .9em; font-weight: 600; cursor: pointer; }
+.ad-ai-btns button:first-child { background: var(--ad-accent); border-color: var(--ad-accent); color: var(--ion-color-primary-contrast, #fff); }
+.ad-ai-btns button:hover { filter: brightness(1.08); }
 
 // ---------------------------------------------------------------- tablas
 .ad-tw { overflow-x: auto; margin: .5em 0 .8em; border: 1px solid var(--ad-line); border-radius: 12px; }
@@ -138,9 +148,17 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
   .ad-pick { flex-direction: column; align-items: stretch; }
   .ad-pick label { min-width: 0; }
 }
-// Muy anchas (2K+): los dos endpoints lado a lado
+// Anchas (Full HD+): los dos endpoints lado a lado
 @media (min-width: 1700px) {
   .ad-eps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+// 2K+: las secciones usan todo el ancho en dos columnas (HTTP ocupa las dos)
+@media (min-width: 2200px) {
+  .ad { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); }
+  .ad-main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start;
+    grid-template-areas: 'auth err' 'http http' 'mqtt cmd'; }
+  #ad-auth { grid-area: auth; } #ad-err { grid-area: err; } #ad-http { grid-area: http; } #ad-mqtt { grid-area: mqtt; } #ad-cmd { grid-area: cmd; }
+  #ad-auth, #ad-err { align-self: stretch; }
 }
 // Móvil: menos relleno
 @media (max-width: 600px) {
