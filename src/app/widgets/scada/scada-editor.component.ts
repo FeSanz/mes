@@ -9,9 +9,10 @@ import {
   addOutline, arrowRedoOutline, arrowUndoOutline, beakerOutline, clipboardOutline, closeOutline, cogOutline, contractOutline, copyOutline,
   gitCommitOutline, gridOutline, layersOutline, pauseOutline, playOutline, radioButtonOnOutline, refreshOutline, removeOutline,
   scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline, swapHorizontalOutline, flaskOutline,
+  funnelOutline, apertureOutline, reorderTwoOutline, gitMergeOutline,
 } from 'ionicons/icons';
 import {
-  Pt, ScadaLink, ScadaModel, ScadaNode, nextId, nodeBox, normalizeScada, pasteNodes, portPos, removeNodes, routeOrtho, pathD, snap,
+  LINK_STYLES, Pt, ScadaLink, ScadaModel, ScadaNode, nextId, nodeBox, normalizeScada, pasteNodes, portPos, removeNodes, routeOrtho, pathD, snap,
 } from './scada-model';
 import { PROP_LABELS, SCADA_SYMBOLS, ScadaProp, ScadaSymbolDef, symbolDef } from './scada-symbols';
 import { computeStates } from './scada-bindings';
@@ -73,6 +74,7 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
       addOutline, arrowRedoOutline, arrowUndoOutline, beakerOutline, clipboardOutline, closeOutline, cogOutline, contractOutline, copyOutline,
       gitCommitOutline, gridOutline, layersOutline, pauseOutline, playOutline, radioButtonOnOutline, refreshOutline, removeOutline,
       scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline, swapHorizontalOutline, flaskOutline,
+      funnelOutline, apertureOutline, reorderTwoOutline, gitMergeOutline,
     });
   }
 
@@ -416,6 +418,13 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
     if (!ids.size) return;
     this.change(() => this.patchNodes(ids, n => ({ rot: (n.rot + 90) % 360 })));
   }
+  /** Espejo horizontal: cambia de lado los puertos (y el dibujo si no es simétrico). */
+  flip() {
+    const ids = new Set(this.selNodes.map(n => n.id));
+    if (!ids.size) return;
+    this.change(() => this.patchNodes(ids, n => ({ flip: n.flip ? undefined : true })));
+  }
+  readonly linkStyles = LINK_STYLES;
   copy() {
     const nodes = this.selNodes;
     if (!nodes.length) return;
@@ -564,6 +573,7 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
     else if (mod && k === 'a') this.select(this.m.nodes.map(n => n.id));
     else if (k === 'delete' || k === 'backspace') this.remove();
     else if (!mod && k === 'r') this.rotate();
+    else if (!mod && k === 'f') this.flip();
     else if (k === 'arrowleft') this.nudge(-g, 0);
     else if (k === 'arrowright') this.nudge(g, 0);
     else if (k === 'arrowup') this.nudge(0, -g);

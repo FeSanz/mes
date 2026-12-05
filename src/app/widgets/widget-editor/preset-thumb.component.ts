@@ -180,6 +180,30 @@ import { HEAT_PALETTES, normRules, paletteColor, ruleColor } from '../heatgrid/h
         <text x="17" y="27.5" font-size="10" font-weight="800" fill="currentColor">Sección</text></g>
 
       <!-- mapa de calor -->
+      <!-- gráficas -->
+      <g *ngSwitchCase="'chart-area-grad'">
+        <defs><linearGradient id="cag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb" stop-opacity=".6"></stop><stop offset="1" stop-color="#2563eb" stop-opacity="0"></stop></linearGradient></defs>
+        <path d="M6 36 C16 20 22 30 32 22 S50 12 66 18 V46 H6 Z" fill="url(#cag)"></path><path d="M6 36 C16 20 22 30 32 22 S50 12 66 18" fill="none" class="val" stroke-width="2"></path>
+      </g>
+      <g *ngSwitchCase="'chart-area'">
+        <path d="M6 36 C16 20 22 30 32 22 S50 12 66 18 V46 H6 Z" class="val-f" fill-opacity=".28"></path><path d="M6 36 C16 20 22 30 32 22 S50 12 66 18" fill="none" class="val" stroke-width="2"></path>
+      </g>
+      <path *ngSwitchCase="'chart-line'" d="M6 36 C16 20 22 30 32 22 S50 12 66 18" fill="none" class="val" stroke-width="2" stroke-linecap="round"></path>
+      <path *ngSwitchCase="'chart-thick'" d="M6 36 C16 20 22 30 32 22 S50 12 66 18" fill="none" class="val" stroke-width="4.5" stroke-linecap="round"></path>
+      <path *ngSwitchCase="'chart-dash'" d="M6 36 C16 20 22 30 32 22 S50 12 66 18" fill="none" class="val" stroke-width="2" stroke-dasharray="5 4"></path>
+      <path *ngSwitchCase="'chart-straight'" d="M6 36 L20 22 L32 30 L46 14 L66 20" fill="none" class="val" stroke-width="2" stroke-linejoin="round"></path>
+      <path *ngSwitchCase="'chart-step'" d="M6 36 H20 V22 H32 V30 H46 V14 H66" fill="none" class="val" stroke-width="2"></path>
+      <g *ngSwitchCase="'chart-dots'">
+        <path d="M6 36 L20 22 L32 30 L46 14 L66 20" fill="none" class="val" stroke-width="1.6"></path>
+        <circle *ngFor="let d of [[6,36],[20,22],[32,30],[46,14],[66,20]]" [attr.cx]="d[0]" [attr.cy]="d[1]" r="2.8" class="val-f"></circle>
+      </g>
+      <g *ngSwitchCase="'chart-bars'">
+        <rect *ngFor="let b of [[8,22],[19,12],[30,28],[41,8],[52,18]]" [attr.x]="b[0]" [attr.y]="b[1] + 2" width="8" [attr.height]="44 - b[1]" rx="1.5" class="val-f"></rect>
+      </g>
+      <g *ngSwitchCase="'chart-bars-grad'">
+        <defs><linearGradient id="cbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563eb"></stop><stop offset="1" stop-color="#2563eb" stop-opacity=".35"></stop></linearGradient></defs>
+        <rect *ngFor="let b of [[8,22],[19,12],[30,28],[41,8],[52,18]]" [attr.x]="b[0]" [attr.y]="b[1] + 2" width="8" [attr.height]="44 - b[1]" rx="1.5" fill="url(#cbg)"></rect>
+      </g>
       <g *ngSwitchCase="'heat'">
         <rect *ngFor="let c of cells" [attr.x]="c.x" [attr.y]="c.y" width="9" height="9" rx="1.5" [attr.fill]="c.color"></rect>
       </g>

@@ -7,6 +7,7 @@ import { WidgetShellComponent } from '../widget-shell/widget-shell.component';
 import { RealtimeService } from 'src/app/services/realtime.service';
 import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { rangeFromOption } from '../widget-time';
+import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive';
 
 const TREND_POINTS = 60;
 
@@ -18,7 +19,7 @@ const TREND_POINTS = 60;
 @Component({
   selector: 'app-metric-widget',
   standalone: true,
-  imports: [CommonModule, IonIcon, WidgetShellComponent],
+  imports: [CommonModule, IonIcon, WidgetShellComponent, WidgetTipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
@@ -26,7 +27,7 @@ const TREND_POINTS = 60;
       [footer]="lastTime ? 'Última actualización: ' + (lastTime | date: 'hh:mm a dd/MM/yyyy') : null"
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
-      <div class="metric">
+      <div class="metric" [appWidgetTip]="tip">
         <div class="metric-label">{{ sensor?.sensor_name }}</div>
         <div class="metric-value" [style.color]="sensor?.color">
           {{ value | number: numberFormat }}<span class="metric-uom" *ngIf="sensor?.uom"> {{ sensor.uom }}</span>
@@ -83,6 +84,23 @@ export class MetricWidgetComponent implements OnInit {
     const d = Math.max(0, Math.min(6, Number(this.data?.['decimals'] ?? 1) || 0));
     return `1.${d}-${d}`;
   }
+  /** Globo al pasar el puntero: valor, variación en la ventana y hora de la lectura. */
+  get tip(): WidgetTip | null {
+    if (this.value === null || this.value === undefined) return null;
+    const n = (v: number) => String(Math.round(v * 1000) / 1000);
+    const uom = this.sensor?.uom ? ' ' + this.sensor.uom : '';
+    const d = this.delta;
+    return {
+      title: this.sensor?.sensor_name || this.data?.['name'], color: this.sensor?.color,
+      rows: [
+        ['Valor', n(Number(this.value)) + uom],
+        d !== null && d !== undefined ? ['Variación', (d > 0 ? '+' : '') + n(d) + uom + (this.deltaPct !== null ? ' (' + n(Math.round(this.deltaPct * 10) / 10) + ' %)' : '')] : null,
+        d !== null && d !== undefined ? ['Ventana', this.windowLabel] : null,
+        ['Lectura', tipTime(this.lastTime)],
+      ],
+    };
+  }
+
   get windowLabel(): string {
     return ({ last1h: 'última hora', today: 'hoy', last24h: '24h', last7days: '7 días' } as any)[this.data?.['windowRange']] || '';
   }

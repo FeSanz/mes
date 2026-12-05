@@ -18,13 +18,13 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [x] Botón **pausar tiempo real** en el tablero.
 
 ## C. Widgets
-- [ ] Todos con **interacción** al pasar el mouse / clic (resaltar parte, tooltip con el valor): bomba, tanque, termómetro, motor, mapa de calor…
-- [ ] Tooltip de las gráficas acorde al tema (hoy hay fondo blanco con texto blanco).
-- [ ] Widget de **texto**: cambiar el color de la pizarra de la plantilla; editor con estilos de un lado y datos del otro.
-- [ ] La vista previa debe reflejar los cambios **de inmediato**.
-- [ ] Varios sensores: no permitir **repetir** el mismo (deshabilitado); icono/color en la **misma fila** que dispositivo, sensor y basura.
-- [ ] Gráfica: **plantillas** (colores, contraste, forma: barras, líneas, área, degradado…).
-- [ ] (del lote 1) SCADA con más componentes y plantillas; plantillas en todos los widgets; quitar mín/máx sobrantes.
+- [x] Todos con **interacción** al pasar el mouse / clic (resaltar parte, tooltip con el valor): bomba, tanque, termómetro, motor, mapa de calor…
+- [x] Tooltip de las gráficas acorde al tema (hoy hay fondo blanco con texto blanco).
+- [x] Widget de **texto**: cambiar el color de la pizarra de la plantilla; editor con estilos de un lado y datos del otro.
+- [x] La vista previa debe reflejar los cambios **de inmediato**.
+- [x] Varios sensores: no permitir **repetir** el mismo (deshabilitado); icono/color en la **misma fila** que dispositivo, sensor y basura.
+- [x] Gráfica: **plantillas** (colores, contraste, forma: barras, líneas, área, degradado…).
+- [x] (del lote 1) SCADA con más componentes y plantillas; plantillas en todos los widgets; quitar mín/máx sobrantes.
 
 ## D. Tableros
 - [x] Configuración: primero **nombre + estilo**; después tablero, organización y colores masivos.

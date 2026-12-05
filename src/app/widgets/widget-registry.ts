@@ -7,6 +7,7 @@ import {
   toggleOutline, radioButtonOnOutline, optionsOutline, gitNetworkOutline,
 } from 'ionicons/icons';
 import { ConfigField, SelectOption, WidgetCategory, WidgetDefinition, WidgetPreset } from './widget-types';
+import { CHART_PALETTES } from './chart-style';
 import { ONOFF_ICONS } from './onoff-icons';
 import { SCALE_OPTIONS, canScale } from './widget-scale';
 import { HEAT_PALETTES, paletteGradient } from './heatgrid/heatgrid';
@@ -182,6 +183,26 @@ const HEAT_PRESETS: WidgetPreset[] = [
   { id: 'encendido', label: 'Encendido (reglas)', thumb: 'heat', params: { colorMode: 'rules', rules: ONOFF_RULES, aggregation: 'avg', decimals: 2 } },
 ];
 
+/** Gráfica: cada plantilla fija todas las claves de forma (null = por defecto), así se reconoce cuál está puesta. */
+const chartPreset = (id: string, label: string, thumb: string, params: Record<string, any>): WidgetPreset =>
+  ({ id, label, thumb, params: { curve: null, fillStyle: null, lineWidth: null, markers: null, dash: null, ...params } });
+const CHART_PRESETS: WidgetPreset[] = [
+  chartPreset('area-degradada', 'Área degradada', 'chart-area-grad', { chartType: 'area' }),
+  chartPreset('area', 'Área', 'chart-area', { chartType: 'area', fillStyle: 'solid' }),
+  chartPreset('linea', 'Línea', 'chart-line', { chartType: 'line' }),
+  chartPreset('recta', 'Línea recta', 'chart-straight', { chartType: 'line', curve: 'straight' }),
+  chartPreset('escalon', 'Escalón', 'chart-step', { chartType: 'line', curve: 'stepline' }),
+  chartPreset('puntos', 'Con puntos', 'chart-dots', { chartType: 'line', curve: 'straight', markers: 'Y' }),
+  chartPreset('gruesa', 'Línea gruesa', 'chart-thick', { chartType: 'line', lineWidth: 4 }),
+  chartPreset('punteada', 'Punteada', 'chart-dash', { chartType: 'line', dash: 'Y' }),
+  chartPreset('barras', 'Barras', 'chart-bars', { chartType: 'bar' }),
+  chartPreset('barras-degradadas', 'Barras degradadas', 'chart-bars-grad', { chartType: 'bar', fillStyle: 'gradient' }),
+];
+const CHART_COLORS: WidgetPreset[] = [
+  { id: 'sensor', label: 'Del sensor', thumb: 'color', params: { chartPalette: null } },
+  ...Object.keys(CHART_PALETTES).map(id => ({ id, label: CHART_PALETTES[id].label, thumb: 'color', params: { chartPalette: id } })),
+];
+
 const INDICATOR_DEFAULTS = () => ({ gaugeStyle: 'arc', colorMode: 'gradient', decimals: 1, showTrend: 'Y', showPercent: 'Y', staleMinutes: 30, animate: 'Y' });
 const loadIndicator = () => import('./indicator/indicator-widget.component').then(m => m.IndicatorWidgetComponent);
 
@@ -257,10 +278,15 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     type: 'chart', category: 'graficas', label: 'Serie de tiempo', icon: 'analytics-outline', legacy: true, acceptsRefresh: true, acceptsFill: true, defaultColSize: 6,
     description: 'Línea, área o barras.',
     load: () => import('../components/charts/charts.component').then(m => m.ChartsComponent),
+    presets: CHART_PRESETS,
+    colorPresets: CHART_COLORS,
     fields: [
       sensorsField('Sensores', { multiple: true, color: true }),
-      { kind: 'select', key: 'chartType', label: 'Estilo', tab: 'apariencia', options: [
+      { kind: 'select', key: 'chartType', label: 'Tipo', tab: 'apariencia', options: [
         { value: 'area', label: 'Área' }, { value: 'line', label: 'Líneas' }, { value: 'bar', label: 'Barras' }] },
+      { kind: 'select', key: 'curve', label: 'Trazo', tab: 'apariencia', showWhen: { key: 'chartType', in: ['area', 'line', undefined, null, ''] }, options: [
+        { value: '', label: 'Suave' }, { value: 'straight', label: 'Recto' }, { value: 'stepline', label: 'Escalón' }] },
+      { kind: 'toggle', key: 'markers', label: 'Marcar cada punto', tab: 'apariencia', showWhen: { key: 'chartType', in: ['area', 'line', undefined, null, ''] } },
       { kind: 'toggle', key: 'navigator', label: 'Barra para acercar y recortar el tiempo', tab: 'apariencia', defaultOn: true },
       { kind: 'number', key: 'yMin', label: 'Eje Y mínimo (opcional)', tab: 'avanzado' },
       { kind: 'number', key: 'yMax', label: 'Eje Y máximo (opcional)', tab: 'avanzado' },
@@ -488,7 +514,10 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'range', key: 'fontSize', label: 'Tamaño de letra', tab: 'apariencia', min: 10, max: 48 },
       { kind: 'select', key: 'align', label: 'Alineación', tab: 'apariencia', options: [...ALIGN, { value: 'justify', label: 'Justificado' }] },
       { kind: 'color', key: 'textColor', label: 'Color del texto', tab: 'apariencia' },
+      { kind: 'color', key: 'accentColor', label: 'Color de la plantilla', tab: 'apariencia', showWhen: { key: 'textStyle', in: ['notice', 'highlight', 'check', 'steps', 'board'] } },
+      { kind: 'color', key: 'frameColor', label: 'Color del marco', tab: 'apariencia', showWhen: { key: 'textStyle', in: ['board'] } },
     ],
+    split: true,
     presets: TEXT_PRESETS,
     defaults: () => ({ text: '## Indicaciones\n- Revisar paros\n- **Turno A**: meta 500 pzs', showTitle: 'N', fontSize: 15, align: 'left' }),
   },

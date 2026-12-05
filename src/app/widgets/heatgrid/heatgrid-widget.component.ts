@@ -5,6 +5,7 @@ import { RealtimeService } from 'src/app/services/realtime.service';
 import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { rangeFromOption } from '../widget-time';
 import { HeatCell, HeatGrid, HeatRow, HeatRule, buildHeatGrid, normRules, paletteGradient, textOn } from './heatgrid';
+import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive';
 
 /** Mínimo entre recargas por datos en vivo (el agregado por hora no cambia más rápido que esto). */
 const LIVE_RELOAD_MS = 60_000;
@@ -17,7 +18,7 @@ const LIVE_RELOAD_MS = 60_000;
 @Component({
   selector: 'app-heatgrid-widget',
   standalone: true,
-  imports: [CommonModule, WidgetShellComponent],
+  imports: [CommonModule, WidgetShellComponent, WidgetTipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
@@ -26,7 +27,7 @@ const LIVE_RELOAD_MS = 60_000;
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
       <div class="hg" [class.hg-values]="data['showValues'] === 'Y'" [style.--hg-r.px]="radius">
-        <div class="hg-grid" [style.grid-template-rows]="'auto repeat(' + grid.rows.length + ', minmax(0, 1fr))'"
+        <div class="hg-grid" [appWidgetTip]="tip" [style.grid-template-rows]="'auto repeat(' + grid.rows.length + ', minmax(0, 1fr))'"
           (mouseleave)="hover = null">
           <span class="hg-corner"></span>
           <span class="hg-hour" *ngFor="let h of hours">{{ h % 3 === 0 ? h : '' }}</span>
@@ -103,6 +104,19 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
   error: string | null = null;
   grid: HeatGrid = { rows: [], min: null, max: null, count: 0 };
   hover: { row: HeatRow; cell: HeatCell } | null = null;
+  /** Globo de la celda bajo el puntero: día, hora y valor. */
+  get tip(): WidgetTip | null {
+    const h = this.hover;
+    if (!h) return null;
+    const d = new Date(h.row.date);
+    const day = isNaN(d.getTime()) ? h.row.label : d.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });
+    const v = h.cell.value;
+    return {
+      title: this.sensor?.sensor_name || this.data?.['name'], color: h.cell.color || null,
+      rows: [['Día', day], ['Hora', h.cell.hour + ':00 – ' + h.cell.hour + ':59'],
+        ['Valor', v === null ? (h.cell.future ? '—' : 'Sin datos') : (Math.round(v * 100) / 100) + (this.uom ? ' ' + this.uom : '')], v !== null ? ['Cálculo', this.aggLabel] : null],
+    };
+  }
   todayKey = '';
   private lastLoad = 0;
   private pending: any = null;

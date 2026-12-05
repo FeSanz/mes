@@ -9,6 +9,7 @@
       <button type="button" (click)="copy()" [disabled]="!selNodes.length" title="Copiar (Ctrl+C)" aria-label="Copiar"><ion-icon name="copy-outline"></ion-icon></button>
       <button type="button" (click)="paste()" [disabled]="!canPaste" title="Pegar (Ctrl+V)" aria-label="Pegar"><ion-icon name="clipboard-outline"></ion-icon></button>
       <button type="button" (click)="rotate()" [disabled]="!selNodes.length" title="Girar (R)" aria-label="Girar"><ion-icon name="refresh-outline"></ion-icon></button>
+      <button type="button" (click)="flip()" [disabled]="!selNodes.length" title="Espejo (F)" aria-label="Espejo"><ion-icon name="swap-horizontal-outline"></ion-icon></button>
       <button type="button" (click)="remove()" [disabled]="!sel.size" title="Eliminar (Supr)" aria-label="Eliminar"><ion-icon name="trash-outline"></ion-icon></button>
       <span class="se-sep"></span>
       <button type="button" (click)="toggleSnap()" [class.on]="snapOn" title="Imán a cuadrícula" aria-label="Imán a cuadrícula"><ion-icon name="grid-outline"></ion-icon></button>
@@ -99,6 +100,8 @@
             <select [ngModel]="n.rot" (ngModelChange)="setNodeNow('rot', $event)">
               <option [ngValue]="0">0°</option><option [ngValue]="90">90°</option><option [ngValue]="180">180°</option><option [ngValue]="270">270°</option>
             </select></label>
+          <label class="se-f se-flip" *ngIf="nodeDef!.ports.length"><span>Espejo</span>
+            <input type="checkbox" [ngModel]="!!n.flip" (ngModelChange)="setNodeNow('flip', $event || undefined)"></label>
         </div>
         <div class="se-row se-row4">
           <label class="se-f"><span>X</span><input type="number" [ngModel]="n.x" (focus)="beginEdit()" (ngModelChange)="setNode('x', $event)" (change)="endEdit()"></label>
@@ -144,6 +147,11 @@
             <input type="color" [ngModel]="l.color || '#94a3b8'" (ngModelChange)="setLinkNow('color', $event)"></label>
           <label class="se-f"><span>Grosor</span>
             <input type="number" min="4" max="30" [ngModel]="l.width || 10" (focus)="beginEdit()" (ngModelChange)="setLink('width', $event)" (change)="endEdit()"></label>
+        </div>
+        <div class="se-f"><span>Tipo</span>
+          <div class="se-seg">
+            <button type="button" *ngFor="let t of linkStyles" [class.on]="(l.style || '') === t.id" (click)="setLinkNow('style', t.id || undefined)">{{ t.label }}</button>
+          </div>
         </div>
         <div class="se-bind">
           <div class="se-bind-title">Flujo</div>

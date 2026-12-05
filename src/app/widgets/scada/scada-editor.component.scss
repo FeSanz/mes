@@ -100,3 +100,11 @@
   .se-props { flex-basis: 220px; }
   .se-title { display: none; }
 }
+
+/* Espejo y tipo de tubería (2026-12-04) */
+.se-flip { flex: 0 0 auto; align-items: center; }
+.se-flip input { width: 18px; height: 18px; margin-top: 6px; }
+.se-seg { display: flex; gap: 4px; }
+.se-seg button { flex: 1; padding: 6px 2px; font: inherit; font-size: 12px; border-radius: 7px; cursor: pointer;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .16); background: transparent; color: inherit; }
+.se-seg button.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .12); color: var(--ion-color-primary); font-weight: 600; }

@@ -62,14 +62,27 @@ export function normalizeLegacy(item: any, index: number): PageWidget {
 }
 
 /** Sensor nuevo con los mismos valores por defecto que el modal anterior. */
-export function newSensor(machines: any[] = []): any {
-  const machine = machines[0];
-  const sensor = machine?.sensors?.[0];
+/** Primer sensor del catálogo que no esté ya en uso (primero en el dispositivo preferido). */
+export function firstFreeSensor(machines: any[] = [], used: any[] = [], preferMachine: any = null): { machine: any; sensor: any } | null {
+  const taken = new Set((used || []).map(x => String(x)));
+  const order = [...machines].sort((a, b) => Number(b.machine_id == preferMachine) - Number(a.machine_id == preferMachine));
+  for (const machine of order) {
+    const sensor = (machine?.sensors || []).find((x: any) => !taken.has(String(x.sensor_id)));
+    if (sensor) return { machine, sensor };
+  }
+  return null;
+}
+
+/** `used`: sensores que ya tiene el widget (no se repiten). El color propio del sensor se propone si lo tiene. */
+export function newSensor(machines: any[] = [], used: any[] = [], preferMachine: any = null): any {
+  const free = firstFreeSensor(machines, used, preferMachine);
+  const machine = free?.machine ?? machines[0];
+  const sensor = free ? free.sensor : (used.length ? null : machine?.sensors?.[0]);
   return {
     machine_id: machine?.machine_id ?? '',
     sensor_name: sensor?.sensor_name ?? '',
     sensor_id: sensor?.sensor_id ?? '',
-    color: randomColor(),
+    color: sensor?.sensor_color || randomColor(),
     min: 0,
     uom: '',
     max: 100,

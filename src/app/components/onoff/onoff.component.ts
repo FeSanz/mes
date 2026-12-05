@@ -10,6 +10,7 @@ import { OnOffIcon, getOnOffIcon } from 'src/app/widgets/onoff-icons';
 import { observeSize } from 'src/app/widgets/size-observer';
 import { PilotColors, pilotColors } from 'src/app/widgets/pilot-light';
 import { EQUIP_ART_KINDS, EquipArtComponent } from 'src/app/widgets/onoff-art/equip-art.component';
+import { WidgetTip, WidgetTipDirective, tipTime } from 'src/app/widgets/widget-tip.directive';
 
 export interface OnOffData { [key: string]: any; }
 
@@ -29,7 +30,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
 @Component({
   selector: 'app-onoff',
   standalone: true,
-  imports: [CommonModule, WidgetShellComponent, EquipArtComponent],
+  imports: [CommonModule, WidgetShellComponent, EquipArtComponent, WidgetTipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
@@ -37,7 +38,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
       [footer]="lastTime && !compact ? 'Última actualización: ' + (lastTime | date: 'hh:mm a dd/MM/yyyy') : null"
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
-      <div #box class="oo" [class.row]="compact" [class.is-on]="isOn" [class.still]="!animate" [style.--oo-on]="onColor" [style.--oo-off]="offColor"
+      <div #box class="oo" [appWidgetTip]="tip" [class.row]="compact" [class.is-on]="isOn" [class.still]="!animate" [style.--oo-on]="onColor" [style.--oo-off]="offColor"
         [style.--oo-gfx.px]="gfx" [attr.aria-label]="(data['name'] || '') + ': ' + stateLabel">
 
         <div class="oo-caption" *ngIf="isDisc && !compact">{{ sensorName }}</div>
@@ -202,6 +203,14 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
   onColor = '#22c55e';
   /** Color actual también como atributo SVG: la captura PNG/PDF no siempre conserva las variables CSS. */
   get gfxColor() { return this.isOn ? this.onColor : this.offColor; }
+  /** Globo al pasar el puntero: estado, valor y hora de la lectura. */
+  get tip(): WidgetTip | null {
+    if (this.value === null || this.loading) return null;
+    return {
+      title: this.sensorName || this.data?.['name'], color: this.gfxColor,
+      rows: [['Estado', this.stateLabel], ['Valor', Math.round(this.value * 100) / 100 + (this.uom ? ' ' + this.uom : '')], ['Lectura', tipTime(this.lastTime)]],
+    };
+  }
   offColor = '#9aa0a6';
   showValue = true;
   sensorName = '';

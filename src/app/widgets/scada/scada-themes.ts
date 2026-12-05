@@ -65,6 +65,17 @@ export const SCADA_OBJECTS: ScadaObjectTemplate[] = [
     links: [],
   },
   {
+    id: 'llenado', label: 'Tolva y banda', icon: 'funnel-outline',
+    nodes: [N('s', 'silo', 40, 0, 110, 170, 'Tolva'), N('c', 'conveyor', 0, 200, 300, 44, 'Banda'), N('m', 'motor', 320, 180, 100, 63, 'Motor')],
+    links: [],
+  },
+  {
+    id: 'ventilacion', label: 'Ventilación', icon: 'aperture-outline',
+    nodes: [N('f', 'fan', 0, 30, 80, 80, 'Ventilador'), N('j', 'junction', 170, 60, 20, 20), N('n1', 'value', 250, 0, 130, 56, 'Zona 1'), N('n2', 'value', 250, 90, 130, 56, 'Zona 2'),
+      N('v1', 'valve', 130, -40, 50, 50, 'Compuerta')],
+    links: [{ id: 'a', from: ['f', 'out'], to: ['j', 'l'], style: 'duct', always: true }],
+  },
+  {
     id: 'medicion', label: 'Mediciones', icon: 'speedometer-outline',
     nodes: [N('x', 'text', 0, 0, 260, 30, 'Variables'), N('n1', 'value', 0, 40, 125, 60, 'Temperatura'), N('n2', 'value', 135, 40, 125, 60, 'Presión'),
       N('n3', 'value', 0, 110, 125, 60, 'Flujo'), N('n4', 'value', 135, 110, 125, 60, 'Nivel')],

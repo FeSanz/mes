@@ -10,6 +10,8 @@ import { ScadaModel, normalizeScada, scadaSensorIds } from './scada-model';
 import { LinkState, NodeState, ScadaValues, computeStates } from './scada-bindings';
 import { ScadaDiagramComponent } from './scada-diagram.component';
 import { scadaTheme, themeVars } from './scada-themes';
+import { symbolDef } from './scada-symbols';
+import { WidgetTip, WidgetTipDirective } from '../widget-tip.directive';
 
 /**
  * Widget SCADA (2026-12-04): diagrama de proceso animado con datos en vivo.
@@ -18,7 +20,7 @@ import { scadaTheme, themeVars } from './scada-themes';
 @Component({
   selector: 'app-scada-widget',
   standalone: true,
-  imports: [CommonModule, WidgetShellComponent, ScadaDiagramComponent, IonIcon, IonModal],
+  imports: [CommonModule, WidgetShellComponent, ScadaDiagramComponent, IonIcon, IonModal, WidgetTipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [headerless]="data['showTitle'] === 'N'" [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
@@ -35,7 +37,8 @@ import { scadaTheme, themeVars } from './scada-themes';
     <ng-template #diagram>
       <div class="sc-fit">
       <svg class="scada-svg" [attr.viewBox]="'0 0 ' + model.view.w + ' ' + model.view.h" preserveAspectRatio="xMidYMid meet"
-        role="img" [attr.aria-label]="data['name'] || 'Diagrama'" [ngStyle]="themeVars">
+        role="img" [attr.aria-label]="data['name'] || 'Diagrama'" [ngStyle]="themeVars"
+        [appWidgetTip]="tip" (pointermove)="hover($event)" (pointerdown)="hover($event)" (pointerleave)="hoverId = null">
         <rect *ngIf="themeBg" x="0" y="0" [attr.width]="model.view.w" [attr.height]="model.view.h" rx="10" [attr.fill]="themeBg"></rect>
         <g scadaDiagram [model]="model" [nodes]="nodeStates" [links]="linkStates"></g>
       </svg>
@@ -64,6 +67,8 @@ import { scadaTheme, themeVars } from './scada-themes';
       --sc-body: color-mix(in srgb, currentColor 6%, transparent);
       --sc-pipe: color-mix(in srgb, currentColor 14%, transparent);
       --sc-muted: color-mix(in srgb, currentColor 38%, transparent); }
+    .scada-svg ::ng-deep .sc-node { cursor: default; transition: filter .15s; }
+    .scada-svg ::ng-deep .sc-node:hover { filter: brightness(1.12) drop-shadow(0 0 4px color-mix(in srgb, currentColor 35%, transparent)); }
     .sc-expand { position: absolute; right: 6px; bottom: 6px; display: inline-flex; align-items: center; justify-content: center;
       width: 32px; height: 32px; padding: 0; border: 0; border-radius: 9px; background: rgba(15, 17, 21, .55); color: #fff; font-size: 17px;
       cursor: pointer; opacity: 0; transition: opacity .15s; }
@@ -111,11 +116,42 @@ export class ScadaWidgetComponent implements OnInit, OnChanges {
     if (this.started) this.load();
   }
 
+  /** Símbolo bajo el puntero: su globo muestra lo que tiene ligado. */
+  hoverId: string | null = null;
+  tip: WidgetTip | null = null;
+  hover(e: Event) {
+    const id = (e.target as Element | null)?.closest?.('[data-node]')?.getAttribute('data-node') || null;
+    if (id === this.hoverId) return;
+    this.hoverId = id;
+    this.buildTip();
+  }
+  private buildTip() {
+    const n = this.hoverId ? this.model.nodes.find(x => x.id === this.hoverId) : null;
+    const s = n ? this.nodeStates[n.id] : null;
+    if (!n || !s || n.kind === 'text' || n.kind === 'junction') { this.tip = null; return; }
+    const def = symbolDef(n.kind);
+    const b = n.bind || {};
+    const pct = (v: number | null) => (v === null ? null : Math.round(v * 100) + ' %');
+    this.tip = {
+      title: n.label || def.label, color: s.alarm ? '#ef4444' : n.color || def.color,
+      rows: [
+        b.level ? ['Nivel', pct(s.level) ?? 'Sin dato'] : null,
+        b.run ? ['Estado', s.run === null ? 'Sin dato' : s.run ? 'Encendido' : 'Apagado'] : null,
+        b.speed ? ['Velocidad', pct(s.speed) ?? 'Sin dato'] : null,
+        b.open ? ['Válvula', s.open === null ? 'Sin dato' : s.open ? 'Abierta' : 'Cerrada'] : null,
+        b.value ? ['Valor', s.text] : null,
+        s.alarm ? ['Alarma', 'Activa'] : null,
+        !Object.keys(b).length ? ['Sensor', 'Sin ligar'] : null,
+      ],
+    };
+  }
+
   private recompute() {
     // En la vista previa del editor, sin datos: se ve animado como demostración.
     const st = computeStates(this.model, this.values, this.preview && !Object.keys(this.values).length);
     this.nodeStates = st.nodes;
     this.linkStates = st.links;
+    if (this.hoverId) this.buildTip();
   }
 
   private async load() {

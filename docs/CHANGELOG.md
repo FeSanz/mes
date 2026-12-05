@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Widgets: globos al pasar el puntero, plantillas de gráfica, texto con editor partido y SCADA ampliado
+- **Interacción** (`widgets/widget-tip.directive.ts`, `[appWidgetTip]`): al pasar el puntero (o tocar) el dibujo se resalta y sale un globo con el valor, estado, límites y hora. En indicadores (bomba, tanque, termómetro, motor…), on/off, métrica, contador, mapa de calor y **cada símbolo del SCADA**.
+- **Tooltip y menú de las gráficas** con los colores del tema (antes fondo blanco con texto blanco en oscuro) — `global.scss`.
+- **Gráfica — plantillas** (`widgets/chart-style.ts`): área degradada, área, línea, recta, escalón, puntos, gruesa, punteada, barras y barras degradadas; **paletas** de color (incluye alto contraste). Campos nuevos «Curva» y «Marcadores».
+- **Texto**: editor partido — **datos a la izquierda** (nombre y texto) y **estilo a la derecha** bajo la vista previa (`split` en la definición del widget). «Color de la plantilla» cambia el color de la pizarra, aviso, destacado, lista y pasos; la pizarra tiene además «Color del marco» y aclara u oscurece el texto sola.
+- **Vista previa inmediata** (120 ms en vez de 700).
+- **Varios sensores**: icono, dispositivo, sensor, unidad, color y quitar en **una fila**; un sensor ya usado sale **deshabilitado**; «Agregar sensor» toma el siguiente libre y **propone el color del sensor**. Los colores de mínimo/máximo solo aparecen cuando se usan (degradado).
+- **SCADA**: símbolos **Tolva**, **Ventilador**, **Banda** y **Unión** (para ramificar tuberías); **Espejo** (botón y tecla F) además del giro; **tipo de tubería**: tubo, línea, señal (punteada) o ducto; plantillas «Tolva y banda» y «Ventilación».
+
 ## 2026-12-04 — Tableros: plantillas que cambian la forma, botón de color, «Tema», nombre en la configuración y sin reescalado a la vista
 - **Configuración del tablero**: primera pestaña **General** con el **nombre** (ahora se cambia ahí) y el **estilo**; después Tablero, Organización y Colores masivos. El editor detallado (formas y colores uno por uno) queda plegado en «Ajuste fino».
 - **Plantillas** (`widgets/dashboard-themes.ts`): cada una cambia la presentación, no solo el color — Tema, Clásico, Sólido, Noche, Limpio, Grafito, Cristal, **Sala de control** (recta, compacta, monoespaciada), **Cartel** (grande, redondeada, títulos centrados) y **Contorno** (sin relleno). Las que proponen separación la aplican (`density`).

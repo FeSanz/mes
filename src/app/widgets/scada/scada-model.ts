@@ -22,10 +22,17 @@ export interface ScadaNode {
   kind: ScadaKind;
   x: number; y: number; w: number; h: number;
   rot: number;             // 0 | 90 | 180 | 270
+  flip?: boolean;          // espejo horizontal (antes del giro)
   label?: string;
   color?: string;          // color de acento (líquido, encendido...)
   bind?: ScadaNodeBind;
 }
+
+/** Tipo de tubería: tubo (por defecto), línea delgada, señal (punteada) o ducto (ancho y hueco). */
+export type ScadaLinkStyle = 'line' | 'signal' | 'duct';
+export const LINK_STYLES: { id: '' | ScadaLinkStyle; label: string }[] = [
+  { id: '', label: 'Tubo' }, { id: 'line', label: 'Línea' }, { id: 'signal', label: 'Señal' }, { id: 'duct', label: 'Ducto' },
+];
 
 export interface ScadaLink {
   id: string;
@@ -33,6 +40,7 @@ export interface ScadaLink {
   to: [string, string];
   color?: string;
   width?: number;          // grosor del tubo
+  style?: ScadaLinkStyle;  // sin valor = tubo
   always?: boolean;        // flujo animado sin sensor
   bind?: { flow?: ScadaRange & { above?: number } };
 }
@@ -74,6 +82,7 @@ export function normalizeScada(raw: any): ScadaModel {
       x: num(n.x, 0), y: num(n.y, 0),
       w: Math.max(10, num(n.w, def.w)), h: Math.max(10, num(n.h, def.h)),
       rot: ((Math.round(num(n.rot, 0) / 90) * 90) % 360 + 360) % 360,
+      ...(n.flip ? { flip: true } : {}),
       ...(n.label ? { label: String(n.label) } : {}),
       ...(n.color ? { color: String(n.color) } : {}),
       ...(n.bind && typeof n.bind === 'object' ? { bind: n.bind } : {}),
@@ -89,6 +98,7 @@ export function normalizeScada(raw: any): ScadaModel {
       id: String(l.id), from: [a.id, String(l.from[1])], to: [b.id, String(l.to[1])],
       ...(l.color ? { color: String(l.color) } : {}),
       ...(l.width ? { width: clamp(num(l.width, 10), 4, 30) } : {}),
+      ...(['line', 'signal', 'duct'].includes(l.style) ? { style: l.style } : {}),
       ...(l.always ? { always: true } : {}),
       ...(l.bind && typeof l.bind === 'object' ? { bind: l.bind } : {}),
     });
@@ -135,8 +145,10 @@ export const dirVec = (d: ScadaPortDir): Pt => (d === 'right' ? [1, 0] : d === '
 export function portPos(n: ScadaNode, portId: string): { p: Pt; dir: ScadaPortDir } | null {
   const port = symbolDef(n.kind).ports.find(p => p.id === portId);
   if (!port) return null;
-  const p = rotPt(n.x + port.x * n.w, n.y + port.y * n.h, n.x + n.w / 2, n.y + n.h / 2, n.rot);
-  return { p: [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10], dir: rotDir(port.dir, n.rot) };
+  const px = n.flip ? 1 - port.x : port.x;
+  const dir = n.flip && port.dir === 'left' ? 'right' : n.flip && port.dir === 'right' ? 'left' : port.dir;
+  const p = rotPt(n.x + px * n.w, n.y + port.y * n.h, n.x + n.w / 2, n.y + n.h / 2, n.rot);
+  return { p: [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10], dir: rotDir(dir, n.rot) };
 }
 
 /** Caja que ocupa el nodo ya girado (para seleccionar y ajustar la vista). */

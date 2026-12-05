@@ -210,16 +210,54 @@ ion-modal.widget-editor-modal {
   stroke: rgba(255, 255, 255, 0.08) !important;
 }
 
-.wa.wa-dark .apexcharts-tooltip {
-  background: #2a2f36 !important;
-  color: var(--wa-text) !important;
-  border-color: #3a3f46 !important;
+/* Tooltip y menú de ApexCharts con los colores del tema de la app (2026-12-04).
+   Antes heredaban el color de texto del tablero: con texto blanco quedaba blanco sobre blanco. */
+.apexcharts-tooltip.apexcharts-theme-light,
+.apexcharts-tooltip.apexcharts-theme-dark,
+.apexcharts-tooltip,
+.apexcharts-xaxistooltip,
+.apexcharts-yaxistooltip,
+.apexcharts-menu {
+  background: var(--ion-card-background, var(--ion-background-color, #fff)) !important;
+  color: var(--ion-text-color, #1f2328) !important;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .16) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28) !important;
+  border-radius: 10px !important;
+  font-family: var(--ion-font-family, inherit) !important;
 }
+.apexcharts-tooltip .apexcharts-tooltip-title {
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .06) !important;
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12) !important;
+  color: inherit !important;
+  font-weight: 700;
+}
+.apexcharts-tooltip :is(.apexcharts-tooltip-text, .apexcharts-tooltip-text-y-label, .apexcharts-tooltip-text-y-value, .apexcharts-tooltip-text-goals-label,
+  .apexcharts-tooltip-text-goals-value, .apexcharts-tooltip-text-z-label, .apexcharts-tooltip-text-z-value),
+.apexcharts-xaxistooltip-text, .apexcharts-yaxistooltip-text { color: inherit !important; }
+.apexcharts-xaxistooltip-bottom::before, .apexcharts-xaxistooltip-bottom::after { border-bottom-color: rgba(var(--ion-text-color-rgb, 0, 0, 0), .16) !important; }
+.apexcharts-xaxistooltip-top::before, .apexcharts-xaxistooltip-top::after { border-top-color: rgba(var(--ion-text-color-rgb, 0, 0, 0), .16) !important; }
+.apexcharts-menu-item:hover { background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .14) !important; }
+.apexcharts-toolbar :is(svg, .apexcharts-menu-icon svg) { fill: var(--wa-muted, var(--ion-color-medium)); }
 
-.wa.wa-dark .apexcharts-menu {
-  background: #2a2f36 !important;
-  color: var(--wa-text);
+/* Globo de los widgets (widgets/widget-tip.directive.ts): valor al pasar el puntero o tocar */
+.widget-tip {
+  position: fixed; z-index: 30000; pointer-events: none; min-width: 150px; max-width: 280px; padding: 9px 12px; border-radius: 10px;
+  background: var(--ion-card-background, var(--ion-background-color, #fff)); color: var(--ion-text-color, #1f2328);
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .16); box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+  font-size: 12.5px; line-height: 1.35; animation: wt-in .12s ease-out;
 }
+.widget-tip .wt-title { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; margin-bottom: 5px; padding-bottom: 5px;
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12); }
+.widget-tip .wt-title i { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.widget-tip .wt-row { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; }
+.widget-tip .wt-row span { color: var(--ion-color-medium, #6b7280); }
+.widget-tip .wt-row b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+@keyframes wt-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* El dibujo se resalta mientras el puntero está encima */
+.wt-host { transition: filter .15s ease, transform .15s ease; cursor: default; }
+.wt-host.wt-on { filter: brightness(1.07) saturate(1.08) drop-shadow(0 3px 8px rgba(0, 0, 0, .22)); transform: scale(1.015); }
+.hg-grid.wt-host.wt-on { filter: none; transform: none; }
+@media (prefers-reduced-motion: reduce) { .wt-host, .widget-tip { transition: none; animation: none; } }
 
 /* =====================================================================
    Estilo personalizado (widgets/widget-style.ts): tablero → widget.

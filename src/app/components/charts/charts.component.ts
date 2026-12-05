@@ -35,8 +35,11 @@ export type ChartOptions = {
   dataLabels: ApexDataLabels;
   legend: ApexLegend,
   annotations: ApexAnnotations; // <--- Agrégala aquí
+  fill?: any;
+  markers?: any;
 };
 
+import { chartLook, seriesColor } from 'src/app/widgets/chart-style';
 @Component({
   selector: 'app-charts',
   templateUrl: './charts.component.html',
@@ -233,9 +236,12 @@ export class ChartsComponent implements OnInit, AfterViewInit {
     this.initializeChart();
   }
   initializeChart() {
-    if (this.widgetData.chartType) {
-      this.chartOptions.chart.type = this.widgetData.chartType;
-    }
+    // Presentación (plantillas del editor): tipo, trazo, relleno y puntos
+    const look = chartLook(this.widgetData);
+    if (this.widgetData.chartType) this.chartOptions.chart.type = look.type;
+    this.chartOptions.stroke = { ...this.chartOptions.stroke, ...look.stroke };
+    this.chartOptions.fill = look.fill;
+    this.chartOptions.markers = look.markers;
 
     // Asignación limpia
     if (this.widgetData.annotations) {
@@ -255,10 +261,10 @@ export class ChartsComponent implements OnInit, AfterViewInit {
     const sensorIDsString = sensors.map((sensor: any) => sensor.sensor_id).join(',');
     try {
       const response: any = await this.dataSvc.series(sensorIDsString.split(','), startStr, endStr, { maxPoints: CHART_MAX_POINTS });
-      const data = response.items.map((sensor: any) => {
+      const data = response.items.map((sensor: any, i: number) => {
         const colorObj = sensors.find((s: any) => s.sensor_id == sensor.sensor_id);
         return {
-          color: colorObj.color,
+          color: seriesColor(this.widgetData, i, colorObj?.color),
           name: sensor.sensor_name,
           zIndex: sensor.sensor_id,
           data: sensor.data.map((data: any) => ({

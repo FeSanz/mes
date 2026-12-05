@@ -10,6 +10,7 @@ import {
   IndicatorConfig, arcPath, colorFor, formatValue, gaugeAngle, niceTicks, polar, ratio, readIndicator, shortNumber, staleText,
   trendOf, zoneSegments, ZONE_COLORS,
 } from './indicator-logic';
+import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive';
 
 /**
  * Indicadores: Gauge (arco, aguja o carátula), Termómetro, Nivel (tanque) y Barra.
@@ -20,7 +21,7 @@ import {
 @Component({
   selector: 'app-indicator-widget',
   standalone: true,
-  imports: [CommonModule, WidgetShellComponent],
+  imports: [CommonModule, WidgetShellComponent, WidgetTipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
@@ -28,7 +29,7 @@ import {
       [footer]="lastTime ? 'Última actualización: ' + (lastTime | date: 'hh:mm a dd/MM/yyyy') : null"
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
-      <div class="ix" [class.stale]="!!stale" [class.flash]="flash" [class.still]="!cfg.animate" [ngSwitch]="cfg.kind"
+      <div class="ix" [appWidgetTip]="tip" [class.stale]="!!stale" [class.flash]="flash" [class.still]="!cfg.animate" [ngSwitch]="cfg.kind"
         [attr.aria-label]="(cfg.sensorName || data['name'] || '') + ': ' + text + ' ' + cfg.uom">
 
         <!-- ===================== Gauge: carátula realista ===================== -->
@@ -459,6 +460,22 @@ export class IndicatorWidgetComponent implements OnInit, OnDestroy {
     cancelAnimationFrame(this.raf);
     clearTimeout(this.flashTimer);
     clearInterval(this.staleTimer);
+  }
+
+  /** Globo al pasar el puntero: valor, rango, porcentaje del rango y hora de la lectura. */
+  get tip(): WidgetTip | null {
+    if (this.value === null) return null;
+    const c = this.cfg;
+    return {
+      title: c.sensorName || this.data?.['name'], color: this.valueColor,
+      rows: [
+        ['Valor', this.text + (c.uom ? ' ' + c.uom : '')],
+        ['Rango', shortNumber(c.min) + ' – ' + shortNumber(c.max) + (c.uom ? ' ' + c.uom : '')],
+        ['Del rango', Math.round(this.r * 100) + ' %'],
+        ['Lectura', tipTime(this.lastTime)],
+        this.stale ? ['Aviso', this.stale] : null,
+      ],
+    };
   }
 
   // ---------------------------------------------------------------- helpers de plantilla

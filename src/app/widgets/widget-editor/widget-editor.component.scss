@@ -43,7 +43,7 @@
 
 /* ------------------------------ formulario + vista previa */
 .editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 12px 16px 24px; }
-@media (max-width: 900px) { .editor { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .editor { grid-template-columns: minmax(0, 1fr); } }
 .editor-form ion-segment { margin-bottom: 8px; }
 .field-segment { margin-top: 6px; }
 .field-block { padding: 12px 16px 4px; display: flex; flex-direction: column; gap: 8px; }
@@ -172,3 +172,20 @@
   > ion-icon { font-size: 22px; color: var(--ion-color-primary); }
   > span { flex: 1; font-size: 13px; color: var(--ion-color-medium); }
 }
+
+/* Sensores: icono, dispositivo, sensor, unidad, color y quitar en una sola fila (2026-12-04) */
+.sensor-main { flex-wrap: nowrap; gap: 8px; }
+.sensor-main ion-select { flex: 1 1 0; min-width: 0; }
+.sensor-ico { flex: 0 0 30px; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 17px;
+  color: var(--ion-color-primary); background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .08); }
+.sensor-row .sensor-uom { flex: 0 0 84px; min-width: 0; }
+.sensor-color { flex: 0 0 auto; }
+.sensor-del { flex: 0 0 auto; margin: 0; --padding-start: 6px; --padding-end: 6px; }
+@media (max-width: 520px) {
+  .sensor-main { flex-wrap: wrap; }
+  .sensor-main ion-select { flex: 1 1 40%; }
+}
+
+/* Editor partido (texto): estilo bajo la vista previa (2026-12-04) */
+.split-style { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+.split-style .presets { margin-top: 2px; }

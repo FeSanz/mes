@@ -97,6 +97,8 @@ export interface WidgetDefinition {
   presets?: WidgetPreset[];
   /** Combinaciones de color (suelen poner `style`; la primera = "como el tablero"). */
   colorPresets?: WidgetPreset[];
+  /** Editor partido: datos a la izquierda; a la derecha la vista previa con sus plantillas y opciones de estilo debajo. */
+  split?: boolean;
   /** Ventana de tiempo guardada en la columna date_range (no en parameters). */
   dateRangeOptions?: SelectOption[];
 }

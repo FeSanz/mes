@@ -37,6 +37,42 @@ let seq = 0;
         <svg:text *ngIf="state?.level !== null && state?.level !== undefined" class="sc-pct" [attr.x]="node.w / 2" [attr.y]="node.h / 2 + 6">{{ pct }}%</svg:text>
       </ng-container>
 
+      <!-- Tolva / silo: cuerpo recto con cono; nivel de sólidos -->
+      <ng-container *ngSwitchCase="'silo'">
+        <svg:defs><svg:clipPath [attr.id]="clipId"><svg:path [attr.d]="siloD"></svg:path></svg:clipPath></svg:defs>
+        <svg:path class="sc-body" [attr.d]="siloD"></svg:path>
+        <svg:g [attr.clip-path]="'url(#' + clipId + ')'">
+          <svg:rect class="sc-liquid" x="0" y="0" [attr.width]="node.w" [attr.height]="node.h" [attr.fill]="accent" opacity=".72"
+            [style.transform]="'translateY(' + siloY + 'px)'"></svg:rect>
+        </svg:g>
+        <svg:path class="sc-line" [attr.d]="siloD" fill="none" stroke-linejoin="round"></svg:path>
+        <svg:text *ngIf="state?.level !== null && state?.level !== undefined" class="sc-pct" [attr.x]="node.w / 2" [attr.y]="node.h * 0.36">{{ pct }}%</svg:text>
+      </ng-container>
+
+      <!-- Ventilador / soplador -->
+      <svg:g *ngSwitchCase="'fan'" [attr.transform]="scaleT" [class.sc-on]="state?.run" [class.sc-off]="state?.run === false">
+        <svg:rect class="sc-body" x="56" y="30" width="24" height="20" rx="2"></svg:rect>
+        <svg:rect class="sc-body" x="0" y="32" width="12" height="16" rx="2"></svg:rect>
+        <svg:circle class="sc-body sc-run-fill" cx="40" cy="40" r="32"></svg:circle>
+        <svg:g class="sc-rotor" [class.sc-spin]="state?.run" [style.animation-duration]="spin">
+          <svg:path class="sc-blade sc-blade-fill" d="M40 40 C36 26 44 16 52 18 C50 28 46 34 40 40 Z M40 40 C54 36 64 44 62 52 C52 50 46 46 40 40 Z M40 40 C44 54 36 64 28 62 C30 52 34 46 40 40 Z M40 40 C26 44 16 36 18 28 C28 30 34 34 40 40 Z"></svg:path>
+          <svg:circle class="sc-hub" cx="40" cy="40" r="5"></svg:circle>
+        </svg:g>
+      </svg:g>
+
+      <!-- Banda transportadora: se estira; la banda corre -->
+      <svg:g *ngSwitchCase="'conveyor'" [class.sc-on]="state?.run" [class.sc-off]="state?.run === false">
+        <svg:rect class="sc-body sc-run-fill" x="1" [attr.y]="node.h * 0.2" [attr.width]="node.w - 2" [attr.height]="node.h * 0.6" [attr.rx]="node.h * 0.3"></svg:rect>
+        <svg:line class="sc-belt" [class.sc-belt-on]="state?.run" [style.animation-duration]="spin" [attr.x1]="node.h * 0.3" [attr.x2]="node.w - node.h * 0.3"
+          [attr.y1]="node.h * 0.2" [attr.y2]="node.h * 0.2"></svg:line>
+        <svg:circle *ngFor="let x of rollers" class="sc-hub" [attr.cx]="x" [attr.cy]="node.h / 2" [attr.r]="node.h * 0.14"></svg:circle>
+        <svg:line class="sc-line" [attr.x1]="node.h * 0.5" [attr.x2]="node.h * 0.5" [attr.y1]="node.h * 0.8" [attr.y2]="node.h"></svg:line>
+        <svg:line class="sc-line" [attr.x1]="node.w - node.h * 0.5" [attr.x2]="node.w - node.h * 0.5" [attr.y1]="node.h * 0.8" [attr.y2]="node.h"></svg:line>
+      </svg:g>
+
+      <!-- Unión de tuberías (T / cruz) -->
+      <svg:circle *ngSwitchCase="'junction'" class="sc-hub" [attr.cx]="node.w / 2" [attr.cy]="node.h / 2" [attr.r]="node.w * 0.32" [style.fill]="node.color || null"></svg:circle>
+
       <!-- Bomba: rodete que gira -->
       <svg:g *ngSwitchCase="'pump'" [attr.transform]="scaleT" [class.sc-on]="state?.run" [class.sc-off]="state?.run === false">
         <svg:path class="sc-body" d="M24 88 L66 88 L60 76 L30 76 Z"></svg:path>
@@ -95,7 +131,7 @@ let seq = 0;
     </ng-container>
 
     <!-- Alarma: marco rojo que parpadea -->
-    <svg:rect *ngIf="state?.alarm && node.kind !== 'value' && node.kind !== 'led'" class="sc-alarm sc-blink"
+    <svg:rect *ngIf="state?.alarm && node.kind !== 'value' && node.kind !== 'led' && node.kind !== 'junction'" class="sc-alarm sc-blink"
       x="-5" y="-5" [attr.width]="node.w + 10" [attr.height]="node.h + 10" rx="12"></svg:rect>
   `,
   styles: [`
@@ -112,6 +148,12 @@ let seq = 0;
     @keyframes sc-wave { to { transform: translateX(-40px); } }
     .sc-blade { fill: none; stroke: var(--sc-line); stroke-width: 4; stroke-linecap: round; }
     .sc-hub { fill: var(--sc-line); }
+    .sc-blade-fill { fill: var(--sc-line); stroke-width: 1; stroke-linejoin: round; }
+    .sc-on .sc-blade-fill { fill: var(--sc-accent); }
+    .sc-belt { stroke: var(--sc-line); stroke-width: 3; stroke-dasharray: 10 8; stroke-linecap: round; }
+    .sc-on .sc-belt { stroke: var(--sc-accent); }
+    .sc-belt-on { animation: sc-belt 1s linear infinite; }
+    @keyframes sc-belt { to { stroke-dashoffset: -18; } }
     .sc-rotor { transform-box: fill-box; transform-origin: center; }
     .sc-spin { animation: sc-spin 1s linear infinite; }
     @keyframes sc-spin { to { transform: rotate(360deg); } }
@@ -130,7 +172,7 @@ let seq = 0;
     .sc-alarm { fill: none; stroke: #ef4444; stroke-width: 2.5; stroke-dasharray: 6 4; }
     .sc-blink { animation: sc-blink 1s ease-in-out infinite; }
     @keyframes sc-blink { 50% { opacity: .25; } }
-    @media (prefers-reduced-motion: reduce) { .sc-wave, .sc-spin, .sc-blink { animation: none; } .sc-liquid { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .sc-wave, .sc-spin, .sc-blink, .sc-belt-on { animation: none; } .sc-liquid { transition: none; } }
   `],
   host: { '[style.--sc-accent]': 'accent' },
 })
@@ -157,6 +199,18 @@ export class ScadaSymbolComponent {
     let d = 'M-40 4';
     for (let x = -40, i = 0; x < this.node.w + 40; x += 20, i++) d += ` q10 ${i % 2 ? 4 : -4} 20 0`;
     return d + ` V8 H-40 Z`;
+  }
+
+  // tolva: recta hasta el 58 % y cono hasta la boca de descarga
+  get siloD() {
+    const w = this.node.w, h = this.node.h, k = Math.round(h * 0.58), a = Math.round(w * 0.38), b = Math.round(w * 0.62);
+    return `M1 1 H${w - 1} V${k} L${b} ${h - 1} H${a} L1 ${k} Z`;
+  }
+  get siloY() { return 1 + (1 - this.level) * (this.node.h - 2); }
+  // banda: rodillos repartidos
+  get rollers() {
+    const w = this.node.w, r = this.node.h * 0.3, n = Math.max(2, Math.min(9, Math.round(w / 55)));
+    return Array.from({ length: n }, (_, i) => Math.round(r + (i * (w - 2 * r)) / (n - 1)));
   }
 
   // válvula

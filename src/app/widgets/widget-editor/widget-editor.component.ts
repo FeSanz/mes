@@ -8,7 +8,8 @@ import {
 } from '@ionic/angular/standalone';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
-import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline } from 'ionicons/icons';
+import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline, pulseOutline, colorPaletteOutline } from 'ionicons/icons';
+import { registerSensorIcons } from 'src/app/models/sensor-icons';
 import { ScadaEditorComponent } from '../scada/scada-editor.component';
 import { ImageCropComponent } from '../content/image-crop.component';
 import { CropRect } from 'src/app/services/assets.service';
@@ -17,7 +18,7 @@ import { AssetsService } from 'src/app/services/assets.service';
 import { CATEGORY_LABELS, ConfigField, EditorTab, WidgetDefinition, WidgetPreset } from '../widget-types';
 import { getWidgetDefinition, widgetsByCategory } from '../widget-registry';
 import {
-  WidgetDraft, applyDraftToJsonParams, applyPreset, changeDraftType, createDraft, matchPreset, newSensor, randomColor, sensorConfig, validateDraft,
+  WidgetDraft, applyDraftToJsonParams, applyPreset, changeDraftType, createDraft, firstFreeSensor, matchPreset, newSensor, randomColor, sensorConfig, validateDraft,
 } from '../widget-config';
 import { WidgetHostComponent } from '../widget-host/widget-host.component';
 import { INHERIT, OrgDashboardSettings, withOrgDefaults } from '../widget-appearance';
@@ -26,6 +27,7 @@ import { StyleEditorComponent } from '../style-editor/style-editor.component';
 import { PresetThumbComponent } from './preset-thumb.component';
 import { SCALE_PRESETS, normStops, scalePresetCss, stopSegments, stopsFromPreset } from '../color-scale';
 import { contrastText } from '../widget-shell/widget-shell.component';
+import { CHART_PALETTES } from '../chart-style';
 
 /**
  * Editor genérico de widgets (alta y edición). Todo se genera desde el catálogo:
@@ -75,7 +77,8 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   private previewTimer: any = null;
 
   constructor(private cdr: ChangeDetectorRef, private assets: AssetsService) {
-    addIcons({ addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline });
+    addIcons({ addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline, pulseOutline, colorPaletteOutline });
+    registerSensorIcons();
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -176,6 +179,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
 
   /** Campos por pestaña en caché (mismo motivo que filteredCategories: referencias estables). */
   private fieldsByTab: Record<string, ConfigField[]> = {};
+  readonly noFields: ConfigField[] = [];
   fieldsFor(tab: EditorTab): ConfigField[] {
     return this.fieldsByTab[tab] || [];
   }
@@ -216,11 +220,18 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   /** Fondo de la muestra de color: estilo (reloj), fondo del banner o color de línea (separador). */
   presetBg(p: WidgetPreset): string | null {
     const st = p.params['style'], q = p.params;
+    if ('chartPalette' in q) {
+      // franjas con los colores de la paleta (o los de los sensores del widget)
+      const cols = (CHART_PALETTES[q['chartPalette']]?.colors || this.sensors.map(x => x.color).filter(Boolean)).slice(0, 5);
+      const list = cols.length ? cols : ['#2563eb'];
+      return 'linear-gradient(90deg, ' + list.map((c: string, i: number) => `${c} ${i * 100 / list.length}%, ${c} ${(i + 1) * 100 / list.length}%`).join(', ') + ')';
+    }
     if (st?.bg) return st.bg2 ? `linear-gradient(${st.bgAngle ?? 135}deg, ${st.bg}, ${st.bg2})` : st.bg;
     if (q['bgColor']) return q['bgType'] === 'gradient' ? `linear-gradient(${q['angle'] ?? 120}deg, ${q['bgColor']}, ${q['bgColor2']})` : q['bgColor'];
     return q['lineColor'] || null;
   }
   presetFg(p: WidgetPreset): string | null {
+    if ('chartPalette' in p.params) return '#ffffff';
     if (p.params['style']?.textColor) return p.params['style'].textColor;
     const c = p.params['bgColor'] || p.params['lineColor'];
     return c ? (contrastText(c) === 'white' ? '#ffffff' : '#111827') : null;
@@ -244,21 +255,44 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   sensorsForMachine(machineId: any): any[] {
     return this.machines.find(m => m.machine_id == machineId)?.sensors || [];
   }
+  /** Un mismo sensor no se repite en el widget: en las demás filas sale deshabilitado. */
+  isSensorTaken(row: any, sensorId: any): boolean {
+    return this.sensors.some(o => o !== row && o.sensor_id !== '' && o.sensor_id == sensorId);
+  }
+  /** Icono del sensor elegido (el que se le puso en Dispositivos). */
+  sensorIconOf(row: any): string {
+    return this.sensorsForMachine(row.machine_id).find((x: any) => x.sensor_id == row.sensor_id)?.sensor_icon || 'pulse-outline';
+  }
+  /** Quedan sensores sin usar (si no, «Agregar sensor» se apaga). */
+  get canAddSensor(): boolean {
+    return !!firstFreeSensor(this.machines, this.sensors.map(x => x.sensor_id));
+  }
+  /** Al elegir un sensor: su nombre y, si tiene color propio, se propone (se puede cambiar). */
+  private adoptSensor(row: any, s: any) {
+    row.sensor_id = s?.sensor_id ?? '';
+    row.sensor_name = s?.sensor_name ?? '';
+    if (s?.sensor_color && this.sensorsCfg?.color) row.color = s.sensor_color;
+  }
   onMachineChange(sensor: any) {
-    const first = this.sensorsForMachine(sensor.machine_id)[0];
-    sensor.sensor_id = first?.sensor_id ?? '';
-    sensor.sensor_name = first?.sensor_name ?? '';
+    const others = this.sensors.filter(o => o !== sensor).map(o => o.sensor_id);
+    const list = this.sensorsForMachine(sensor.machine_id);
+    this.adoptSensor(sensor, list.find((x: any) => !others.some(id => id == x.sensor_id)) ?? null);
     this.changed();
   }
   onSensorChange(sensor: any) {
-    const s = this.sensorsForMachine(sensor.machine_id).find((x: any) => x.sensor_id == sensor.sensor_id);
-    sensor.sensor_name = s?.sensor_name ?? '';
+    this.adoptSensor(sensor, this.sensorsForMachine(sensor.machine_id).find((x: any) => x.sensor_id == sensor.sensor_id));
     this.changed();
   }
   addSensor() {
     if (!this.draft) return;
-    this.draft.params['sensors'] = [...this.sensors, newSensor(this.machines)];
+    const last = this.sensors[this.sensors.length - 1];
+    this.draft.params['sensors'] = [...this.sensors, newSensor(this.machines, this.sensors.map(x => x.sensor_id), last?.machine_id)];
     this.changed();
+  }
+  /** Los colores de mínimo y máximo solo pintan con «Degradado» (o en widgets sin modo de color). */
+  get usesMinMaxColors(): boolean {
+    const mode = this.draft?.params['colorMode'];
+    return !mode || mode === 'gradient';
   }
   removeSensor(index: number) {
     if (!this.draft || this.sensors.length <= 1) return;
@@ -458,7 +492,8 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
 
   // ------------------------------------------------------------- vista previa / guardar
 
-  private schedulePreview(delay = 700) {
+  /** La vista previa sigue al formulario casi al instante (solo se agrupan las teclas seguidas). */
+  private schedulePreview(delay = 120) {
     clearTimeout(this.previewTimer);
     this.previewTimer = setTimeout(() => {
       if (!this.draft) { this.previewParams = null; return; }

@@ -91,3 +91,9 @@ Ejemplo en la BD: widget 393 del tablero 32 (Planta Demo).
 - Editor visual es la parte más grande (fase 2): conviene hacerlo después de validar el visor.
 - Control remoto: mismas reglas que Interruptor/Botón (confirmación, rol `operators`) y bitácora de acciones.
 - Rendimiento en TV/tableros con muchos widgets: animaciones solo CSS y pausa cuando el widget no está visible.
+
+## Ampliación 2026-12-04 (lote 2)
+- Símbolos nuevos: `silo` (Tolva: nivel), `fan` (Ventilador: encendido/velocidad), `conveyor` (Banda: encendido/velocidad), `junction` (Unión con 4 puertos para ramificar).
+- `node.flip`: espejo horizontal antes del giro; cambia de lado los puertos y voltea el dibujo de bomba, válvula, motor y ventilador (`MIRRORED`).
+- `link.style`: sin valor = tubo; `line`, `signal` (punteada, se anima con flujo) o `duct` (ancho y hueco).
+- El widget muestra un globo por símbolo con lo que tiene ligado (nivel, estado, velocidad, valor, alarma).

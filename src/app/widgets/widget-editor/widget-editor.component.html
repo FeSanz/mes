@@ -45,27 +45,11 @@
   <!-- =========================== Paso 2: formulario + vista previa =========================== -->
   <div *ngIf="step === 'form' && draft && def" class="editor">
     <div class="editor-form">
-      <!-- Plantillas del tipo (2026-12-04): elegir rápido con vista previa -->
-      <div class="presets" *ngIf="def.presets?.length">
-        <button type="button" class="preset" *ngFor="let p of def.presets" [class.on]="presetId === p.id" (click)="pickPreset(p)" [title]="p.label">
-          <app-preset-thumb [preset]="p"></app-preset-thumb>
-          <span>{{ p.label }}</span>
-        </button>
-      </div>
+      <ng-container *ngIf="!def.split"><ng-container *ngTemplateOutlet="presetsTpl"></ng-container></ng-container>
 
-      <!-- Colores predefinidos (reloj) -->
-      <div class="color-presets" *ngIf="def.colorPresets?.length">
-        <span>Colores</span>
-        <button type="button" *ngFor="let p of def.colorPresets" [class.on]="colorPresetId === p.id" (click)="pickPreset(p)" [title]="p.label"
-          [style.background]="presetBg(p)" [style.color]="presetFg(p)"
-          [style.font-family]="p.params['style']?.font === 'mono' ? 'monospace' : p.params['style']?.font === 'serif' ? 'Georgia, serif' : null">
-          <b>{{ def.type === 'clock' ? '12:45' : 'Aa' }}</b><small>{{ p.label }}</small>
-        </button>
-      </div>
-
-      <ion-segment [(ngModel)]="tab">
+      <ion-segment [(ngModel)]="tab" *ngIf="!def.split || hasTab('avanzado')">
         <ion-segment-button value="datos"><ion-label>Datos</ion-label></ion-segment-button>
-        <ion-segment-button value="apariencia"><ion-label>Apariencia</ion-label></ion-segment-button>
+        <ion-segment-button value="apariencia" *ngIf="!def.split"><ion-label>Apariencia</ion-label></ion-segment-button>
         <ion-segment-button value="avanzado" *ngIf="hasTab('avanzado')"><ion-label>Avanzado</ion-label></ion-segment-button>
       </ion-segment>
 
@@ -135,8 +119,52 @@
         </details>
       </ng-container>
 
+      <!-- Campos del tipo (con editor partido, los de apariencia van junto a la vista previa) -->
+      <ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: def.split && tab === 'apariencia' ? noFields : fieldsFor(tab) }"></ng-container>
+
+      <p class="field-empty" *ngIf="tab !== 'datos' && tab !== 'apariencia' && fieldsFor(tab).length === 0">Este widget no tiene opciones avanzadas.</p>
+      <ion-note color="danger" class="validation" *ngIf="validationError">{{ validationError }}</ion-note>
+    </div>
+
+    <div class="editor-preview">
+      <div class="preview-title"><ion-icon name="eye-outline"></ion-icon> Vista previa</div>
+      <div class="preview-frame">
+        <app-widget-host *ngIf="previewParams" [widget]="previewParams" [interceptEdit]="false" [allowRemove]="false" [preview]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle">
+        </app-widget-host>
+      </div>
+      <div class="split-style" *ngIf="def.split">
+        <div class="preview-title"><ion-icon name="color-palette-outline"></ion-icon> Estilo</div>
+        <ng-container *ngTemplateOutlet="presetsTpl"></ng-container>
+        <ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: fieldsFor('apariencia') }"></ng-container>
+      </div>
+    </div>
+  </div>
+  <ng-template #presetsTpl>
+    <ng-container *ngIf="draft && def">
+      <!-- Plantillas del tipo (2026-12-04): elegir rápido con vista previa -->
+      <div class="presets" *ngIf="def.presets?.length">
+        <button type="button" class="preset" *ngFor="let p of def.presets" [class.on]="presetId === p.id" (click)="pickPreset(p)" [title]="p.label">
+          <app-preset-thumb [preset]="p"></app-preset-thumb>
+          <span>{{ p.label }}</span>
+        </button>
+      </div>
+
+      <!-- Colores predefinidos (reloj) -->
+      <div class="color-presets" *ngIf="def.colorPresets?.length">
+        <span>Colores</span>
+        <button type="button" *ngFor="let p of def.colorPresets" [class.on]="colorPresetId === p.id" (click)="pickPreset(p)" [title]="p.label"
+          [style.background]="presetBg(p)" [style.color]="presetFg(p)"
+          [style.font-family]="p.params['style']?.font === 'mono' ? 'monospace' : p.params['style']?.font === 'serif' ? 'Georgia, serif' : null">
+          <b>{{ def.type === 'clock' ? '12:45' : def.type === 'chart' ? '' : 'Aa' }}</b><small>{{ p.label }}</small>
+        </button>
+      </div>
+
+    </ng-container>
+  </ng-template>
+  <ng-template #fieldsTpl let-list>
+    <ng-container *ngIf="draft && def">
       <!-- Campos del tipo -->
-      <ng-container *ngFor="let f of fieldsFor(tab); trackBy: trackByKey">
+      <ng-container *ngFor="let f of list; trackBy: trackByKey">
         <ng-container *ngIf="isVisible(f)" [ngSwitch]="f.kind">
 
           <ion-item *ngSwitchCase="'text'">
@@ -251,31 +279,27 @@
           <div *ngSwitchCase="'sensors'" class="field-block">
             <ion-label color="primary">{{ f.label }}</ion-label>
             <div class="sensor-card" *ngFor="let s of sensors; let i = index; trackBy: trackByIndex">
-              <div class="sensor-row">
+              <div class="sensor-row sensor-main">
+                <span class="sensor-ico" [style.color]="sensorsCfg?.color ? s.color : null"><ion-icon [name]="sensorIconOf(s)"></ion-icon></span>
                 <ion-select label="Dispositivo" labelPlacement="floating" interface="popover" [(ngModel)]="s.machine_id"
                   (ionChange)="onMachineChange(s)">
                   <ion-select-option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }}</ion-select-option>
                 </ion-select>
                 <ion-select label="Sensor" labelPlacement="floating" interface="popover" [(ngModel)]="s.sensor_id"
                   (ionChange)="onSensorChange(s)">
-                  <ion-select-option *ngFor="let x of sensorsForMachine(s.machine_id)" [value]="x.sensor_id">{{ x.sensor_name }}</ion-select-option>
+                  <ion-select-option *ngFor="let x of sensorsForMachine(s.machine_id)" [value]="x.sensor_id" [disabled]="isSensorTaken(s, x.sensor_id)">{{ x.sensor_name }}</ion-select-option>
                 </ion-select>
-                <ion-button *ngIf="sensorsCfg?.multiple && sensors.length > 1" fill="clear" color="danger" (click)="removeSensor(i)">
+                <ion-input *ngIf="sensorsCfg?.uom" class="sensor-uom" label="Unidad" labelPlacement="floating" [(ngModel)]="s.uom" (ionInput)="changed()"></ion-input>
+                <ngx-colors *ngIf="sensorsCfg?.color" ngx-colors-trigger class="sensor-color" title="Color" [(ngModel)]="s.color" (ngModelChange)="changed()"></ngx-colors>
+                <ion-button *ngIf="sensorsCfg?.multiple && sensors.length > 1" fill="clear" color="danger" class="sensor-del" (click)="removeSensor(i)" title="Quitar" aria-label="Quitar sensor">
                   <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
                 </ion-button>
               </div>
-              <div class="sensor-row">
-                <ion-input *ngIf="sensorsCfg?.uom" label="Unidad" labelPlacement="floating" [(ngModel)]="s.uom" (ionInput)="changed()"></ion-input>
-                <div *ngIf="sensorsCfg?.color" class="color-field"><span>Color</span>
-                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.color" (ngModelChange)="changed()"></ngx-colors></div>
-              </div>
               <div class="sensor-row" *ngIf="sensorsCfg?.minMax">
                 <ion-input type="number" label="Mínimo" labelPlacement="floating" [(ngModel)]="s.min" (ionInput)="changed()"></ion-input>
-                <div class="color-field"><span>Color mín.</span>
-                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.minColor" (ngModelChange)="changed()"></ngx-colors></div>
+                <ngx-colors *ngIf="usesMinMaxColors" ngx-colors-trigger class="sensor-color" title="Color del mínimo" [(ngModel)]="s.minColor" (ngModelChange)="changed()"></ngx-colors>
                 <ion-input type="number" label="Máximo" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
-                <div class="color-field"><span>Color máx.</span>
-                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.maxColor" (ngModelChange)="changed()"></ngx-colors></div>
+                <ngx-colors *ngIf="usesMinMaxColors" ngx-colors-trigger class="sensor-color" title="Color del máximo" [(ngModel)]="s.maxColor" (ngModelChange)="changed()"></ngx-colors>
               </div>
               <div class="sensor-row" *ngIf="sensorsCfg?.onOff">
                 <ion-input type="number" label="Apagado menor a" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
@@ -286,7 +310,7 @@
                 <ion-input type="number" label="Meta (opcional)" labelPlacement="floating" [(ngModel)]="s.target" (ionInput)="changed()"></ion-input>
               </div>
             </div>
-            <ion-button *ngIf="sensorsCfg?.multiple" fill="outline" size="small" (click)="addSensor()">
+            <ion-button *ngIf="sensorsCfg?.multiple" fill="outline" size="small" [disabled]="!canAddSensor" (click)="addSensor()">
               <ion-icon slot="start" name="add-outline"></ion-icon> Agregar sensor
             </ion-button>
           </div>
@@ -372,18 +396,8 @@
         </ng-container>
       </ng-container>
 
-      <p class="field-empty" *ngIf="tab !== 'datos' && tab !== 'apariencia' && fieldsFor(tab).length === 0">Este widget no tiene opciones avanzadas.</p>
-      <ion-note color="danger" class="validation" *ngIf="validationError">{{ validationError }}</ion-note>
-    </div>
-
-    <div class="editor-preview">
-      <div class="preview-title"><ion-icon name="eye-outline"></ion-icon> Vista previa</div>
-      <div class="preview-frame">
-        <app-widget-host *ngIf="previewParams" [widget]="previewParams" [interceptEdit]="false" [allowRemove]="false" [preview]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle">
-        </app-widget-host>
-      </div>
-    </div>
-  </div>
+    </ng-container>
+  </ng-template>
 </ion-content>
 <ion-footer *ngIf="step === 'form'">
   <ion-toolbar>

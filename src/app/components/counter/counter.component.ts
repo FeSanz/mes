@@ -9,6 +9,7 @@ import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { rangeFromOption } from 'src/app/widgets/widget-time';
 import { observeSize } from 'src/app/widgets/size-observer';
 import { Bucket, CountMode, cumulativeBuckets, formatCount, realtimeIncrement, sumBuckets, toBuckets } from './counter-math';
+import { WidgetTip, WidgetTipDirective, tipTime } from 'src/app/widgets/widget-tip.directive';
 
 export interface CounterData { [key: string]: any; }
 
@@ -33,16 +34,16 @@ const ROLLING_RELOAD_MS = 5 * 60 * 1000;
 @Component({
   selector: 'app-counter',
   standalone: true,
-  imports: [CommonModule, WidgetShellComponent],
+  imports: [CommonModule, WidgetShellComponent, WidgetTipDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
       [loading]="loading" [error]="error" [showActions]="!preview"
       [footer]="lastTime && size !== 'xs' ? 'Última lectura: ' + (lastTime | date: 'hh:mm a dd/MM') : null"
       (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])" (remove)="remove.emit(data['dashboard_id'])">
-      <div [class]="'ct ct-' + size" [style.--ct-color]="color">
+      <div [class]="'ct ct-' + size" [style.--ct-color]="color" [appWidgetTip]="tip">
         <div class="ct-head" *ngIf="size !== 'xs'">{{ windowLabel }}<span *ngIf="sensorName"> · {{ sensorName }}</span></div>
-        <div class="ct-main" [title]="exactText">
+        <div class="ct-main">
           <span class="ct-value" [style.font-size.px]="fontPx">{{ valueText }}</span>
           <span class="ct-uom" *ngIf="uom">{{ uom }}</span>
         </div>
@@ -127,6 +128,20 @@ export class CounterComponent implements OnInit, AfterViewInit, OnDestroy {
   private loadToken = 0;
 
   get progress(): number { return this.goal > 0 ? (this.total / this.goal) * 100 : 0; }
+  /** Globo al pasar el puntero: total exacto, ritmo, meta y hora de la última lectura. */
+  get tip(): WidgetTip | null {
+    if (this.loading || this.error) return null;
+    const u = this.uom ? ' ' + this.uom : '';
+    return {
+      title: this.sensorName || this.data?.['name'], color: this.color,
+      rows: [
+        [this.windowLabel || 'Total', this.exactText + u],
+        this.rate !== null && this.rate !== undefined ? ['Ritmo', Math.round(Number(this.rate) * 10) / 10 + u + '/h'] : null,
+        this.goal ? ['Meta', Math.round(this.progress) + ' % de ' + this.goal.toLocaleString('es-MX') + u] : null,
+        ['Lectura', tipTime(this.lastTime)],
+      ],
+    };
+  }
 
   private get sensor(): any { return this.data?.['sensors']?.[0]; }
 
