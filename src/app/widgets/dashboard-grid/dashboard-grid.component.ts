@@ -41,6 +41,9 @@ export interface GridLayoutItem extends GridLayout { dashboard_id: number; }
 import { WidgetStyle } from '../widget-style';
 import { SCALE_STEPS, canFit, canScale, contentZoom, readScale, stepScale } from '../widget-scale';
 
+const FIT_CACHE_KEY = 'dashFit';
+const FIT_CACHE_MS = 24 * 3600 * 1000;
+
 @Component({
   selector: 'app-dashboard-grid',
   standalone: true,
@@ -127,7 +130,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['widgets']) this.computeLayouts();
-    if (changes['editMode'] && this.grid) this.grid.setStatic(!this.editMode);
+    if (changes['editMode'] && this.grid) { this.grid.setStatic(!this.editMode); this.grid.setAnimation(this.editMode); }
     if (changes['cellHeight'] && this.grid && !changes['cellHeight'].firstChange) {
       const h = this.cellHeight;
       this.zone.runOutsideAngular(() => this.grid?.cellHeight(h));
@@ -151,7 +154,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
         margin: this.margin,
         mode: 'top',
         staticGrid: !this.editMode,
-        animate: true,
+        animate: this.editMode,   // solo al organizar: al cargar, los widgets aparecen ya en su sitio y tamaño
         columnOpts: { breakpoints: [{ w: 768, c: 1 }], layout: 'list' },
         resizable: { handles: 'e,se,s,sw,w' },
       }, this.gridEl.nativeElement);
@@ -168,7 +171,8 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       this.columnObserver.observe(this.gridEl.nativeElement);
     });
     this.syncItems();
-    this.itemsSub = this.items.changes.subscribe(() => { this.syncItems(); this.scheduleFit(); });
+    this.preloadFit();
+    this.itemsSub = this.items.changes.subscribe(() => { this.syncItems(); this.preloadFit(); this.scheduleFit(); });
     this.scheduleFit();
   }
 
@@ -199,6 +203,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     const next = stepScale(w.jsonParams?.['contentScale'], dir);
     if (next === this.scaleOf(w)) return;
     this.fit.delete(w.id);
+    this.forgetFit(w);
     this.scaleChange.emit({ widget: w, scale: next });
     this.scheduleFit();
   }
@@ -226,7 +231,55 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     if (reset && this.fit.size) { this.fit.clear(); this.cdr.detectChanges(); }
     if (now) requestAnimationFrame(() => this.runFit());
     this.fitTimers.forEach(t => clearTimeout(t));
-    this.fitTimers = [300, 1500, 4000].map(ms => setTimeout(() => this.runFit(), ms));
+    // La primera pasada va enseguida (antes de que se note); las demás cubren datos que llegan tarde.
+    this.fitTimers = [60, 300, 1500, 4000].map(ms => setTimeout(() => this.runFit(0, ms === 4000), ms));
+  }
+
+  // ---- Ajuste recordado (2026-12-04): el widget se dibuja ya con su tamaño final, sin encogerse a la vista ----
+  private fitKey(w: any): string {
+    const l = this.layoutOf(w);
+    const width = Math.round((this.gridEl?.nativeElement.clientWidth || 0) / 24);
+    return [w.id, l.w, l.h, this.cellHeight, width, w.jsonParams?.['contentScale'] || ''].join(':');
+  }
+  private static readFitCache(): Record<string, [number, number]> {
+    try { return JSON.parse(localStorage.getItem(FIT_CACHE_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  /** Aplica de inmediato el ajuste que se calculó la última vez con este mismo tamaño. */
+  private preloadFit() {
+    if (!this.widgets?.length || !this.gridEl?.nativeElement.clientWidth) return;
+    const cache = DashboardGridComponent.readFitCache();
+    const now = Date.now();
+    let changed = false;
+    for (const w of this.widgets) {
+      if (this.fit.has(w.id) || !this.scalable(w)) continue;
+      const hit = cache[this.fitKey(w)];
+      if (hit && now - hit[1] < FIT_CACHE_MS && hit[0] < 1 && hit[0] >= 0.5) { this.fit.set(w.id, hit[0]); changed = true; }
+    }
+    if (changed) this.cdr.detectChanges();
+  }
+  private storeFit() {
+    if (!this.widgets?.length || !this.gridEl?.nativeElement.clientWidth) return;
+    try {
+      const cache = DashboardGridComponent.readFitCache();
+      const now = Date.now();
+      for (const k of Object.keys(cache)) if (now - cache[k][1] > FIT_CACHE_MS) delete cache[k];
+      for (const w of this.widgets) {
+        const k = this.fitKey(w), v = this.fit.get(w.id);
+        if (v !== undefined && v < 1) cache[k] = [v, now]; else delete cache[k];
+      }
+      const keys = Object.keys(cache);
+      if (keys.length > 600) keys.sort((a, b) => cache[a][1] - cache[b][1]).slice(0, keys.length - 600).forEach(k => delete cache[k]);
+      localStorage.setItem(FIT_CACHE_KEY, JSON.stringify(cache));
+    } catch { /* sin espacio: no pasa nada */ }
+  }
+  private forgetFit(w: any) {
+    try {
+      const cache = DashboardGridComponent.readFitCache();
+      const prefix = w.id + ':';
+      let hit = false;
+      for (const k of Object.keys(cache)) if (k.startsWith(prefix)) { delete cache[k]; hit = true; }
+      if (hit) localStorage.setItem(FIT_CACHE_KEY, JSON.stringify(cache));
+    } catch { /* nada */ }
   }
 
   private bodyOf(content: Element): HTMLElement | null {
@@ -235,7 +288,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   /** Reduce (nunca agranda) el zoom de los widgets cuyo contenido se pasa de su caja. */
-  private runFit(round = 0) {
+  private runFit(round = 0, last = false) {
     if (!this.items) return;
     const byId = new Map<number, any>((this.widgets || []).map(w => [Number(w.id), w]));
     let changed = false;
@@ -256,8 +309,9 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     }
     if (changed) {
       this.cdr.detectChanges();
-      if (round < 4) setTimeout(() => this.runFit(round + 1), 150);   // el contenido se reacomoda con el nuevo zoom
+      if (round < 4) { setTimeout(() => this.runFit(round + 1, last), round === 0 ? 30 : 150); return; }   // el contenido se reacomoda con el nuevo zoom
     }
+    if (last) this.storeFit();
   }
 
   onMove(w: any, select: HTMLSelectElement) {

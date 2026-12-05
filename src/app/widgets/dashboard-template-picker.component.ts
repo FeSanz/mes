@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from 
 import { CommonModule } from '@angular/common';
 import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { calculatorOutline, checkmarkCircle, documentOutline, pulseOutline, tvOutline } from 'ionicons/icons';
+import { calculatorOutline, checkmarkCircle, documentOutline, pulseOutline, tvOutline, hardwareChipOutline } from 'ionicons/icons';
 import { DASHBOARD_TEMPLATES } from './dashboard-templates';
 
 /** Tarjetas para elegir con qué empieza un tablero nuevo: en blanco o una plantilla (2026-12-04). */
@@ -43,8 +43,9 @@ export class DashboardTemplatePickerComponent {
 
   readonly options = [
     { id: '', name: 'En blanco', description: 'Empieza sin widgets.', icon: 'document-outline' },
+    { id: 'device', name: 'Desde un dispositivo', description: 'Un widget por sensor.', icon: 'hardware-chip-outline' },
     ...DASHBOARD_TEMPLATES.map(t => ({ id: t.id, name: t.name, description: t.description, icon: t.icon })),
   ];
 
-  constructor() { addIcons({ calculatorOutline, checkmarkCircle, documentOutline, pulseOutline, tvOutline }); }
+  constructor() { addIcons({ calculatorOutline, checkmarkCircle, documentOutline, pulseOutline, tvOutline, hardwareChipOutline }); }
 }

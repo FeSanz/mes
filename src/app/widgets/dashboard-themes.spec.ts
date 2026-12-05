@@ -1,4 +1,4 @@
-import { DASHBOARD_THEMES, SHAPE_PRESETS, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, themePreview, themeSettings } from './dashboard-themes';
+import { DASHBOARD_THEMES, SHAPE_PRESETS, applyShape, currentTint, hexToHsl, hsl, matchShape, matchTheme, pickStyle, shapeOnly, themePreview, themeSettings, tintTheme } from './dashboard-themes';
 import { pageBackground, sanitizeStyle } from './widget-style';
 import { resolveTheme, withOrgDefaults } from './widget-appearance';
 
@@ -22,7 +22,7 @@ describe('dashboard-themes', () => {
     Object.keys(limpio.light).reverse().forEach(k => (light[k] = String(limpio.light[k])));
     expect(matchTheme(light, limpio.dark)).toBe('limpio');
     expect(matchTheme({}, {})).toBe('original');
-    expect(matchTheme({ bg: '#123456' }, {})).toBeNull();
+    expect(matchTheme({ bg: '#123456', radius: 3 }, {})).toBeNull();
   });
 
   it('tema automático sigue a la app', () => {
@@ -42,7 +42,7 @@ describe('dashboard-themes', () => {
     const aurora = DASHBOARD_THEMES.find(t => t.id === 'aurora')!;
     const bg = pageBackground(aurora.dark)!;
     expect(bg.split('radial-gradient').length - 1).toBe(6);
-    expect(bg.endsWith('#0b1020')).toBeTrue();
+    expect(bg.endsWith(String(aurora.dark['pageBg']))).toBeTrue();
     expect(pageBackground({ pageBg: '#fff', pagePattern: 'none' })).toBe('#fff');
   });
   it('las formas son válidas y conservan los colores', () => {
@@ -71,15 +71,46 @@ describe('dashboard-themes', () => {
     expect(indigo.appearance?.headerStyle).toBe('color');
   });
 
-  it('themeSettings: tablero nuevo con el tema (igual que aplicarlo; Original sin nada, De la app sin colores)', () => {
+  it('themeSettings: tablero nuevo con la plantilla (Clásico sin nada, Tema sin colores, densidad propia)', () => {
     const get = (id: string) => DASHBOARD_THEMES.find(t => t.id === id)!;
     expect(themeSettings(get('original'))).toEqual({ appearance: {}, style: {}, styleDark: {} });
-    expect(themeSettings(get('app'))).toEqual({ appearance: { theme: 'auto', headerStyle: 'none' }, style: {}, styleDark: {} });
+    const app = themeSettings(get('app'));
+    expect(app.appearance).toEqual({ theme: 'auto', headerStyle: 'none' });
+    expect(Object.keys(app.style).some(k => /color|bg/i.test(k))).toBeFalse();
     const indigo = themeSettings(get('indigo'));
     expect(indigo.appearance).toEqual({ theme: 'auto', headerStyle: 'color' });
     expect(indigo.style['bg']).toBe('#05022e');
     expect(matchTheme(indigo.style, indigo.styleDark)).toBe('indigo');
     indigo.style['bg'] = '#000';
     expect(get('indigo').light['bg']).toBe('#05022e');   // copia, no referencia
+    expect(themeSettings(get('control')).view).toEqual({ density: 'compact' });
+    expect(themeSettings(get('cartel')).appearance['titleAlign']).toBe('center');
+  });
+
+  it('cada plantilla se reconoce por su presentación, también con otro color', () => {
+    const sigs = new Set<string>();
+    for (const t of DASHBOARD_THEMES) {
+      expect(matchTheme(t.light, t.dark)).withContext(t.id).toBe(t.id);
+      sigs.add(t.id);
+      for (const tint of t.tints || []) {
+        const st = tintTheme(t, tint);
+        expect(sanitizeStyle(st.light, 'dashboard').errors).withContext(t.id + ' ' + tint.label).toEqual([]);
+        expect(sanitizeStyle(st.dark, 'dashboard').errors).withContext(t.id + ' ' + tint.label).toEqual([]);
+        expect(matchTheme(st.light, st.dark)).withContext(t.id + ' ' + tint.label).toBe(t.id);
+      }
+    }
+    expect(sigs.size).toBe(DASHBOARD_THEMES.length);
+  });
+
+  it('el primer color de una plantilla la deja tal cual; los demás la cambian', () => {
+    const solido = DASHBOARD_THEMES.find(t => t.id === 'indigo')!;
+    expect(tintTheme(solido, solido.tints![0]).light).toEqual(solido.light);
+    const rojo = tintTheme(solido, { label: 'Rojo', color: '#dc2626' });
+    expect(rojo.light['bg']).not.toBe('#05022e');
+    expect(rojo.light['textColor']).toBe('#ffffff');
+    expect(hexToHsl(String(rojo.light['bg']))[2]).toBeLessThanOrEqual(31);   // oscuro: el texto blanco se lee
+    expect(currentTint(solido.light)).toBe('#05022e');
+    expect(hsl(0, 100, 50)).toBe('#ff0000');
+    expect(hexToHsl('#00ff00')).toEqual([120, 100, 50]);
   });
 });

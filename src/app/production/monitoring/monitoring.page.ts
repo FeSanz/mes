@@ -13,7 +13,7 @@ import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
 import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline, menuOutline, trashOutline, pencilOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
   calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
-  scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
+  scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
   speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
   swapVerticalOutline, refreshOutline, layersOutline, resizeOutline, pauseOutline, playOutline, syncOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -44,7 +44,7 @@ import { ThemeService } from 'src/app/services/theme.service';
 import { RealtimeService } from 'src/app/services/realtime.service';
 import { setChangeScope } from 'src/app/models/change-origin';
 import { Subscription, skip } from 'rxjs';
-import { DASHBOARD_THEMES, DashboardTheme, SHAPE_PRESETS, ShapePreset, ThemePreview, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, stylePreview, themePreview } from 'src/app/widgets/dashboard-themes';
+import { DASHBOARD_THEMES, DashboardTheme, SHAPE_PRESETS, ShapePreset, ThemePreview, ThemeTint, applyShape, currentTint, matchShape, matchTheme, pickStyle, shapeOnly, stylePreview, themePreview, tintTheme } from 'src/app/widgets/dashboard-themes';
 import { WidgetStyle, pageBackground, sanitizeStyle } from 'src/app/widgets/widget-style';
 import { StyleEditorComponent } from 'src/app/widgets/style-editor/style-editor.component';
 import { DASHBOARD_RANGES, isDashboardRange, supportsDashboardRange } from 'src/app/widgets/dashboard-range';
@@ -55,7 +55,7 @@ import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'sr
 import {
   DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
 } from 'src/app/widgets/dashboard-settings';
-import { DASHBOARD_TEMPLATES, DashboardTemplate, autoAssign } from 'src/app/widgets/dashboard-templates';
+import { DASHBOARD_TEMPLATES, DashboardTemplate, autoAssign, deviceTemplate } from 'src/app/widgets/dashboard-templates';
 import { AppearanceFieldsComponent } from 'src/app/widgets/appearance-fields/appearance-fields.component';
 import {
   DashSection, SECTION_COLORS, SECTION_ICONS, groupBySection, layoutInSection, moveItem, sortSections,
@@ -184,7 +184,7 @@ export class MonitoringPage {
     private realtime: RealtimeService) {
     addIcons({ pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
-      scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
+      scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
       speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
       swapVerticalOutline, refreshOutline, layersOutline, resizeOutline });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
@@ -742,7 +742,11 @@ export class MonitoringPage {
   private resizeCellTimer: any = null;
   reloadKey = 0;
   private refreshTimer: any = null;
-  settingsTab: 'board' | 'style' | 'org' | 'bulk' = 'board';
+  settingsTab: 'general' | 'board' | 'org' | 'bulk' = 'general';
+  /** Nombre del tablero (borrador del modal). */
+  dashNameDraft = '';
+  /** Ajuste fino del estilo (formas y colores uno por uno): plegado por defecto. */
+  styleAdvanced = false;
 
   private recomputeAppearance() {
     this.pageAppearance = resolveTheme(mergeAppearance(this.orgSettings, this.dashAppearanceDraft), this.styleVariant === 'dark');
@@ -772,6 +776,9 @@ export class MonitoringPage {
 
   /** Abre Configuración del tablero (con «Tema general» activo, el editor muestra el estilo propio del tablero). */
   openGeneralSettings() {
+    this.settingsTab = 'general';
+    this.styleAdvanced = false;
+    this.dashNameDraft = this.dashboardData?.group_name || '';
     this.isGeneralModalOpen = true;
     this.applyStyleVariant();
   }
@@ -790,17 +797,47 @@ export class MonitoringPage {
     return matchTheme(this.styleDrafts.light, this.styleDrafts.dark);
   }
 
-  /** Aplica un tema de colores (ambos modos). "De la app" quita los colores y conserva la forma. */
+  /** Plantilla elegida (por su presentación; null = personalizada). */
+  get currentTheme(): DashboardTheme | null {
+    const id = this.currentThemeId;
+    return id ? DASHBOARD_THEMES.find(t => t.id === id) || null : null;
+  }
+  get currentTintColor(): string | null { return currentTint(this.styleDrafts.light); }
+  private tintCache = { key: '', index: -1 };
+  /** Cuál de los colores propuestos es el que se ve (-1 = otro). */
+  get currentTintIndex(): number {
+    const t = this.currentTheme;
+    if (!t?.tint || !t.tints) return -1;
+    const norm = (o: any) => JSON.stringify(Object.keys(o || {}).sort().map(k => [k, String(o[k])]));
+    const key = t.id + norm(this.styleDrafts.light);
+    if (this.tintCache.key !== key) {
+      const cur = norm(this.styleDrafts.light);
+      this.tintCache = { key, index: t.tints.findIndex(c => norm(tintTheme(t, c).light) === cur) };
+    }
+    return this.tintCache.index;
+  }
+
+  /** Aplica una plantilla: forma, encabezado, separación y sus colores de origen (ambos modos). */
   applyDashboardTheme(t: DashboardTheme) {
     const original = t.id === 'original';
-    this.styleDrafts = t.keepShape
-      ? { light: shapeOnly(this.styleDrafts.light), dark: {} }
-      : { light: { ...t.light }, dark: { ...t.dark } };
-    const header = original ? '' : t.keepShape ? (this.dashAppearanceDraft.headerStyle || 'none') : (t.appearance?.headerStyle || 'none');
-    this.dashAppearanceDraft = compactAppearance({ ...this.dashAppearanceDraft, theme: original ? '' : 'auto', headerStyle: header,
-      ...(original ? { titleAlign: '' } : t.appearance?.titleAlign ? { titleAlign: t.appearance.titleAlign } : {}) });
+    this.styleDrafts = { light: { ...t.light }, dark: { ...t.dark } };
+    this.dashAppearanceDraft = compactAppearance({ ...this.dashAppearanceDraft, theme: original ? '' : 'auto', headerStyle: original ? '' : (t.appearance?.headerStyle || 'none'),
+      titleAlign: original ? '' : (t.appearance?.titleAlign || '') });
+    this.dashViewDraft = sanitizeView({ ...this.dashViewDraft, density: t.density || 'normal' });
     this.recomputeAppearance();
+    this.applyView();
     this.applyStyleVariant();
+  }
+
+  /** Cambia solo el color de la plantilla actual. */
+  applyTint(tint: ThemeTint) {
+    const t = this.currentTheme;
+    if (!t?.tint) return;
+    this.styleDrafts = tintTheme(t, tint);
+    this.applyStyleVariant();
+  }
+  applyCustomTint(color: string) {
+    if (/^#[0-9a-f]{6}/i.test(color || '')) this.applyTint({ label: 'Propio', color: color.slice(0, 7) });
   }
 
   // ---------------------------------------------------------------- formas de los recuadros (2026-12-04)
@@ -922,6 +959,14 @@ export class MonitoringPage {
     if (!this.id || this.savingDashboardSettings) return;
     this.savingDashboardSettings = true;
     try {
+      const name = (this.dashNameDraft || '').trim().slice(0, 200);
+      if (name && this.dashboardData && name !== this.dashboardData.group_name) {
+        const r = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id, { group_name: name, description: this.dashboardData.description || '' });
+        if (r && r.status === 200 && !r.data?.errorsExistFlag) {
+          this.dashboardData = { ...this.dashboardData, group_name: name };
+          window.dispatchEvent(new Event('dashboards:changed'));   // el menú vuelve a leer la lista
+        } else { this.alerts.Error('No se pudo cambiar el nombre'); }
+      }
       const settings = { appearance: this.dashAppearanceDraft, style: this.styleDrafts.light, styleDark: this.styleDrafts.dark, view: this.dashViewDraft };
       const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/settings', { settings });
       if (res && res.status === 200 && !res.data?.errorsExistFlag) {
@@ -1623,14 +1668,38 @@ export class MonitoringPage {
   private pendingTemplate = '';
   /** Plantilla elegida al crear el tablero desde el menú: se aplica aquí mismo (los sensores se eligen en el modal). */
   private async openPendingTemplate() {
-    const t = this.templates.find(x => x.id === this.pendingTemplate);
+    const pending = this.pendingTemplate;
+    const t = this.templates.find(x => x.id === pending);
     this.pendingTemplate = '';
     this.location.replaceState('/monitoring/' + this.id);
-    if (!t || !this.canEditLayout) return;
+    if ((!t && pending !== 'device') || !this.canEditLayout) return;
     await this.ensureCatalog();
     this.openImport('template');
     this.importState.target = 'append';
-    this.useTemplate(t);
+    if (t) this.useTemplate(t); else this.pickDeviceTemplate();
+    this.changeDetector.detectChanges();
+  }
+
+  /** «Desde un dispositivo»: primero se elige el equipo. */
+  pickDeviceTemplate() {
+    const st = this.importState;
+    st.templateId = 'device';
+    st.data = null; st.refs = []; st.mapping = {}; st.error = '';
+    // con un solo dispositivo no hay nada que elegir
+    const withSensors = (this.machines || []).filter((m: any) => m.sensors?.length);
+    if (withSensors.length === 1) this.useDevice(withSensors[0]);
+    this.changeDetector.detectChanges();
+  }
+  /** Arma el tablero con los sensores del dispositivo (un widget por sensor y una gráfica). */
+  useDevice(m: any) {
+    const st = this.importState;
+    const data = deviceTemplate(m);
+    st.templateId = 'device:' + m.machine_id;
+    st.error = '';
+    st.data = data;
+    st.newName = data.name;
+    st.refs = collectRefs(data.widgets);
+    st.mapping = autoAssign(st.refs, this.machines);
     this.changeDetector.detectChanges();
   }
 

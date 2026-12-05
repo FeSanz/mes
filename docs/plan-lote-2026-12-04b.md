@@ -27,10 +27,10 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [ ] (del lote 1) SCADA con más componentes y plantillas; plantillas en todos los widgets; quitar mín/máx sobrantes.
 
 ## D. Tableros
-- [ ] Configuración: primero **nombre + estilo**; después tablero, organización y colores masivos.
-- [ ] Estilo **«Tema»** (forma básica, colores del tema activo). Aurora/Atardecer/Océano/Bosque solo cambian color → un **botón de color**; las plantillas deben diferir en forma, escala y presentación.
-- [ ] Con escala: no reescalar poco a poco tras cargar; escalar al renderizar.
-- [ ] (del lote 1) Tablero nuevo vacío o **generado desde un dispositivo**.
+- [x] Configuración: primero **nombre + estilo**; después tablero, organización y colores masivos.
+- [x] Estilo **«Tema»** (forma básica, colores del tema activo). Aurora/Atardecer/Océano/Bosque solo cambian color → un **botón de color**; las plantillas deben diferir en forma, escala y presentación.
+- [x] Con escala: no reescalar poco a poco tras cargar; escalar al renderizar.
+- [x] (del lote 1) Tablero nuevo vacío o **generado desde un dispositivo**.
 
 ## E. Histórico de datos
 - [x] Varios sensores / dispositivo completo; distintas vistas si aporta; exportación a criterio; tamaño de tabla a criterio.
@@ -60,7 +60,7 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [ ] Lista de lo que el usuario debe proporcionar (SMTP de Google, etc.). Documentar a futuro el acceso con Google/redes.
 
 ## K. Consola
-- [ ] Siguen saliendo muchos **NG0912** (iconos y componentes de PrimeNG duplicados) y el aviso de `ion-datetime` con fecha vacía.
+- [x] Siguen saliendo muchos **NG0912** (iconos y componentes de PrimeNG duplicados) y el aviso de `ion-datetime` con fecha vacía.
 
 ## L. IA (solo sugerencia documentada)
 - [ ] Documento: cómo usar IA (chat) para crear tableros por instrucción, con colores de marca; ayuda para rastrear fallas/anomalías/predictivo; API oficial, privacidad y ahorro de tokens.

@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Tableros: plantillas que cambian la forma, botón de color, «Tema», nombre en la configuración y sin reescalado a la vista
+- **Configuración del tablero**: primera pestaña **General** con el **nombre** (ahora se cambia ahí) y el **estilo**; después Tablero, Organización y Colores masivos. El editor detallado (formas y colores uno por uno) queda plegado en «Ajuste fino».
+- **Plantillas** (`widgets/dashboard-themes.ts`): cada una cambia la presentación, no solo el color — Tema, Clásico, Sólido, Noche, Limpio, Grafito, Cristal, **Sala de control** (recta, compacta, monoespaciada), **Cartel** (grande, redondeada, títulos centrados) y **Contorno** (sin relleno). Las que proponen separación la aplican (`density`).
+- **«Tema»**: forma básica sin colores propios; los pone el tema de la app (claro/oscuro).
+- **Botón de color**: Aurora, Atardecer, Océano y Bosque eran la misma plantilla con otro color → ahora es **Cristal** con colores a elegir (y uno propio). Sólido, Noche, Sala de control, Cartel y Contorno también cambian de color (`tintTheme`). Los tableros guardados con las plantillas anteriores se siguen reconociendo (`matchTheme` compara la presentación).
+- **Sin reescalado a la vista** (`dashboard-grid`): la cuadrícula ya no anima al cargar (solo al organizar), el ajuste del contenido a su caja se calcula enseguida y se **recuerda** por widget/tamaño (`localStorage.dashFit`, 24 h) para dibujarlo ya en su tamaño final.
+- **Tablero desde un dispositivo** (`deviceTemplate` en `widgets/dashboard-templates.ts`): en «Empezar con» y en «Usar plantilla». Un widget por sensor según lo que mide (`sensorKind`: termómetro, nivel, gauge, contador, on/off, métrica) más una gráfica de tendencia; usa los sensores reales y su color.
+
 ## 2026-12-04 — Histórico de datos con varios sensores
 - **Varios sensores a la vez** (hasta 12) o el **dispositivo completo**: botón «Sensores» abre un selector con buscador, dispositivos plegables y casilla de «todo el dispositivo». Cada sensor queda como una etiqueta con su color (el del sensor o uno de la paleta); tocarla lo oculta, la × lo quita.
 - **Resumen por sensor**: último valor, lecturas, mín, promedio y máx **exactos** del periodo (`GET /sensorsData/stats`).

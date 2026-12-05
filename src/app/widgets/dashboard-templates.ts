@@ -1,6 +1,7 @@
 import { buildCreateBody, createDraft } from './widget-config';
 import { GridLayout } from './widget-layout';
 import { DashboardExport, EXPORT_FORMAT, EXPORT_VERSION, ExportWidget, TransferRef, catalogIndex } from './dashboard-transfer';
+import { SensorKind, sensorKind } from '../models/sensor-icons';
 
 /**
  * Plantillas predefinidas de tablero (Fase 6b). Usan el mismo formato que "Exportar JSON" y se cargan con
@@ -69,6 +70,64 @@ export const DASHBOARD_TEMPLATES: DashboardTemplate[] = [
     ]),
   },
 ];
+
+// ------------------------------------------------------------------ tablero desde un dispositivo (2026-12-04)
+const DEVICE_COLORS = ['#2563eb', '#16a34a', '#f59e0b', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+/** Widget que mejor muestra cada tipo de medición. */
+const KIND_WIDGET: Partial<Record<SensorKind, string>> = {
+  onoff: 'onoff', alarm: 'onoff', counter: 'counter', temperature: 'thermo', level: 'watertank',
+  pressure: 'gauge', speed: 'gauge', vibration: 'gauge', power: 'gauge', current: 'gauge', voltage: 'gauge', frequency: 'gauge', flow: 'gauge',
+  humidity: 'gauge', percent: 'gauge', battery: 'gauge',
+};
+const KIND_UOM: Partial<Record<SensorKind, string>> = {
+  temperature: '°C', humidity: '%', pressure: 'bar', level: '%', power: 'kW', energy: 'kWh', voltage: 'V', current: 'A', frequency: 'Hz',
+  vibration: 'mm/s', percent: '%', battery: '%', weight: 'kg',
+};
+const ORDER: Record<string, number> = { onoff: 0, counter: 1, gauge: 2, thermo: 3, watertank: 4, metric: 5 };
+
+/** Máximo "redondo" para la escala a partir del último valor (sin historial no se puede saber más). */
+export function niceMax(kind: SensorKind, last: any): number {
+  if (kind === 'humidity' || kind === 'percent' || kind === 'level' || kind === 'battery') return 100;
+  const v = Math.abs(Number(last));
+  if (!Number.isFinite(v) || v === 0) return 100;
+  const target = v * 1.5, pow = Math.pow(10, Math.floor(Math.log10(target)));
+  const step = [1, 2, 2.5, 5, 10].find(m => m * pow >= target) || 10;
+  return Math.round(step * pow * 100) / 100;
+}
+
+/**
+ * Tablero armado con los sensores de un dispositivo: un widget por sensor (según lo que mide) y una gráfica con las mediciones.
+ * Usa los sensores reales (no marcadores), así que se importa sin pedir nada más.
+ */
+export function deviceTemplate(machine: any): DashboardExport {
+  const name = String(machine?.machine_name || 'Dispositivo');
+  const sensors: any[] = (machine?.sensors || []).slice(0, 16);
+  const items = sensors.map((s, i) => {
+    const kind = sensorKind(s);
+    const type = KIND_WIDGET[kind] || 'metric';
+    const ref = {
+      sensor_id: String(s.sensor_id), sensor_name: s.sensor_name || s.sensor_var || 'Sensor', machine_id: String(machine.machine_id),
+      color: s.sensor_color || DEVICE_COLORS[i % DEVICE_COLORS.length], min: 0, max: niceMax(kind, s.last_value), uom: KIND_UOM[kind] || '',
+      minColor: '#ff8300', maxColor: '#198bfd',
+    };
+    return { kind, type, ref };
+  }).sort((a, b) => (ORDER[a.type] ?? 9) - (ORDER[b.type] ?? 9));
+
+  const widgets: ExportWidget[] = [widget('banner', 'Encabezado', L(0, 0, 12, 4), { title: name, subtitle: 'Monitoreo en vivo' })];
+  let x = 0, y = 4;
+  const H = 7;
+  for (const it of items) {
+    const w = 3;
+    if (x + w > 12) { x = 0; y += H; }
+    const extra: Record<string, any> = it.type === 'onoff' && it.kind === 'alarm' ? { variant: 'indicator' } : {};
+    widgets.push(widget(it.type, it.ref.sensor_name, L(x, y, w, H), { sensors: [it.ref], ...extra }, it.ref.color));
+    x += w;
+  }
+  if (items.length) y += H;
+  const series = items.filter(it => it.type !== 'onoff').slice(0, 6).map(it => it.ref);
+  if (series.length) widgets.push(widget('chart', 'Tendencia', L(0, y, 12, 9), { sensors: series }));
+  return pack(name, widgets);
+}
 
 /** Para plantillas: asigna sensores/máquinas del catálogo en orden (el usuario puede cambiarlos). */
 export function autoAssign(refs: TransferRef[], machines: any[]): Record<string, string> {

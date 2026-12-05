@@ -606,15 +606,81 @@
         </ion-toolbar>
         <ion-toolbar class="settings-tabs">
           <ion-segment [value]="settingsTab" (ionChange)="settingsTab = $any($event.detail.value)" [scrollable]="true">
+            <ion-segment-button value="general"><ion-label>General</ion-label></ion-segment-button>
             <ion-segment-button value="board"><ion-label>Tablero</ion-label></ion-segment-button>
-            <ion-segment-button value="style"><ion-label>Estilo</ion-label></ion-segment-button>
             <ion-segment-button value="org"><ion-label>Organización</ion-label></ion-segment-button>
             <ion-segment-button value="bulk"><ion-label>Colores masivos</ion-label></ion-segment-button>
           </ion-segment>
         </ion-toolbar>
       </ion-header>
       <ion-content class="ion-padding">
-        <p class="org-warning" *ngIf="(settingsTab === 'board' || settingsTab === 'style') && !dashboardSettingsAvailable">Vista previa (aún no se puede guardar)</p>
+        <p class="org-warning" *ngIf="(settingsTab === 'board' || settingsTab === 'general') && !dashboardSettingsAvailable">Vista previa (aún no se puede guardar)</p>
+
+        <!-- General: nombre y estilo (plantilla + color) -->
+        <div *ngIf="settingsTab === 'general'" class="settings-pane">
+          <label class="cfg-name">
+            <span>Nombre</span>
+            <input type="text" [(ngModel)]="dashNameDraft" maxlength="200" placeholder="Nombre del tablero" [disabled]="!canEditLayout" aria-label="Nombre del tablero">
+          </label>
+          <h3>Plantilla</h3>
+          <div class="theme-picks">
+            <button type="button" *ngFor="let it of themePreviews" class="theme-pick" [class.on]="currentThemeId === it.t.id" (click)="applyDashboardTheme(it.t)">
+              <span class="tp-pair">
+                <span class="tp" *ngFor="let p of it.modes" [style.background]="p.page">
+                  <i *ngFor="let k of [0, 1]" class="tp-card" [style.background]="p.card" [style.border]="p.border"
+                    [style.border-radius.px]="p.radius" [style.box-shadow]="p.shadow" [style.padding.px]="p.pad" [class.center]="it.t.appearance?.titleAlign === 'center'">
+                    <u *ngIf="!p.headerBar" [style.background]="p.header"></u>
+                    <em *ngIf="p.headerBar" [style.background]="p.headerBar" [style.margin]="'-' + p.pad + 'px -' + p.pad + 'px 1px'"></em>
+                    <b [style.background]="p.text"></b><s [style.background]="p.muted"></s>
+                  </i>
+                </span>
+              </span>
+              {{ it.t.label }}
+            </button>
+          </div>
+          <p class="theme-hint">Miniatura: claro | oscuro. «Tema» usa los colores de la app.</p>
+          <ng-container *ngIf="currentTheme?.tint && currentTheme?.tints as tints">
+            <h3>Color</h3>
+            <div class="tint-row">
+              <button type="button" class="tint" *ngFor="let c of tints; let ti = index" [class.on]="currentTintIndex === ti" (click)="applyTint(c)"
+                [style.background]="c.color2 ? 'linear-gradient(135deg, ' + c.color + ', ' + c.color2 + ')' : c.color" [title]="c.label" [attr.aria-label]="c.label"></button>
+              <label class="tint tint-custom" [class.on]="currentTintIndex === -1" title="Otro color">
+                <ion-icon name="color-palette-outline"></ion-icon>
+                <input type="color" [value]="currentTintColor || '#2563eb'" (change)="applyCustomTint($any($event.target).value)" aria-label="Otro color">
+              </label>
+            </div>
+          </ng-container>
+          <button type="button" class="cfg-more" (click)="styleAdvanced = !styleAdvanced" [attr.aria-expanded]="styleAdvanced">
+            <ion-icon [name]="styleAdvanced ? 'chevron-down-outline' : 'chevron-forward-outline'"></ion-icon> Ajuste fino
+          </button>
+          <ng-container *ngIf="styleAdvanced">
+          <h3>Forma de los recuadros</h3>
+          <div class="theme-picks">
+            <button type="button" *ngFor="let it of shapePreviews" class="theme-pick" [class.on]="currentShapeId === it.s.id" (click)="applyShapePreset(it.s)">
+              <span class="tp-pair">
+                <span class="tp tp-shape" [style.background]="it.p.page">
+                  <i *ngFor="let k of [0, 1]" class="tp-card" [style.background]="it.p.card" [style.border]="it.p.border"
+                    [style.border-radius.px]="it.p.radius" [style.box-shadow]="it.p.shadow" [style.padding.px]="it.p.pad"
+                    [class.center]="it.s.titleAlign === 'center'">
+                    <u *ngIf="!it.p.headerBar" [style.background]="it.p.header"></u>
+                    <em *ngIf="it.p.headerBar" [style.background]="it.p.headerBar" [style.margin]="'-' + it.p.pad + 'px -' + it.p.pad + 'px 1px'"></em>
+                    <b [style.background]="it.p.text"></b><s [style.background]="it.p.muted"></s>
+                  </i>
+                </span>
+              </span>
+              {{ it.s.label }}
+            </button>
+          </div>
+          <p class="theme-hint">Cambia bordes, esquinas, sombra y encabezado; los colores se quedan.</p>
+          <h3>Colores para</h3>
+          <ion-segment class="variant-seg" [value]="styleVariant" (ionChange)="setStyleVariant($any($event.detail.value))">
+            <ion-segment-button value="light"><ion-label>Modo claro</ion-label></ion-segment-button>
+            <ion-segment-button value="dark"><ion-label>Modo oscuro</ion-label></ion-segment-button>
+          </ion-segment>
+          <p class="theme-hint" *ngIf="styleVariant === 'dark' && !(styleDrafts.dark | keyvalue)?.length">Sin colores propios: usa los del modo claro.</p>
+          <app-style-editor scope="dashboard" [value]="styleDrafts[styleVariant]" (styleChange)="setDashboardStyle($event)"></app-style-editor>
+          </ng-container>
+        </div>
 
         <!-- Tablero: vista + apariencia propia (sobrescribe a la organización) -->
         <div *ngIf="settingsTab === 'board'" class="settings-pane">
@@ -637,52 +703,6 @@
           <h3>Apariencia de este tablero</h3>
           <p class="imp-hint">Vacío = como la organización.</p>
           <app-appearance-fields [inherit]="true" [value]="dashAppearanceDraft" (valueChange)="setDashAppearance($event)"></app-appearance-fields>
-        </div>
-
-        <!-- Estilo personalizado que heredan los widgets -->
-        <div *ngIf="settingsTab === 'style'" class="settings-pane">
-          <h3>Forma de los recuadros</h3>
-          <div class="theme-picks">
-            <button type="button" *ngFor="let it of shapePreviews" class="theme-pick" [class.on]="currentShapeId === it.s.id" (click)="applyShapePreset(it.s)">
-              <span class="tp-pair">
-                <span class="tp tp-shape" [style.background]="it.p.page">
-                  <i *ngFor="let k of [0, 1]" class="tp-card" [style.background]="it.p.card" [style.border]="it.p.border"
-                    [style.border-radius.px]="it.p.radius" [style.box-shadow]="it.p.shadow" [style.padding.px]="it.p.pad"
-                    [class.center]="it.s.titleAlign === 'center'">
-                    <u *ngIf="!it.p.headerBar" [style.background]="it.p.header"></u>
-                    <em *ngIf="it.p.headerBar" [style.background]="it.p.headerBar" [style.margin]="'-' + it.p.pad + 'px -' + it.p.pad + 'px 1px'"></em>
-                    <b [style.background]="it.p.text"></b><s [style.background]="it.p.muted"></s>
-                  </i>
-                </span>
-              </span>
-              {{ it.s.label }}
-            </button>
-          </div>
-          <p class="theme-hint">Cambia bordes, esquinas, sombra y encabezado; los colores se quedan.</p>
-          <h3>Colores</h3>
-          <div class="theme-picks">
-            <button type="button" *ngFor="let it of themePreviews" class="theme-pick" [class.on]="currentThemeId === it.t.id" (click)="applyDashboardTheme(it.t)">
-              <span class="tp-pair">
-                <span class="tp" *ngFor="let p of it.modes" [style.background]="p.page">
-                  <i *ngFor="let k of [0, 1]" class="tp-card" [style.background]="p.card" [style.border]="p.border"
-                    [style.border-radius.px]="p.radius" [style.box-shadow]="p.shadow">
-                    <u *ngIf="!p.headerBar" [style.background]="p.header"></u>
-                    <em *ngIf="p.headerBar" [style.background]="p.headerBar"></em>
-                    <b [style.background]="p.text"></b><s [style.background]="p.muted"></s>
-                  </i>
-                </span>
-              </span>
-              {{ it.t.label }}
-            </button>
-          </div>
-          <p class="theme-hint">Cada miniatura: modo claro | modo oscuro. El tablero cambia con la app.</p>
-          <h3>Colores para</h3>
-          <ion-segment class="variant-seg" [value]="styleVariant" (ionChange)="setStyleVariant($any($event.detail.value))">
-            <ion-segment-button value="light"><ion-label>Modo claro</ion-label></ion-segment-button>
-            <ion-segment-button value="dark"><ion-label>Modo oscuro</ion-label></ion-segment-button>
-          </ion-segment>
-          <p class="theme-hint" *ngIf="styleVariant === 'dark' && !(styleDrafts.dark | keyvalue)?.length">Sin colores propios: usa los del modo claro.</p>
-          <app-style-editor scope="dashboard" [value]="styleDrafts[styleVariant]" (styleChange)="setDashboardStyle($event)"></app-style-editor>
         </div>
 
         <!-- Apariencia de la organización (todos sus tableros) -->
@@ -712,7 +732,7 @@
       <ion-footer class="settings-footer">
         <ion-toolbar>
           <ion-buttons slot="end">
-            <ion-button *ngIf="settingsTab === 'board' || settingsTab === 'style'" fill="solid" color="primary" shape="round" class="add-widget-btn"
+            <ion-button *ngIf="settingsTab === 'board' || settingsTab === 'general'" fill="solid" color="primary" shape="round" class="add-widget-btn"
               [disabled]="savingDashboardSettings || !dashboardSettingsAvailable || !canEditLayout" (click)="saveDashboardSettings()">
               <ion-icon slot="start" name="checkmark"></ion-icon> Guardar tablero
             </ion-button>
@@ -739,11 +759,26 @@
       </ion-header>
       <ion-content class="ion-padding">
         <div class="tpl-grid" *ngIf="importState.source === 'template'">
+          <button type="button" class="tpl-card" [class.active]="importState.templateId.startsWith('device')" (click)="pickDeviceTemplate()">
+            <ion-icon name="hardware-chip-outline"></ion-icon>
+            <strong>Desde un dispositivo</strong>
+            <span>Un widget por sensor.</span>
+          </button>
           <button type="button" class="tpl-card" *ngFor="let t of templates" [class.active]="importState.templateId === t.id" (click)="useTemplate(t)">
             <ion-icon [name]="t.icon"></ion-icon>
             <strong>{{ t.name }}</strong>
             <span>{{ t.description }}</span>
           </button>
+        </div>
+        <div class="dev-picks" *ngIf="importState.source === 'template' && importState.templateId.startsWith('device')">
+          <ng-container *ngFor="let m of machines">
+            <button type="button" class="dev-pick" *ngIf="m.sensors?.length" [class.active]="importState.templateId === 'device:' + m.machine_id" (click)="useDevice(m)">
+              <ion-icon [name]="m.machine_icon || 'hardware-chip-outline'"></ion-icon>
+              <strong>{{ m.machine_name }}</strong>
+              <small>{{ m.sensors.length }} {{ m.sensors.length === 1 ? 'sensor' : 'sensores' }}</small>
+            </button>
+          </ng-container>
+          <p class="imp-hint" *ngIf="!machines?.length">Sin dispositivos en esta organización.</p>
         </div>
         <label class="file-pick" *ngIf="importState.source === 'file'">
           <input type="file" accept=".json,application/json" (change)="onImportFile($event)">
@@ -760,7 +795,7 @@
           <ion-item *ngIf="importState.target === 'new'">
             <ion-input label="Nombre" labelPlacement="stacked" [(ngModel)]="importState.newName" maxlength="200"></ion-input>
           </ion-item>
-          <ng-container *ngIf="importState.refs.length">
+          <ng-container *ngIf="importState.refs.length && !importState.templateId.startsWith('device')">
             <h3 class="imp-title">Sensores y máquinas</h3>
             <p class="imp-hint" *ngIf="importPending">Elige destino para {{ importPending }}. Sin destino se quitan del widget.</p>
             <div class="imp-row" *ngFor="let r of importState.refs">
