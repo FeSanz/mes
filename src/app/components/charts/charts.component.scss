@@ -57,3 +57,19 @@ ion-card-title {
 ion-accordion {
     background: transparent !important;
 }
+/* En la cuadrícula (fillHeight) la gráfica llena su celda sin barras de scroll (2026-12-03):
+   se recorta el contenido y la gráfica toma el alto que deja la barra de navegación. */
+:host(.fill) ion-card-content {
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+:host(.fill) apx-chart {
+    display: block;
+    flex: 1 1 0;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}

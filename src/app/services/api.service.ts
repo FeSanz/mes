@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { changeHeaders } from 'src/app/models/change-origin';
 import { Capacitor, CapacitorHttp, HttpResponse } from '@capacitor/core';
 import { AlertsService } from "./alerts.service";
 import { CredentialsService } from "./credentials.service";
@@ -196,7 +197,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         }
       };
       const response: HttpResponse = await CapacitorHttp.get(options);
@@ -217,7 +218,7 @@ export class ApiService {
       const token = localStorage.getItem('tk');
       const options = {
         url: `${this.urlRender}/${endPoint}`,
-        headers: { 'Authorization': 'Bearer ' + token },
+        headers: { 'Authorization': 'Bearer ' + token, ...changeHeaders() },
         responseType: 'blob' as const // Esto es clave
       };
 
@@ -243,7 +244,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         },
         data: payload
       };
@@ -260,6 +261,75 @@ export class ApiService {
     }
   }
 
+  /**
+   * POST silencioso: sin loading ni toasts de error (el llamador decide qué hacer, p.ej. un fallback).
+   * Solo 401/440 se tratan como siempre (logout). Devuelve null si falla.
+   */
+  async PostRequestRenderQuiet(endPoint: string, payload: any): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.post({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
+        data: payload
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (PG quiet):', error);
+      return null;
+    }
+  }
+
+  /** GET sin toasts ni loading. Solo 401/440 cierran sesión. */
+  async GetRequestRenderQuiet(endPoint: string): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.get({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (GET quiet):', error);
+      return null;
+    }
+  }
+
+  /** PUT sin toasts ni loading (para guardados en segundo plano, p.ej. layout). Solo 401/440 cierran sesión. */
+  async PutRequestRenderQuiet(endPoint: string, payload: any): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.put({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
+        data: payload
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (PUT quiet):', error);
+      return null;
+    }
+  }
+
+  /** DELETE sin toasts ni loading. Solo 401/440 cierran sesión. */
+  async DeleteRequestRenderQuiet(endPoint: string): Promise<{ status: number, data: any } | null> {
+    try {
+      const token = localStorage.getItem('tk')
+      const response: HttpResponse = await CapacitorHttp.delete({
+        url: `${this.urlRender}/${endPoint}`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
+      });
+      if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
+      return { status: response.status, data: response.data };
+    } catch (error: any) {
+      console.warn('Error (DELETE quiet):', error);
+      return null;
+    }
+  }
+
   async PutRequestRender(endPoint: string, payload: any, show: boolean = true) {
     try {
       if (show) await this.alerts.ShowLoading()
@@ -268,11 +338,35 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         },
         data: payload
       };
       const response: HttpResponse = await CapacitorHttp.put(options);
+      this.RequestStatusCode(response.status);
+      return response.data;
+    } catch (error: any) {
+      console.log('Error (PG):', error);
+      await this.alerts.Error(`Error de conexión render: ${error.message || error}`);
+      return null;
+    } finally {
+      if (show) await this.alerts.HideLoading()
+    }
+  }
+
+  async PatchRequestRender(endPoint: string, payload: any, show: boolean = true) {
+    try {
+      if (show) await this.alerts.ShowLoading()
+      const token = localStorage.getItem('tk')
+      const options = {
+        url: `${this.urlRender}/${endPoint}`,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
+        },
+        data: payload
+      };
+      const response: HttpResponse = await CapacitorHttp.patch(options);
       this.RequestStatusCode(response.status);
       return response.data;
     } catch (error: any) {
@@ -292,7 +386,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         }
       };
       const response: HttpResponse = await CapacitorHttp.delete(options);
@@ -316,7 +410,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         },
         data: payload
       };
@@ -472,6 +566,10 @@ export class ApiService {
   }
 
   getUrlRender() {
+    return this.urlRender;
+  }
+  /** URL base del backend IoT actual (local o Render), p.ej. para armar URLs de imágenes. */
+  getRenderBaseUrl(): string {
     return this.urlRender;
   }
   setUrlRender(remoteServer: boolean) {

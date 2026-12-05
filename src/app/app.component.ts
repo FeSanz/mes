@@ -1,4 +1,7 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
+import { ThemeService } from './services/theme.service';
+import { isLocalDev } from './models/env';
+import { NgZone } from '@angular/core';
 import { addIcons } from 'ionicons';
 import {
   IonAccordion,
@@ -20,35 +23,31 @@ import {
   IonRouterOutlet,
   IonTitle,
   IonToolbar,
-  IonToggle,
-  IonAvatar,
   IonModal,
   IonInput,
   IonTextarea,
   IonSelect,
   IonSelectOption,
-  IonFab,
-  IonFabButton,
   IonSplitPane,
   IonRouterLink,
   IonReorder,
   IonReorderGroup,
   ItemReorderEventDetail,
   IonText,
-  IonBadge,
+  MenuController,
 } from '@ionic/angular/standalone';
 
 import { NavController } from '@ionic/angular';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { EdgeToEdge } from '@capawesome/capacitor-android-edge-to-edge-support';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import {
   person, ellipsisVerticalOutline, personOutline, settingsOutline, powerOutline, homeOutline, cubeOutline,
   statsChartOutline, hardwareChipOutline, hammerOutline, warningOutline, timeOutline, peopleOutline, podiumOutline,
   gitNetworkOutline, closeOutline, barChartOutline, pieChartOutline, addOutline, checkmark, pencilOutline, trashOutline,
   reorderThreeOutline, reorderTwoOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline,
   cashOutline, notificationsOutline, calendarOutline, buildOutline, addCircleOutline, createOutline, albumsOutline,
-  layersOutline, cloudUploadOutline, barcodeOutline, pricetagOutline, businessOutline
+  layersOutline, cloudUploadOutline, barcodeOutline, pricetagOutline, businessOutline, flashOutline,
+  searchOutline, chevronBackOutline, chevronForwardOutline
 } from 'ionicons/icons';
 
 import { FormsModule } from '@angular/forms';
@@ -65,8 +64,17 @@ import { ActionPerformed, PushNotificationSchema, PushNotifications, Token, } fr
 import { Platform } from '@ionic/angular';
 import { WebSocketService } from './services/web-socket.service';
 import { ToggleMenu } from "./models/design";
+import { filterByText, Page, pageSizeFor, paginate } from './models/list-pager';
 import { ConfirmDialog } from "primeng/confirmdialog";
 import { Device } from '@capacitor/device';
+import { DashboardTemplatePickerComponent } from './widgets/dashboard-template-picker.component';
+import { ProfilePanelComponent, initialsOf } from './settings/user/profile-panel.component';
+import { DashboardStylePickerComponent } from './widgets/dashboard-style-picker.component';
+import { DashboardIconPickerComponent } from './widgets/dashboard-icon-picker.component';
+import { DASHBOARD_THEMES, themeSettings } from './widgets/dashboard-themes';
+import { addIcons as addDgIcons } from 'ionicons';
+import { colorPaletteOutline } from 'ionicons/icons';
+addDgIcons({ colorPaletteOutline });
 @Component({
   selector: 'app-root',
   styleUrls: ['app.component.scss'],
@@ -74,10 +82,9 @@ import { Device } from '@capacitor/device';
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, AiChatComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
 })
 export class AppComponent implements OnInit {
-  darkMode = false
   remoteServer = true
   username = "Inicie sesión"
   dashboardGroups: any = []
@@ -89,13 +96,37 @@ export class AppComponent implements OnInit {
     isNew: true
   }
   accordeon = ['dash']
+  private openSections = new Set<string>(['dash']);
+  /** Al desplegar una sección del menú se desliza hasta que su contenido quede a la vista. */
+  accordionChanged(ev: any) {
+    const group = ev?.target as HTMLElement;
+    if (!group || group.tagName !== 'ION-ACCORDION-GROUP') return;
+    const now = new Set<string>([].concat(ev.detail?.value ?? []) as string[]);
+    const opened = [...now].find(v => !this.openSections.has(v));
+    this.openSections = now;
+    if (!opened) return;
+    const acc = group.querySelector(`ion-accordion[value="${opened}"]`) as HTMLElement | null;
+    setTimeout(() => acc?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 330); // tras la animación de apertura
+  }
   isModalOpen = false
+  /** Plantilla elegida al crear un tablero ('' = en blanco); se aplica en el tablero recién creado. */
+  newDashTemplate = ''
+  /** Estilo del tablero nuevo: 'current' (copiar el del tablero abierto) o id de tema. */
+  newDashStyle = 'original'
+  /** Icono del tablero en el menú ('' = el de siempre); se guarda en settings.icon. */
+  dashIcon = ''
+  /** Tablero abierto (/monitoring/:id) del que se puede copiar el estilo. */
+  get currentDashId(): string | null { return /^\/monitoring\/(\d+)/.exec(this.router.url)?.[1] ?? null }
   user: any = {}
   showMenu = false;
   // Interruptor por compañia del asistente IA (mes_settings -> AI_FLAG).
   // Se recalcula al navegar, que es cuando puede haber cambiado la sesion.
   aiHabilitado = false;
   editDashOrder = false
+  /** Menú de tableros: búsqueda y paginación (la lista ocupa como máximo ~50 % del alto de la ventana). */
+  dashSearch = ''
+  dashPage = 0
+  dashPageSize = pageSizeFor(window.innerHeight)
   constructor(
     private router: Router,
     private api: ApiService,
@@ -106,6 +137,7 @@ export class AppComponent implements OnInit {
     public permissions: PermissionsService,
     private changeDetector: ChangeDetectorRef,
     private ai: AiService,
+    private theme: ThemeService,
   ) {
     addIcons({
       ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
@@ -113,37 +145,37 @@ export class AppComponent implements OnInit {
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
       person, homeOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline, cashOutline, notificationsOutline, calendarOutline,
       buildOutline, addCircleOutline, createOutline, albumsOutline, layersOutline, cloudUploadOutline, barcodeOutline,
-      pricetagOutline, businessOutline
+      pricetagOutline, businessOutline, flashOutline, searchOutline, chevronBackOutline, chevronForwardOutline
     });
 
     const isLogged = localStorage.getItem('isLogged') == 'true' ? true : false
-    this.remoteServer = localStorage.getItem('remoteServer') == 'false' ? false : true
+    // Servidor: corriendo en local se usa el backend local salvo que en el login se elija «Servidor remoto»
+    // (Render no acepta llamadas desde localhost); desplegado o en el celular siempre el remoto. 2026-12-04
+    this.remoteServer = isLocalDev() ? localStorage.getItem('remoteServer') === 'true' : true
+    localStorage.setItem('remoteServer', String(this.remoteServer))
+    this.api.setUrlRender(this.remoteServer)
+    this.ws.setSocketServer(this.remoteServer)
     //console.log(isLogged);
     const rawData = localStorage.getItem("userData");
     try {
       this.user = rawData ? JSON.parse(rawData) : {};
-      this.accordeon = permissions.isAndon() ? ['mtto'] : ['dash']
+      this.accordeon = permissions.can('dashboards') ? ['dash'] : ['mtto']
     } catch (e) {
       this.user = {};
     }
 
     this.aiHabilitado = this.ai.habilitado();
     isLogged ? this.username = String(localStorage.getItem('user') || "No user") : "Inicie sesión"
-    const theme = localStorage.getItem('theme');
-
-    if (theme == null) {
-      const prefersDark = window.matchMedia('(prefers-color-scheme: light)');
-      this.darkMode = prefersDark.matches;
-      this.ApplyTheme(this.darkMode);
-    } else {
-      this.darkMode = theme == 'true' ? true : false;
-      this.ApplyTheme(this.darkMode);
-    }
+    // Tema general (plantilla + claro/oscuro, por usuario): services/theme.service.ts. 2026-12-04
+    this.theme.init();
+    this.theme.applyPreferences(this.user?.Preferences);
 
     isLogged && this.GetDashGroup()
+    // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
+    window.addEventListener('dashboards:changed', () => this.GetDashGroup());
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
-        this.showMenu = !event.url.includes('login');
+        this.showMenu = !event.url.includes('login') && !event.url.includes('reset-password');
         this.aiHabilitado = this.ai.habilitado();
         // Y se le pregunta al servidor, que es el que sabe: AI_FLAG puede
         // encenderse DESPUES del login, y userData.Company.Settings se queda
@@ -179,8 +211,7 @@ export class AppComponent implements OnInit {
     this.platform.ready().then(async () => {
       if (this.platform.is('capacitor')) {
         await EdgeToEdge.enable();
-        await EdgeToEdge.setBackgroundColor({ color: '#0054e9' }); // barra de estado + navegación
-        await StatusBar.setStyle({ style: Style.Light }); // iconos claros
+        await this.theme.syncSystemBars(); // barras del sistema del color de la pantalla (claro/oscuro)
       }
     });
   }
@@ -233,24 +264,14 @@ export class AppComponent implements OnInit {
       }
     );
   }
-  ChangeColorMode() {
-    this.ApplyTheme(this.darkMode);
-    localStorage.setItem('theme', String(this.darkMode));
-  }
-  ChangeServerMode() {
-    localStorage.setItem('remoteServer', String(this.remoteServer));
-    this.api.setUrlRender(this.remoteServer)
-    this.ws.setSocketServer(this.remoteServer)
-  }
-
-  ApplyTheme(isDark: boolean) {
-    document.body.classList.toggle('dark', isDark);
-    // Para PrimeNG
-    const element = document.querySelector('html');
-    element?.classList.toggle('my-app-dark', isDark);
-  }
+  /** Perfil en modal (2026-12-04): se abre desde el usuario del menú. */
+  profileOpen = false
+  get userInitials(): string { return initialsOf(this.username) }
+  OpenProfile() { this.profileOpen = true; this.changeDetector.detectChanges() }
+  CloseProfile() { if (!this.profileOpen) return; this.profileOpen = false; this.changeDetector.detectChanges() }
 
   LogOut() {//cierra sesión, resetea la ruta y reasiga el nombre de usuario
+    this.profileOpen = false
     this.username = "Inicie sesión"
     localStorage.setItem("isLogged", "false")
     this.navCtrl.navigateRoot('/login');
@@ -283,6 +304,25 @@ export class AppComponent implements OnInit {
     this.saveDashboardOrder()
   }
 
+  @HostListener('window:resize')
+  onMenuResize() {
+    this.dashPageSize = pageSizeFor(window.innerHeight);
+  }
+  /** Grupos visibles en el menú. Al reordenar se muestran todos (sin filtro ni páginas) para mover con los índices reales. */
+  get dashView(): Page<any> {
+    const all = this.dashboardGroups || [];
+    if (this.editDashOrder) return { items: all, page: 0, pages: 1, total: all.length };
+    const found = filterByText<any>(all, this.dashSearch, ['group_name', 'organization_name', 'description']);
+    return paginate(found, this.dashPage, this.dashPageSize);
+  }
+  onDashSearch(value: string) {
+    this.dashSearch = value || '';
+    this.dashPage = 0;
+  }
+  dashGoPage(event: Event, delta: number) {
+    event.stopPropagation();
+    this.dashPage = this.dashView.page + delta;
+  }
   trackByGroup(index: number, item: any): number {
     return item.dashboard_group_id;
   }
@@ -311,6 +351,9 @@ export class AppComponent implements OnInit {
   }
   setOpen(isOpen: boolean) {//abrir modal para nuevo grupo de tableros
     this.isModalOpen = isOpen
+    this.newDashTemplate = ''
+    this.newDashStyle = this.currentDashId ? 'current' : 'original'
+    this.dashIcon = ''
     this.dashboardGroupData = {
       group_name: "Dashboard " + (Number(this.dashboardGroups.length) + 1),
       description: "",
@@ -322,10 +365,15 @@ export class AppComponent implements OnInit {
   addNewWidgetGroup() {//llamada a la api para crear el grupo de tableros
     this.dashboardGroupData.created_by = this.user.UserId
     this.dashboardGroupData.index = Number(this.dashboardGroups.length) + 1
-    this.api.PostRequestRender('dashboardsGroup', this.dashboardGroupData).then((response: any) => {
+    this.api.PostRequestRender('dashboardsGroup', this.dashboardGroupData).then(async (response: any) => {
       if (!response.errorsExistFlag) {
-        this.alerts.Success("Dashboard creado")
+        await this.applyNewDashStyle(response?.items?.dashboard_group_id)
+        this.alerts.Success("Tablero creado")
         this.isModalOpen = false
+        // Con plantilla: se abre el tablero nuevo y él muestra la plantilla para asignar sensores
+        const newId = response?.items?.dashboard_group_id
+        if (newId) this.router.navigate(['/monitoring', newId], this.newDashTemplate ? { queryParams: { tpl: this.newDashTemplate } } : {})
+        this.newDashTemplate = ''
         this.dashboardGroupData = {
           group_name: "",
           description: "",
@@ -340,11 +388,37 @@ export class AppComponent implements OnInit {
       }
     })
   }
+  /** Cambia solo el icono: se leen los ajustes del tablero y se vuelven a guardar con el icono nuevo. */
+  private async saveDashIcon(id: any) {
+    const cur: any = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + id + '/settings')
+    const settings = cur?.status === 200 && cur.data?.settings ? cur.data.settings : {}
+    const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + id + '/settings', { settings: { ...settings, icon: this.dashIcon } })
+    if (!res || res.status !== 200) this.alerts.Info('No se pudo guardar el icono')
+  }
+  /** Guarda en el tablero recién creado el estilo elegido (copia del tablero abierto o un tema). */
+  private async applyNewDashStyle(newId: any) {
+    if (!newId || (this.newDashStyle === 'original' && !this.dashIcon)) return
+    let settings: any = null
+    if (this.newDashStyle === 'current') {
+      const res: any = this.currentDashId ? await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.currentDashId + '/settings') : null
+      const s = res?.status === 200 ? res.data?.settings : null
+      if (s && (Object.keys(s.style || {}).length || Object.keys(s.styleDark || {}).length || Object.keys(s.appearance || {}).length)) {
+        settings = { appearance: s.appearance || {}, style: s.style || {}, styleDark: s.styleDark || {}, view: s.view || {} }
+      }
+    } else {
+      const t = DASHBOARD_THEMES.find(x => x.id === this.newDashStyle)
+      if (t) settings = themeSettings(t)
+    }
+    if (!settings && !this.dashIcon) return
+    settings = { ...(settings || {}), icon: this.dashIcon }
+    const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + newId + '/settings', { settings })
+    if (!res || res.status !== 200) this.alerts.Info('El tablero se creó, pero no se pudo aplicar el estilo')
+  }
   GetDashGroup() {//extrae todos los grupos de tableros
     if (this.user?.Company?.Organizations?.length > 0) {
       const orgsIds = this.user.Company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
       this.api.GetRequestRender('dashboardsGroup/byOrganizations/?organizations=' + orgsIds, false).then((response: any) => {
-        this.dashboardGroups = response.items
+        this.dashboardGroups = this.visibleGroups(response?.items || [])
       })
     } else {
       this.alerts.Error("No hay organizaciones relacionadas con el usuario");
@@ -353,14 +427,18 @@ export class AppComponent implements OnInit {
   editDashGroup(dashGroup: any) {
     this.dashboardGroupData = JSON.parse(JSON.stringify(dashGroup))
     this.dashboardGroupData.organization_id = Number(this.dashboardGroupData.organization_id)
+    this.dashIcon = dashGroup.icon || ''
     this.isModalOpen = true
     this.dashboardGroupData.isNew = false
   }
   async deleteDashGroup(dashId: any = 0) {
     if (await this.alerts.ShowAlert("¿Deseas eliminar este grupo de tableros?", "Alerta", "Atrás", "Eliminar")) {
-      this.api.DeleteRequestRender('dashboardsGroup/' + (dashId != 0 ? dashId : this.dashboardGroupData.dashboard_group_id)).then((response: any) => {
+      const id = dashId != 0 ? dashId : this.dashboardGroupData.dashboard_group_id
+      this.api.DeleteRequestRender('dashboardsGroup/' + id).then((response: any) => {
         if (!response.errorsExistFlag) {
-          this.dashboardGroups = this.dashboardGroups.filter((dash: any) => dash.dashboard_group_id !== dashId);
+          // desde el modal llegaba dashId = 0: la lista no se actualizaba y el modal quedaba abierto
+          this.dashboardGroups = this.dashboardGroups.filter((dash: any) => dash.dashboard_group_id !== id);
+          this.isModalOpen = false
           this.changeDetector.detectChanges()
           this.alerts.Success("Grupo de dashboards eliminado");
         } else {
@@ -370,10 +448,12 @@ export class AppComponent implements OnInit {
     }
   }
   updateWidgetGroup() {
-    this.api.PutRequestRender('dashboardsGroup/' + this.dashboardGroupData.dashboard_group_id, this.dashboardGroupData).then((response: any) => {
+    const { icon, ...group } = this.dashboardGroupData
+    this.api.PutRequestRender('dashboardsGroup/' + group.dashboard_group_id, group).then(async (response: any) => {
       if (response.errorsExistFlag) {
         this.alerts.Info(response.message);
       } else {
+        if ((icon || '') !== this.dashIcon) await this.saveDashIcon(group.dashboard_group_id)
         this.alerts.Success("Dashboard actualizado");
         this.dashboardGroupData = {
           group_name: "",
@@ -399,38 +479,40 @@ export class AppComponent implements OnInit {
         this.initPush(user.UserId)
       }
       //console.log(response);
-      if (response.errorsExistFlag) {
-        this.alerts.Info(response.message);
+      if (!response || response.errorsExistFlag) {
+        this.alerts.Info(response?.message || 'Sin conexión con el servidor');
       } else {
         this.permissions.reloadUserData()
-        if (this.permissions.isAndon()) {
+        if (!this.permissions.can('dashboards')) {
           this.accordeon = ['mtto']
-          this.router.navigate(['/alerts']);
+          this.router.navigate([this.permissions.homePath()]);
         } else {
-          this.dashboardGroups = response.items
-          //console.log(response.items);
-          if (response.items[0]) {
-            this.router.navigate(['/monitoring/' + response.items[0].dashboard_group_id], {
+          this.dashboardGroups = this.visibleGroups(response?.items || [])
+          const first = this.dashboardGroups[0];
+          if (first) {
+            this.router.navigate(['/monitoring/' + first.dashboard_group_id], {
               state: {
-                dash: response.items[0]
+                dash: first
               }
             });
           } else {
-            this.router.navigate(['/settings/users'], {
-              state: {
-                dash: response.items[0]
-              }
-            });
+            this.router.navigate([this.permissions.can('users') ? '/settings/users' : this.permissions.homePath()]);
           }
         }
       }
     })
   }
 
+  /** Solo los tableros del alcance del usuario (el backend ya filtra; esto cubre sesiones viejas). */
+  private visibleGroups(items: any[]): any[] {
+    return (items || []).filter((g: any) => this.permissions.canSeeDashboard(g?.dashboard_group_id));
+  }
+
   async ngOnInit() {
+    this.setupEdgeGlow();
     try {
       const response = await this.api.GetRequestRender('userNumber');
-      const count = parseInt(response.items);
+      const count = parseInt(response?.items);
 
       if (count === 0) {
         this.router.navigateByUrl('/setup-page');
@@ -442,4 +524,92 @@ export class AppComponent implements OnInit {
   }
 
   protected readonly ToggleMenu = ToggleMenu;
+
+  // ---------------------------------------------------------------- Menú al borde izquierdo
+  private menuCtrl = inject(MenuController);
+  /** El menú se abrió por pasar el mouse (se cierra al salir de él). */
+  hoverOpened = false;
+  /** El menú está abierto (o abriéndose): no se muestra el brillo del borde. */
+  menuOpen = false;
+  private edgeTimer: any = null;
+  private leaveTimer: any = null;
+  private zone = inject(NgZone);
+  private glowEl: HTMLElement | null = null;
+  private glowShown = false;
+  /** Última posición X del mouse (para no cerrar el menú si el puntero sigue sobre él). */
+  private mouseX = -1;
+  /** Distancia (px) al borde a la que empieza el brillo y a la que se abre el menú. */
+  private static readonly GLOW_FROM = 240;
+  private static readonly OPEN_AT = 70;
+  /** Apertura del menú (y brillo) al acercar el mouse a la orilla. Desactivada temporalmente (2026-12-03). */
+  private static readonly EDGE_HOVER = false;
+
+  /**
+   * Con el menú oculto, al acercar el mouse al borde izquierdo aparece un brillo a la altura del
+   * puntero que se intensifica al acercarse; a OPEN_AT px se abre el menú. Corre fuera de Angular
+   * (mousemove no dispara detección de cambios). Solo en equipos con mouse.
+   */
+  private setupEdgeGlow() {
+    if (!AppComponent.EDGE_HOVER) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    this.zone.runOutsideAngular(() => {
+      document.addEventListener('mousemove', (e) => this.onEdgeMove(e), { passive: true });
+      document.documentElement.addEventListener('mouseleave', () => { this.setGlow(0); this.edgeLeave(); });
+    });
+  }
+
+  private onEdgeMove(e: MouseEvent) {
+    const x = e.clientX;
+    this.mouseX = x;
+    if (this.menuOpen || !this.showMenu || x >= AppComponent.GLOW_FROM) {
+      this.setGlow(0);
+      this.edgeLeave();
+      return;
+    }
+    const k = 1 - x / AppComponent.GLOW_FROM;
+    this.setGlow(Math.pow(k, 1.2), e.clientY); // curva: tenue lejos, intenso junto a la orilla
+    if (x <= AppComponent.OPEN_AT) this.edgeEnter(); else this.edgeLeave();
+  }
+
+  private setGlow(k: number, y?: number) {
+    if (k === 0 && !this.glowShown) return;
+    if (!this.glowEl?.isConnected) this.glowEl = document.querySelector('.menu-glow');
+    if (!this.glowEl) return;
+    this.glowShown = k > 0;
+    this.glowEl.style.setProperty('--gi', k.toFixed(3));
+    if (y != null) this.glowEl.style.setProperty('--gy', `${Math.round(y)}px`);
+  }
+
+  /** Mouse junto a la orilla: abre el menú tras una pausa corta (evita aperturas al pasar de largo). */
+  edgeEnter() {
+    if (this.edgeTimer) return;
+    this.edgeTimer = setTimeout(() => this.zone.run(async () => {
+      this.edgeTimer = null;
+      if (await this.menuCtrl.isOpen('main')) return;
+      this.hoverOpened = true;
+      this.setGlow(0);
+      this.menuCtrl.open('main');
+    }), 150);
+  }
+  edgeLeave() { clearTimeout(this.edgeTimer); this.edgeTimer = null; }
+  menuHoverIn() { clearTimeout(this.leaveTimer); }
+  /** ion-menu cubre toda la pantalla (incluye el fondo): el mouse sobre el fondo cuenta como salir. */
+  menuPointer(e: MouseEvent) {
+    const onBackdrop = e.composedPath().some((n: any) => n?.tagName === 'ION-BACKDROP');
+    onBackdrop ? this.menuHoverOut() : this.menuHoverIn();
+  }
+  /** Al salir del menú abierto por hover se cierra (si se abrió con el botón, se queda). */
+  menuHoverOut() {
+    if (!this.hoverOpened) return;
+    clearTimeout(this.leaveTimer);
+    this.leaveTimer = setTimeout(() => {
+      // no cerrar si hay un menú emergente abierto desde el menú (p. ej. el del usuario)
+      if (document.querySelector('ion-popover:not(.overlay-hidden)')) return;
+      // al abrirse, el panel entra deslizándose y el mouse pasa un instante por el fondo:
+      // solo se cierra si el puntero de verdad quedó fuera del panel
+      const panel = document.querySelector('ion-menu')?.shadowRoot?.querySelector('.menu-inner');
+      if (panel && this.mouseX >= 0 && this.mouseX <= panel.getBoundingClientRect().right) return;
+      this.menuCtrl.close('main');
+    }, 350);
+  }
 }

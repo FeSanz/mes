@@ -4,7 +4,7 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Inp
 import { FormsModule } from '@angular/forms';
 import {
   IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader,
-  IonTitle, IonSelect, IonSelectOption, IonModal, IonInput, IonText, IonToggle, IonLabel
+  IonTitle, IonModal, IonInput, IonText, IonToggle, IonLabel
 } from '@ionic/angular/standalone';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
@@ -36,8 +36,7 @@ const AREA_COLOR: { [key: string]: string } = {
   templateUrl: './alerts-feed.component.html',
   styleUrls: ['./alerts-feed.component.scss'],
   standalone: true,
-  imports: [FormsModule, CommonModule, NgxColorsModule, IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonTitle, IonSelect, IonSelectOption,
-    IonModal, IonInput, IonText, IonLabel, CdkDragHandle, IonToggle],
+  imports: [FormsModule, CommonModule, NgxColorsModule, IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonTitle, IonModal, IonInput, IonText, IonLabel, CdkDragHandle, IonToggle],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AlertsFeedComponent implements OnInit, OnDestroy {
@@ -45,6 +44,8 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
   copyWidgetData: any = {}
   isModalOpen = false;
   items: any[] = []
+  /** Reloj del widget: avanza 1 vez por segundo (evita NG0100 al calcular el tiempo transcurrido con new Date() en el template). */
+  now = Date.now();
   statusOptions = [
     { value: 'open', label: 'Pendiente' },
     { value: 'attending', label: 'Atender' },
@@ -58,6 +59,8 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
   @Input() data: AlertsFeedData = {};
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
 
   constructor(
     private changeDetector: ChangeDetectorRef,
@@ -69,6 +72,7 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.initializeConfig();
     this.timer = setInterval(() => {
+      this.now = Date.now();
       this.changeDetector.detectChanges();
     }, 1000);
   }
@@ -143,7 +147,7 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
   }
   getElapsed(item: any): string {
     const start = new Date(item.start_date);
-    const end = item.status == 'completed' && item.repair_time ? new Date(item.repair_time) : new Date();
+    const end = item.status == 'completed' && item.repair_time ? new Date(item.repair_time) : new Date(this.now);
     const diffMs = Math.max(0, end.getTime() - start.getTime());
 
     const totalSeconds = Math.floor(diffMs / 1000);
@@ -161,6 +165,7 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
     this.isModalOpen = true;
   }

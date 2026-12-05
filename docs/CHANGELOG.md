@@ -1,0 +1,623 @@
+# CHANGELOG — mes (frontend)
+
+Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
+
+## 2026-12-05 — El realce al pasar el puntero ya no agranda todo el widget
+
+- Antes, al acercar el puntero (o tocar) crecía el widget completo. Ahora crece solo la pieza de contenido bajo el puntero: el gráfico del indicador (gauge, termómetro, tanque), la cifra, la tendencia, el icono o piloto de encendido/apagado.
+- **SCADA**: crece el símbolo sobre el que pasa el puntero, no el diagrama.
+- Reglas en `global.scss` (`.wt-host …`); la directiva `appWidgetTip` no cambió. Probado en navegador: la pieza escala 1.06 (símbolo SCADA 1.14) y el contenedor queda sin transformación.
+
+## 2026-12-05 — Gráficas: leyenda compacta y barra de zoom sin encimarse
+
+- **Leyenda** (las series de colores que se tachan al tocarlas): letra y marcadores más chicos, renglón de 23 px con toda su altura tocable (antes solo respondía el texto). `components/charts` y `global.scss`.
+- **Barra de zoom**: sube al hueco bajo el encabezado y ya no tapa la primera línea de la cuadrícula.
+- Probado en el teléfono: las burbujas de la gráfica desaparecen al soltar y tocar una serie la oculta o la muestra.
+- **PrimeNG se conserva**: lo usan 22 tablas (11 de Fusion, que no se tocan) además de diálogos, selectores y avisos; quitar el plugin las rompería.
+
+## 2026-12-05 — Ajustes tras probar la app en el teléfono
+
+- **Widgets con fondo propio claro**: el texto va oscuro aunque la app esté en modo oscuro (antes los títulos salían claros sobre tarjeta clara). `bgTone()` en `widgets/widget-appearance.ts`, clase `.wa-on-light` en `widget-host` y `global.scss`.
+- **Cuadrícula en una columna (móvil)**: la fila no baja de la altura base (52 px), así los tableros con filas compactas ya no recortan los widgets; un diagrama SCADA apaisado toma la altura que pide su proporción. `widgets/dashboard-grid`.
+- **Texto en móvil**: en una columna, un widget de texto que no cabe crece hasta mostrarse completo (antes se cortaba abajo, p. ej. «Indicaciones del turno»). `widgets/dashboard-grid`.
+- Probado en el teléfono (SM-F711U1): barras del sistema, menú, dispositivos (cuadrícula, lista y mapa) y tableros 30–32.
+
+## 2026-12-05 — App móvil: barras del sistema, menú compacto, gráficas con más ancho y dispositivos en lista o mapa
+- **Barras del sistema** (`services/theme.service.ts` → `syncSystemBars()`): la barra de estado y la de navegación ya no son azules; toman el color de la barra de la pantalla (claro u oscuro) con los iconos del tono contrario. Se actualiza al cambiar de tema.
+- **Menú**: al desplegar una sección se desliza hasta dejar su contenido a la vista (`accordionChanged`). En celular va pegado al borde, sin esquinas, con filas más bajas y el botón «Salir» siempre visible (el nombre largo ya no lo empuja).
+- **Gráficas** (`components/charts`): eje Y compacto (`compactAxis`: 150.00 → 150, 15300 → 15.3k), etiquetas pegadas al borde y menos margen arriba y a los lados: la gráfica gana ancho en celular y PC.
+- **Globos**: al soltar el dedo desaparecen de inmediato (los propios de los widgets y los de ApexCharts) y también al abrir el menú.
+- **Tableros**: espacio al final para que el último widget no quede bajo el botón flotante de pantalla completa.
+- **Histórico**: al deslizar la tabla, la columna fija de fecha tiene fondo sólido y sombra (ya no se encima el texto).
+- **Dispositivos**: vistas **Cuadrícula / Lista / Mapa** (se recuerda la elegida). La barra de resumen, búsqueda y vistas queda fija arriba al desplazar. El mapa (`devices-map.component.ts`) pinta un punto por dispositivo con ubicación, del color de su estado.
+- Datos de prueba: SCADA de planta completo (54 símbolos, 16 tuberías) en el widget 393; ver `iot-services-rd/docs/CHANGELOG.md` para los dispositivos, histórico y paros sembrados.
+
+## 2026-12-05 — SCADA con equipos ilustrados
+- **Símbolos con volumen** (`widgets/scada/scada-symbol.component.ts`): se cambió el dibujo plano por ilustraciones con degradados (pintura, acero, brillos): tanque y tolva de acero con nivel, bomba centrífuga, motor aletado, ventilador, compresor, intercambiador con mirilla, válvula con bridas, medidor de carátula, banda con rodillos, lámpara de panel y valores como pantalla de instrumento. Mismo tamaño y mismos puertos: los diagramas guardados no cambian.
+- **Colores**: en bomba, motor, ventilador y compresor el color del nodo es la **pintura** (sin color = azul industrial); el estado lo da el **piloto** (verde en marcha, rojo detenido, gris sin dato). La válvula sigue tomando el color de su estado.
+- **Tuberías** con brillo de tubo (`scada-diagram.component.ts`).
+- Se corrigió la etiqueta de la forma «Etiqueta» del valor (salía diminuta y encimada).
+- `angular.json`: el límite de estilos por componente sube de 20 kB a 40 kB (la compilación de producción fallaba por `devices.page.scss`, 26 kB).
+- Datos: el SCADA de ejemplo (widget 393, tablero 32) ahora usa compresor, medidor en línea, etiqueta y materiales de tubería.
+
+## 2026-12-05 — SCADA con más equipos y materiales, widget de KPI y pestaña de correos
+- **SCADA** (`widgets/scada`): símbolos nuevos **Compresor** (encendido/velocidad), **Intercambiador** (serpentín, muestra su valor) y **Medidor** en línea (burbuja con el valor, va sobre la tubería). **Materiales de tubería** en un clic (Tema, Acero, Cobre, PVC, CPVC, Agua, Gas, Vapor, Hule): fijan color y grosor. **Valor** con tres formas: Tarjeta, Etiqueta (una línea) y Solo número. Plantillas nuevas «Aire comprimido» e «Intercambiador».
+- **Widget «KPI de paros»** (`widgets/kpi`): un indicador de `GET /kpis/summary` (disponibilidad, MTBF, MTTR, MTTA, paros o tiempo de paro) de toda la organización o de una máquina, con **meta** (color por cumplimiento) y mini-tendencia. Se actualiza con las alertas y cada minuto. El campo «Máquina» del editor acepta `optional` («Todas»).
+- **Usuarios → Correos** (`settings/users/email-templates.component.ts`): editar asunto, título, mensaje, botón y color de cada correo, insertar datos con un clic, vista previa real, restaurar y enviarse una prueba. Solo quien administra usuarios.
+
+## 2026-12-05 — Contraseña por enlace, invitación de usuarios y documento de IA
+- **Login**: «Olvidé mi contraseña» ya funciona: pide el correo y manda un enlace (`POST /auth/forgot-password`).
+- **Página nueva** `/reset-password/:token` (`src/app/reset-password`, sin sesión ni menú): crear o cambiar la contraseña desde el enlace del correo; avisa si el enlace venció.
+- **Usuarios**: al crear, la contraseña puede ir **vacía** → se manda una invitación para que el usuario cree la suya. Al editar, «Enviarle un enlace para cambiarla».
+- **Documento** [ia-sugerencias.md](ia-sugerencias.md): cómo sumar un asistente (tableros por instrucción con colores de marca, fallas/anomalías/predictivo, API oficial, privacidad y ahorro de tokens). Solo propuesta.
+- Qué configurar para que salgan los correos: `iot-services-rd/docs/correos-y-acceso.md`.
+
+## 2026-12-05 — KPIs, Alertas y Fallas rehechos
+- **KPIs** (`integrations/modules/kpis`): plantilla fija, sin PrimeNG ni ApexCharts. Arriba organización, periodo (Hoy, 24 h, 7 días, 30 días, Este mes, Rango) y máquinas como fichas (toca para elegir; vacío = todas). Después: disponibilidad con desglose de OEE, Paros, Tiempo de paro, MTBF, MTTR, MTTA y tiempo operando; tendencia por lapso; fallas principales (por tiempo o por veces, con acumulado); paro por área; línea de tiempo y tabla por máquina (tocar una = verla sola). Todo sale de `GET /kpis/summary`. **Rendimiento, calidad y OEE salen «—»**: no hay conteo de piezas todavía. Se actualiza solo por WebSocket (`alerts`).
+- **Alertas** (`integrations/modules/alerts`): las activas son tarjetas con un solo botón por paso (**Asignar falla → Atender → Finalizar**), reloj de respuesta y de reparación, y contador «sin atender / en atención». Finalizadas en lista corta (últimas 5, 7 o 30 días) con enlace al historial. La falla se elige en un modal con búsqueda y filtro por área. Indicador **En vivo** del WebSocket; la lista se recarga con cada aviso y también tras cada acción (antes dependía solo del aviso). Se quitó un filtro de fecha para andón que iba mal formado y nunca se aplicaba.
+- **Fallas** (`integrations/modules/failures`): lista simple con búsqueda y filtro por área; alta y edición en un modal de tres campos; eliminar pide confirmación. Se quitaron selección múltiple, exportación y paginación.
+- `kpi-format.ts`: periodos y formatos (duración, porcentaje) reutilizables.
+
+## 2026-12-05 — API para equipos, perfil en modal y organizaciones con icono y mapa
+- **API para equipos** (`settings/api-docs`): usa todo el ancho (en 2K las secciones van en dos columnas), el selector de dispositivo ya no se sale, y solo documenta **lo que puede hacer el dispositivo** con su token (se quitó lo de sesión/JWT). **Guía para IA**: copia o descarga un Markdown con los datos reales del dispositivo elegido (URLs, variables, cuerpos, ejemplos, comandos, errores), con o sin token.
+- **Perfil en modal ancho** (`settings/user/profile-panel.component`): cuenta a la izquierda, apariencia y notificaciones a la derecha. El avatar son las **iniciales con el color del tema**. La ruta `/settings/user` sigue funcionando con el mismo panel.
+- **Menú**: el usuario abre el perfil; a su lado, **botón directo de salir** (ya no hay tres puntos).
+- **Organizaciones** (Usuarios → Organizaciones): vista **Tarjetas** o **Mapa** (las que tienen coordenadas; las demás se listan debajo), con **icono** a elegir o **imagen** subida (se reduce a 256 px). Editar nombre, ubicación y método desde la tarjeta (`PUT /admin/organizations/:id`).
+
+## 2026-12-04 — Widgets: globos al pasar el puntero, plantillas de gráfica, texto con editor partido y SCADA ampliado
+- **Interacción** (`widgets/widget-tip.directive.ts`, `[appWidgetTip]`): al pasar el puntero (o tocar) el dibujo se resalta y sale un globo con el valor, estado, límites y hora. En indicadores (bomba, tanque, termómetro, motor…), on/off, métrica, contador, mapa de calor y **cada símbolo del SCADA**.
+- **Tooltip y menú de las gráficas** con los colores del tema (antes fondo blanco con texto blanco en oscuro) — `global.scss`.
+- **Gráfica — plantillas** (`widgets/chart-style.ts`): área degradada, área, línea, recta, escalón, puntos, gruesa, punteada, barras y barras degradadas; **paletas** de color (incluye alto contraste). Campos nuevos «Curva» y «Marcadores».
+- **Texto**: editor partido — **datos a la izquierda** (nombre y texto) y **estilo a la derecha** bajo la vista previa (`split` en la definición del widget). «Color de la plantilla» cambia el color de la pizarra, aviso, destacado, lista y pasos; la pizarra tiene además «Color del marco» y aclara u oscurece el texto sola.
+- **Vista previa inmediata** (120 ms en vez de 700).
+- **Varios sensores**: icono, dispositivo, sensor, unidad, color y quitar en **una fila**; un sensor ya usado sale **deshabilitado**; «Agregar sensor» toma el siguiente libre y **propone el color del sensor**. Los colores de mínimo/máximo solo aparecen cuando se usan (degradado).
+- **SCADA**: símbolos **Tolva**, **Ventilador**, **Banda** y **Unión** (para ramificar tuberías); **Espejo** (botón y tecla F) además del giro; **tipo de tubería**: tubo, línea, señal (punteada) o ducto; plantillas «Tolva y banda» y «Ventilación».
+
+## 2026-12-04 — Tableros: plantillas que cambian la forma, botón de color, «Tema», nombre en la configuración y sin reescalado a la vista
+- **Configuración del tablero**: primera pestaña **General** con el **nombre** (ahora se cambia ahí) y el **estilo**; después Tablero, Organización y Colores masivos. El editor detallado (formas y colores uno por uno) queda plegado en «Ajuste fino».
+- **Plantillas** (`widgets/dashboard-themes.ts`): cada una cambia la presentación, no solo el color — Tema, Clásico, Sólido, Noche, Limpio, Grafito, Cristal, **Sala de control** (recta, compacta, monoespaciada), **Cartel** (grande, redondeada, títulos centrados) y **Contorno** (sin relleno). Las que proponen separación la aplican (`density`).
+- **«Tema»**: forma básica sin colores propios; los pone el tema de la app (claro/oscuro).
+- **Botón de color**: Aurora, Atardecer, Océano y Bosque eran la misma plantilla con otro color → ahora es **Cristal** con colores a elegir (y uno propio). Sólido, Noche, Sala de control, Cartel y Contorno también cambian de color (`tintTheme`). Los tableros guardados con las plantillas anteriores se siguen reconociendo (`matchTheme` compara la presentación).
+- **Sin reescalado a la vista** (`dashboard-grid`): la cuadrícula ya no anima al cargar (solo al organizar), el ajuste del contenido a su caja se calcula enseguida y se **recuerda** por widget/tamaño (`localStorage.dashFit`, 24 h) para dibujarlo ya en su tamaño final.
+- **Tablero desde un dispositivo** (`deviceTemplate` en `widgets/dashboard-templates.ts`): en «Empezar con» y en «Usar plantilla». Un widget por sensor según lo que mide (`sensorKind`: termómetro, nivel, gauge, contador, on/off, métrica) más una gráfica de tendencia; usa los sensores reales y su color.
+
+## 2026-12-04 — Histórico de datos con varios sensores
+- **Varios sensores a la vez** (hasta 12) o el **dispositivo completo**: botón «Sensores» abre un selector con buscador, dispositivos plegables y casilla de «todo el dispositivo». Cada sensor queda como una etiqueta con su color (el del sensor o uno de la paleta); tocarla lo oculta, la × lo quita.
+- **Resumen por sensor**: último valor, lecturas, mín, promedio y máx **exactos** del periodo (`GET /sensorsData/stats`).
+- **Gráfica**: «Juntas» (una sola, con opción «Escalas propias» para valores muy distintos) o «Separadas» (una por sensor, sincronizadas); línea, área, barras o escalón.
+- **Periodo y agrupación**: hoy, ayer, 7/30 días, mes o rango propio; agrupar automático (según el rango), sin agrupar o por minuto…día, con promedio/máx/mín/mediana/suma/conteo.
+- **Tabla**: agrupada = una fila por lapso y una columna por sensor; sin agrupar = una fila por lectura (con borrar si hay permiso). 25/50/100/250 filas.
+- **Exportar**: Excel (resumen + datos, `GET /sensorsData/exportMulti`), CSV, PDF e imagen de la gráfica.
+- Recuerda sensores, periodo y vista por organización; sigue aceptando `?org=&machine=&sensor=`.
+
+## 2026-12-04 — Lote 2: fórmulas con reglas, apariencia de dispositivos, tiempo real y pausa
+
+- **Fórmula en modal aparte y ancho** (`devices.page`): paleta arriba (valores, operadores, funciones) y panel de la fórmula abajo. Se agrega con clic o **arrastrando** al lugar exacto; los bloques se mueven dentro del panel. La fórmula empieza **apagada**; prenderla sin fórmula abre el editor. Solo «Aplicar fórmula» la pasa al sensor.
+- **Reglas de calculadora** (`models/sensor-formula.ts` → `checkFormula`): sin dos valores u operadores seguidos, sin paréntesis vacíos ni dobles, coma solo dentro de funciones, número de argumentos por función, variables desconocidas, paréntesis sin cerrar. Lo que rompe la regla no se inserta (aviso corto) y el bloque con error se marca en rojo; no se puede aplicar ni guardar una fórmula inválida.
+- **Tooltip que se quedaba pegado** (`app-tooltip.directive.ts`): se quita al salir, al hacer clic/arrastrar, al desplazar y cuando el elemento se destruye; ya no usa `innerHTML`. La paleta de variables ya no se recrea en cada ciclo.
+- **Dispositivo**: icono propio (los ~100 del catálogo) o **imagen subida** (se reduce a 256 px, `models/image-resize.ts`), y **ubicación** por latitud/longitud o clic en el mapa (`components/map-picker`). **Color por sensor** (Tema por defecto, 10 colores o uno a elegir); se exporta/importa en el JSON.
+- **Tiempo real de cambios**: `WebSocketService.changes$(area, alcance)` (un socket compartido). El tablero se recarga solo cuando otro cliente lo cambia; si aquí se está editando aparece el botón **Actualizar**. Dispositivos también se recarga. `ApiService` manda `X-Client-Id`, `X-Change-Company` y `X-Change-Scope` (`models/change-origin.ts`).
+- **Conexión persistente**: `SuscribeById` (alertas, eventos, OT…) ahora se reconecta sola (1 s → 30 s), vuelve a suscribirse, manda latido y reacciona al volver la red o la pestaña. `RealtimeService` (sensores) detecta sockets colgados.
+- **Pausar datos en vivo** en el tablero (botón «En vivo» / «Reanudar»): los widgets conservan lo último; al reanudar se recargan.
+- `ion-datetime` ya no avisa de fecha vacía (`nowDate` de gráficas y mapa de calor).
+- Los avisos **NG0912** desaparecen al reiniciar `ng serve` / `ionic serve` (el `prebundle: false` de `angular.json` solo se lee al arrancar); comprobado con consola limpia en Usuarios, Histórico, Dispositivos y Eventos.
+
+## 2026-12-04 — Dispositivos: tarjetas iguales, ~100 iconos, editor nuevo y fórmulas
+
+- **Tarjetas del mismo tamaño** (272 px; 300 en 2K). Hasta 6 sensores: mosaicos grandes (3×2); hasta 12: medianos (4 columnas); más de 12: 11 y **«+N ver todos»**, que abre un modal con la cuadrícula completa (buscador, clic → histórico). También en ⋮ → Ver sensores.
+- **Iconos de sensor** (`models/sensor-icons.ts`): 101 en 8 grupos (Ambiente, Eléctrico, Fluidos, Mecánico, Producción, Seguridad, Posición, Conectividad). 36 son propios `mes-*` (voltaje, corriente, caudal, nivel, tanque, válvula, bomba, motor, vibración, torreta…) dibujados como Ionicons (512 px, trazo 32, puntas redondas). Se registran una vez en `main.ts` y sirven en toda la app. Buscador en el selector; al escribir el nombre de un sensor nuevo se propone el icono.
+- **Editor de dispositivo**: datos + token en una tarjeta; token oculto (4 primeros y 4 últimos) con Ver y Copiar; sensores como filas que se abren (buscador con más de 6); un solo botón **Guardar dispositivo** abajo (como el editor de widgets), sin Cancelar. Valida nombre, variable faltante o repetida y fórmula.
+- **Variable**: se arma sola del nombre en minúsculas, sin acentos (`Temp. del horno` → `temp_del_horno`); en sensores ya guardados no cambia sola.
+- **Fórmulas** (`models/sensor-formula.ts`, motor en el backend `lib/formula.js`): interruptor por sensor (apagada = guardada pero no se aplica); bloques que se arrastran, clic en un número para cambiarlo, modo texto; paleta con Valor, Anterior, **variables de otros sensores**, operadores y 38 funciones en 6 grupos (escala, límites, redondeo, lógica, matemáticas, unidades); una función sobre una fórmula completa la envuelve. **Prueba en vivo** con el motor del servidor («Si llega 183.5 se guarda 3,291.52»).
+- **Exportar / Importar** sensores en JSON (nombre, variable, icono, fórmula); importar agrega los nuevos y actualiza los de la misma variable.
+- Guardar ahora sí cambia la organización del dispositivo (backend).
+- `production/devices/*`, `models/sensor-icons.ts`, `models/sensor-formula.ts`, `main.ts`.
+
+## 2026-12-04 — Sin Ajustes, versión abajo, activos por defecto y consola limpia
+
+- Se quitó la pantalla **Ajustes** (`/settings` redirige a Perfil). Sus interruptores (Alertas, Push, Correo) están en Perfil → **Notificaciones** (solo con permiso de editar Eventos).
+- Menú: la versión queda siempre abajo (el panel es una columna de alto completo; ya no hay alto fijo en la lista).
+- Usuarios: filtro **Activos** por defecto; los conteos por rol siguen al estado elegido.
+- Consola: se quitaron los 49 avisos `TS-998113` (imports sin usar en 14 componentes).
+- `ng serve` con `"prebundle": false` (`angular.json`): el pre-empaquetado de Vite dejaba copias duplicadas de librerías al re-optimizar → `NG0912` (`_InputIcon`) y `NullInjectorError ... DocumentToken` al abrir pantallas (Histórico). **Reiniciar `ng serve`/`ionic serve`** para que aplique.
+- Queda un aviso de compilación ajeno al código (`empty-glob` de `@stencil/core`, viene de Ionic 8.5); se va al subir Ionic.
+
+## 2026-12-04 — Usuarios: la tabla siempre aparece
+
+- Si falla la carga de roles u organizaciones, la tabla de usuarios se muestra igual (antes quedaba oculta). `settings/users/users.page.ts` (`load` con try/finally).
+- Revisado con sesión nueva en local: Usuarios (16) y gráficas del tablero cargan bien. Lo que fallaba venía de una sesión guardada dañada (localStorage apuntando a Render); se corrige al volver a entrar.
+
+## 2026-12-04 — Servidor local por defecto al correr en local
+
+- Corriendo en local, sin elección guardada, la app usa el backend local (`localhost:3000`); «Servidor remoto» solo si se activa en el login. Antes el valor por defecto era Render, que aún no tiene esta versión y bloquea (CORS) las llamadas desde localhost: no cargaban usuarios ni gráficas y el login fallaba.
+- `AppComponent` aplica la URL al arrancar y ya no truena si el servidor no responde (tableros, conteo de usuarios, login).
+
+## 2026-12-04 — Tema general (claro/oscuro + plantillas) por usuario
+
+- `ThemeService`: plantillas **Clásico** (colores de siempre), Océano, Esmeralda, Índigo, Grafito y Atardecer, cada una en claro y oscuro. Cambian color principal (Ionic y PrimeNG), fondos, tarjetas, barra superior y menú (encabezado y elemento elegido). Variables CSS en `<body>`; Clásico no pone ninguna.
+- Se guarda por usuario: localStorage + `PUT /preferences` (backend); al entrar se aplica lo guardado (`Preferences` del login).
+- **Sol / luna** (`app-theme-toggle`) a la derecha de la barra en todas las pantallas con menú. Se quitaron del menú «Modo oscuro» y «Servidor remoto».
+- Perfil → **Apariencia**: modo, plantilla (miniaturas claro/oscuro) y **Tableros: Su estilo / Tema general**. Con Tema general los tableros conservan la forma de sus recuadros y toman los colores del tema (Configuración del tablero sigue mostrando su estilo propio).
+- «Servidor remoto» solo en el login corriendo en local (`models/env.ts` → `isLocalDev`); desplegado o en el celular siempre el remoto (si quedó guardado el local, se corrige al abrir).
+- Menú: Sensores en una sola lista (Dispositivos ya no queda separado de Histórico por su propia línea).
+- Texto del botón principal: blanco si llega a 3:1, si no oscuro. Pruebas: `theme.service.spec.ts`.
+
+## 2026-12-04 — Avisos abajo al centro, rol Master y plantillas editables
+
+- Avisos (toasts): abajo al centro, compactos y con franja de color; en móvil quedan sobre el pie. Antes salían arriba a la derecha y tapaban las acciones de la barra.
+- Rol **Master** (control total): edita las plantillas de roles (aviso: aplica a todas las compañías; sin alcance ni eliminar). Solo un Master da ese rol o edita a un usuario Master.
+- Los permisos se refrescan solos: `AuthGuard` pide `/permissions/me` al navegar (máx. 1 vez por minuto) y al guardar un rol; un cambio de rol o plantilla se aplica sin volver a entrar.
+- Botones «Nuevo usuario / rol / organización» con el estilo de Dispositivos (redondo, sin mayúsculas, con sombra).
+- `app.component.html` (p-toast), `global.scss`, `guards/auth.guard.ts`, `permissions.service.ts` (`isMaster`, `applyAccess`), `settings/users/*`.
+
+## 2026-12-04 — API para equipos: legible en 2K, colores y móvil
+
+- Letra que escala con el ancho (14 px en móvil → 17 px en 2K) y ancho máximo de 1640 px (antes 980 px fijos y 14 px).
+- Desde 1200 px: columna lateral fija con la máquina de los ejemplos y el índice; desde 1700 px los dos endpoints van lado a lado.
+- Secciones con ícono de color; endpoints con borde verde (POST); código con barra de lenguaje y botón «Copiar»; etiquetas Obligatorio/Opcional y códigos de respuesta por color (2xx verde, 4xx ámbar, 5xx rojo), con tonos claros en tema oscuro.
+- Tablas con encabezado sombreado y desplazables en móvil; índice en píldoras desplazables; texto secundario más oscuro (mejor contraste).
+- `settings/api-docs/api-docs.page.html|scss|ts`.
+
+## 2026-12-04 — Login sin recuadros raros
+
+- Los campos iban dentro de `ion-item`, que dibujaban fondo y borde detrás de cada input (y de la fila «Recordarme»). Ahora son campos propios: ícono + input, borde suave y anillo de color al enfocar; sin espaciadores vacíos.
+- Tarjeta de vidrio oscura, título «Iniciar sesión», Recordarme y «Olvidé mi contraseña» en una fila, «Servidor remoto» como píldora abajo a la derecha. Ojo de la contraseña en blanco; autorrelleno sin fondo amarillo.
+- Enter en la contraseña entra; el botón se bloquea mientras responde («Entrando…») para no enviar dos veces.
+- `login/login.page.html|scss|ts`.
+
+## 2026-12-04 — Usuarios: permisos por usuario, colores por rol y pestañas nuevas
+
+- Tabla: columna **Permisos** (un ícono por área con acceso; gris Ver, azul Editar, verde Admin; punto amarillo = ajuste del usuario). Rol, avatar y filtros con el **color de su rol** (plantillas con color fijo, roles propios por id).
+- Formulario de usuario: rol de permisos + **permisos agrupados** (Tableros, Equipos y datos, Planta, Administración). Cambiar un nivel crea un ajuste sobre el rol («quitar ajuste» / «Usar los del rol»). Ej.: Integrador + Tableros: Editar. Backend: `mes_users.permissions`.
+- Pestañas Usuarios / Roles / Organizaciones con ícono y conteo; caben las tres y en pantalla chica se desplazan.
+- Íconos de permisos y filtros se calculan al cargar (una lista nueva en cada pasada dejaba la vista actualizándose sin fin).
+- `role-admin.ts`: `AREA_GROUPS`, `roleColor`, `userColor`, `basePerms`, `effectivePerms`, `setOverride`, `cleanOverrides` (+ pruebas, 20/20).
+
+## 2026-12-04 — Roles y permisos, fase 4 (sin revisiones sueltas por rol)
+
+- `PermissionsService.canDo(área, nivel, reglaVieja)`: con rol nuevo manda la matriz; sin él, la regla de antes. Borrar tablero usa lo mismo.
+- Alertas (atender, editar, finalizar) = Eventos: Editar; Fallas (editar) = Mantenimiento: Editar; Dispositivos (nuevo, activo, guardar) = Editar y borrar máquina o sensor = Administrar; borrar dato del histórico = Histórico: Administrar; Usuarios (nuevo, editar) = Usuarios: Editar.
+- Quedan con rol base: Registros, Integraciones, Organizaciones y asignar SuperAdmin (SuperAdmin), Códigos (AccessManager), «Servidor remoto» y filtro de Andon.
+- Andon (rol viejo) con Histórico en Administrar, igual que hoy (borra datos).
+- Al migrar a rol nuevo, un Admin pasa a poder borrar tableros, máquinas y sensores (antes solo SuperAdmin en pantalla). Migración: `iot-services-rd/scripts/db/migrate-user-roles.js`.
+
+## 2026-12-04 — Roles y permisos, fase 3 (pantalla de roles)
+
+- Usuarios → pestaña **Roles** (Usuarios: Ver; crear/editar con Usuarios: Administrar): roles de la compañía y las 6 plantillas como tarjetas con resumen. **Copiar** una plantilla o rol, **Editar** y **Eliminar** los propios.
+- Modal de rol: nombre, descripción, matriz área × No/Ver/Editar/Admin (los niveles por encima de los tuyos salen desactivados) y alcance de tableros (Todos / Solo algunos).
+- Formulario de usuario → **Permisos**: «Rol de permisos» (o «Según el rol» = el de siempre) y tableros del usuario (Los del rol / Solo algunos). Solo se mandan si cambian. En la tabla, el rol nuevo sale en verde con sus tableros.
+- `settings/users/role-admin.ts` + spec (17/17 con user-admin, permissions y control). Backend: `iot-services-rd` 5fcbf9d.
+
+## 2026-12-04 — Roles y permisos, fase 2 (menú, botones y rutas)
+
+- Menú por matriz: Tableros (`dashboards`), Sensores → Dispositivos / Histórico / Eventos, Manufactura, Mantenimiento → Fallas y KPIs (`maintenance`) / Alertas (`events`), Configuraciones → Usuarios (`users`) / API para equipos (`api`). Nuevo tablero, editar y organizar = `dashboards:edit`; borrar tablero = `dashboards:admin` con rol nuevo (sin él, solo SuperAdmin como antes).
+- `AuthGuard` con `data: { perm: [área, nivel] }` y `dashboardParam` (alcance en `monitoring/:groupId`). Sin permiso → `PermissionsService.homePath()` (Alertas, Dispositivos, Histórico, Usuarios o Perfil). `kpis` e `historical-details` ahora piden sesión.
+- Tras entrar: sin `dashboards` va a `homePath()` (Andon sigue yendo a Alertas); la lista de tableros se filtra por alcance.
+- Tablero: `canEditLayout` = `dashboards:edit`. Widget de control: con rol nuevo manda el nivel de Control (Editar opera; Ver solo con «Permitir a operadores»). API para equipos = `api`.
+- La matriz del rol viejo reproduce el menú de hoy (verificado en el navegador con Viewer, Andon y SuperAdmin simulados). Único cambio: AccessManager ya no ve Sensores, Manufactura, Mantenimiento ni «Nuevo tablero» (no hay usuarios con ese rol).
+- Pruebas: `permissions.service.spec.ts`, `control-logic.spec.ts` (8/8).
+
+## 2026-12-04 — Roles y permisos, fase 1
+
+- Backend: tabla `mes_roles` con 6 plantillas, `mes_users.role_id`/`dashboards`; `/login` y `GET /permissions/me` devuelven `Permissions` (área → `none|view|edit|admin`) y `Dashboards` (null = todos). Ver `iot-services-rd/docs/CHANGELOG.md`.
+- `PermissionsService.can(area, nivel)`, `permissions` y `canSeeDashboard(id)`: usan la matriz del login o, si no viene (backend viejo o sesión anterior), la equivalencia del rol viejo. Spec `permissions.service.spec.ts`.
+- Nada cambia en pantalla todavía: el menú y los botones siguen con `isViewer()`/`canEdit()` (fase 2).
+
+## 2026-12-04 — SCADA a la medida, recorte de imágenes, widgets sin scroll y API para equipos
+
+- **SCADA se ajusta a la caja**: el SVG ya no aporta altura propia (va en una capa absoluta). Angosto: se centra en vertical; ancho y bajo: respeta la altura y se centra en horizontal (`scada-widget.component.ts`).
+- **Imágenes (Imagen, Banner)**: al elegir una imagen se abre **Recortar** (libre, 16:9, 4:3, 1:1; *Completa* o *Subir* sin mover = solo reducir). Al subir se comprime a WebP bajando calidad y luego tamaño (1920 → 1024 px) hasta ~700 KB; GIF grande o recortado pasa a WebP fijo. `ImageCropComponent` (`widgets/content/image-crop.component.ts`), `AssetsService.upload(file, org, crop)`.
+- **Sin scroll dentro de los widgets**: el contenido de las tarjetas de la cuadrícula ya no hace scroll (`overflow: hidden`); se quitan los altos mínimos de la vista vieja en Alertas y Sparkline, y la leyenda de ApexCharts no hace scroll (`dashboard-grid.component.scss`).
+- **API para equipos** (`/api-docs`, menú Configuraciones, solo administradores): autorización, `POST /sensorData` y `/sensorsData` (cuerpos, campos, respuestas), MQTT por WebSocket y TCP (topics y cuerpos), comandos y errores. Ejemplos en cURL, JavaScript, Python y ESP32 llenos con la máquina elegida; token oculto hasta mostrarlo, copiar lleva el real. `settings/api-docs/`.
+- **Propuesta de roles y permisos**: [plan-roles.md](plan-roles.md).
+
+## 2026-12-04 — Escala de color por valor (termómetro) y plantillas del SCADA
+
+- **Indicadores: color *Escala*** (Apariencia → Color, junto a *Degradado* y *Por zonas*): el color cambia por tramos de valor. Plantillas **Temperatura** (azul → verde fuerte → verde → amarillo → naranja → rojo), Calor, Frío, Verde, Semáforo y Violeta, repartidas entre el mínimo y el máximo del sensor. Los cortes se **arrastran en la barra** o se escriben ("Desde 35 °C"); se agregan o quitan colores. *Cambio de color*: **Por tramos** o **Suave** (mezcla entre tramos).
+  - Parámetros nuevos opcionales: `colorMode: 'scale'`, `colorStops` (`[{ value, color }]`, cada tramo va de su valor al siguiente) y `scaleBlend` (`'steps'` | `'smooth'`). Sin tramos se ve como *Degradado*.
+  - El termómetro (tubo y plano) muestra la **banda de colores** junto al tubo; el gauge y la barra, en su franja de zonas.
+  - Lógica en `widgets/color-scale.ts` (`stopColor`, `stopSegments`, `stopsFromPreset`; spec `color-scale.spec.ts`), `indicator-logic.ts`, campo `colorScale` en `widget-types.ts` y el editor de widgets.
+- **SCADA: plantillas de estilo** (editor del diagrama → Lienzo → *Estilo*): Como el tablero, Planta, Acero, Sala de control, Plano técnico y Alto contraste. Cambian fondo, contornos, cuerpos, tuberías y texto; se guarda en `scada.theme`.
+- **SCADA: plantillas de objetos** (paleta → *Plantillas*, clic o arrastrar): Bombeo, Dos tanques, Dosificación, Motor (con estado y velocidad) y Mediciones. Entran ya unidas con tuberías y seleccionadas; si no se suelta en un punto y chocan con lo dibujado, van debajo y el lienzo crece.
+  - Archivos: `scada/scada-themes.ts` (`SCADA_THEMES`, `themeVars`, `SCADA_OBJECTS`), `scada-model.ts` (`theme`), `scada-widget.component.ts`, `scada-editor.component.*`, `scada.spec.ts`.
+- 131 pruebas de widgets en verde. Sin cambios en el backend.
+
+## 2026-12-04 — Redimensionar hacia abajo sin tope y Duplicar a otro tablero
+
+- **Redimensionar más allá de lo visible**: gridstack suma lo desplazado a la altura buscando el contenedor con scroll por `parentElement`, pero en Ionic es `.inner-scroll` (shadow DOM de `ion-content`) y nunca lo encontraba: el widget no crecía aunque la página bajara. Se parchea `Utils.getScrollElement` solo para el widget que se redimensiona (`dashboard-grid.component.ts`).
+- Mientras se arrastra o redimensiona, la cuadrícula deja **60vh libres abajo** (`dg-growing`) para que el último widget pueda crecer o bajar.
+- **Desplazamiento automático más natural**: solo baja (o sube) la página si el puntero se movió hacia ese borde desde donde se tomó el widget (`armedStep`, con spec). Antes, al tomar el asa inferior de un widget al fondo de la pantalla, la página bajaba sola y al subir se sentía extraño.
+- **Duplicar widget** abre un diálogo: *En este tablero* (por defecto, como antes) o *En otro tablero* de la organización, con **Copiar** o **Mover**. Usa `POST dashboardsGroup/:id/import` (mismo formato que exportar) y queda al final del tablero destino con su tamaño; *Mover* borra el original. Sin cambios en el backend.
+
+## 2026-12-04 — Widget SCADA: visor animado y editor visual (fases 1 y 2)
+
+- **Widget `scada`** (categoría Mapas): diagrama de proceso en un solo SVG, con datos en vivo (último valor con `latestMany` y suscripción por sensor en `RealtimeService`). Modelo en `parameters.scada` (`version`, `view`, `nodes`, `links`; ver [plan-scada.md](plan-scada.md)).
+- **Símbolos** (estilo plano, salen de `currentColor` y sirven en claro y oscuro): tanque (nivel con oleaje), bomba (rodete que gira), válvula (abierta/cerrada), motor (ventilador con velocidad), valor (tarjeta con unidad), indicador LED y texto. Alarma = marco rojo que parpadea.
+- **Tuberías** entre puertos con trazo ortogonal automático y esquinas redondeadas; flujo animado según un sensor (más caudal, más rápido) o siempre animado.
+- **Reglas puras** (`scada-bindings.ts`): nivel/velocidad por rango, encendido/abierta por umbral, alarma por límites (mayor/menor que), formato del valor.
+- **Pantalla completa** desde el botón del widget.
+- **Editor visual** (botón *Editar diagrama* en Datos del editor de widgets, modal casi a pantalla completa): paleta (clic o arrastrar), mover, girar 90°, cambiar tamaño (los símbolos fijos mantienen proporción), unir puertos con tuberías, selección por área (Shift), imán a cuadrícula, deshacer/rehacer, copiar/pegar/duplicar (también entre widgets), teclas (Ctrl+Z/Y/C/V/D/A, Supr, R, flechas, + − 0), zoom y arrastre del lienzo, panel de propiedades con ligas a sensores y lienzo *Ajustar al contenido*. Cerrar con cambios pide confirmación.
+- **Diagrama de ejemplo** en el tablero 32 (widget 393 *Proceso en vivo (SCADA)*, Planta Demo): tanque de agua, válvula, bomba, compresor y pulmón de aire, motor de la línea, indicador de paro y lecturas, con los sensores 286–298.
+- Archivos: `src/app/widgets/scada/` (`scada-model.ts`, `scada-symbols.ts`, `scada-bindings.ts`, `scada-symbol.component.ts`, `scada-diagram.component.ts`, `scada-widget.component.ts`, `scada-editor.component.*`, `scada.spec.ts`), `widget-registry.ts`, `widget-types.ts` (campo `scada`), `widget-editor.component.*`, `global.scss`. 120 pruebas de widgets en verde.
+
+## 2026-12-04 — Disponibilidad sin recorte, visor de imagen y propuesta SCADA
+
+- **Disponibilidad**: el brillo del anillo usaba el color del texto (halo gris) y se cortaba en el borde del SVG; ahora usa el color del anillo, suave, y el SVG no recorta (`overflow: visible`). Se quitó la sombra grande al pasar el mouse, que la cuadrícula recortaba.
+- **Imagen: ver en grande** con botón (aparece al pasar el mouse; siempre visible en táctil) o clic en la imagen si no tiene enlace. Visor en modal (`ImageViewerComponent`): zoom con rueda, pellizco, doble clic, botones y teclas + − 0; arrastre limitado a la imagen; Esc cierra. Al organizar el tablero el clic no abre el visor. `zoomAt` con spec.
+- **Propuesta del widget SCADA** en [plan-scada.md](plan-scada.md) (modelo, símbolos, editor, fases).
+
+## 2026-12-04 — Icono del tablero, organización en el encabezado y tablero Catálogo de widgets
+
+- **Icono por tablero**: en *Información* del modal se elige entre 20 iconos (`DashboardIconPickerComponent`, `DASHBOARD_ICONS`); el menú lo muestra en lugar del icono fijo. Se guarda en `settings.icon` (al crear, junto con el estilo; al editar, se leen los ajustes y se vuelven a guardar con el icono). Requiere el backend del mismo día (`byOrganizations` devuelve `icon` y el PUT de ajustes conserva el icono); sin él se ve el icono de siempre.
+- **Organización en el encabezado** del modal (pastilla con selector; al editar solo se muestra): ya no ocupa una tarjeta aparte.
+- Separador: también quita el borde del estilo del tablero (se veía un recuadro con estilos con borde).
+- **Tablero 32 "Catálogo de widgets"** (Planta Demo, datos en la BD; ver bitácora del backend): los 25 tipos de widget con sensores reales, estilo propio *carbono y ámbar* (claro y oscuro), seis secciones con separadores distintos e imagen de plano de planta.
+
+## 2026-12-04 — Tablero nuevo: estilo inicial y modal sin scroll
+
+- **Estilo del tablero nuevo**: además de *Empezar con*, se elige el estilo: **Como este** (copia `appearance`, `style`, `styleDark` y `view` del tablero abierto; es la opción por defecto si se crea desde un tablero) o cualquiera de los temas (Original, De la app, Índigo, Noche…), con miniatura en el modo actual. Se guarda con `PUT dashboardsGroup/:id/settings` justo después de crear. `themeSettings(t)` en `dashboard-themes.ts` (+ spec) da lo mismo que aplicar el tema en *Configuración del tablero*.
+- **Modal más ancho y sin scroll**: al crear, dos columnas (plantilla | datos) y el estilo en una fila completa abajo; plantillas en tarjetas horizontales. Editar usa un modal más pequeño. En pantallas angostas pasa a una columna (ahí sí puede desplazarse).
+
+## 2026-12-04 — Modal de tablero con plantillas y menú más claro
+
+- **Nuevo / editar tablero** (desde el menú): encabezado claro con icono, nombre e ID; secciones en tarjetas (*Empezar con*, *Información*, *Organización*) con campos de contorno; abajo, botón redondo *Crear tablero* / *Guardar* y *Eliminar* a la izquierda (solo superadmin, igual que en el menú) en lugar de los FAB.
+- **Empezar con una plantilla**: En blanco, Monitoreo de máquina, Producción del turno o Pantalla Andon (`DashboardTemplatePickerComponent`). Al crear se abre el tablero nuevo con `?tpl=<id>`; el tablero muestra la plantilla en el modal de importación (*Agregar aquí*) para asignar sensores e *Importar*, y limpia la URL. Antes, al crear no se navegaba al tablero.
+- **Menú**: la guía vertical del acordeón ya no cruza el tablero seleccionado (fondo opaco por encima de ella). *Nuevo grupo de tableros* pasa a ser el botón punteado **Nuevo tablero**.
+- La guía vertical del acordeón termina antes del botón *Nuevo tablero* (ya no lo atraviesa).
+- **Tablero vacío**: en lugar de la tarjeta "Agregar Widget", un panel centrado con ilustración, *Este tablero está vacío* y botones *Agregar widget*, *Usar plantilla* (abre las plantillas para agregarlas aquí) e *Importar* (JSON). Sin permiso de edición solo se ve el mensaje.
+- Eliminar desde el modal ahora quita el tablero de la lista y cierra el modal (antes recibía `dashId = 0`).
+
+## 2026-12-04 — Plantillas de banner y separador
+
+- **Banner**: plantillas de forma Clásico, Centrado (título grande, subtítulo en mayúsculas), Con franja (barra clara a la izquierda y rayas), Moderno (círculos translúcidos) y Sin fondo (título en color con subrayado; la tarjeta queda transparente y el texto toma el de la página). Colores: Azul, Índigo, Atardecer, Bosque, Violeta, Grafito, Claro. Parámetro `bannerStyle`.
+- **Separador**: plantillas Línea, Difuminada, Pastilla, Pestaña, Franja y Título, y colores Gris, Azul, Verde, Ámbar, Rojo, Violeta (`lineColor`). Parámetro `sepStyle`. La etiqueta lleva el color en línea porque el texto del tema le ganaba.
+- Las muestras de color del editor ahora sirven para cualquier widget (fondo del banner o color de línea, texto con contraste automático).
+- **Barra de zoom**: la línea de la serie se ve más marcada (antes quedó muy tenue).
+
+## 2026-12-04 — Barra de zoom de la gráfica con marco
+
+- La barra para acercar/recortar bajo la *Serie de tiempo* baja de 40 a 28 px, lleva marco, fondo con cuadrícula tenue y la serie atenuada, separada 8 px de la gráfica: ya no se confunde con ella cuando la gráfica es baja (`chart-navigator.component.ts`).
+
+## 2026-12-04 — Fila fija con el banner, F9 y plantillas de texto
+
+- **Encabezado fijo con su fila**: al ocultar la barra, los widgets que empiezan y terminan a la misma altura que el banner/imagen/separador (p. ej. el reloj al lado) también se quedan fijos arriba, en su misma posición.
+- **F9** oculta/muestra la barra del tablero (libre en Chrome y Firefox; en Edge, F9 abre el lector inmersivo y puede ganarle). Se indica en el menú y en el botón para mostrarla.
+- **Texto: plantillas** Nota, Aviso (franja ámbar con ⚠), Destacado (títulos y viñetas en el color primario), Lista de verificación (✓ verdes), Pasos (números en círculo) y Pizarra (fondo verde con marco de madera y letra manuscrita). Parámetro `textStyle`.
+- El widget de texto ya no encapsula sus estilos: antes no alcanzaban al HTML del texto (títulos y listas se veían sin formato); ahora sí, por eso los títulos `#` se ven más grandes.
+
+## 2026-12-04 — Barra ocultable con encabezados fijos, esfera 3D, colores del reloj, copiar texto
+
+- **Ocultar la barra del tablero** (*Más opciones → Ocultar barra*; se recuerda en `localStorage.dashToolbarHidden`). Un botón discreto arriba a la derecha la vuelve a mostrar. Sin barra, los **banners, imágenes y separadores** hacen de barra: el último que pasó por arriba se queda fijo (con el fondo del tablero) hasta que el siguiente lo reemplaza. No aplica en modo edición, en Modo TV ni con "Ajustar a la pantalla" (no hay desplazamiento).
+- **Nivel: plantilla Esfera 3D** (`look: 'sphere'`): esfera de vidrio con brillo, líquido con superficie y burbujas, sobre una base.
+- **Reloj: colores predefinidos** (Como el tablero, Noche, LCD, Neón, Azul, Cálido, Papel) además de la forma. Se guardan en `parameters.style`. Nuevo `WidgetDefinition.colorPresets`; `matchPreset` compara objetos y al cambiar de tipo se quitan sus claves.
+- **Editor de widget** con el aspecto de los demás modales: encabezado claro con el icono y el **nombre del tipo** (p. ej. "Editar · Reloj"), "Cerrar" a la derecha y abajo el botón redondo *Agregar widget* / *Guardar widget* junto al nombre.
+- **Configuración del tablero**: *Guardar* cierra el modal y usa el mismo botón redondo que *Agregar widget*.
+- **Seleccionar y copiar texto**: Ionic bloqueaba la selección en toda la app (`user-select: none` en `ion-app` con `plt-mobile`). Se permite en general y se mantiene bloqueada en botones, controles, gráficas y al organizar (`global.scss`). Ojo: arrastrar desde la orilla izquierda abre el menú (gesto de Ionic).
+
+## 2026-12-04 — Plantillas de widgets, reglas visibles, editor más simple
+
+- **Plantillas con vista previa** arriba del editor (*Agregar/Editar widget*), para elegir rápido:
+  - **Reloj**: Digital, Solo número, Analógico (nuevo), Analógico y fecha, Solo fecha. Formato 24 h, segundos, zona horaria y qué mostrar pasan a *Avanzado*.
+  - **Termómetro**: Tubo de vidrio, Plano (nuevo) y Carátula.
+  - **Nivel**: Cilindro, Plano (nuevo), Circular (nuevo, con onda) y Barra.
+  - **Gauge**: Arco, Aguja y Carátula (reemplaza el selector "Estilo").
+  - **Mapa de calor**: Escala de calor, fría o verde; **Semáforo** y **Encendido** con reglas listas.
+  - `WidgetDefinition.presets` (`params` se aplican encima; `null` quita la clave), `applyPreset`/`matchPreset` en `widget-config.ts`, miniaturas en `widget-editor/preset-thumb.component.ts`. Nuevo parámetro `look` en indicadores (`flat` | `round`) y `clockStyle` (`digital` | `analog`) en el reloj.
+- **Reglas del mapa de calor visibles**: el mapa nuevo acepta *Colores: Escala | Por reglas*. Las reglas están en *Datos* (antes en *Apariencia* en el clásico) con una barra que muestra cada color y su rango; el widget muestra las reglas como leyenda. Se guardan al crear (`rules` ya no se borra en `heatgrid`).
+- **Apariencia más simple**: encabezado, título, esquinas, color y borde son botones con dibujo en lugar de listas. Decimales y animaciones pasan a *Avanzado*; las escalas de color se eligen con muestras.
+- **Texto legible automático**: si un widget tiene fondo opaco y no se eligió color de texto (o el del tablero no se lee), se usa texto oscuro o claro según el fondo (`mergeStyles`). Arregla el reloj con letra blanca sobre fondo blanco.
+- **Índigo**: tarjetas azules en claro y oscuro; solo cambia el fondo del tablero.
+- **Configuración del tablero**: *Guardar* queda fijo abajo (sin scroll). Se quitaron los botones *Descartar*; cerrar el modal descarta.
+- Correcciones tras revisarlo en el navegador: la miniatura del reloj no compilaba (SVG dentro de `ng-template` necesita `svg:`), la esfera analógica se colapsaba en la vista previa, el % del nivel con poco líquido usa el color del texto y al cambiar de tipo se conserva una ventana de tiempo válida.
+
+## 2026-12-04 — Formas de los recuadros y plantilla Índigo (tablero 7)
+
+- **Formas** (*Configuración → Estilo → Forma de los recuadros*): cambian bordes, esquinas, sombra, relleno y encabezado **sin tocar los colores**, en claro y oscuro: Tarjeta suave, Contorno, Recto, Flotante, Redondeado, Con encabezado y Sin recuadro. Si el estilo no tiene color de borde, Contorno/Recto usan un gris translúcido que se ve en ambos modos.
+- **Colores**: nueva plantilla **Índigo**, copia del estilo del tablero 7 (tarjetas `#05022e`, encabezado de color, esquinas 6, sin sombra) con su versión clara. "Según la app" pasa a **De la app** y ya no quita la forma elegida.
+- `widgets/dashboard-themes.ts` (`SHAPE_PRESETS`, `applyShape`, `matchShape`, `shapeOnly`, `stylePreview`) + spec, `monitoring.page.*`. Sin cambios en el backend (no hay propiedades nuevas).
+
+## 2026-12-04 — Temas con vista previa y manchas, banner legible, tamaño en la barra, F11
+
+- **Menú**: se desactivó temporalmente la apertura (y el brillo) al acercar el mouse a la orilla. Se abre con el botón. Para reactivar: `EDGE_HOVER = true` en `app.component.ts`.
+- **Temas del tablero** (*Configuración → Estilo → Tema*):
+  - Cada miniatura muestra el tema de verdad (fondo, tarjetas, bordes, título y texto) en **modo claro | modo oscuro**. Antes todas se veían iguales.
+  - Nuevo **Según la app**: colores de la app (claro/oscuro), sin barra de color ni bordes.
+  - Nuevas plantillas **Aurora, Atardecer, Océano y Bosque**: colores fijos para cada modo de la app, fondo con **manchas difuminadas** y tarjetas translúcidas; texto oscuro en claro y claro en oscuro.
+  - Estilo: nuevas propiedades de tablero `pagePattern` (`none` | `blobs`), `pageAccent` y `pageAccent2` (colores de las manchas), también en el editor de estilo. `pageBackground` las dibuja con 6 degradados radiales.
+  - `widgets/dashboard-themes.ts` (`themePreview`) + spec, `widget-style.ts` (`blobLayers`), `style-editor`, `monitoring.page.*`.
+  - Necesita el backend con las nuevas propiedades; con el anterior la textura se descarta al guardar.
+- **Banner legible**: el color de texto del tema del tablero ya no se impone al banner (era negro sobre azul oscuro en el tablero 30 en modo claro). Sin color elegido, el banner usa blanco o negro según su fondo (con imagen de portada, blanco). Los banners nuevos ya no traen blanco fijo.
+- **Tamaño de widgets**: el control pasó a la barra superior (aparece al pulsar *Organizar*) y va de **10 en 10 %** (50–150) con marcas; no admite valores intermedios.
+- **F11** en un tablero hace lo mismo que el botón de pantalla completa (Fullscreen API). El ícono del botón sigue el estado real (`fullscreenchange`). Si el navegador ya estaba en pantalla completa por su cuenta, el botón avisa que se sale con F11.
+
+## 2026-12-03 — Gráficas: barra para acercar y recortar el tiempo
+
+- **Barra de navegación** bajo la *Serie de tiempo* (como la de Ubidots): miniatura de todo el periodo con una ventana.
+  - Arrastrar sobre la barra: elegir un periodo; arrastrar la ventana: moverlo; arrastrar sus orillas: estirarlo o recortarlo; clic: centrar la ventana ahí.
+  - Doble clic o la etiqueta *"20:04 – 21:05 · Ver todo"*: quitar el acercamiento.
+  - Sincronizada con el zoom, el desplazamiento y el botón de inicio de la propia gráfica. Los datos en vivo no quitan el acercamiento.
+  - Activa por defecto; se apaga en *Editar → Apariencia → Barra para acercar y recortar el tiempo* (`parameters.navigator = 'N'`).
+  - `widgets/chart-navigator/` (lógica + spec + componente SVG), `components/charts/charts.component.*`.
+- **Hora del eje y del tooltip en 24 h**: el formato era `hh:mm` (12 h sin a.m./p.m.), así que las 21:00 se mostraban como 09:00.
+- Los estilos de "llenar la celda" de la gráfica solo aplican dentro de la cuadrícula (`:host(.fill)`); la gráfica se vuelve a medir al aparecer la barra.
+
+## 2026-12-03 — Mapa de calor nuevo y gráficas sin scroll
+
+- **Mapa de calor** (tipo `heatgrid`, galería → Gráficas): cuadrícula día × hora que llena el widget sin scroll. Paletas Calor, Frío, Verde, Semáforo y Violeta; leyenda con mínimo y máximo; horas sin datos en gris y horas futuras punteadas; al pasar el cursor muestra día, hora y valor. Opciones: cálculo por hora (promedio, máx., mín., mediana, suma, conteo), decimales, valor en cada celda, redondeo, escala fija opcional y ventana (hoy → este mes, también con el rango del tablero). Se actualiza en vivo (máx. una recarga por minuto). Respeta el estilo del tablero (claro/oscuro).
+  - `widgets/heatgrid/heatgrid.ts` (+ spec), `heatgrid-widget.component.ts`; registro en `widget-registry.ts`, `dashboard-range.ts`, `widget-scale.ts`.
+  - El anterior queda como *Mapa de calor (clásico)*; los widgets existentes no cambian.
+- **Gráficas de serie de tiempo sin scroll**: el contenido de la tarjeta ya no muestra barras de scroll (la gráfica medía ~28 px más que su espacio). La gráfica toma el alto exacto de la celda y se vuelve a medir si se dibujó cuando la celda medía 0 (quedaba en blanco en celdas chicas) o si cambia de tamaño.
+  - `components/charts/charts.component.scss` y `.ts` (`ngAfterViewInit` + `observeSize`).
+- Planta Demo: mapas de calor en el tablero 30 (sellado) y 31 (sellado y temperatura ambiente).
+
+## 2026-12-03 — Tableros: temas claro/oscuro
+
+- **Tema automático**: nueva opción *Automático (como la app)* en *Tema de los widgets* (tablero u organización). El tablero cambia solo al pasar la app de claro a oscuro.
+- **Temas predefinidos** (*Configuración del tablero → Estilo → Tema*): Original, Noche, Limpio (sin bordes) y Grafito. Cada uno trae colores para modo claro **y** oscuro, pone el tema en Automático y el encabezado sin color. Se marca el que coincide con lo guardado.
+- **Colores para Modo claro / Modo oscuro**: el editor de estilo edita una u otra variante y muestra la vista previa de esa variante. Se guardan en `settings.style` y `settings.styleDark` (vacío = usa los del claro).
+  - `widgets/dashboard-themes.ts` (+ spec), `widget-appearance.ts` (`'auto'`, `resolveTheme`), `appearance-fields`, `monitoring.page` (`styleDrafts`, `styleVariant`, `applyDashboardTheme`; `MutationObserver` sobre la clase `dark` del body).
+  - Necesita el backend con `styleDark`/`auto`; con el anterior se ve pero se pierde al guardar.
+- **Planta Demo**: el tablero 30 usa *Noche* (claro y oscuro). Nuevo tablero 31 *Monitoreo de planta (compacto)*: tema *Limpio*, sin bordes, widgets de 2 columnas (6 por fila) y densidad compacta.
+
+## 2026-12-03 — Borde del menú con brillo, Usuarios a todo lo ancho
+
+- **Borde del menú**: con el menú oculto, al acercar el mouse a la orilla izquierda (a menos de 240 px) aparece un brillo azul **a la altura del mouse**, más intenso entre más cerca. A 70 px (antes 10 px) se abre el menú. Al abrirse no se cierra solo: antes de cerrar se comprueba que el puntero de verdad salió del panel (mientras entra deslizándose, el mouse pasa un instante por el fondo). Corre fuera de Angular para no recalcular la pantalla en cada movimiento. No aplica en pantallas táctiles.
+  - `app.component.ts` (`setupEdgeGlow`, `onEdgeMove`, `setGlow`; variables CSS `--gi` y `--gy`), `.menu-glow` en `app.component.scss` (reemplaza `.menu-edge`).
+- **Acordeón**: la línea guía vertical ya no cruza el buscador de tableros: empieza debajo de él.
+- **Usuarios**: sin ancho máximo (antes 2200 px centrado); usa todo el ancho con el mismo margen que Dispositivos y los tableros.
+
+## 2026-12-03 — Tamaño de widgets, menú oculto y tema oscuro
+
+- **Tamaño** (modo *Organizar*): control deslizante en la barra de organizar que achica o agranda **todos** los widgets a la vez (50–150 %, pasos de 5). Se guarda en el tablero (`settings.view.zoom`; 100 % no se guarda). Botón para volver a 100 %.
+  - `widgets/dashboard-settings.ts` (`ZOOM_MIN/MAX`, `sanitizeView`) + spec; `monitoring.page` (`setZoom`, altura de fila × zoom).
+  - Necesita el backend con `view.zoom`; con el backend viejo el cambio se ve pero no se guarda.
+- **Menú siempre oculto**: el botón de menú lo abre y lo cierra. En PC, al pasar el mouse por el borde izquierdo se abre con animación y se cierra al salir (si se abrió con el botón, se queda). En pantallas táctiles no hay borde.
+  - `app.component.*` (`edgeEnter`, `menuPointer`, `menuHoverOut`; split-pane `[when]="false"`).
+- **Ancho del menú**: igual que cuando estaba fijo (28 % de la pantalla, entre 300 y 400 px; en celular hasta 85 %). Los encabezados del acordeón ya no se parten en dos líneas.
+- **Acordeón del menú**: los encabezados (Tableros, Producción, etc.) tienen fondo, icono en recuadro y texto en mayúsculas; su contenido va con sangría y una línea guía.
+- **Tema oscuro**: texto secundario más legible (`--ion-color-medium` #a9adbb), bordes y divisores más visibles; se corrigieron valores `-rgb` mal escritos (`tab-border`, `grey-nav`, `footer-label`).
+
+## 2026-12-03 — Dispositivos e Histórico: ancho completo
+
+- Se quitó el ancho máximo (1800px centrado): ambas pantallas ocupan todo el ancho, igual que los tableros. Revisado en 2K (2560×1440) y HD (1366×768).
+- Dispositivos: los sensores de cada tarjeta se acomodan según su ancho (más columnas en tarjetas anchas).
+- Histórico: filtros en fila flexible (sin huecos); el botón de actualizar queda junto a los filtros.
+
+## 2026-12-03 — Dispositivos e Histórico: nuevo diseño
+
+- Mismo estilo que los tableros: tarjetas de 12px, botones redondos en la barra y textos cortos.
+- **Dispositivos** (`production/devices`):
+  - Barra con conteos por estado (Todos / En línea / Sin señal / Desactivados): al tocar uno se filtra la lista. También hay buscador por nombre, código, token o sensor.
+  - Botón *Agregar dispositivo* en la barra; se quitó la tarjeta punteada del final.
+  - Tarjeta más clara: el icono y su punto muestran el estado, hasta 6 sensores (más un "+N") sin scroll interno y valores con máximo 2 decimales.
+  - Al tocar un sensor se abre su **histórico**. Pie de tarjeta con *Histórico* y *Editar*; el menú también tiene *Copiar token*.
+  - Editor:
+    - campos con etiqueta arriba y token con botón de copiar;
+    - cada sensor en su tarjeta, con botón visible para quitarlo (antes había que deslizar);
+    - fórmula plegable con vista previa;
+    - abajo, *Cancelar*, *Guardar* y *Eliminar*, en lugar de los botones flotantes.
+- **Histórico** (`production/historical-details`):
+  - Filtros en una sola tarjeta y organización en la barra; *Exportar* (Excel/PDF) también en la barra.
+  - Fila de 4 indicadores: Muestras, Máximo, Mínimo y Promedio.
+  - Gráfica a todo lo ancho, con selector Área/Línea/Barras. El resto de los ajustes queda en un menú.
+  - Tabla de lecturas con buscador y conteo.
+  - Acepta `?org=&machine=&sensor=` para abrir con el dispositivo y el sensor ya elegidos (enlace desde Dispositivos).
+- Sin cambios de backend ni de datos.
+
+## 2026-12-03 — Indicadores: caben en la celda, termómetro de una pieza y opción de animaciones
+
+- Los indicadores **nunca rebasan su celda**: el dibujo se ajusta al contenedor (pantallas 2K o celdas agrandadas a mano). El SVG ya no aporta altura al layout; la barra usa tamaños relativos a la celda (`container-type: size`).
+- Termómetro: tubo y bulbo son **una sola pieza** (contorno y líquido en un solo trazo, sin la "rueda" del medio).
+- Opción **Animaciones** (`parameters.animate`, 'N' = apagadas) en Indicadores y On/Off: quita valor animado, destello, onda/burbujas, giros y pulso. Sin valor = activas.
+- Editor: los `toggle` aceptan `defaultOn` (se ven activos si no hay valor guardado).
+
+## 2026-12-03 — Indicadores renovados (Gauge, Termómetro, Nivel, Barra)
+
+- Un solo componente SVG para los 4 (`widgets/indicator/indicator-widget.component.ts` + reglas en `indicator-logic.ts`). Usan los **mismos parámetros guardados**; los widgets existentes se ven mejor sin tocarlos.
+- **Gauge**: se ajusta a la celda; estilos *Arco*, *Aguja* y *Carátula* (realista, con lectura digital); marca de meta.
+- **Termómetro**: tubo de vidrio, color según el valor, escala clara, líneas de límite, llenado animado.
+- **Nivel (tanque)**: cilindro con onda y burbujas, valor + %, líneas de límite, escala más grande.
+- **Barra**: más gruesa, degradado, meta ("Meta X"), escala; horizontal o vertical.
+- Todos: valor animado, destello con lectura nueva, flecha de tendencia, aviso "Sin datos hace X", colores *Degradado* o *Por zonas* (bajo/normal/alto).
+- Parámetros nuevos opcionales: `gaugeStyle`, `colorMode`, `lowLimit`, `highLimit`, `decimals`, `showTrend`, `showPercent`, `staleMinutes`.
+- Los componentes anteriores (`components/gauge`, `thermometer`, `water-tank`, progress bar) ya no se cargan desde el tablero; quedan sin uso.
+
+## 2026-12-03 — On/Off: estilos en segmento e icono "Indicador"
+
+- *Estilo* ahora es un segmento: **Equipo · Icono · Etiqueta · Piloto**. Campo nuevo `segment` en el editor.
+- Los campos solo aparecen cuando aplican (`showWhen`): el *Icono* no sale con Piloto; *Color del equipo* solo con Equipo; *Pulso* con Equipo y Piloto.
+- "Indicador" deja de ser estilo y pasa a ser un **icono** (círculo con medio tono) y un **equipo realista** (lámpara de panel con domo). Los widgets guardados con `variant: indicator` se ven igual (se leen como Icono + icono Indicador).
+
+## 2026-12-03 — On/Off: estilo "Equipo realista"
+
+- Nuevo estilo del On/Off (Apariencia → *Estilo* → Equipo realista): cada icono tiene su equipo dibujado a color, con volumen y sombra (`widgets/onoff-art/equip-art.component.ts`, un solo componente con degradados compartidos).
+- Al encender **solo cambia la parte "viva"**; el resto del equipo se ve igual:
+  - Encendido: botón luminoso · Motor y Bomba: piloto + acoplamiento girando · Ventilador: aspas + piloto · Luz: foco y haz.
+  - Válvula: piloto del actuador + flujo en la mirilla · Banda: cajas y rodillos avanzan + piloto · Calor: resistencias al rojo + piloto.
+  - Compresor: volante girando, manómetro sube + piloto · Alarma: torreta con reflector giratorio · Puerta: luz encima · Conexión: piloto de la toma · Estado: segmento de la torre de señalización.
+- Opción nueva *Color del equipo* (`parameters.equipColor`, por defecto azul). La luz usa el *color encendido* del sensor. *Pulso al encender* también aplica.
+- Colores como atributos SVG: la captura PNG/PDF sale igual. Animaciones desactivadas con "reducir movimiento". Los widgets existentes no cambian.
+- Fix: Interruptor, Botón y Deslizador no mostraban icono en *Agregar widget* (faltaba registrar `toggle-outline`, `radio-button-on-outline` y `options-outline` en `widget-registry.ts`).
+- Editor: con *Equipo realista*, el selector de *Icono* muestra cada equipo a color con su nombre (`equipArtWhen` en el campo `icon`). Los On/Off **nuevos** empiezan con este estilo; los existentes conservan el suyo (cambiar *Estilo* en Apariencia).
+
+## 2026-12-03 — Widgets de control y autoscroll al organizar
+
+- **Control** (categoría nueva en la galería): **Interruptor**, **Botón** y **Deslizador** (`widgets/control/`). Mandan un valor al equipo por MQTT con `POST control/command`.
+  - Estado: Enviando → Esperando al equipo → Confirmado (cuando llega una lectura con el valor enviado, máx. 10 s) o "Enviado, sin confirmación".
+  - Confirmación antes de enviar (activa por defecto en Interruptor y Botón). Sin permiso se ve "Solo lectura".
+  - Opción "Permitir a Visualizador y Andon"; Admin/SuperAdmin siempre pueden. El servidor repite todas las validaciones.
+- **Autoscroll**: al arrastrar o redimensionar un widget cerca del borde superior o inferior, la página se desplaza sola (más rápido cuanto más cerca del borde) y el widget la sigue (`dashboard-grid/edge-autoscroll.ts`). gridstack no lo lograba porque en Ionic el contenedor que se desplaza está dentro del shadow DOM de `ion-content`.
+- **Desplegar después del backend** con `services/iot/control.js`.
+
+## 2026-12-03 — Seguridad de usuarios y Usuarios en 2K
+
+- Al editar un usuario sin escribir contraseña se manda vacía (el backend `65533fa` guarda hashes y conserva la actual). Ya no se usa la contraseña que antes devolvía el servidor.
+- No puedes cambiar tu propio rol, desactivarte ni eliminarte (también lo impide el servidor). Un Admin no ve el botón de editar en un SuperAdmin.
+- Login: la contraseña solo se guarda en el dispositivo si se marca "Recordar" (antes siempre).
+- Usuarios en pantallas grandes: usa todo el ancho (hasta 2200 px), resumen en 4 columnas (2 en celular), columnas repartidas.
+- **Desplegar después del backend** `65533fa`.
+
+## 2026-12-03 — Menú de tableros con buscador · Usuarios y organizaciones
+
+- **Menú**: buscador de tableros (desde 6 grupos; sin acentos, por nombre u organización) y paginación: la lista no pasa de ~50 % del alto de la ventana (página según el alto). Nombres en una línea con "…". Al reordenar se ven todos.
+- **Usuarios** rediseñado: tarjetas de resumen, búsqueda, filtro por rol y estado, tabla limpia, formulario por secciones con validación, botones Guardar/Cancelar/Eliminar al pie. Al editar, la contraseña vacía no se cambia. Solo un SuperAdmin asigna el rol SuperAdmin.
+- **Organizaciones** (pestaña nueva, solo SuperAdmin): tarjetas con miembros; *Nueva organización* (código, nombre, ubicación y método; coordenadas en Registros) y *Miembros* para ligar usuarios. La sesión se actualiza sin volver a entrar. Requiere el backend `316cce2`.
+- `models/list-pager.ts`, `settings/users/user-admin.ts` (+ specs).
+
+## 2026-12-03 — On/Off: estilo "Piloto realista"
+
+- Nuevo estilo en el editor del On/Off (Apariencia → *Estilo* → Piloto realista): aro metálico, lente de vidrio con reflejo, resplandor al encender y placa grabada con el estado. Apagado = lente oscura del mismo color.
+- *Pulso al encender (piloto)*: el resplandor late suave (`parameters.pulse = 'Y'`; se desactiva con "reducir movimiento").
+- Colores como atributos SVG (`widgets/pilot-light.ts` + spec): la captura PNG/PDF sale igual. Los widgets existentes no cambian.
+
+## 2026-12-03 — Sin scroll dentro de los widgets
+
+- El ajuste a la caja ahora mide alto **y ancho**, cuenta desde 1 px de desborde y aplica también con escala manual.
+- Se recalcula desde cero cuando cambia el ancho de la cuadrícula (ventana, menú lateral, celular) o el alto de fila, esperando a que el tamaño se asiente (antes podía quedarse pequeño tras agrandar la ventana).
+- Tablas, alertas y texto no se encogen para caber (son listas que deben desplazarse).
+- Mapa de planta: el mapa llena su caja (sin alto mínimo fijo).
+- Probado: 1920×1080, 1366×768, 1024×700 y 375×812 → 0 de 19 widgets con scroll interno.
+
+## 2026-12-03 — Widgets que se adaptan a la pantalla y contraste de controles
+
+- **Fila adaptable**: el alto de fila de la cuadrícula baja en pantallas con poca altura (52 px desde ~1150 px de alto, mínimo 32 px). En HD caben más filas. Tablero → Configuración → *Tamaño*: "Ajustar a la pantalla" (por defecto) o "Tamaño fijo" (`settings.view.fit`).
+- **Contenido escalado**: el contenido (no el contenedor) se reduce en la misma proporción con CSS `zoom`; si aun así no cabe, se ajusta solo hasta caber (solo con escala "Normal"). Gráficas, mapas, imágenes y separadores no se escalan (ya se ajustan solos).
+- **Escala por widget**: en "Organizar", botones − / + (50 %–150 %) en cada widget; también en el editor → Apariencia → *Tamaño del contenido* (`parameters.contentScale`, '' = normal). Ej.: termómetro menos alto.
+- `widgets/widget-scale.ts` (+ spec). Cuadrícula: inputs `cellHeight`, output `scaleChange`.
+- **Modo oscuro**: ya no depende del tema del sistema operativo (antes, con Windows en claro y la app en oscuro, quedaba a medias). Nuevo `theme/controls.scss`: primario más claro en oscuro (#4f8cff), cada fila con control (input, select, rango, toggle, checkbox) con fondo y borde propios y separación, pista visible en rangos/toggles, segmentos y popovers con borde, foco de teclado visible.
+
+## 2026-12-03 — Fase 4 secciones y Fase 7 migración
+
+- **Secciones apiladas**: encabezado con color, icono, contador y colapsar. En "Organizar": renombrar, color, icono, subir/bajar, eliminar, "+ Sección" y selector "Sección" en cada widget para moverlo. `widgets/dashboard-sections.ts` (+ spec).
+- **Migrar a nuevo formato** (menú ⋮, si el tablero es v1): guarda el acomodo de todos los widgets con respaldo; **Restaurar respaldo** lo regresa. Un tablero v2 siempre usa la cuadrícula nueva.
+- `ApiService.DeleteRequestRenderQuiet`. `PageWidget.sectionId` (de `section_id`).
+- Requiere el backend nuevo (`dashboard_sections.js`, `dashboard_migration.js`); sin él no cambia nada visible.
+
+## 2026-12-03 — Carga sin parpadeo y vista previa del On/Off
+
+- `monitoring.page`: los widgets se muestran cuando ya llegaron los ajustes de organización y tablero (antes se veían sin estilo y luego con estilo). Los ajustes quedan en memoria de la sesión: al volver a un tablero se pintan al instante y se actualizan en segundo plano.
+- `WidgetShell`: input `previewWhileLoading` (contenido atenuado + indicador encima). El On/Off lo usa: muestra su icono con "Cargando…" en vez de un tablero vacío.
+
+## 2026-12-03 — Fase 6b: ajustes por tablero, plantillas, PNG de un widget
+
+- **Configuración del tablero** (antes "Configuración general") en pestañas: *Tablero* (densidad, recarga, apariencia propia), *Estilo*, *Organización*, *Colores masivos* (ya sin botón flotante; pide confirmación).
+- `widgets/dashboard-settings.ts` (+ spec): `sanitizeView`, `densityMargin`, `mergeAppearance`. La página pasa `pageAppearance` (organización + tablero) a los widgets.
+- `widgets/appearance-fields/` — controles de apariencia reutilizados por organización y tablero ("Como la organización").
+- Cuadrícula: input `margin` (densidad). Host y cuadrícula: input `reloadKey` (recarga periódica; se pausa al editar o con la pestaña oculta).
+- **Plantillas**: `widgets/dashboard-templates.ts` (+ spec); menú ⋮ → "Nuevo desde plantilla"; sensores asignados en orden del catálogo.
+- **Descargar un widget**: modo selección (clic en el widget, Esc cancela).
+- Fix: las capturas buscan la cuadrícula dentro de la página (Ionic puede conservar otra página de tablero oculta). On/Off con atributos SVG para que salga bien en PNG/PDF.
+- Back: `settings.view` en `PUT /dashboardsGroup/:id/settings` (requiere reiniciar/desplegar el back).
+
+## 2026-12-03 — Fase 6 cerrada: rango global, exportar/importar, duplicar, PNG/PDF, modo TV
+
+- **Rango del tablero**: selector en la barra (solo si hay widgets con rango). `widgets/dashboard-range.ts` (+ spec); el host (`rangeOverride`) recrea solo los widgets cuyo rango cambia. Campo "Ignorar rango del tablero" (`ownRange`) en Serie de tiempo, Mapa de calor, Contador y Sparkline.
+- **Menú ⋮**: Modo TV, Descargar PNG/PDF, Exportar JSON, Importar JSON y Duplicar tablero (estos dos con permiso de edición).
+- **Exportar/importar**: `widgets/dashboard-transfer.ts` (+ spec). Importar valida el archivo, remapea sensores/máquinas (los que faltan se marcan; sin destino se quitan del widget) y agrega debajo o crea tablero nuevo (con su estilo si eres Admin).
+- **PNG/PDF**: `widgets/dashboard-snapshot.ts`; dependencias nuevas `html-to-image` y `jspdf` (import dinámico). PDF en JPEG (~300 KB). Clase `no-export` excluye elementos.
+- **Modo TV**: oculta barra y menú lateral (`body.kiosk-mode`), rota entre tableros sin recargar la página, URL guardable. Esc o "Salir".
+- `app.component` escucha `dashboards:changed` para refrescar el menú tras duplicar/importar.
+- Back: `services/iot/dashboard_transfer.js` (ver CHANGELOG del back). **Requiere reiniciar/desplegar el back** para duplicar e importar.
+
+## 2026-12-03 — Barra del tablero y contraste en tema oscuro
+
+- Barra de `/monitoring/:groupId`: "Agregar widget" redondo con sombra; "Organizar" (icono `move-outline`) reemplaza a `grid-outline` y cambia a "Listo" (verde) al activarse; el lápiz pasa a `settings-outline` ("Configuración del tablero"). En celular solo iconos.
+- Modal de widgets en oscuro: borde y sombra del modal, buscador, tarjetas, chips y vista previa con colores derivados de `--ion-text-color-rgb` (`--we-surface`, `--we-line`, `--we-muted`). Editor de estilo con bordes adaptativos.
+- Nota: las variables oscuras de `theme/variables.scss` siguen dentro de `@media (prefers-color-scheme: dark)` (comportamiento previo, sin cambio).
+
+## 2026-12-03 — Estilo personalizado por tablero y por widget (tipo Ubidots)
+- Sin CSS libre: lista cerrada de propiedades validadas (`widgets/widget-style.ts`, igual que `iot-services-rd/services/iot/style_sanitizer.js`):
+  - fondo (color o degradado con ángulo), texto, texto secundario, fondo y texto del encabezado, borde (color y grosor), esquinas, sombra, tipografía (6 opciones del sistema), tamaño y grosor del título, relleno;
+  - solo para el tablero: fondo de la página (color o degradado).
+  - Colores: `#hex`, `rgb()/rgba()` con rangos válidos o `transparent`. Números con rango. Lo que no valida se descarta y se lista.
+- **Herencia**: organización (apariencia) → **tablero** → **widget**; el más específico gana.
+- **Editor reutilizable** `widgets/style-editor/` con dos modos:
+  - **Campos**: un control por propiedad.
+  - **CSS**: texto `propiedad: valor;` que se convierte al mismo estilo validado. Se rechazan selectores, llaves, `@`, `url()`, y las propiedades no permitidas se listan.
+  - Avisa poco contraste entre texto y fondo.
+- **Tablero**: lápiz → Configuración general → "Estilo de este tablero" (vista previa en vivo; Descartar / Guardar; al cerrar sin guardar se descarta). Se guarda con `PUT dashboardsGroup/:id/settings` en `mes_dashboards_group.settings` (**columna aplicada 2026-12-03**).
+- **Widget**: editor → Apariencia → "Estilo personalizado"; se guarda en `parameters.style` (sin cambio de esquema; vacío = hereda del tablero).
+- Aplicación: el host agrega clases `ws-*` y variables `--ws-*` al contenedor `.wa`; `global.scss` ("Estilo personalizado") las aplica a los 21 tipos sin tocar sus componentes. `radius` del estilo reemplaza a "Esquinas".
+- Requiere reiniciar/desplegar el backend con `dashboard_group_settings.js`; sin él, el editor de tablero queda en "vista previa".
+- Pruebas: 52/52 (nuevas: `widget-style.spec.ts`).
+
+## 2026-12-03 — On/Off y Contador rehechos
+- **On/Off** (`components/onoff/`): plantilla de ~130 KB (vectores convertidos) reemplazada por un componente de ~9 KB con iconos SVG de trazo (`widgets/onoff-icons.ts`, ~3 KB, 13 iconos: encendido, motor, bomba, ventilador, luz, válvula, banda, calor, compresor, alarma, puerta, conexión, estado). Ventilador y bomba giran cuando están encendidos (se desactiva con "reducir movimiento").
+  - Estilos (`variant`): **Icono** (con halo), **Indicador** (círculo de color con medio tono, como el de referencia de Ubidots) y **Etiqueta** (pastilla).
+  - Opcionales nuevos: `onLabel`, `offLabel`, `offColor`, `showValue`, `invert` (encendido bajo el umbral). Se conservan `sensors[0].max` (umbral), `sensors[0].maxColor` (color encendido) y `selectedIcon` (`idea` → `bulb`).
+  - Se adapta a la celda: el icono crece con el espacio y pasa a horizontal cuando la celda es baja.
+- **Contador** (`components/counter/`): antes sumaba en el navegador todas las lecturas crudas del rango y mostraba 6 dígitos fijos que no cabían al achicar.
+  - Ahora el total lo calcula el backend por bucket (`aggregation: sum`, o `min`+`max` para totalizadores) en la petición en lote; el tiempo real suma encima. Cálculos en `counter-math.ts` (con pruebas).
+  - Modo del sensor (`countMode`): **piezas por lectura** (suma) o **total acumulado** del equipo (cuenta lo que creció, incluso con reinicios).
+  - Muestra total, **ritmo por hora**, **meta** opcional con barra de avance y **barras por intervalo** (40). El número se ajusta al ancho (formato compacto "12.5 mil" si no cabe) y oculta detalles en celdas bajas.
+  - Ventana en el editor (columna `date_range`): hoy, última hora, 24 h, esta semana, 7 días, 30 días, este mes. Se recarga sola al cambiar el día/semana/mes y cada 5 min en ventanas móviles. Los valores anteriores `current` y `custom` se leen como "Hoy"; ya no hay selector en el encabezado del widget.
+- Ambos pasan a `WidgetShell` (`legacy: false`): menú, apariencia por organización y vista previa iguales a los widgets nuevos. Con `widgetEditor='legacy'` ya no tienen su modal propio.
+- `DashboardDataService.series` acepta `aggregation`; `rangeFromOption` agrega `thisWeek` y `last30days`; `WidgetShell` oculta de verdad el contenido mientras carga; selector de iconos SVG en el editor; `defaultDateRange` por tipo.
+- Pruebas: 43/43.
+
+## 2026-12-03 — Widgets de contenido: Banner, Texto, Imagen, Reloj, Separador
+- Nueva categoría **Contenido** en la galería (completa el punto 6 del plan: galería con iconos por categoría). Ninguno usa sensores ni hace peticiones de datos.
+  - **Banner**: título, subtítulo, fondo color/degradado (2 colores + ángulo), imagen (cubrir / ajustar / logo junto al texto), oscurecer imagen, color de texto, alineación, enlace opcional.
+  - **Texto**: markdown mínimo seguro (`content/mini-markdown.ts`: escapa todo el HTML; títulos, negrita, cursiva, código, listas).
+  - **Imagen**: ajuste contener/cubrir/estirar, enlace opcional, texto alternativo.
+  - **Reloj**: hora y/o fecha, zona horaria, 24 h, segundos, tamaño, color. El intervalo corre fuera de la zona de Angular.
+  - **Separador**: línea (continua/guiones/puntos/sin línea) con etiqueta opcional; sin tarjeta.
+- **Imágenes**: `services/assets.service.ts` comprime en el navegador a WebP (máx. 1920 px, ≤ 2 MB; GIF tal cual), sube con `POST assets` y guarda solo la clave en `parameters.imageKey`. URL pública `<api>/assets/<key>`. Botón **Descargar** (exportar) en el editor.
+- Editor: campos nuevos `image` (subir / cambiar / descargar / quitar) y `textarea`.
+- `WidgetShell`: opciones `headerless` (sin barra de título; menú ⋮ flotante al pasar el cursor) y `flush` (sin relleno).
+- Fix: al cambiar de tipo en el editor ya no se heredan claves propias del tipo anterior (p.ej. `textColor` blanco del Banner al pasar a Texto). `changeDraftType` conserva solo las claves comunes.
+- Enlaces solo `http(s)://` o rutas internas (`/monitoring/3`); colores solo hex (`content/content-utils.ts`).
+- Pruebas: 38/38 (nuevas: `mini-markdown.spec.ts`, `content-utils.spec.ts`, cambio de tipo).
+- Requiere el backend con `POST/GET /api/assets` y la tabla `mes_assets` (**ya creada** el 2026-12-03).
+
+## 2026-12-03 — Textos de UI más cortos
+- Indicaciones reducidas al mínimo (barra de modo edición, modal de apariencia, vista previa del editor, descripciones de la galería). Criterio: etiquetas cortas, sin párrafos en pantalla; lo explicativo va en `docs/`.
+
+## 2026-12-03 — Apariencia de widgets y de la organización; fixes
+- **Por widget** (editor → pestaña Apariencia): encabezado con color / sin color, título a la izquierda / centrado, esquinas (rectas a 20 px). Claves nuevas en `parameters`: `headerStyle`, `titleAlign`, `cardRadius`; sin ellas el widget hereda de la organización.
+- **Por organización** (lápiz → "Configuración general" → Apariencia de la organización): tema claro/oscuro, fondo del dashboard, fondo de widgets y los mismos tres valores por defecto. Vista previa en vivo; se guarda con `PUT organizations/:id/dashboard-settings`. Columna `mes_organizations.dashboard_settings` **ya aplicada** (2026-12-03); requiere reiniciar el backend con el código nuevo.
+- Implementación: `widgets/widget-appearance.ts` (resolución org → widget) + contenedor `.wa` en `widget-host` + reglas en `global.scss` ("Apariencia de widgets") que ajustan los 14 widgets anteriores sin modificarlos.
+- **Botón "Agregar widget"** siempre visible en la barra (Admin/SuperAdmin), no solo en modo edición.
+- **Fix NG0100** en `alerts-feed`: el tiempo transcurrido usaba `new Date()` en el template; ahora un reloj `now` que avanza cada segundo.
+- `ApiService.GetRequestRenderQuiet` (aditivo). Pruebas: `widget-appearance.spec.ts` (30/30 total).
+
+## 2026-12-03 — Dashboards Fase 3: cuadrícula 2D (ancho + alto)
+- **Nuevo** `widgets/dashboard-grid/` (gridstack 14): widgets con posición y tamaño libres en 12 columnas; **modo vista** fijo y **modo edición** (botón ▦ en la barra, Admin/SuperAdmin) para arrastrar y estirar desde los bordes; móvil apila en 1 columna.
+- **Nuevo** `widgets/widget-layout.ts`: layout en `parameters.layout` {x,y,w,h}. Dashboards existentes sin layout se acomodan como antes (orden `index`, ancho `col_size`, alto 9 filas ≈ 450 px). Nada se guarda hasta que el usuario mueve algo en modo edición.
+- **Guardado**: `PUT dashboards/layout` en lote (backend nuevo), agrupado 800 ms; si el backend no lo tiene, guarda widget por widget con `PUT dashboards/:id` (conservando todos los params). Altas nuevas nacen con su lugar debajo de todo.
+- **Widgets**: tarjetas actuales llenan su celda (contenido con scroll si no cabe); `chart` y `heatmap` aceptan `fillHeight` (aditivo) y crecen con la celda. `ApiService.PutRequestRenderQuiet` (aditivo).
+- **Interruptor**: `localStorage.dashboardLayout='legacy'` → fila CDK anterior.
+- **Pruebas**: `widget-layout.spec.ts` + anteriores: 26/26. Verificado en navegador con datos simulados (acomodo, estirar → un PUT, modo vista estático, móvil y regreso, interruptor). **No verificado** con datos reales ni guardado contra el backend.
+
+## 2026-12-03 — Fix Fase 2: pantalla congelada al agregar widget y widgets encogidos
+- **Congelamiento**: la galería del editor usaba getters (`filteredCategories`, `fieldsFor`) que devolvían arreglos nuevos en cada detección de cambios → `ngFor` recreaba las tarjetas sin fin y bloqueaba el hilo principal. Ahora son listas en caché + `trackBy` (`widget-editor.component.ts/html`).
+- **Separación entre widgets**: `.widget-container > * { transform: scale(.8) }` de `monitoring.page.scss` antes no tenía efecto (los widgets eran elementos inline); el host nuevo era `display:block` y sí se encogía al 80 % dejando huecos. `app-widget-host` ahora es `display: contents` → mismo layout que antes.
+- Verificado en navegador (dev, datos simulados): abrir galería, filtrar, elegir tipo, pestañas, cerrar, "Editar" desde un widget, tamaño de widgets.
+
+## 2026-12-03 — Dashboards Fase 2: catálogo de widgets, host dinámico y editor genérico
+- **Nuevo** `src/app/widgets/`: `widget-registry.ts` (catálogo con categoría, icono, campos de edición, carga perezosa), `widget-config.ts` (conversión BD ↔ página ↔ borrador, cuerpos POST/PUT), `widget-host/` (reemplaza el `ngSwitch` de la página), `widget-shell/` (marco común de widgets nuevos), `widget-editor/` (galería por categoría + formulario Datos/Apariencia/Avanzado + vista previa en vivo).
+- **Widgets nuevos**: `metric` (valor, unidad, delta y mini-tendencia) e `indicator` (arco/barra/tanque/termómetro con color por rango). Los 14 tipos actuales siguen igual.
+- **Formato en BD sin cambios** (mismas claves de `parameters`, mismos endpoints). Al editar se fusiona sobre los parámetros existentes → ya no se pierden claves (bug de los editores viejos). `updated_by` usa el usuario real.
+- **Widgets actuales**: `@Output() edit` aditivo; si la página lo escucha, su "Editar" abre el editor genérico; si no, abre su modal propio como antes.
+- **Página**: componentes de widget cargados bajo demanda (bundle inicial más chico); editor en `ion-modal.widget-editor-modal`.
+- **Interruptor de emergencia**: `localStorage.widgetEditor='legacy'` → modal de alta y editores por widget anteriores (el render vía host se mantiene).
+- **Pruebas**: `widgets/widget-config.spec.ts` + specs Fase 1: 21/21. Build dev OK. **No verificado visualmente** en un dashboard real.
+
+## 2026-12-03 — Dashboards Fase 1 (front): tiempo real compartido + carga en lote
+- **Nuevo** `services/realtime.service.ts`: un solo WebSocket para todos los sensores (antes uno por sensor por widget), reconexión, conteo de referencias, liberación automática con `DestroyRef` (antes 15 de 20 componentes no cerraban sus sockets).
+- **Nuevo** `services/dashboard-data.service.ts`: agrupa las cargas iniciales de todos los widgets en `POST dashboards/data`; respuestas adaptadas a la forma de los endpoints viejos; fallback automático por request; catálogo de máquinas/sensores en caché 60 s.
+- **Widgets migrados** (solo cambia la línea de petición/suscripción): charts, counter, gauge, heatmap, numeric, onoff, progress-bar, sensor-table, sparkline, thermometer, watertank. `monitoring.page.ts` usa el catálogo en caché. `ApiService.PostRequestRenderQuiet` (aditivo).
+- **Cambio visible**: las gráficas (`chart`) piden `maxPoints=1000` → en rangos largos se ven promedios por intervalo (el CSV del toolbar exporta esos puntos). Para datos crudos: `historical-details`. Ajustable en `CHART_MAX_POINTS`.
+- **Interruptores de emergencia** (sin redeploy): `localStorage.realtimeMode='legacy'`, `localStorage.dashboardBatch='off'`.
+- **Despliegue**: backend primero (si el front llega antes, el batch cae solo a endpoints viejos, pero el WS compartido necesita `sensor-subscribe` → usar `realtimeMode='legacy'` mientras tanto).
+- **Pruebas**: `realtime.service.spec.ts` y `dashboard-data.service.spec.ts` (10/10). La suite completa no compila por specs viejos rotos (`watertank.component.spec.ts`, `auth.guard.spec.ts`), ajenos a este cambio.
+
+## 2026-12-03 — Plan dashboards: punto 1 completado (backend)
+- Sin cambios en el front. Backend: índice compuesto (pendiente de aplicar en Render) y `maxPoints` opcional en `GET /sensorsData`. Ver `iot-services-rd/docs/CHANGELOG.md`.
+
+## 2026-12-03 — Plan: regla de no-ruptura
+- `plan-dashboards.md`: se agrega la "Regla de no-ruptura" (endpoints, ingesta, tablas, JSONB, WS y envelope no cambian; todo es aditivo). Se ajustan los puntos de Fase 1 que podían alterar respuestas existentes (downsampling por defecto, auth, envelope, query única) y `layout` ya no reemplaza `size`/`order`.
+
+## 2026-12-03 — Documentación inicial y plan de dashboards
+- Se crea `docs/` (README, arquitectura-general, frontend, dashboards-actual, plan-dashboards, CHANGELOG). Sin cambios de código.
+- Estado al documentar: módulo Eventos sin commit (`integrations/modules/events/`, `models/event-rule.ts`, cambios en `app.routes.ts`, `app.component.*`, `api.service.ts`).

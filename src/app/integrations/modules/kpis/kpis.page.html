@@ -2,202 +2,189 @@
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-menu-button autoHide="false">
-        <ion-button size="large" (click)="ToggleMenu()">
-          <ion-icon name="menu-outline" slot="icon-only"></ion-icon>
-        </ion-button>
+        <ion-button size="large" (click)="ToggleMenu()"><ion-icon name="menu-outline" slot="icon-only"></ion-icon></ion-button>
       </ion-menu-button>
-    </ion-buttons><ion-title>KPIs</ion-title>
-
-    <div slot="end" class="card-select flex flex-wrap justify-center items-end gap-4">
-      <p-floatlabel class="w-full md:w-56" variant="on">
-        <p-select [(ngModel)]="organizationSelected" inputId="organization_select"
-          [options]="userData.Company.Organizations" optionLabel="Name" [filter]="true" filterBy="Name"
-          placeholder="Seleccione una organización" styleClass="w-full" [virtualScroll]="true"
-          [virtualScrollItemSize]="38" (onChange)="GetMachines()" appendTo="body" />
-        <label for="organization_select">Organización</label>
-      </p-floatlabel>
-      <p-floatlabel class="w-full md:w-56" variant="on">
-        <p-select [(ngModel)]="dateRange" inputId="date_range_select" [options]="dateRangeOptions" optionLabel="label"
-          (onChange)="ResetData()" optionValue="value" appendTo="body" />
-        <label for="date_range_select">Período</label>
-      </p-floatlabel>
-    </div>
-    <div slot="end" class="card-select flex flex-wrap justify-center items-end gap-4" *ngIf="showDateTime">
-      <p-datepicker slot="end" [(ngModel)]="startDate" [showTime]="true" [showIcon]="true" [readonlyInput]="true"
-        (ngModelChange)="ResetData()" inputStyleClass="no-border-bg" [maxDate]="endDate" dateFormat="dd/mm/yy"
-        hourFormat="12" appendTo="body"> </p-datepicker>
-
-      <p-datepicker slot="end" [(ngModel)]="endDate" [showTime]="true" [showIcon]="true" [readonlyInput]="true"
-        (ngModelChange)="ResetData()" inputStyleClass="no-border-bg" [minDate]="startDate" dateFormat="dd/mm/yy"
-        hourFormat="12" appendTo="body">
-      </p-datepicker>
-
-    </div>
+    </ion-buttons>
+    <ion-title>KPIs</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="load()" [disabled]="loading" title="Actualizar" aria-label="Actualizar"><ion-icon slot="icon-only" name="refresh-outline"></ion-icon></ion-button>
+    </ion-buttons>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
+
 <ion-content [fullscreen]="true">
-  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
-    <ion-refresher-content></ion-refresher-content>
-  </ion-refresher>
-  <ion-grid>
-    <ion-row>
-      <ion-col size="6">
-        <ion-card>
-          <p-table #dtCampaigns [value]="machinesArray" dataKey="Code" styleClass="card-table-primeng wo-table-custom"
-            [tableStyle]="{ 'height': '100%'}" [size]="'small'" [rowHover]="true" [paginator]="true"
-            [rows]="rowsPerPage" [selectionMode]="'multiple'" [(selection)]="selectedMachines"
-            [globalFilterFields]="['Code', 'Name', 'Status']" (onRowSelect)="toggleRowSelection($event.data)"
-            (onRowUnselect)="onRowUnselect($event.data)"
-            currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} registros"
-            [showCurrentPageReport]="true" [filterDelay]="0" stripedRows [scrollable]="true"
-            [scrollHeight]="scrollHeight" [sortOrder]="1">
+  <div class="kp">
+    <!-- ============================ Filtros ============================ -->
+    <section class="kp-card kp-filters">
+      <label class="kp-field">
+        <span><ion-icon name="business-outline"></ion-icon>Organización</span>
+        <select [(ngModel)]="orgId" (ngModelChange)="onOrg()">
+          <option *ngFor="let o of organizations" [ngValue]="+o.OrganizationId">{{ o.Name }}</option>
+        </select>
+      </label>
 
-            <ng-template #caption>
-              <div class="table-caption">
-                <div class="table-caption-left">
-                  <p-button [outlined]="true" icon="pi pi-filter-slash" label="Limpiar"
-                    (click)="ClearMachinesFilter(dtCampaigns)" />
-                  <div style="font-size: 17px;">
-                    Máquinas
-                    <span *ngIf="selectedMachines && selectedMachines.length > 0"
-                      style="font-size: 14px; color: #6c757d; margin-left: 8px;">
-                      ({{ selectedMachines.length }} seleccionada{{ selectedMachines.length > 1 ? 's' : '' }})
-                    </span>
-                  </div>
-                </div>
-                <div class="table-caption-right">
-                  <p-iconField iconPosition="left">
-                    <p-inputIcon>
-                      <i class="fas fa-search"></i>
-                    </p-inputIcon>
-                    <input pInputText type="text" [(ngModel)]="searchValueAl"
-                      (input)="OnFilterGlobal($event, dtCampaigns)" placeholder="Buscar" />
-                  </p-iconField>
-                </div>
-              </div>
-            </ng-template>
-            <ng-template pTemplate="header">
-              <tr>
-                <th pSortableColumn="code" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Code
-                    <p-sortIcon field="code" />
-                    <p-columnFilter type="text" field="code" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="Name" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Nombre
-                    <p-sortIcon field="Name" />
-                    <p-columnFilter type="text" field="Name" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="Status" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Status
-                    <p-sortIcon field="Status" />
-                    <p-columnFilter type="text" field="Status" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <!-- Columna sin título -->
-                <th class="td-center" style="width: 4rem"></th>
-              </tr>
-            </ng-template>
+      <div class="kp-field kp-grow">
+        <span><ion-icon name="calendar-outline"></ion-icon>Periodo</span>
+        <div class="kp-row">
+          <div class="kp-seg" role="radiogroup" aria-label="Periodo">
+            <button type="button" role="radio" *ngFor="let p of periods" [class.on]="period === p.id" [attr.aria-checked]="period === p.id" (click)="setPeriod(p.id)">{{ p.label }}</button>
+          </div>
+          <div class="kp-dates" *ngIf="period === 'custom'">
+            <input type="date" [(ngModel)]="from" [max]="to" (change)="onDates()" aria-label="Desde">
+            <span>→</span>
+            <input type="date" [(ngModel)]="to" [min]="from" (change)="onDates()" aria-label="Hasta">
+          </div>
+        </div>
+      </div>
 
-            <ng-template pTemplate="body" let-item>
-              <tr class="clickable-row ion-activatable row-with-actions" [pSelectableRow]="item">
-                <td class="td-center">
-                  <p-tag [value]="item.Code" severity="contrast"></p-tag>
-                </td>
-                <td class="td-center">
-                  <strong>{{ item.Name }}</strong>
-                </td>
-                <td class="td-center">
-                  <p-tag [value]="item.Status"
-                    [severity]="item.Status === 'No Signal' ? 'warn' : item.Status === 'Downtime' ? 'danger' : item.Status === 'Runtime' ? 'success' : 'danger'"></p-tag>
-                </td>
-                <td class="td-center action-cell">
-                  <ion-icon *ngIf="selectedRowMachine === item" name="checkmark-circle" class="checkmark-icon"
-                    color="success"></ion-icon>
-                </td>
-                <ion-ripple-effect></ion-ripple-effect>
-              </tr>
-            </ng-template>
+      <div class="kp-field kp-wide" *ngIf="allMachines.length">
+        <span><ion-icon name="hardware-chip-outline"></ion-icon>Máquinas</span>
+        <div class="kp-chips">
+          <button type="button" class="kp-chip" [class.on]="!picked.size" (click)="allPicked()">Todas · {{ allMachines.length }}</button>
+          <button type="button" class="kp-chip" *ngFor="let m of allMachines; trackBy: trackId" [class.on]="isPicked(m.machine_id)" (click)="toggleMachine(m.machine_id)"
+            [title]="m.code || m.name">
+            <i [class.down]="isDown(m)"></i>{{ m.name }}
+          </button>
+        </div>
+      </div>
+    </section>
 
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="4">No se encontraron máquinas para esta organización.</td>
+    <p class="kp-msg bad" *ngIf="error"><ion-icon name="alert-circle-outline"></ion-icon>{{ error }}</p>
+    <p class="kp-msg" *ngIf="!error && !data && loading">Cargando…</p>
+    <p class="kp-msg" *ngIf="!error && data && !machines.length">Esta organización no tiene máquinas.</p>
+
+    <ng-container *ngIf="data && total && machines.length">
+      <p class="kp-period">{{ periodText }} · {{ total.machines }} máquina{{ total.machines === 1 ? '' : 's' }}<span *ngIf="loading"> · actualizando…</span></p>
+
+      <!-- ============================ Indicadores ============================ -->
+      <section class="kp-top">
+        <article class="kp-card kp-hero">
+          <svg viewBox="0 0 100 100" class="kp-ring" role="img" [attr.aria-label]="'Disponibilidad ' + fmtPct(total.availability)">
+            <circle cx="50" cy="50" r="42" class="bg"></circle>
+            <circle cx="50" cy="50" r="42" class="fg" [attr.stroke]="levelColor(total.availability)" [attr.stroke-dasharray]="ring(total.availability)"></circle>
+            <text x="50" y="49" class="v">{{ fmtPct(total.availability) }}</text>
+            <text x="50" y="63" class="l">Disponibilidad</text>
+          </svg>
+          <div class="kp-oee">
+            <b>OEE</b>
+            <div class="kp-oee-row"><span>Disponibilidad</span><i><u [style.width.%]="(total.availability || 0) * 100" [style.background]="levelColor(total.availability)"></u></i><em>{{ fmtPct(total.availability) }}</em></div>
+            <div class="kp-oee-row off"><span>Rendimiento</span><i></i><em>—</em></div>
+            <div class="kp-oee-row off"><span>Calidad</span><i></i><em>—</em></div>
+            <small>Rendimiento y calidad necesitan conteo de piezas.</small>
+          </div>
+        </article>
+
+        <div class="kp-tiles">
+          <article class="kp-card kp-tile" style="--c: #dc2626">
+            <ion-icon name="warning-outline"></ion-icon><span>Paros</span><b>{{ total.stops }}</b><small>no programados</small>
+          </article>
+          <article class="kp-card kp-tile" style="--c: #dc2626">
+            <ion-icon name="hourglass-outline"></ion-icon><span>Tiempo de paro</span><b>{{ fmtDuration(total.unplanned_down_min) }}</b>
+            <small>programado: {{ fmtDuration(total.planned_down_min) }}</small>
+          </article>
+          <article class="kp-card kp-tile" style="--c: #16a34a" title="Tiempo medio entre fallas">
+            <ion-icon name="pulse-outline"></ion-icon><span>MTBF</span><b>{{ fmtDuration(total.mtbf_min) }}</b><small>entre fallas</small>
+          </article>
+          <article class="kp-card kp-tile" style="--c: #d97706" title="Tiempo medio de reparación">
+            <ion-icon name="construct-outline"></ion-icon><span>MTTR</span><b>{{ fmtDuration(total.mttr_min) }}</b><small>de reparación</small>
+          </article>
+          <article class="kp-card kp-tile" style="--c: #2563eb" title="Tiempo medio de respuesta">
+            <ion-icon name="stopwatch-outline"></ion-icon><span>MTTA</span><b>{{ fmtDuration(total.mtta_min) }}</b><small>de respuesta</small>
+          </article>
+          <article class="kp-card kp-tile" style="--c: #16a34a">
+            <ion-icon name="time-outline"></ion-icon><span>Operando</span><b>{{ fmtDuration(total.run_min) }}</b><small>suma de máquinas</small>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============================ Tendencia ============================ -->
+      <section class="kp-card" *ngIf="trend as t">
+        <header class="kp-head"><b>Tendencia</b>
+          <span class="kp-legend"><i class="ln"></i>Disponibilidad<i class="sq down"></i>Paro<i class="sq plan"></i>Programado</span></header>
+        <svg class="kp-trend" [attr.viewBox]="'0 0 ' + t.W + ' ' + t.H" preserveAspectRatio="none" role="img" aria-label="Tendencia de disponibilidad y paros">
+          <line x1="0" [attr.x2]="t.W" [attr.y1]="t.base" [attr.y2]="t.base" class="ax"></line>
+          <line x1="0" [attr.x2]="t.W" y1="14" y2="14" class="gr"></line>
+          <g *ngFor="let b of t.bars">
+            <rect class="hit" [attr.x]="b.cx - b.w" y="0" [attr.width]="b.w * 2" [attr.height]="t.base"><title>{{ b.tip }}</title></rect>
+            <rect class="plan" *ngIf="b.hp > 0" [attr.x]="b.x" [attr.y]="b.yp" [attr.width]="b.w" [attr.height]="b.hp" rx="2"><title>{{ b.tip }}</title></rect>
+            <rect class="down" *ngIf="b.hu > 0" [attr.x]="b.x" [attr.y]="b.yu" [attr.width]="b.w" [attr.height]="b.hu" rx="2"><title>{{ b.tip }}</title></rect>
+          </g>
+          <path class="av" [attr.d]="t.line" vector-effect="non-scaling-stroke"></path>
+        </svg>
+        <div class="kp-xlabels"><span *ngFor="let b of t.bars">{{ b.label }}</span></div>
+        <p class="kp-note">Línea: de {{ t.lo }} a 100 % · barra más alta: {{ t.maxDown }}</p>
+      </section>
+
+      <div class="kp-two" *ngIf="hasStops">
+        <!-- ============================ Fallas ============================ -->
+        <section class="kp-card">
+          <header class="kp-head"><b>Fallas principales</b>
+            <div class="kp-seg sm">
+              <button type="button" [class.on]="failureMode === 'minutes'" (click)="failureMode = 'minutes'">Por tiempo</button>
+              <button type="button" [class.on]="failureMode === 'count'" (click)="failureMode = 'count'">Por veces</button>
+            </div></header>
+          <p class="kp-empty" *ngIf="!failures.length">Sin paros no programados.</p>
+          <div class="kp-bars">
+            <div class="kp-bar" *ngFor="let f of failures">
+              <div class="kp-bar-top"><span>{{ f.name }}<small *ngIf="f.area"> · {{ f.area }}</small></span>
+                <em>{{ failureMode === 'minutes' ? fmtDuration(f.minutes) : f.count + (f.count === 1 ? ' vez' : ' veces') }}</em></div>
+              <i><u [style.width.%]="f.w"></u></i>
+              <small class="kp-cum">{{ fmtPct(f.cum) }} acumulado</small>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================ Áreas ============================ -->
+        <section class="kp-card">
+          <header class="kp-head"><b>Paro por área</b></header>
+          <p class="kp-empty" *ngIf="!areas.length">Sin paros no programados.</p>
+          <div class="kp-stack" *ngIf="areas.length">
+            <i *ngFor="let a of areas; let i = index" [style.width.%]="a.w" [style.background]="areaColors[i % areaColors.length]" [title]="a.name + ' · ' + fmtDuration(a.minutes)"></i>
+          </div>
+          <ul class="kp-list">
+            <li *ngFor="let a of areas; let i = index"><i [style.background]="areaColors[i % areaColors.length]"></i><span>{{ a.name }}</span>
+              <small>{{ a.count }} paro{{ a.count === 1 ? '' : 's' }}</small><b>{{ fmtDuration(a.minutes) }}</b></li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- ============================ Línea de tiempo ============================ -->
+      <section class="kp-card">
+        <header class="kp-head"><b>Línea de tiempo</b>
+          <small *ngIf="timelineMachines.length < machines.length">Solo las que pararon</small>
+          <span class="kp-legend"><i class="sq run"></i>Operando<i class="sq down"></i>Paro<i class="sq plan"></i>Programado</span></header>
+        <div class="kp-tl">
+          <div class="kp-tl-row" *ngFor="let m of timelineMachines; trackBy: trackId">
+            <span class="kp-tl-name" [title]="m.name">{{ m.name }}</span>
+            <div class="kp-tl-bar"><i *ngFor="let s of segments(m)" [class]="s.k" [style.left.%]="s.left" [style.width.%]="s.width" [title]="s.tip"></i></div>
+          </div>
+          <div class="kp-tl-row axis"><span class="kp-tl-name"></span><div class="kp-tl-axis"><span *ngFor="let a of axis">{{ a }}</span></div></div>
+        </div>
+      </section>
+
+      <!-- ============================ Por máquina ============================ -->
+      <section class="kp-card">
+        <header class="kp-head"><b>Por máquina</b><small>Toca una para verla sola</small></header>
+        <div class="kp-tw">
+          <table class="kp-table">
+            <thead><tr><th>Máquina</th><th>Disponibilidad</th><th>Paros</th><th>Tiempo de paro</th><th>MTBF</th><th>MTTR</th><th>MTTA</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let m of tableMachines; trackBy: trackId" (click)="onlyMachine(m.machine_id)" [class.sel]="picked.size === 1 && isPicked(m.machine_id)">
+                <td><i class="kp-dot" [class.down]="isDown(m)" [title]="isDown(m) ? 'En paro' : 'Operando'"></i><b>{{ m.name }}</b><small *ngIf="m.code">{{ m.code }}</small></td>
+                <td><div class="kp-av"><i><u [style.width.%]="(m['availability'] || 0) * 100" [style.background]="levelColor(m['availability'])"></u></i><em>{{ fmtPct(m['availability']) }}</em></div></td>
+                <td>{{ m['stops'] }}</td>
+                <td>{{ fmtDuration(m['unplanned_down_min']) }}</td>
+                <td>{{ fmtDuration(m['mtbf_min']) }}</td>
+                <td>{{ fmtDuration(m['mttr_min']) }}</td>
+                <td>{{ fmtDuration(m['mtta_min']) }}</td>
               </tr>
-            </ng-template>
-          </p-table>
-        </ion-card>
-      </ion-col>
-      <ion-col size="6">
-        <ion-card class="graphic">
-          <ion-card-header>
-            <ion-card-title>Timeline
-              <ion-buttons>
-                <ion-button *ngIf="timeLineData.length"
-                  (click)="enableRealTimeUpdate = !enableRealTimeUpdate; this.changeDetector.detectChanges();"
-                  [title]="!enableRealTimeUpdate ? 'Reanudar en tiempo real' : 'Pausar tiempo real'">
-                  <ion-icon [name]="!enableRealTimeUpdate ? 'play-outline' : 'pause-outline'" slot="icon-only">
-                  </ion-icon>
-                </ion-button>
-              </ion-buttons>
-            </ion-card-title>
-          </ion-card-header>
-          <app-simple-timeline [data]="timeLineData" [enableRealTimeUpdate]="enableRealTimeUpdate"
-            [updateInterval]="60000"></app-simple-timeline>
-          <ion-card-content>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-    <ion-row>
-      <ion-col size="12" size-sm="12" size-md="12" size-lg="12" size-xl="7">
-        <ion-card class="graphic">
-          <ion-card-header>
-            <ion-card-title>Fallas por máquina(s)</ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <app-simple-stacked-columns [data]="barsData"></app-simple-stacked-columns>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-      <ion-col size="5" size-sm="5" size-md="5" size-lg="5" size-xl="2.5">
-        <ion-card class="graphic">
-          <ion-card-header>
-            <ion-card-title>Estadísticas <strong style="color: var(--ion-color-secondary);">{{ selectedRowMachine?.Name
-                ? selectedRowMachine.Name : ''}}</strong></ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <app-simple-donut [data]="donutData"></app-simple-donut>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-      <!--ion-col size=" 4">
-        <ion-card class="graphic">
-          <ion-card-header>
-            <ion-card-title>Mapa de calor</ion-card-title>
-          </ion-card-header>
-          <app-simple-heatmap></app-simple-heatmap>
-          <ion-card-content>
-          </ion-card-content>
-        </ion-card>
-      </ion-col-->
-      <ion-col size="5" size-sm="5" size-md="5" size-lg="5" size-xl="2.5">
-        <ion-card class="graphic">
-          <ion-card-header>
-            <ion-card-title>Fallas por área <strong style="color: var(--ion-color-secondary);">{{
-                selectedRowMachine?.Name ? selectedRowMachine.Name :''}}</strong></ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <app-simple-donut [data]="donutFailuresData"></app-simple-donut>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-    <ion-row>
-    </ion-row>
-  </ion-grid>
+            </tbody>
+          </table>
+        </div>
+        <button type="button" class="kp-more" *ngIf="machines.length > maxRows" (click)="showAll = !showAll">
+          {{ showAll ? 'Ver menos' : 'Ver las ' + machines.length }}</button>
+      </section>
+    </ng-container>
+  </div>
 </ion-content>

@@ -1,511 +1,264 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonCol, IonRow, IonGrid, IonButton, IonButtons, IonIcon, RefresherCustomEvent, IonRefresher, IonRefresherContent } from '@ionic/angular/standalone';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonMenuButton, IonTitle, IonToolbar } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { menuOutline, timeOutline, hammerOutline, pencilOutline, checkmarkOutline, trashOutline, eyeOutline, checkmarkCircle, playOutline, pauseOutline } from 'ionicons/icons';
-import { Tag } from "primeng/tag";
-
-import { TableModule } from "primeng/table";
-import { Select } from "primeng/select";
-import { FloatLabel } from "primeng/floatlabel";
-import { ButtonModule } from "primeng/button";
-import { InputText } from 'primeng/inputtext';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
+import {
+  alertCircleOutline, buildOutline, businessOutline, calendarOutline, checkmarkCircleOutline, constructOutline, hourglassOutline, menuOutline,
+  pulseOutline, refreshOutline, speedometerOutline, stopwatchOutline, timeOutline, warningOutline, hardwareChipOutline,
+} from 'ionicons/icons';
 import { ToggleMenu } from 'src/app/models/design';
-import { DialogModule } from 'primeng/dialog';
-import { AlertsService } from 'src/app/services/alerts.service';
 import { ApiService } from 'src/app/services/api.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
-import { SimpleDonutComponent } from 'src/app/components/simple-donut/simple-donut.component';
-import { SimpleTimelineComponent } from 'src/app/components/simple-timeline/simple-timeline.component';
-import { SimpleStackedColumnsComponent } from 'src/app/components/simple-stacked-columns/simple-stacked-columns.component';
-import { DatePicker } from 'primeng/datepicker';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+import { KPI_PERIODS, KpiPeriodId, bucketLabel, fmtDuration, fmtPct, levelColor, periodRange } from './kpi-format';
 
+interface Machine { machine_id: number; name: string; code: string; status: string | null; [k: string]: any }
+
+/**
+ * KPIs de paros (rediseño 2026-12-05): plantilla fija. Organización, periodo y máquinas arriba; después
+ * disponibilidad y OEE, tiempos (MTBF, MTTR, MTTA), tendencia, fallas, áreas, línea de tiempo y tabla por máquina.
+ * Todo sale de `GET /kpis/summary` (definiciones en `iot-services-rd/lib/kpis.js`).
+ */
 @Component({
   selector: 'app-kpis',
   templateUrl: './kpis.page.html',
   styleUrls: ['./kpis.page.scss'],
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [IonContent, IonHeader, IonTitle, SimpleDonutComponent, IonToolbar, CommonModule, IonMenuButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonButton, IonButtons, IonIcon, IonCol, IonRow, DatePicker, IonRefresher, IonRefresherContent,
-    IonGrid, FormsModule, Tag, ButtonModule, InputText, IconFieldModule, InputIconModule, DialogModule, Select, TableModule, FloatLabel, SimpleTimelineComponent, SimpleStackedColumnsComponent]
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton, IonButton, IonButtons, IonIcon],
 })
 export class KpisPage {
-  machinesArray: any = []
-  rowsPerPage: number = 8;
-  rowsPerPageOptions: number[] = [5, 10, 20];
-  selectedMachine: any = {}
-  scrollHeight: string = '90%';
-  searchValueAl: string = '';
-  organizationSelected: string | any = '';
-  userData: any = {};
-  donutData: any = []
-  barsData: any = []
-  timeLineData: any = []
-  enableRealTimeUpdate = false
-  donutFailuresData: any = []
-  dateRangeOptions = [
-    { label: 'Hoy', value: 'today' },
-    { label: 'Últimas 24 horas', value: '24hours' },
-    { label: 'Últimos 7 días', value: '7days' },
-    { label: 'Esta semana', value: 'week' },
-    { label: 'Últimos 30 días', value: '30days' },
-    { label: 'Este mes', value: 'month' },
-    { label: 'Rango personalizado', value: 'custom' }
-  ];
+  protected readonly ToggleMenu = ToggleMenu;
+  readonly periods = KPI_PERIODS;
+  readonly fmtDuration = fmtDuration;
+  readonly fmtPct = fmtPct;
+  readonly levelColor = levelColor;
 
-  dateRange: any = "24hours"
-  selectedRowMachine: any = null;
-  selectedMachines: any[] = [];
-  showDateTime = true
-  startDate: Date | undefined;
-  endDate: Date | undefined;
-  private wsSub: { ws: WebSocket, unsubscribe: () => void } | null = null;
-  constructor(
-    private alerts: AlertsService,
-    private websocket: WebSocketService,
-    private apiService: ApiService,
-    public permissions: PermissionsService,
-    public changeDetector: ChangeDetectorRef) {
-    addIcons({ menuOutline, checkmarkCircle, playOutline, pauseOutline, trashOutline, pencilOutline, eyeOutline, hammerOutline, checkmarkOutline, timeOutline });
-    this.LoadFilters();
-  }
+  organizations: any[] = [];
+  orgId: number | null = null;
+  period: KpiPeriodId = '7d';
+  from = '';
+  to = '';
 
-  LoadFilters() {
-    this.userData = JSON.parse(String(localStorage.getItem("userData")));
-    this.organizationSelected = localStorage.getItem("organizationSelected") ? JSON.parse(localStorage.getItem("organizationSelected") || '{}') : this.userData.Company?.Organizations?.[0]
-    localStorage.getItem("dateRange") ? this.dateRange = localStorage.getItem("dateRange") : null
-    this.SetDate()
-    this.showDateTime = this.dateRange == "custom"
-  }
+  /** Máquinas de la organización (para elegir) y las elegidas (vacío = todas). */
+  allMachines: Machine[] = [];
+  picked = new Set<number>();
 
-  handleRefresh(event: RefresherCustomEvent) {
-    setTimeout(() => {
-      this.LoadFilters();
-      this.ionViewDidEnter()
-      event.target.complete();
-    }, 10);
-  }
-  ionViewDidEnter() {
-    this.GetMachines()
-  }
-  startSubscription() {
-    // Si entra varias veces, evitar crear más conexiones
-    if (this.wsSub) {
-      this.wsSub.unsubscribe();
-      this.wsSub = null;
-    }
+  loading = false;
+  error = '';
+  data: any = null;
+  failureMode: 'minutes' | 'count' = 'minutes';
+  updatedAt: Date | null = null;
 
-    this.websocket.SuscribeById(
-      { organization_id: this.organizationSelected.OrganizationId },
-      "alerts",
-      (response) => {
-        response.name = response.failure_name
+  private wsSub: { unsubscribe: () => void } | null = null;
+  private reloadTimer: any = null;
+  private seq = 0;
 
-        if (response.action == 'new') {
-          this.updateTimeline({ machine_name: response.machine_name, color: "#dc3545", rangeName: "Downtime" })
-          //this.alertsData = [response, ...this.alertsData];
-          this.changeDetector.detectChanges();
-          //this.alerts.Warning("Nueva alerta");
-        }
-        else if (response.action == 'update') {
-          if (response.status == "runtime") {
-            this.updateTimeline({ machine_name: response.machine_name, color: "#007bff", rangeName: "Runtime" })
-          }
-          //this.alerts.Warning('Una alerta se modificado');
-        }
-        else if (response.action == 'delete') {
-          //this.alerts.Error('Una alerta se ha eliminado');
-        }
-      }
-    ).then((sub) => {
-      this.wsSub = sub;
-    }).catch(err => console.log(err));
-  }
-  updateTimeline(response: { machine_name: string; color: string; rangeName: string }) {
-    const now = Date.now();
-
-    this.timeLineData = this.timeLineData.map((group: any) => {
-      // Si no es el grupo de la máquina, lo regresamos igual
-      if (group.name !== response.machine_name) {
-        return group;
-      }
-
-      // Si es el grupo que buscamos:
-      const data = [...group.data]; // copiamos arreglo actual
-
-      const lastEntry = data[data.length - 1];
-      const lastEnd = lastEntry?.y?.[1] ?? now;
-
-      // Nuevo registro
-      const newEntry = {
-        x: response.machine_name,
-        y: [lastEnd, now],
-        fillColor: response.color,
-        rangeName: response.rangeName
-      };
-
-      // Nuevo objeto del grupo
-      return {
-        ...group,
-        data: [...data, newEntry]
-      };
+  constructor(private api: ApiService, private ws: WebSocketService, public permissions: PermissionsService, private cd: ChangeDetectorRef) {
+    addIcons({
+      alertCircleOutline, buildOutline, businessOutline, calendarOutline, checkmarkCircleOutline, constructOutline, hourglassOutline, menuOutline,
+      pulseOutline, refreshOutline, speedometerOutline, stopwatchOutline, timeOutline, warningOutline, hardwareChipOutline,
     });
-
-    console.log(this.timeLineData);
   }
 
+  // ---------------------------------------------------------------- ciclo de vida
+  ionViewDidEnter() {
+    let user: any = {};
+    try { user = JSON.parse(String(localStorage.getItem('userData'))) || {}; } catch { /* sin sesión */ }
+    this.organizations = user?.Company?.Organizations || [];
+    let saved: any = null;
+    try { saved = JSON.parse(localStorage.getItem('organizationSelected') || 'null'); } catch { /* nada guardado */ }
+    const id = Number(saved?.OrganizationId);
+    this.orgId = this.organizations.some(o => Number(o.OrganizationId) === id) ? id : Number(this.organizations[0]?.OrganizationId) || null;
+    try {
+      const f = JSON.parse(localStorage.getItem('kpiFilters') || '{}');
+      if (KPI_PERIODS.some(p => p.id === f.period)) this.period = f.period;
+      this.from = f.from || ''; this.to = f.to || '';
+    } catch { /* filtros por defecto */ }
+    if (!this.from || !this.to) {
+      const d = new Date(), p = (n: number) => String(n).padStart(2, '0');
+      const iso = (x: Date) => `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
+      this.to = iso(d); this.from = iso(new Date(d.getTime() - 6 * 86400000));
+    }
+    this.onOrg(false);
+  }
 
   ionViewWillLeave() {
-    if (this.wsSub) {
-      this.wsSub.unsubscribe();
-      this.wsSub = null;
-    }
+    this.wsSub?.unsubscribe();
+    this.wsSub = null;
+    clearTimeout(this.reloadTimer);
   }
-  ResetData() {
-    if (this.dateRange == "custom") {
-      this.showDateTime = true
+
+  // ---------------------------------------------------------------- filtros
+  onOrg(save = true) {
+    const org = this.organizations.find(o => Number(o.OrganizationId) === Number(this.orgId));
+    if (save && org) localStorage.setItem('organizationSelected', JSON.stringify(org));
+    this.picked = new Set(this.savedMachines());
+    this.allMachines = [];
+    this.data = null;
+    this.subscribe();
+    this.load();
+  }
+
+  setPeriod(id: KpiPeriodId) { this.period = id; this.saveFilters(); this.load(); }
+  onDates() { if (this.from && this.to) { this.saveFilters(); this.load(); } }
+  private saveFilters() { localStorage.setItem('kpiFilters', JSON.stringify({ period: this.period, from: this.from, to: this.to })); }
+
+  private savedMachines(): number[] {
+    try { return (JSON.parse(localStorage.getItem('kpiMachines') || '{}')[String(this.orgId)] || []).map(Number); } catch { return []; }
+  }
+  private saveMachines() {
+    let all: any = {};
+    try { all = JSON.parse(localStorage.getItem('kpiMachines') || '{}'); } catch { all = {}; }
+    all[String(this.orgId)] = [...this.picked];
+    localStorage.setItem('kpiMachines', JSON.stringify(all));
+  }
+  isPicked(id: number) { return this.picked.has(id); }
+  toggleMachine(id: number) {
+    const next = new Set(this.picked);
+    next.has(id) ? next.delete(id) : next.add(id);
+    if (next.size === this.allMachines.length) next.clear();   // todas = sin filtro
+    this.picked = next;
+    this.saveMachines();
+    this.load();
+  }
+  allPicked() { this.picked = new Set(); this.saveMachines(); this.load(); }
+  onlyMachine(id: number) { this.picked = this.picked.size === 1 && this.picked.has(id) ? new Set() : new Set([id]); this.saveMachines(); this.load(); }
+
+  // ---------------------------------------------------------------- datos
+  get range() { return periodRange(this.period, new Date(), this.from, this.to); }
+
+  async load() {
+    if (!this.orgId) return;
+    const my = ++this.seq;
+    this.loading = true;
+    this.error = '';
+    const { start, end } = this.range;
+    const q = new URLSearchParams({ organization: String(this.orgId), start: start.toISOString(), end: end.toISOString(), tz: String(new Date().getTimezoneOffset()) });
+    // La lista de máquinas sale de la misma consulta sin filtro (una sola vez por organización)
+    const [all, sel] = await Promise.all([
+      this.allMachines.length ? null : this.api.GetRequestRenderQuiet('kpis/summary?' + q.toString()),
+      this.picked.size ? this.api.GetRequestRenderQuiet('kpis/summary?' + q.toString() + '&machines=' + [...this.picked].join(',')) : null,
+    ]);
+    if (my !== this.seq) return;
+    const main = this.picked.size ? sel : (all ?? await this.api.GetRequestRenderQuiet('kpis/summary?' + q.toString()));
+    if (my !== this.seq) return;
+    if (all?.status === 200 && !all.data?.errorsExistFlag) {
+      this.allMachines = [...(all.data.machines || [])].sort((a: Machine, b: Machine) => a.name.localeCompare(b.name));
+      // quita del filtro lo que ya no existe
+      const ids = new Set(this.allMachines.map(m => m.machine_id));
+      const kept = [...this.picked].filter(id => ids.has(id));
+      if (kept.length !== this.picked.size) { this.picked = new Set(kept); this.saveMachines(); }
+    }
+    this.loading = false;
+    if (main?.status === 200 && !main.data?.errorsExistFlag) {
+      this.data = main.data;
+      this.updatedAt = new Date();
     } else {
-      this.showDateTime = false
+      this.data = null;
+      this.error = main?.data?.message || 'No se pudieron cargar los indicadores';
     }
-    localStorage.setItem("organizationSelected", JSON.stringify(this.organizationSelected))
-    localStorage.setItem("dateRange", this.dateRange)
-    this.donutData = []
-    this.timeLineData = []
-    this.barsData = []
-    this.donutFailuresData = []
-    this.selectedMachine = {}
-    this.selectedMachines = []
-    this.selectedRowMachine = []
-    if (this.wsSub) {
-      this.wsSub.unsubscribe();
-      this.wsSub = null;
-    }
-    this.startSubscription()
+    this.cd.detectChanges();
   }
 
-  SetDate() {
-    const now = new Date();
-    // END: hoy a la hora actual
-    this.endDate = new Date(now);
-    // START: hace 7 días a las 12:00 pm
-    this.startDate = new Date(now);
-    this.startDate.setDate(now.getDate() - 7);
-    this.startDate.setHours(12, 0, 0, 0);
-  }
-  GetMachines() {
-    this.ResetData()
-    this.apiService.GetRequestRender('orgResourceMachines/' + this.organizationSelected.OrganizationId).then((response: any) => {
-      if (!response.items) {
-        this.alerts.Info(response.message);
-      } else {
-        this.machinesArray = response.items
-      }
-    })
-  }
-  ClearMachinesFilter(table: any) {
-    table.clear();
-    this.searchValueAl = '';
-  }
-  OnFilterGlobal(event: Event, table: any) {
-    const target = event.target as HTMLInputElement;
-    table.filterGlobal(target.value, 'contains');
-  }
-  ViewDetails(item: any) {
-    let query = this.dateRange == 'custom' ? ('alertsIntervalBetween/' + item.MachineId + '/' + this.startDate?.toISOString().split('T')[0] + '/' + this.endDate?.toISOString().split('T')[0]) : ('alertsInterval/' + item.MachineId + '/' + this.dateRange)
-    this.apiService.GetRequestRender(query).then((response: any) => {
-      if (response.errorsExistFlag == true) {
-        this.alerts.Info(response.message);
-      } else {
-        const hours = this.dateRange === 'custom' ? this.getDateRangeFromOption('custom', this.startDate, this.endDate) : this.getDateRangeFromOption(this.dateRange);
-        const donutRes = response.items ? this.calculateMachineMetrics(response.items, hours.start, hours.end) : {
-          runtimeMinutes: 1,
-          downtimeMinutes: 0,
-          totalMinutes: 0,
-          runtimePercentage: 100,
-          downtimePercentage: 0,
-          runtimeHours: 0,
-          downtimeHours: 0
-        }
-        const failures: any = response.items ? this.ContarFallasPorArea(response.items) : ''
-        const failures2: any = response.items ? this.ContarFallasPorNombre(response.items) : ''
-        this.donutData = {
-          "Runtime": true,
-          "Labels": ["Runtime", "Downtime"],
-          "Data": donutRes
-        }
-        this.donutFailuresData = {
-          "Failures": true,
-          "Labels": Object.keys(failures),
-          "Data": Object.values(failures)
-        }
-        if (this.timeLineData.length == 0) {
-          const timeLineRes = this.generateSeparateTimelineData(response.items || [], item.Name, item.Status, hours.start, hours.end)
-          this.timeLineData = [timeLineRes[0]]
-          this.barsData = [{ ...failures2, MachineName: item.Name }]
-        } else {
-          const timeLineRes = this.generateSeparateTimelineData(response.items || [], item.Name, item.Status, hours.start, hours.end)
-          this.timeLineData = [...this.timeLineData, timeLineRes[0]]
-          this.barsData = [...this.barsData, { ...failures2, MachineName: item.Name }]
-        }
-        this.changeDetector.detectChanges()
-      }
-    })
-  }
-  getDateRangeFromOption(option: string, customStart?: Date, customEnd?: Date): { start: Date; end: Date } {
-    const now = new Date();
-    let start: Date;
-    let end: Date = new Date(); // por default hoy
-    switch (option) {
-      case 'today':
-        start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0); // 00:00
-        end = new Date(now); // hora actual
-        break;
-      case '24hours':
-        start = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-        end = new Date(now);
-        break;
-      case '7days':
-        start = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
-        start.setHours(0, 0, 0, 0);
-        end = new Date(now);
-        break;
-      case 'week': {
-        const dayOfWeek = now.getDay(); // 0 = domingo
-        const diff = now.getDate() - dayOfWeek + (dayOfWeek === 0 ? -6 : 1); // lunes
-        start = new Date(now.getFullYear(), now.getMonth(), diff);
-        start.setHours(0, 0, 0, 0);
-        end = new Date(now);
-        break;
-      }
-      case '30days':
-        start = new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000);
-        start.setHours(0, 0, 0, 0);
-        end = new Date(now);
-        break;
-      case 'month':
-        start = new Date(now.getFullYear(), now.getMonth(), 1);
-        end = new Date(now);
-        break;
-      case 'custom':
-        if (!customStart || !customEnd) {
-          throw new Error('Para la opción custom debes proporcionar customStart y customEnd');
-        }
-        start = new Date(customStart);
-        end = new Date(customEnd);
-        break;
-      default:
-        throw new Error('Opción de rango de fechas no válida');
-    }
-    return { start, end };
+  /** Un paro nuevo o reparado cambia los números: se recarga (agrupando avisos seguidos). */
+  private subscribe() {
+    this.wsSub?.unsubscribe();
+    this.wsSub = null;
+    if (!this.orgId) return;
+    this.ws.SuscribeById({ organization_id: this.orgId }, 'alerts', () => {
+      clearTimeout(this.reloadTimer);
+      this.reloadTimer = setTimeout(() => this.load(), 1200);
+    }).then(sub => (this.wsSub = sub)).catch(() => { /* sin tiempo real: queda el botón de actualizar */ });
   }
 
+  // ---------------------------------------------------------------- vista
+  get total(): any { return this.data?.total || null; }
+  get machines(): Machine[] { return this.data?.machines || []; }
+  /** Con muchas máquinas la tabla enseña primero las peores (ya vienen ordenadas) y la línea de tiempo solo las que pararon. */
+  showAll = false;
+  readonly maxRows = 12;
+  get tableMachines(): Machine[] { return this.showAll ? this.machines : this.machines.slice(0, this.maxRows); }
+  get timelineMachines(): Machine[] {
+    if (this.machines.length <= this.maxRows) return this.machines;
+    const withStops = this.machines.filter(m => (m['timeline'] || []).length);
+    return withStops.length ? withStops : this.machines.slice(0, this.maxRows);
+  }
+  get hasStops(): boolean { return !!this.total && (this.total.stops > 0 || this.total.unplanned_down_min > 0 || this.total.planned_down_min > 0); }
 
-  calculateMachineMetrics(
-    alerts: any[],
-    startDate?: Date,
-    endDate?: Date
-  ) {
-    const now = endDate || new Date();
-    const periodStart = startDate || new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  /** Anillo: longitud del arco para un valor 0–1 (radio 42). */
+  ring(v: number | null | undefined): string {
+    const c = 2 * Math.PI * 42;
+    const k = Math.max(0, Math.min(1, v ?? 0));
+    return `${k * c} ${c}`;
+  }
 
-    // Calcular el total de minutos en el período
-    const totalMinutes = Math.floor((now.getTime() - periodStart.getTime()) / (1000 * 60));
+  get failures(): any[] {
+    const list = [...(this.data?.failures || [])];
+    const key = this.failureMode;
+    list.sort((a, b) => b[key] - a[key]);
+    const top = list.slice(0, 8);
+    const max = Math.max(1, ...top.map(x => x[key]));
+    const sum = list.reduce((a, x) => a + x[key], 0) || 1;
+    let acc = 0;
+    return top.map(x => { acc += x[key]; return { ...x, w: (x[key] / max) * 100, cum: acc / sum }; });
+  }
+  get areas(): any[] {
+    const list = this.data?.areas || [];
+    const sum = list.reduce((a: number, x: any) => a + x.minutes, 0) || 1;
+    return list.map((x: any) => ({ ...x, w: (x.minutes / sum) * 100 }));
+  }
+  readonly areaColors = ['#3b82f6', '#f59e0b', '#8b5cf6', '#14b8a6', '#ef4444', '#64748b', '#ec4899'];
 
-    // Filtrar alertas activas (en downtime)
-    const activeAlerts = alerts
-    // Crear intervalos de downtime
-    const downtimeIntervals: any[] = activeAlerts.map(alert => {
-      const start = new Date(alert.StartDate);
-      const end = alert.EndDate ? new Date(alert.EndDate) : now;
-
-      // Ajustar si el inicio es antes del período
-      const effectiveStart = start < periodStart ? periodStart : start;
-      // Ajustar si el fin es después del período
-      const effectiveEnd = end > now ? now : end;
-
+  /** Tendencia: barras de paro por lapso (no programado + programado) y línea de disponibilidad. */
+  get trend() {
+    const t: any[] = this.data?.trend || [];
+    if (!t.length) return null;
+    const W = 1000, H = 220, padL = 4, padR = 4, top = 14, base = H - 26;
+    const step = (W - padL - padR) / t.length;
+    const bw = Math.max(2, Math.min(34, step * 0.62));
+    const maxDown = Math.max(1, ...t.map(x => x.down_min + x.planned_min));
+    const minA = Math.min(1, ...t.map(x => x.availability ?? 1));
+    const lo = Math.max(0, Math.min(0.9, Math.floor(minA * 10) / 10 - 0.05));   // la línea usa el alto disponible
+    const y = (a: number) => top + (1 - (a - lo) / (1 - lo)) * (base - top);
+    const every = Math.max(1, Math.ceil(t.length / 14));
+    const bars = t.map((x, i) => {
+      const cx = padL + step * i + step / 2;
+      const hu = (x.down_min / maxDown) * (base - top) * 0.92, hp = (x.planned_min / maxDown) * (base - top) * 0.92;
       return {
-        start: effectiveStart,
-        end: effectiveEnd
+        x: cx - bw / 2, cx, w: bw, hu, hp, yu: base - hu, yp: base - hu - hp, ya: x.availability == null ? null : y(x.availability),
+        label: i % every === 0 ? bucketLabel(x.t, this.data.period.bucket) : '',
+        tip: `${bucketLabel(x.t, this.data.period.bucket)} · ${fmtPct(x.availability)} · paro ${fmtDuration(x.down_min)}` + (x.planned_min ? ` · programado ${fmtDuration(x.planned_min)}` : '') + (x.stops ? ` · ${x.stops} paro${x.stops === 1 ? '' : 's'}` : ''),
       };
     });
-
-    // Combinar intervalos superpuestos para no contar tiempo duplicado
-    const mergedIntervals = this.mergeIntervals(downtimeIntervals);
-
-    // Calcular total de minutos en downtime
-    const downtimeMinutes = mergedIntervals.reduce((total, interval) => {
-      const minutes = Math.floor((interval.end.getTime() - interval.start.getTime()) / (1000 * 60));
-      return total + minutes;
-    }, 0);
-
-    // Calcular runtime
-    const runtimeMinutes = totalMinutes - downtimeMinutes;
-
-    // Calcular porcentajes
-    const downtimePercentage = totalMinutes > 0 ? (downtimeMinutes / totalMinutes) * 100 : 0;
-    const runtimePercentage = totalMinutes > 0 ? (runtimeMinutes / totalMinutes) * 100 : 0;
-
-    // Convertir a horas
-    const runtimeHours = runtimeMinutes / 60;
-    const downtimeHours = downtimeMinutes / 60;
-
-    return {
-      runtimeMinutes,
-      downtimeMinutes,
-      totalMinutes,
-      runtimePercentage: parseFloat(runtimePercentage.toFixed(2)),
-      downtimePercentage: parseFloat(downtimePercentage.toFixed(2)),
-      runtimeHours: parseFloat(runtimeHours.toFixed(2)),
-      downtimeHours: parseFloat(downtimeHours.toFixed(2))
-    };
-  }
-  toggleRowSelection(item: any) {
-    if (this.selectedRowMachine && this.selectedRowMachine.Code === item.Code) {
-      this.selectedRowMachine = null;
-    } else {
-      this.selectedRowMachine = item;
-      this.ViewDetails(item);
-    }
-  }
-  onRowUnselect(selected: any) {
-    //this.timeLineData = this.timeLineData.filter((d: any) => d.name != item.name);
-    this.timeLineData = this.timeLineData.filter((item: any) => item.name != selected.Name);
-    this.barsData = this.barsData.filter((item: any) => item.MachineName != selected.Name);
-    //console.log(this.barsData);
-    if (this.selectedRowMachine && this.selectedRowMachine.Code === selected.Code) {
-      this.selectedRowMachine = null;
-    }
-  }
-  ContarFallasPorArea(failures: any[]) {
-    const conteo = failures.reduce((acc, f) => {
-      const area = f.Area || "Sin asignar";
-      acc[area] = (acc[area] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-
-    return conteo;
-  }
-  ContarFallasPorNombre(failures: any[]) {
-    const conteo = failures.reduce((acc, f) => {
-      const nombre = f.Name || f.nombre || "Sin nombre"; // Ajusta según tu propiedad
-      acc[nombre] = (acc[nombre] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
-
-    return conteo;
-  }
-  mergeIntervals(intervals: any[]): any[] {
-    if (intervals.length === 0) return [];
-
-    // Ordenar intervalos por fecha de inicio
-    const sorted = intervals.sort((a, b) => a.start.getTime() - b.start.getTime());
-    const merged: any[] = [sorted[0]];
-
-    for (let i = 1; i < sorted.length; i++) {
-      const current = sorted[i];
-      const last = merged[merged.length - 1];
-
-      // Si los intervalos se superponen, combinarlos
-      if (current.start <= last.end) {
-        last.end = new Date(Math.max(last.end.getTime(), current.end.getTime()));
-      } else {
-        merged.push(current);
-      }
-    }
-
-    return merged;
-  }
-  generateSeparateTimelineData(
-    alerts: any[],
-    machineName: string,
-    machineState: "Runtime" | "Downtime",
-    startDate?: Date,
-    endDate?: Date
-  ) {
-    const now = endDate || new Date();
-    const periodStart = startDate || new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-    // Mapear alertas válidas
-    const validAlerts = alerts.map(alert => {
-      const start = new Date(alert.StartDate).getTime();
-      const end = alert.RepairDate
-        ? new Date(alert.RepairDate).getTime()
-        : now.getTime();
-
-      return { start, end };
-    }).sort((a, b) => a.start - b.start);
-
-    const timelineData: any[] = [];
-    const endTimeMs = now.getTime();
-
-    // ✔️ CASO 1: No hay alertas → depende del estado de máquina
-    if (validAlerts.length === 0) {
-      const color = machineState === "Downtime" ? "#dc3545" : "#007bff";
-
-      return [{
-        name: machineName,
-        data: [{
-          x: machineName,
-          y: [periodStart.getTime(), endTimeMs],
-          fillColor: color
-        }]
-      }];
-    }
-
-    // ✔️ CASO 2: Sí hay alertas → comportamiento normal
-    const mergedDowntimes: { start: number; end: number }[] = [];
-
-    for (const alert of validAlerts) {
-      if (mergedDowntimes.length === 0) {
-        mergedDowntimes.push({ start: alert.start, end: alert.end });
-      } else {
-        const last = mergedDowntimes[mergedDowntimes.length - 1];
-
-        if (alert.start <= last.end) {
-          last.end = Math.max(last.end, alert.end);
-        } else {
-          mergedDowntimes.push({ start: alert.start, end: alert.end });
-        }
-      }
-    }
-
-    // Generar segmentos runtime / downtime
-    let currentTime = periodStart.getTime();
-
-    for (const downtime of mergedDowntimes) {
-      if (currentTime < downtime.start) {
-        timelineData.push({
-          x: machineName,
-          y: [currentTime, downtime.start],
-          fillColor: "#007bff" // runtime
-        });
-      }
-
-      timelineData.push({
-        x: machineName,
-        y: [downtime.start, downtime.end],
-        fillColor: "#dc3545" // downtime
-      });
-
-      currentTime = downtime.end;
-    }
-
-    if (currentTime < endTimeMs) {
-      timelineData.push({
-        x: machineName,
-        y: [currentTime, endTimeMs],
-        fillColor: "#007bff"
-      });
-    }
-
-    return [{
-      name: machineName,
-      data: timelineData
-    }];
+    const line = bars.filter(b => b.ya !== null).map((b, i) => `${i ? 'L' : 'M'}${b.cx.toFixed(1)} ${b.ya!.toFixed(1)}`).join(' ');
+    return { W, H, base, bars, line, lo: fmtPct(lo), maxDown: fmtDuration(maxDown) };
   }
 
-  protected readonly ToggleMenu = ToggleMenu;
+  /** Línea de tiempo: posición de cada paro en % del periodo. */
+  segments(m: Machine): any[] {
+    const s0 = new Date(this.data.period.start).getTime(), e0 = new Date(this.data.period.end).getTime(), span = Math.max(1, e0 - s0);
+    return (m['timeline'] || []).map((x: any) => {
+      const s = new Date(x.s).getTime(), e = new Date(x.e).getTime();
+      return {
+        left: ((s - s0) / span) * 100, width: Math.max(0.25, ((e - s) / span) * 100), k: x.k,
+        tip: `${x.name || 'Paro'} · ${fmtDuration((e - s) / 60000)} · ${new Date(x.s).toLocaleString('es-MX', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}` + (x.open ? ' · abierto' : ''),
+      };
+    });
+  }
+  get axis(): string[] {
+    if (!this.data) return [];
+    const s = new Date(this.data.period.start), e = new Date(this.data.period.end);
+    const long = e.getTime() - s.getTime() > 36 * 3600000;
+    const f = (d: Date) => long ? d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' }) : d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    return [0, 0.25, 0.5, 0.75, 1].map(k => f(new Date(s.getTime() + (e.getTime() - s.getTime()) * k)));
+  }
+  isDown(m: Machine): boolean { return String(m.status || '').toLowerCase() === 'downtime'; }
+  get periodText(): string {
+    if (!this.data) return '';
+    const o: Intl.DateTimeFormatOptions = { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' };
+    return new Date(this.data.period.start).toLocaleString('es-MX', o) + ' → ' + new Date(this.data.period.end).toLocaleString('es-MX', o);
+  }
+  trackId(_: number, m: Machine) { return m.machine_id; }
 }

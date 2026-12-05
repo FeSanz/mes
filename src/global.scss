@@ -25,6 +25,9 @@
 @use "@ionic/angular/css/text-transformation.css";
 @use "@ionic/angular/css/flex-utils.css";
 
+/* Cuadrícula 2D de dashboards (Fase 3) */
+@use "gridstack/dist/gridstack.min.css";
+
 /**
  * Ionic Dark Mode
  * -----------------------------------------------------
@@ -34,6 +37,9 @@
 
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 @use "@ionic/angular/css/palettes/dark.class.css";
+
+/* Contraste y separación de controles de formulario (modo claro y oscuro) */
+@use "./theme/controls";
 //@import '@ionic/angular/css/palettes/dark.system.css';
 
 /* CSS personalizados globales */
@@ -60,4 +66,387 @@
   pointer-events: none;
   box-shadow: 0 4px 6px rgba(0,0,0,0.3);
   border: 1px solid #444;
+}
+/* Editor genérico de widgets (src/app/widgets/widget-editor) */
+/* Modal del editor de widgets: en oscuro, borde y sombra para separarlo del tablero */
+body.dark ion-modal.widget-editor-modal::part(content) {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
+}
+body.dark ion-modal.widget-editor-modal ion-searchbar {
+  --background: rgba(255, 255, 255, 0.08);
+  --placeholder-color: rgba(255, 255, 255, 0.6);
+  --icon-color: rgba(255, 255, 255, 0.7);
+}
+
+ion-modal.widget-editor-modal {
+  --width: min(1200px, 94vw);
+  --height: min(860px, 92vh);
+  --border-radius: 12px;
+}
+
+/* =====================================================================
+   Apariencia de widgets (widgets/widget-appearance.ts + widget-host)
+   .wa envuelve cada widget (display: contents). Variables: --wa-radius, --wa-bg.
+   Se usa !important para ganar a los estilos en línea de los widgets anteriores
+   (p.ej. [ngStyle]="{'--background': color}" en su ion-toolbar).
+   ===================================================================== */
+.wa {
+  --wa-text: var(--ion-text-color, #1f2328);
+  --wa-muted: var(--ion-color-medium, #6b7280);
+}
+
+/* Tarjeta principal del widget: la del componente anterior o la del WidgetShell */
+.wa > * > ion-card,
+.wa app-widget-shell > ion-card,
+.wa > ion-card.host-state {
+  border-radius: var(--wa-radius, 12px) !important;
+}
+
+/* Fondo de widget personalizado (de la organización) */
+.wa.wa-custom-bg > * > ion-card,
+.wa.wa-custom-bg app-widget-shell > ion-card {
+  --background: var(--wa-bg) !important;
+  background: var(--wa-bg) !important;
+}
+
+/* Fondo propio claro: texto oscuro aunque la app esté en modo oscuro */
+.wa.wa-on-light {
+  --wa-text: #1f2328;
+  --wa-muted: #6b7280;
+}
+
+.wa.wa-on-light > * > ion-card,
+.wa.wa-on-light app-widget-shell > ion-card {
+  --ion-text-color: #1f2328;
+  --ion-text-color-rgb: 31, 35, 40;
+  --color: var(--wa-text);
+  color: var(--wa-text);
+}
+
+/* ---------- Encabezado sin color ---------- */
+.wa.wa-header-none > * > ion-card > ion-toolbar,
+.wa.wa-header-none app-widget-shell > ion-card > ion-toolbar {
+  --background: transparent !important;
+  --border-width: 0 !important;
+}
+
+.wa.wa-header-none > * > ion-card > ion-toolbar :is(ion-card-title, ion-text, ion-icon, ion-select, ion-label),
+.wa.wa-header-none app-widget-shell > ion-card > ion-toolbar :is(ion-card-title, ion-icon) {
+  color: var(--wa-text) !important;
+}
+
+.wa.wa-header-none > * > ion-card > ion-toolbar ion-icon,
+.wa.wa-header-none app-widget-shell > ion-card > ion-toolbar ion-icon {
+  color: var(--wa-muted) !important;
+}
+
+/* ---------- Título centrado ---------- */
+.wa.wa-title-center > * > ion-card > ion-toolbar > ion-card-title,
+.wa.wa-title-center app-widget-shell > ion-card > ion-toolbar > ion-card-title {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* caja más angosta que el toolbar: deja libres los botones de la derecha y recorta el texto largo */
+  left: 88px;
+  right: 88px;
+  display: block;
+  line-height: var(--wa-toolbar-h, 56px);
+  text-align: center;
+  padding: 0 !important;
+  margin: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wa.wa-title-center app-widget-shell > ion-card > ion-toolbar > ion-card-title {
+  line-height: 44px;
+}
+
+/* En la cuadrícula 2D el botón de mover está oculto: solo queda el menú (⋮) a la derecha */
+.dashboard-grid .wa.wa-title-center > * > ion-card > ion-toolbar > ion-card-title,
+.dashboard-grid .wa.wa-title-center app-widget-shell > ion-card > ion-toolbar > ion-card-title {
+  left: 52px;
+  right: 52px;
+}
+
+/* Encabezados con selector de periodo (serie de tiempo, mapa de calor): se centra en el espacio libre */
+.wa.wa-title-center > * > ion-card > ion-toolbar:has(> ion-select) > ion-card-title,
+.dashboard-grid .wa.wa-title-center > * > ion-card > ion-toolbar:has(> ion-select) > ion-card-title {
+  left: 12px;
+  right: 210px;
+}
+
+/* ---------- Tema oscuro ---------- */
+.wa.wa-dark {
+  --wa-text: #e8eaed;
+  --wa-muted: #9aa0a6;
+}
+
+.wa.wa-dark > * > ion-card,
+.wa.wa-dark app-widget-shell > ion-card,
+.wa.wa-dark > ion-card.host-state {
+  --background: var(--wa-bg, #1f2329) !important;
+  background: var(--wa-bg, #1f2329) !important;
+  --color: var(--wa-text);
+  color: var(--wa-text);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.wa.wa-dark ion-card :is(ion-card-content, td, th, p, span, h1, h2, h3, h4, ion-label:not([color])) {
+  color: var(--wa-text);
+}
+
+.wa.wa-dark ion-card ion-skeleton-text {
+  --background: rgba(255, 255, 255, 0.08);
+}
+
+.wa.wa-dark ion-card :is(ion-item, ion-list) {
+  --background: transparent;
+  --color: var(--wa-text);
+}
+
+/* ApexCharts: textos, rejilla y tooltip legibles en oscuro */
+.wa.wa-dark .apexcharts-text,
+.wa.wa-dark .apexcharts-xaxis-label,
+.wa.wa-dark .apexcharts-yaxis-label {
+  fill: var(--wa-muted) !important;
+}
+
+.wa.wa-dark .apexcharts-legend-text {
+  color: var(--wa-text) !important;
+}
+
+.wa.wa-dark .apexcharts-gridline,
+.wa.wa-dark .apexcharts-grid line {
+  stroke: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Tooltip y menú de ApexCharts con los colores del tema de la app (2026-12-04).
+   Antes heredaban el color de texto del tablero: con texto blanco quedaba blanco sobre blanco. */
+.apexcharts-tooltip.apexcharts-theme-light,
+.apexcharts-tooltip.apexcharts-theme-dark,
+.apexcharts-tooltip,
+.apexcharts-xaxistooltip,
+.apexcharts-yaxistooltip,
+.apexcharts-menu {
+  background: var(--ion-card-background, var(--ion-background-color, #fff)) !important;
+  color: var(--ion-text-color, #1f2328) !important;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .16) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .28) !important;
+  border-radius: 10px !important;
+  font-family: var(--ion-font-family, inherit) !important;
+}
+.apexcharts-tooltip .apexcharts-tooltip-title {
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .06) !important;
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12) !important;
+  color: inherit !important;
+  font-weight: 700;
+}
+.apexcharts-tooltip :is(.apexcharts-tooltip-text, .apexcharts-tooltip-text-y-label, .apexcharts-tooltip-text-y-value, .apexcharts-tooltip-text-goals-label,
+  .apexcharts-tooltip-text-goals-value, .apexcharts-tooltip-text-z-label, .apexcharts-tooltip-text-z-value),
+.apexcharts-xaxistooltip-text, .apexcharts-yaxistooltip-text { color: inherit !important; }
+.apexcharts-xaxistooltip-bottom::before, .apexcharts-xaxistooltip-bottom::after { border-bottom-color: rgba(var(--ion-text-color-rgb, 0, 0, 0), .16) !important; }
+.apexcharts-xaxistooltip-top::before, .apexcharts-xaxistooltip-top::after { border-top-color: rgba(var(--ion-text-color-rgb, 0, 0, 0), .16) !important; }
+.apexcharts-menu-item:hover { background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .14) !important; }
+.apexcharts-toolbar :is(svg, .apexcharts-menu-icon svg) { fill: var(--wa-muted, var(--ion-color-medium)); }
+
+/* Globo de los widgets (widgets/widget-tip.directive.ts): valor al pasar el puntero o tocar */
+.widget-tip {
+  position: fixed; z-index: 30000; pointer-events: none; min-width: 150px; max-width: 280px; padding: 9px 12px; border-radius: 10px;
+  background: var(--ion-card-background, var(--ion-background-color, #fff)); color: var(--ion-text-color, #1f2328);
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .16); box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+  font-size: 12.5px; line-height: 1.35; animation: wt-in .12s ease-out;
+}
+.widget-tip .wt-title { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; margin-bottom: 5px; padding-bottom: 5px;
+  border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12); }
+.widget-tip .wt-title i { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.widget-tip .wt-row { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; }
+.widget-tip .wt-row span { color: var(--ion-color-medium, #6b7280); }
+.widget-tip .wt-row b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+@keyframes wt-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+/* El dibujo se resalta mientras el puntero está encima */
+.wt-host { cursor: default; }
+
+/* Realce al pasar o tocar: ya no crece todo el widget, solo la pieza de contenido bajo el puntero
+   (gráfico del indicador, cifra, tendencia…). En el SCADA crece el símbolo, no el diagrama. */
+.wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
+    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill),
+.scada-svg.wt-host .sc-node > g {
+  transition: transform .15s ease, filter .15s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (hover: hover) {
+  .wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
+      .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill):hover {
+    transform: scale(1.06);
+    filter: brightness(1.07) saturate(1.08) drop-shadow(0 3px 8px rgba(0, 0, 0, .22));
+  }
+
+  .scada-svg.wt-host .sc-node:hover > g {
+    transform: scale(1.14);
+    filter: brightness(1.1) drop-shadow(0 3px 6px rgba(0, 0, 0, .3));
+  }
+}
+
+/* Pantalla táctil: mientras se mantiene el dedo sobre la pieza */
+.wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
+    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill):active {
+  transform: scale(1.06);
+}
+
+.scada-svg.wt-host .sc-node:active > g { transform: scale(1.14); }
+@media (prefers-reduced-motion: reduce) { .wt-host, .widget-tip { transition: none; animation: none; } }
+
+/* =====================================================================
+   Estilo personalizado (widgets/widget-style.ts): tablero → widget.
+   Clases ws-* solo cuando la propiedad está definida; valores ya validados.
+   Va después del tema para ganarle (misma especificidad).
+   ===================================================================== */
+.wa.ws-text { --wa-text: var(--ws-text); }
+.wa.ws-muted { --wa-muted: var(--ws-muted); }
+
+.wa.ws-bg > * > ion-card,
+.wa.ws-bg app-widget-shell > ion-card,
+.wa.ws-bg > ion-card.host-state {
+  --background: var(--ws-bg) !important;
+  background: var(--ws-bg) !important;
+}
+
+.wa.ws-text > * > ion-card,
+.wa.ws-text app-widget-shell > ion-card {
+  --color: var(--ws-text);
+  color: var(--ws-text) !important;
+}
+
+.wa.ws-text ion-card :is(ion-card-content, td, th, p, span, h1, h2, h3, h4, ion-label:not([color])) {
+  color: var(--ws-text);
+}
+
+/* Listas/ítems internos (p.ej. "Última actualización") sin fondo propio sobre el fondo personalizado */
+.wa.ws-bg ion-card :is(ion-item, ion-list) { --background: transparent; background: transparent; }
+.wa.ws-text ion-card :is(ion-item, ion-list) { --color: var(--ws-text); }
+
+.wa.ws-text .apexcharts-legend-text { color: var(--ws-text) !important; }
+.wa.ws-muted .apexcharts-text,
+.wa.ws-muted .apexcharts-xaxis-label,
+.wa.ws-muted .apexcharts-yaxis-label { fill: var(--ws-muted) !important; }
+
+.wa.ws-header-bg > * > ion-card > ion-toolbar,
+.wa.ws-header-bg app-widget-shell > ion-card > ion-toolbar {
+  --background: var(--ws-header-bg) !important;
+}
+
+.wa.ws-header-text > * > ion-card > ion-toolbar :is(ion-card-title, ion-text, ion-icon, ion-select, ion-label),
+.wa.ws-header-text app-widget-shell > ion-card > ion-toolbar :is(ion-card-title, ion-icon) {
+  color: var(--ws-header-text) !important;
+}
+
+.wa.ws-border > * > ion-card,
+.wa.ws-border app-widget-shell > ion-card {
+  border: var(--ws-border) !important;
+}
+
+.wa.ws-shadow > * > ion-card,
+.wa.ws-shadow app-widget-shell > ion-card {
+  box-shadow: var(--ws-shadow) !important;
+}
+
+.wa.ws-font > * > ion-card,
+.wa.ws-font app-widget-shell > ion-card {
+  --ion-font-family: var(--ws-font);
+  font-family: var(--ws-font) !important;
+}
+
+.wa.ws-font ion-card :is(ion-card-title, ion-card-content, ion-label, ion-text, ion-select, span, p, td, th) {
+  font-family: var(--ws-font) !important;
+}
+
+.wa.ws-title-size ion-card > ion-toolbar > ion-card-title { font-size: var(--ws-title-size) !important; }
+.wa.ws-title-weight ion-card > ion-toolbar > ion-card-title { font-weight: var(--ws-title-weight) !important; }
+
+.wa.ws-pad > * > ion-card:not(.shell-flush) > ion-card-content,
+.wa.ws-pad app-widget-shell > ion-card:not(.shell-flush) > ion-card-content {
+  padding: var(--ws-pad) !important;
+}
+
+/* Modo TV del tablero (monitoring.page): sin menú lateral aunque el split-pane esté visible */
+body.kiosk-mode ion-split-pane > ion-menu { display: none !important; }
+ion-modal.kiosk-modal { --width: 420px; --height: min(520px, 90vh); --border-radius: 12px; }
+ion-modal.dup-modal { --width: min(440px, 94vw); --height: auto; --border-radius: 16px; }
+
+/* =====================================================================
+   Seleccionar y copiar texto (2026-12-04). Ionic pone user-select: none en
+   ion-app cuando detecta modo móvil (html.plt-mobile), así que nada se podía
+   seleccionar. Se permite en toda la app salvo donde se arrastra o se pulsa.
+   ===================================================================== */
+html ion-app, html.plt-mobile ion-app { -webkit-user-select: text; user-select: text; }
+ion-button, button, ion-segment-button, ion-tab-button, ion-fab-button, ion-menu-button, ion-toggle, ion-range,
+ion-item[button], .dg-edit, .dg-edit *, .apexcharts-canvas, .grid-stack-item.ui-draggable-dragging * {
+  -webkit-user-select: none; user-select: none;
+}
+
+/* Modal de nuevo/editar tablero (menú) — 2026-12-04 */
+ion-modal.dashgroup-modal { --width: min(560px, 94vw); --height: min(500px, 92vh); --border-radius: 16px; }
+ion-modal.dashgroup-modal.dg-new { --width: min(940px, 96vw); --height: min(640px, 94vh); }
+
+/* Visor del widget Imagen (2026-12-04) */
+ion-modal.image-viewer-modal { --width: 96vw; --height: 92vh; --border-radius: 16px; --background: #0d0f13; }
+/* SCADA (2026-12-04): editor visual y vista a pantalla completa */
+ion-modal.scada-editor-modal { --width: 97vw; --height: 94vh; --border-radius: 16px; }
+ion-modal.image-crop-modal { --width: min(900px, 96vw); --height: min(680px, 92vh); --border-radius: 16px; }
+// Perfil en modal ancho (2026-12-04)
+ion-modal.profile-modal { --width: min(1180px, 96vw); --height: min(820px, 94vh); --border-radius: 16px; }
+.pm { display: flex; flex-direction: column; height: 100%; background: var(--ion-color-back, var(--ion-background-color)); color: var(--ion-text-color); }
+.pm-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 20px; border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .08); }
+.pm-bar b { font-size: 1.05rem; }
+.pm-bar button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 10px;
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .07); color: inherit; font-size: 20px; cursor: pointer; }
+.pm-body { flex: 1; min-height: 0; overflow-y: auto; }
+ion-modal.scada-full-modal { --width: 96vw; --height: 92vh; --border-radius: 16px; }
+
+/* Avisos (p-toast, 2026-12-04): abajo al centro, compactos, con franja de color y sombra; en móvil quedan sobre el pie de página */
+.p-toast.app-toast { width: 380px; max-width: calc(100vw - 24px); bottom: 20px !important; }
+.p-toast.app-toast .p-toast-message { margin: 8px 0 0; border-radius: 12px; border-width: 0 0 0 5px; box-shadow: 0 10px 30px rgba(15, 23, 42, .22);
+  backdrop-filter: blur(8px); }
+.p-toast.app-toast .p-toast-message-content { padding: 10px 12px; gap: 10px; align-items: center; }
+.p-toast.app-toast .p-toast-message-icon { width: 20px; height: 20px; font-size: 20px; }
+.p-toast.app-toast .p-toast-summary { font-size: .9rem; font-weight: 700; }
+.p-toast.app-toast .p-toast-detail { font-size: .85rem; margin-top: 2px; }
+.p-toast.app-toast .p-toast-close-button { width: 28px; height: 28px; }
+@media (max-width: 640px) {
+  .p-toast.app-toast { bottom: 72px !important; }
+}
+
+/* Bloques de fórmula mientras se arrastran (cdk los cuelga de <body>, fuera del componente) */
+.cdk-drag-preview.fx-tok, .cdk-drag-preview.fx-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 16px; font-size: .85rem; font-weight: 600; white-space: nowrap;
+  border: 1px solid var(--ion-color-primary); background: var(--ion-card-background, var(--ion-background-color, #fff)); color: var(--ion-text-color);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .3); z-index: 30000 !important;
+  .fx-x { display: none; }
+}
+
+// Alertas y Fallas (2026-12-05): modales cortos
+ion-modal.al-modal { --width: min(520px, 96vw); --height: min(660px, 92vh); --border-radius: 16px; }
+ion-modal.fl-modal { --width: min(460px, 94vw); --height: auto; --border-radius: 16px; }
+
+/* Leyenda de las gráficas (app-charts): renglón compacto, pero con alto suficiente para tocarlo.
+   Tocar una serie la oculta o la vuelve a mostrar. La leyenda recorta lo que sale de su caja,
+   así que la zona de toque se agranda dentro del renglón (relleno) y no por fuera. */
+app-charts .apexcharts-legend-series {
+  padding: 5px 0 !important;
+}
+
+app-charts .apexcharts-legend-text {
+  position: relative;
+}
+
+app-charts .apexcharts-legend-text::after {
+  content: '';
+  position: absolute;
+  inset: -5px -8px -5px -20px;
 }

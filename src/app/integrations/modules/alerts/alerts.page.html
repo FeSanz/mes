@@ -2,449 +2,152 @@
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-menu-button autoHide="false">
-        <ion-button size="large" (click)="ToggleMenu()">
-          <ion-icon name="menu-outline" slot="icon-only"></ion-icon>
-        </ion-button>
+        <ion-button size="large" (click)="ToggleMenu()"><ion-icon name="menu-outline" slot="icon-only"></ion-icon></ion-button>
       </ion-menu-button>
     </ion-buttons>
     <ion-title>Alertas</ion-title>
-    <div slot="end" class="card-select flex flex-wrap justify-center items-end gap-4">
-      <p-floatlabel class="w-full md:w-56" variant="on">
-        <p-select [(ngModel)]="organizationSelected" inputId="organization_select"
-          [options]="userData.Company.Organizations" optionLabel="Name" [filter]="true" filterBy="Name"
-          placeholder="Seleccione una organización" [virtualScroll]="true" [virtualScrollItemSize]="38"
-          (onChange)="GetAlerts()" appendTo="body" />
-        <label for="organization_select">Organización</label> <!-- [closable]="!alerts.pd.loading"-->
-      </p-floatlabel>
-    </div>
+    <ion-buttons slot="end">
+      <ion-button (click)="load()" [disabled]="loading" title="Actualizar" aria-label="Actualizar"><ion-icon slot="icon-only" name="refresh-outline"></ion-icon></ion-button>
+    </ion-buttons>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
+
 <ion-content [fullscreen]="true">
-  <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
-    <ion-refresher-content></ion-refresher-content>
-  </ion-refresher>
-  <ion-grid>
-    <ion-row>
-      <ion-col size="12">
-        <ion-card>
-          <p-table #dtAlerts [value]="alertsData" dataKey="alert_id" styleClass="card-table-primeng wo-table-custom"
-            [tableStyle]="{ 'height': '100%'}" [size]="'small'" [rowHover]="true" [paginator]="true"
-            [rows]="rowsPerPage" [globalFilterFields]="['alert_id', 'name', 'type', 'area', 'machine_name', 'status']"
-            currentPageReportTemplate="Mostrando {first} a {last} de {totalRecords} datos"
-            [showCurrentPageReport]="true" [filterDelay]="0" stripedRows [scrollable]="true"
-            [scrollHeight]="scrollHeight" [sortOrder]="1">
-            <ng-template #caption>
-              <div class="table-caption">
-                <div class="table-caption-left">
-                  <p-button [outlined]="true" icon="pi pi-filter-slash" label="Limpiar"
-                    (click)="ClearAlerts(dtAlerts)" />
-                  <div style="font-size: 17px;">
-                    Alertas Pendientes
-                  </div>
-                </div>
-                <p-iconField iconPosition="left">
-                  <p-inputIcon>
-                    <i class="fas fa-search"></i>
-                  </p-inputIcon>
-                  <input pInputText type="text" [(ngModel)]="searchValueAl" (input)="OnFilterGlobal($event, dtAlerts)"
-                    placeholder="Buscar" />
-                </p-iconField>
-              </div>
-            </ng-template>
-            <ng-template pTemplate="header">
-              <tr>
-                <th pSortableColumn="alert_id" class="td-center" style="min-width: 5rem">
-                  <div class="flex justify-between items-center">
-                    Id
-                    <p-sortIcon field="alert_id" />
-                    <p-columnFilter type="text" field="alert_id" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="name" class="td-center" style="min-width: 7rem">
-                  <div class="flex justify-between items-center">
-                    Falla
-                    <p-sortIcon field="name" />
-                    <p-columnFilter type="text" field="name" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="type" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Tipo
-                    <p-sortIcon field="type" />
-                    <p-columnFilter type="text" field="type" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="area" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Area
-                    <p-sortIcon field="area" />
-                    <p-columnFilter type="text" field="area" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="machine_name" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Máquina
-                    <p-sortIcon field="machine_name" />
-                    <p-columnFilter type="text" field="machine_name" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="status" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Estado
-                    <p-sortIcon field="status" />
-                    <p-columnFilter type="text" field="status" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="start_date" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Inicio
-                    <p-sortIcon field="start_date" />
-                    <p-columnFilter type="text" field="start_date" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="response_time" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Tiempo de respuesta
-                    <p-sortIcon field="response_time" />
-                    <p-columnFilter type="text" field="response_time" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="repair_time" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Tiempo de reparación
-                    <p-sortIcon field="repair_time" />
-                    <p-columnFilter type="text" field="repair_time" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th class="td-center">
-                  <div class="flex justify-between items-center">
-                    Acciones
-                  </div>
-                </th>
-            </ng-template>
-            <ng-template #body let-item>
-              <tr>
-                <td class="td-center">{{item.alert_id}}</td>
-                <td><strong>{{ item.name }}</strong></td>
-                <td class="td-center">{{item.type || '-'}}</td>
-                <td class="td-center">
-                  <p-tag [value]="item.area"
-                    [severity]="item.area === 'Mantenimiento' ? 'danger' : item.area === 'Almacén' ? 'info' : item.area === 'Producción' ? 'success' : item.area === 'Calidad' ? 'warn' : '' ">
-                  </p-tag>
-                </td>
-                <td class="td-center">{{ item.machine_name}}</td>
-                <td class="td-center">
-                  <ion-icon
-                    [color]="item.status == 'open' ? 'warning' : item.status == 'attending' ? 'danger' : item.status == 'assigned' ? 'tertiary' : item.status == 'completed' ? 'sucess' : ''"
-                    [name]="item.status == 'open' ? 'hourglass-outline' : item.status == 'attending' ? 'warning-outline' : item.status == 'assigned' ? 'time-outline' : item.status == 'completed' ? 'checkmark-outline' : ''">
-                  </ion-icon>
-                  {{item.status == 'open' ? 'Pendiente' : item.status == 'attending' ? 'Atender' : item.status ===
-                  'in_progress' ? 'Reparando' : item.status == 'completed' ? 'Finalizada' : item.status == 'assigned' ?
-                  'En espera' : ''}}
-                </td>
+  <div class="al">
+    <!-- ============================ Barra ============================ -->
+    <section class="al-card al-bar">
+      <label class="al-field">
+        <span><ion-icon name="business-outline"></ion-icon>Organización</span>
+        <select [(ngModel)]="orgId" (ngModelChange)="onOrg()">
+          <option *ngFor="let o of organizations" [ngValue]="+o.OrganizationId">{{ o.Name }}</option>
+        </select>
+      </label>
 
-                <td class="td-center">{{ item.start_date | date: 'dd/MM/yy HH:mm' }}</td>
-                <td class="td-center" [title]="getElapsedLegibleTime(item.start_date, item.response_time || '')">
-                  <ng-container *ngIf="item.response_time; else elapsed">
-                    <ng-container *ngIf="getElapsedStartEndTime(item.start_date, item.response_time) as time">
-                      <ng-container *ngIf="time.split(':') as parts">
-                        <p-tag severity="contrast" [value]="parts[0]"></p-tag>
-                        :
-                        <p-tag severity="contrast" [value]="parts[1]"></p-tag>
-                        :
-                        <p-tag severity="contrast" [value]="parts[2]"></p-tag>
-                      </ng-container>
-                    </ng-container>
-                  </ng-container>
-                  <ng-template #elapsed>
-                    <ng-container *ngIf="getElapsedStartEndTime(item.start_date) as time">
-                      <ng-container *ngIf="time.split(':') as parts">
-                        <p-tag severity="contrast" [value]="parts[0]"></p-tag>
-                        :
-                        <p-tag severity="contrast" [value]="parts[1]"></p-tag>
-                        :
-                        <p-tag severity="contrast" [value]="parts[2]"></p-tag>
-                      </ng-container>
-                    </ng-container>
-                  </ng-template>
-                </td>
-                <td class="td-center"
-                  [title]="item.response_time ? getElapsedLegibleTime(item.response_time, item.repair_time) : 'En espera'">
-                  <ng-container *ngIf="item.repair_time; else elapsedRepair">
-                    <ng-container *ngIf="getElapsedStartEndTime(item.response_time, item.repair_time) as time">
-                      <ng-container *ngIf="time.split(':') as parts">
-                        <p-tag severity="contrast" [value]="parts[0]"></p-tag>
-                        :
-                        <p-tag severity="contrast" [value]="parts[1]"></p-tag>
-                        :
-                        <p-tag severity="contrast" [value]="parts[2]"></p-tag>
-                      </ng-container>
-                    </ng-container>
-                    <!--{{ item.repair_time | date: 'hh:mm a dd/MM/yyyy' }}-->
-                  </ng-container>
-                  <ng-template #elapsedRepair>
-                    <ng-container *ngIf="item.response_time == null; else showTime">
-                      <p-tag severity="contrast" value="En espera"></p-tag>
-                    </ng-container>
-                    <ng-template #showTime>
-                      <ng-container *ngIf="getElapsedStartEndTime(item.response_time) as time">
-                        <ng-container *ngIf="time.split(':') as parts">
-                          <p-tag severity="contrast" [value]="parts[0]"></p-tag>
-                          :
-                          <p-tag severity="contrast" [value]="parts[1]"></p-tag>
-                          :
-                          <p-tag severity="contrast" [value]="parts[2]"></p-tag>
-                        </ng-container>
-                      </ng-container>
-                    </ng-template>
-
-                  </ng-template>
-                </td>
-                <td class="td-center">
-                  <!--ion-button *ngIf="permissions.isSuperAdmin() && !item.response_time" size="small" color="warning"
-                  (click)="AttendAlert(item)">
-                  Atender </ion-button>
-                <ion-button *ngIf="permissions.isSuperAdmin() && item.response_time && !item.repair_time" size="small"
-                  color="success" (click)="FinaliceAlert(item)"> Finalizar </ion-button-->
-                  <ion-button size="small" shape="round" color="warning" (click)="AttendAlert(item)" title="Atender"
-                    *ngIf="!permissions.isViewer() && !item.response_time && item.area">
-                    <ion-icon slot="icon-only" name="hammer-outline"></ion-icon>
-                  </ion-button>
-                  <ion-button size="small" shape="round" color="secondary" (click)="EditAlert(item)" title="Editar"
-                    *ngIf="!permissions.isViewer() && !item.response_time">
-                    <ion-icon slot="icon-only" name="pencil-outline"></ion-icon>
-                  </ion-button>
-                  <ion-button size="small" shape="round" color="success" (click)="FinaliceAlert(item)" title="Finalizar"
-                    *ngIf="!permissions.isViewer() && item.response_time && !item.repair_time">
-                    <ion-icon slot="icon-only" name="checkmark-outline"></ion-icon>
-                  </ion-button>
-                </td>
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="5">No se encontraron recursos.</td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </ion-card>
-      </ion-col>
-
-    </ion-row>
-    <ion-row>
-      <ion-col size="12">
-        <ion-card>
-          <p-table #dtFinalicedAlerts [value]="finalicedAlertsData" dataKey="alert_id"
-            styleClass="card-table-primeng wo-table-custom" [tableStyle]="{ 'height': '100%'}" [size]="'small'"
-            [rowHover]="true" [globalFilterFields]="['alert_id', 'name', 'type', 'area', 'machine_name', 'status']"
-            [filterDelay]="0" stripedRows [scrollable]="true" [scrollHeight]="scrollHeight" [sortOrder]="1">
-            <ng-template #caption>
-              <div class="table-caption">
-                <div class="table-caption-left">
-                  <p-button [outlined]="true" icon="pi pi-filter-slash" label="Limpiar"
-                    (click)="ClearAlerts(dtAlerts)" />
-                  <div style="font-size: 17px;">
-                    Alertas Finalizadas
-                  </div>
-                </div>
-
-                <div class="table-caption-right">
-                  <p-button [outlined]="true" icon="pi pi-history" label="Historial" variant="outlined"
-                    [routerLink]="['/alert-history']" severity="warn" />
-                  <p-iconField iconPosition="left">
-                    <p-inputIcon>
-                      <i class="fas fa-search"></i>
-                    </p-inputIcon>
-                    <input pInputText type="text" [(ngModel)]="searchValueAl" (input)="OnFilterGlobal($event, dtAlerts)"
-                      placeholder="Buscar" />
-                  </p-iconField>
-                </div>
-              </div>
-            </ng-template>
-            <ng-template pTemplate="header">
-              <tr>
-                <th pSortableColumn="alert_id" class="td-center" style="min-width: 5rem">
-                  <div class="flex justify-between items-center">
-                    Id
-                    <p-sortIcon field="alert_id" />
-                    <p-columnFilter type="text" field="alert_id" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="name" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Falla
-                    <p-sortIcon field="name" />
-                    <p-columnFilter type="text" field="name" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="type" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Tipo
-                    <p-sortIcon field="type" />
-                    <p-columnFilter type="text" field="type" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="area" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Area
-                    <p-sortIcon field="area" />
-                    <p-columnFilter type="text" field="area" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="machine_name" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Máquina
-                    <p-sortIcon field="machine_name" />
-                    <p-columnFilter type="text" field="machine_name" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <!--th pSortableColumn="status" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Estado
-                    <p-sortIcon field="status" />
-                    <p-columnFilter type="text" field="status" display="menu" class="ml-auto" />
-                  </div>
-                </th-->
-                <th pSortableColumn="start_date" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Inicio
-                    <p-sortIcon field="start_date" />
-                    <p-columnFilter type="text" field="start_date" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="response_time" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Tiempo de respuesta
-                    <p-sortIcon field="response_time" />
-                    <p-columnFilter type="text" field="response_time" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="repair_time" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Tiempo de reparación
-                    <p-sortIcon field="repair_time" />
-                    <p-columnFilter type="text" field="repair_time" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <th pSortableColumn="repair_time" class="td-center">
-                  <div class="flex justify-between items-center">
-                    Finalizada
-                    <p-sortIcon field="repair_time" />
-                    <p-columnFilter type="text" field="repair_time" display="menu" class="ml-auto" />
-                  </div>
-                </th>
-                <!--th class="td-center">
-                  <div class="flex justify-between items-center">
-                    Acciones
-                  </div>
-                </th-->
-            </ng-template>
-            <ng-template #body let-item>
-              <tr>
-                <td class="td-center">{{item.alert_id}}</td>
-                <td><strong>{{ item.name }}</strong></td>
-                <td class="td-center">{{item.type}}</td>
-                <td class="td-center">
-                  <p-tag [value]="item.area"
-                    [severity]="item.area === 'Mantenimiento' ? 'danger' : item.area === 'Almacén' ? 'info' : item.area === 'Producción' ? 'success' : item.area === 'Calidad' ? 'warn' : '' ">
-                  </p-tag>
-                </td>
-                <td class="td-center">{{ item.machine_name}}</td>
-                <!--td class="td-center">
-                  <p-tag
-                    [value]="item.status == 'open' ? 'Pendiente' : item.status == 'attending' ? 'Atender' : item.status == 'assigned' ? 'Reparando' : item.status == 'completed' ? 'Finalizada' : ''"
-                    [severity]="item.status == 'open' ? 'warn' : item.status == 'attending' ? 'danger' : item.status == 'assigned' ? 'warn' : item.status == 'completed' ? 'success' : '' ">
-                    <ion-icon
-                      [name]="item.status == 'open' ? 'time-outline' : item.status == 'attending' ? 'warning-outline' : item.status == 'assigned' ? 'time-outline' : item.status == 'completed' ? 'checkmark-outline' : ''"></ion-icon>
-                  </p-tag>
-                </td-->
-                <td class="td-center">{{ item.start_date | date: 'dd/MM/yy HH:mm' }}</td>
-                <td class="td-center" [title]="item.responseLegibleTimeString">
-                  <ng-container *ngIf="item.responseTimeString as time">
-                    <ng-container *ngIf="time.split(':') as parts">
-                      <p-tag severity="secondary" [value]="parts[0]"></p-tag>
-                      :
-                      <p-tag severity="secondary" [value]="parts[1]"></p-tag>
-                      :
-                      <p-tag severity="secondary" [value]="parts[2]"></p-tag>
-                    </ng-container>
-                  </ng-container>
-                </td>
-                <td class="td-center" [title]="item.repairLegibleTimeString">
-                  <ng-container *ngIf="item.repairTimeString as time">
-                    <ng-container *ngIf="time.split(':') as parts">
-                      <p-tag severity="secondary" [value]="parts[0]"></p-tag>
-                      :
-                      <p-tag severity="secondary" [value]="parts[1]"></p-tag>
-                      :
-                      <p-tag severity="secondary" [value]="parts[2]"></p-tag>
-                    </ng-container>
-                  </ng-container>
-                </td>
-                <td class="td-center">
-                  {{ item.repair_time | date: 'dd/MM/yy HH:mm' }}
-                </td>
-                <!--td class="td-center">
-                  <ion-button size="small" shape="round" color="danger" (click)="DeleteAlert(item)" title="Eliminar">
-                    <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-                  </ion-button>
-                </td-->
-              </tr>
-            </ng-template>
-            <ng-template pTemplate="emptymessage">
-              <tr>
-                <td colspan="5">No se encontraron recursos.</td>
-              </tr>
-            </ng-template>
-          </p-table>
-        </ion-card>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
-</ion-content>
-<p-dialog [(visible)]="isEditAlertModalOpen" [modal]="true" [maximizable]="true"
-  [style]="{ width: 'auto', height: '85vh', 'max-height': '90vh' }" (onHide)="isEditAlertModalOpen = false">
-  <!-- HEADER PERSONALIZADO -->
-  <ng-template pTemplate="header">
-    <div class="dialog-header flex align-items-center justify-content-between flex-wrap gap-3">
-      <h3 class="m-0">Editar alerta</h3>
-      <div class="card-select flex items-end">
-        <p-floatlabel class="w-full md:w-56" variant="on">
-          <p-select [(ngModel)]="selectedArea" inputId="area_select" [options]="uniqueAreas" optionLabel="label"
-            optionValue="value" [filter]="true" filterBy="label" placeholder="Filtrar área" styleClass="w-full"
-            (onChange)="onAreaFilterChange($event)"></p-select>
-          <label for="area_select">Área</label>
-        </p-floatlabel>
+      <div class="al-seg" role="tablist">
+        <button type="button" role="tab" [class.on]="tab === 'active'" (click)="tab = 'active'">Activas <b *ngIf="active.length">{{ active.length }}</b></button>
+        <button type="button" role="tab" [class.on]="tab === 'done'" (click)="tab = 'done'">Finalizadas</button>
       </div>
+
+      <div class="al-counts" *ngIf="tab === 'active'">
+        <span class="wait"><i></i>{{ waiting }} sin atender</span>
+        <span class="repair"><i></i>{{ repairing }} en atención</span>
+      </div>
+      <div class="al-seg sm" *ngIf="tab === 'done'">
+        <button type="button" *ngFor="let r of doneRanges" [class.on]="doneRange === r.id" (click)="setDoneRange(r.id)">{{ r.label }}</button>
+      </div>
+
+      <label class="al-search">
+        <ion-icon name="search-outline"></ion-icon>
+        <input type="search" [(ngModel)]="search" placeholder="Buscar" aria-label="Buscar">
+      </label>
+      <span class="al-live" [class.on]="live" [title]="live ? 'Se actualiza sola' : 'Sin conexión en vivo'"><i></i>{{ live ? 'En vivo' : 'Sin conexión' }}</span>
+    </section>
+
+    <!-- ============================ Activas ============================ -->
+    <ng-container *ngIf="tab === 'active'">
+      <p class="al-msg" *ngIf="!activeShown.length && !loading">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>{{ active.length ? 'Nada coincide' : 'Sin alertas activas' }}
+      </p>
+      <div class="al-grid">
+        <article class="al-item" *ngFor="let a of activeShown; trackBy: trackId" [ngClass]="step(a)">
+          <header>
+            <div class="al-name">
+              <b>{{ a.machine_name }}</b>
+              <small>#{{ a.alert_id }} · {{ a.start_date | date: 'dd/MM HH:mm' }}</small>
+            </div>
+            <span class="al-state">{{ step(a) === 'wait' ? 'Sin atender' : 'En atención' }}</span>
+          </header>
+
+          <div class="al-fail">
+            <ng-container *ngIf="!needsFailure(a); else noFail">
+              <b>{{ a.name }}</b>
+              <span class="al-tag" [style.--c]="areaColor(a.area)">{{ a.area }}</span>
+              <small>{{ a.type }}</small>
+            </ng-container>
+            <ng-template #noFail><b class="muted">Falla sin asignar</b></ng-template>
+          </div>
+
+          <div class="al-times">
+            <div [class.run]="step(a) === 'wait'">
+              <small>Respuesta</small>
+              <b>{{ clock(a.start_date, a.response_time) }}</b>
+            </div>
+            <div [class.run]="step(a) === 'repair'">
+              <small>Reparación</small>
+              <b>{{ a.response_time ? clock(a.response_time, a.repair_time) : '—' }}</b>
+            </div>
+          </div>
+
+          <footer *ngIf="canEdit">
+            <ng-container *ngIf="step(a) === 'wait'">
+              <button type="button" class="al-btn ghost" *ngIf="!needsFailure(a)" (click)="openPicker(a)"><ion-icon name="pencil-outline"></ion-icon>Cambiar falla</button>
+              <button type="button" class="al-btn warn" *ngIf="needsFailure(a)" (click)="openPicker(a)"><ion-icon name="pencil-outline"></ion-icon>Asignar falla</button>
+              <button type="button" class="al-btn warn" *ngIf="!needsFailure(a)" (click)="attend(a)"><ion-icon name="hammer-outline"></ion-icon>Atender</button>
+            </ng-container>
+            <button type="button" class="al-btn ok" *ngIf="step(a) === 'repair'" (click)="finish(a)"><ion-icon name="checkmark-outline"></ion-icon>Finalizar</button>
+          </footer>
+        </article>
+      </div>
+    </ng-container>
+
+    <!-- ============================ Finalizadas ============================ -->
+    <section class="al-card" *ngIf="tab === 'done'">
+      <p class="al-msg" *ngIf="!doneShown.length && !loading">Sin alertas finalizadas</p>
+      <div class="al-table" *ngIf="doneShown.length">
+        <table>
+          <thead>
+            <tr><th>Máquina</th><th>Falla</th><th>Área</th><th>Inicio</th><th>Respuesta</th><th>Reparación</th><th>Fin</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of doneShown; trackBy: trackId">
+              <td data-l="Máquina"><b>{{ a.machine_name }}</b></td>
+              <td data-l="Falla">{{ a.name }}</td>
+              <td data-l="Área"><span class="al-tag" *ngIf="a.area" [style.--c]="areaColor(a.area)">{{ a.area }}</span></td>
+              <td data-l="Inicio">{{ a.start_date | date: 'dd/MM/yy HH:mm' }}</td>
+              <td data-l="Respuesta" class="mono">{{ a.response_time ? clock(a.start_date, a.response_time) : '—' }}</td>
+              <td data-l="Reparación" class="mono">{{ a.response_time && a.repair_time ? clock(a.response_time, a.repair_time) : '—' }}</td>
+              <td data-l="Fin">{{ a.repair_time | date: 'dd/MM/yy HH:mm' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <a class="al-more" [routerLink]="['/alert-history']"><ion-icon name="time-outline"></ion-icon>Historial completo</a>
+    </section>
+  </div>
+</ion-content>
+
+<!-- ============================ Elegir falla ============================ -->
+<ion-modal [isOpen]="!!picking" (didDismiss)="closePicker()" class="al-modal">
+  <ng-template>
+    <div class="al-pick">
+      <header>
+        <div>
+          <b>{{ picking?.area ? 'Cambiar falla' : 'Asignar falla' }}</b>
+          <small>{{ picking?.machine_name }}</small>
+        </div>
+        <button type="button" class="al-x" (click)="closePicker()" aria-label="Cerrar"><ion-icon name="close-outline"></ion-icon></button>
+      </header>
+      <label class="al-search">
+        <ion-icon name="search-outline"></ion-icon>
+        <input type="search" [(ngModel)]="pickSearch" placeholder="Buscar falla" aria-label="Buscar falla">
+      </label>
+      <div class="al-chips">
+        <button type="button" [class.on]="!pickArea" (click)="pickArea = ''">Todas</button>
+        <button type="button" *ngFor="let ar of pickAreas" [class.on]="pickArea === ar" (click)="pickArea = ar">{{ ar }}</button>
+      </div>
+      <div class="al-list">
+        <button type="button" *ngFor="let f of pickList" [class.on]="pickId === +f.failure_id" (click)="pickId = +f.failure_id">
+          <i [style.background]="areaColor(f.area)"></i>
+          <span><b>{{ f.name }}</b><small>{{ f.area }} · {{ f.type }}</small></span>
+          <ion-icon name="checkmark-outline" *ngIf="pickId === +f.failure_id"></ion-icon>
+        </button>
+        <p class="al-msg" *ngIf="!pickList.length">Sin fallas</p>
+      </div>
+      <footer>
+        <button type="button" class="al-btn ghost" (click)="closePicker()">Cancelar</button>
+        <button type="button" class="al-btn ok" [disabled]="!pickId || saving" (click)="savePicker()">Guardar</button>
+      </footer>
     </div>
   </ng-template>
-
-  <!-- CONTENIDO -->
-  <div class="dialog-content-wrapper">
-    <p-table [value]="filteredFailures" selectionMode="single" [(selection)]="selectedFailure"
-      [responsiveLayout]="'scroll'" stripedRows>
-      <ng-template pTemplate="header">
-        <tr>
-          <th style="min-width: 28rem">Inicio</th>
-          <th style="min-width: 6rem">Tipo</th>
-        </tr>
-      </ng-template>
-      <ng-template pTemplate="body" let-item let-rowIndex="rowIndex">
-        <tr [pSelectableRow]="item" [pSelectableRowIndex]="rowIndex">
-          <td>{{ item.name }}</td>
-          <td>{{ item.type }}</td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </div>
-  <ng-template pTemplate="footer">
-    <p-progress-spinner ariaLabel="loading"
-      [style]="{ width: '25px', height: '25px' }" /><!--*ngIf="alerts.pd.loading"-->
-    <ion-label
-      style="margin-right: auto"></ion-label><!-- [color]="alerts.pd.color" *ngIf="alerts.pd.message"{{alerts.pd.message}}-->
-    <p-button label="Cancelar" severity="danger" (click)="isEditAlertModalOpen = false;" />
-    <p-button label="Guardar" severity="success" (click)="UpdateFailureOfAlert()"
-      [disabled]="selectedFailure.failure_id === 200 || selectedFailure.failure_id === undefined" />
-    <!--[disabled]="alerts.pd.loading"--><!--[disabled]="alerts.pd.loading"-->
-  </ng-template>
-</p-dialog>
+</ion-modal>

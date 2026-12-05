@@ -18,7 +18,7 @@
         stroke-width="10"></circle>
       <circle cx="60" cy="60" r="50" fill="none" [attr.stroke]="'var(--ion-color-' + ringColor + ')'"
         stroke-width="10" stroke-linecap="round" [attr.stroke-dasharray]="circumference"
-        [attr.stroke-dashoffset]="getDashOffset()" transform="rotate(-90 60 60)" class="ring-progress"></circle>
+        [attr.stroke-dashoffset]="getDashOffset()" transform="rotate(-90 60 60)" class="ring-progress" [style.--ring-color]="'rgba(var(--ion-color-' + ringColor + '-rgb), .45)'"></circle>
       <text x="60" y="55" text-anchor="middle" class="ring-value" [attr.fill]="'var(--ion-color-' + ringColor + ')'">
         {{ availability | number:'1.0-1' }}%
       </text>

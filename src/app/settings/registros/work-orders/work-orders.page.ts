@@ -27,12 +27,14 @@ import { DatePicker } from 'primeng/datepicker';
 import { ConfirmationService } from "primeng/api";
 import { REACTIVE_NODE } from '@angular/core/weak_ref.d-DWHPG08n';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-work-orders',
   templateUrl: './work-orders.page.html',
   styleUrls: ['./work-orders.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, FloatLabel, SelectModule, PrimeTemplate, TableModule, ButtonModule,
     IonText, IonItem, DialogModule, Dialog, InputIconModule, IconFieldModule, IonInput, InputTextModule, DatePicker,
     IonLabel

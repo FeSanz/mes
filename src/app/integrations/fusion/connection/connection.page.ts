@@ -18,12 +18,14 @@ import {
 import { CredentialsService } from "../../../services/credentials.service";
 import { ToggleMenu } from 'src/app/models/design';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-connection',
   templateUrl: './connection.page.html',
   styleUrls: ['./connection.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonIcon, IonItem, IonLabel, IonInput, IonButton, IonCard, IonText, IonGrid, IonRow, IonCol]
 })
 export class ConnectionPage implements OnInit {

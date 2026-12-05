@@ -1,6 +1,6 @@
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnInit, Output, inject, DestroyRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonItemOption, IonItemOptions, IonItemSliding,
@@ -11,6 +11,8 @@ import { checkmark, ellipsisVertical, moveOutline, pencilOutline, trashOutline }
 import { NgxColorsModule } from 'ngx-colors';
 import { ApiService } from 'src/app/services/api.service';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 
 export interface NumericData {
   [key: string]: any;
@@ -26,6 +28,10 @@ export interface NumericData {
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class NumericComponent implements OnInit {
+  /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  private rt = inject(RealtimeService).scope(inject(DestroyRef));
+  /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
+  private dataSvc = inject(DashboardDataService);
 
   fontFamily: string = 'sans-serif';
   //@Input() fontSize: string = '100px';
@@ -42,6 +48,8 @@ export class NumericComponent implements OnInit {
   @Input() data: NumericData = {};
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
   constructor(
     private changeDetector: ChangeDetectorRef,
     private ws: WebSocketService,
@@ -58,7 +66,7 @@ export class NumericComponent implements OnInit {
   }
   GetSensorValue() {
     const sensorIDsString = this.widgetData.sensors.map((sensor: any) => sensor.sensor_id).join(',');
-    this.api.GetRequestRender(`sensorsLatest/?sensorIDs=${sensorIDsString}`, false).then((response: any) => {
+    this.dataSvc.latestMany(sensorIDsString.split(',')).then((response: any) => {
       this.widgetData.sensors = this.widgetData.sensors.map((sensor: any) => {
         const apiSensor = response.items.find((item: any) => item.sensor_id === sensor.sensor_id);
         if (apiSensor) {
@@ -79,15 +87,13 @@ export class NumericComponent implements OnInit {
     })
   }
   startSubscriptions() {
+    this.rt.clear();
     const sensores = this.widgetData.sensors;
     sensores.forEach((sensor: any) => {
       const sensor_id = sensor.sensor_id;
-      this.ws.SuscribeById({ sensor_id }, "sensor", (data) => {
+      this.rt.sensor(sensor_id, (data) => {
         sensor.date_time = data.data.time
         sensor.value = data.data.value
-      }).then((ws) => {
-      }).catch(err => {
-        console.error('Error suscribiendo a sensor', sensor_id, err);
       });
     });
   }
@@ -99,8 +105,9 @@ export class NumericComponent implements OnInit {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.widgetData.organization_id).then((response: any) => {
+    this.dataSvc.catalog(this.widgetData.organization_id).then((response: any) => {
       //console.log(response);
       this.machines = response.items
       this.isModalOpen = true;

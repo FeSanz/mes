@@ -1,7 +1,9 @@
 <ion-app>
   <p-confirmDialog [style]="{ width: '450px' }" />
-  <ion-split-pane contentId="main-content" when="(min-width: 2000px)">
-    <ion-menu contentId="main-content" type="overlay" *ngIf="showMenu">
+  <!-- Menú siempre oculto: se abre con el botón de menú o al acercar el mouse al borde izquierdo -->
+  <ion-split-pane contentId="main-content" [when]="false">
+    <ion-menu contentId="main-content" type="overlay" menuId="main" *ngIf="showMenu"
+      (mouseover)="menuPointer($event)" (mouseleave)="menuHoverOut()" (ionWillOpen)="menuOpen = true" (ionDidClose)="hoverOpened = false; menuOpen = false">
       <ion-header class="background-header">
         <ion-toolbar>
           <ion-title></ion-title>
@@ -21,45 +23,33 @@
 
             <!-- Usuario actual -->
             <ion-menu-toggle auto-hide="false">
-              <div class="user-profile-section" [routerLink]="['/settings/user']">
-                <ion-avatar>
-                  <img src="../assets/images/avatar.png" alt="usuario" />
-                </ion-avatar>
+              <div class="user-profile-section" (click)="OpenProfile()">
+                <div class="user-avatar" aria-hidden="true">{{ userInitials }}</div>
                 <div class="user-details">
                   <h3>{{ username }}</h3>
                   <p>Ver perfil</p>
                 </div>
-                <ion-button fill="clear" id="popover-button-user" class="button-panel"
-                  (click)="$event.stopPropagation()">
-                  <ion-icon name="ellipsis-vertical-outline"></ion-icon>
+                <ion-button fill="clear" class="button-panel" title="Salir" aria-label="Salir"
+                  (click)="$event.stopPropagation(); LogOut()">
+                  <ion-icon name="power-outline"></ion-icon>
                 </ion-button>
               </div>
             </ion-menu-toggle>
 
-            <ion-popover trigger="popover-button-user" [dismissOnSelect]="true">
+            <!-- Perfil en modal (2026-12-04) -->
+            <ion-modal class="profile-modal" [isOpen]="profileOpen" (didDismiss)="CloseProfile()">
               <ng-template>
-                <ion-content>
-                  <ion-list>
-                    <ion-menu-toggle auto-hide="false">
-                      <ion-item [routerLink]="['/settings']" lines="none" detail="false" button>
-                        <ion-icon slot="start" name="settings-outline" color="primary"></ion-icon>
-                        <ion-label>Ajustes</ion-label>
-                      </ion-item>
-                    </ion-menu-toggle>
-                    <ion-menu-toggle auto-hide="false">
-                      <ion-item (click)="LogOut()" lines="none" detail="false" button>
-                        <ion-icon slot="start" name="power-outline" color="danger"></ion-icon>
-                        <ion-label>Salir</ion-label>
-                      </ion-item>
-                    </ion-menu-toggle>
-                  </ion-list>
-                </ion-content>
+                <div class="pm">
+                  <div class="pm-bar"><b>Perfil</b>
+                    <button type="button" (click)="CloseProfile()" title="Cerrar" aria-label="Cerrar"><ion-icon name="close-outline"></ion-icon></button></div>
+                  <div class="pm-body"><app-profile-panel></app-profile-panel></div>
+                </div>
               </ng-template>
-            </ion-popover>
+            </ion-modal>
           </div>
 
           <!-- Contenido del menú -->
-          <ion-content style="height: calc(100vh - 275px);" class="menu-content">
+          <ion-content class="menu-content">
 
             <!-- Sección de Navegación -->
             <div class="navigation-wrapper">
@@ -67,12 +57,12 @@
                 <ion-text> NAVEGACIÓN</ion-text>
               </div>
               <!-- Acordeón de Tableros -->
-              <ion-accordion-group [multiple]="true" [value]="accordeon">
-                <ion-accordion value="dash" *ngIf="!permissions.isAndon()">
+              <ion-accordion-group [multiple]="true" [value]="accordeon" (ionChange)="accordionChanged($event)">
+                <ion-accordion value="dash" *ngIf="permissions.can('dashboards')">
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="pie-chart-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Tableros</ion-label>
-                    <ion-buttons slot="end" *ngIf="permissions.canEdit()">
+                    <ion-buttons slot="end" *ngIf="permissions.can('dashboards', 'edit')">
                       <ion-button fill="clear" size="small" *ngIf="!editDashOrder" (click)="Reorder($event, true)">
                         <ion-icon slot="icon-only" name="layers-outline"></ion-icon>
                       </ion-button>
@@ -84,18 +74,26 @@
 
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
+                      <!-- Buscador (cuando hay más de 5 grupos; oculto al reordenar) -->
+                      <label class="dash-search" *ngIf="!editDashOrder && dashboardGroups?.length > 5">
+                        <ion-icon name="search-outline" aria-hidden="true"></ion-icon>
+                        <input type="search" placeholder="Buscar tablero" [value]="dashSearch"
+                          (input)="onDashSearch($any($event.target).value)" aria-label="Buscar tablero">
+                      </label>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-reorder-group [disabled]="false" (ionItemReorder)="handleReorder($event)">
-                          <ion-item routerLinkActive="selected" detail="false" button lines="none" class="submenu-item"
-                            *ngFor="let dashGroup of dashboardGroups; trackBy: trackByGroup"
+                        <ion-reorder-group [disabled]="false" (ionItemReorder)="handleReorder($event)"
+                          [class.dash-list-scroll]="editDashOrder">
+                          <ion-item routerLinkActive="selected" detail="false" button lines="none" class="submenu-item dash-item"
+                            [title]="dashGroup.group_name"
+                            *ngFor="let dashGroup of dashView.items; trackBy: trackByGroup"
                             (click)="GoToDashboards(dashGroup)"
                             [routerLink]="['/monitoring', dashGroup.dashboard_group_id]">
-                            <ion-icon slot="start" name="stats-chart-outline"></ion-icon>
+                            <ion-icon slot="start" [name]="dashGroup.icon || 'stats-chart-outline'"></ion-icon>
                             <ion-label>
                               <h3>{{ dashGroup.group_name }}</h3>
                               <p>{{ dashGroup.organization_name }}</p>
                             </ion-label>
-                            <ion-buttons slot="end" *ngIf="permissions.canEdit()">
+                            <ion-buttons slot="end" *ngIf="permissions.can('dashboards', 'edit')">
                               <ion-button fill="clear" size="small"
                                 [style.display]="editDashOrder ? 'none' : 'inline-flex'" (click)="HandleClick($event)"
                                 id="popover-${{dashGroup['dashboard_group_id']}}">
@@ -116,7 +114,7 @@
                                     </ion-item>
                                     <ion-item [button]="true" [detail]="false"
                                       (click)="deleteDashGroup(dashGroup.dashboard_group_id)"
-                                      *ngIf="permissions.isSuperAdmin()" lines="none">
+                                      *ngIf="permissions.canDeleteDashboard()" lines="none">
                                       <ion-icon slot="start" name="trash-outline" color="danger"></ion-icon>
                                       <ion-label>Eliminar</ion-label>
                                     </ion-item>
@@ -127,41 +125,55 @@
                           </ion-item>
                         </ion-reorder-group>
                       </ion-menu-toggle>
+                      <div class="dash-empty" *ngIf="!editDashOrder && dashSearch && !dashView.total">Sin resultados</div>
+                      <!-- Paginación: la lista no pasa de ~50 % del alto de la ventana -->
+                      <div class="dash-pager" *ngIf="!editDashOrder && dashView.pages > 1">
+                        <button type="button" [disabled]="dashView.page === 0" (click)="dashGoPage($event, -1)" aria-label="Página anterior">
+                          <ion-icon name="chevron-back-outline"></ion-icon>
+                        </button>
+                        <span>{{ dashView.page + 1 }} / {{ dashView.pages }}</span>
+                        <button type="button" [disabled]="dashView.page >= dashView.pages - 1" (click)="dashGoPage($event, 1)" aria-label="Página siguiente">
+                          <ion-icon name="chevron-forward-outline"></ion-icon>
+                        </button>
+                      </div>
 
-                      <ion-menu-toggle auto-hide="false" (click)="setOpen(true)" *ngIf="!permissions.isViewer()">
-                        <ion-item detail="false" button lines="none" class="submenu-item submenu-add-item">
-                          <ion-icon slot="start" name="add-outline"></ion-icon>
-                          <ion-label>Nuevo grupo de tableros</ion-label>
-                        </ion-item>
+                      <ion-menu-toggle auto-hide="false" (click)="setOpen(true)" *ngIf="permissions.can('dashboards', 'edit')">
+                        <button type="button" class="dash-add-btn">
+                          <ion-icon name="add-outline" aria-hidden="true"></ion-icon>
+                          <span>Nuevo tablero</span>
+                        </button>
                       </ion-menu-toggle>
                     </ion-list>
                   </div>
                 </ion-accordion>
 
                 <!-- Sensores -->
-                <ion-accordion value="iot" *ngIf="!permissions.isViewer()">
+                <ion-accordion value="iot" *ngIf="permissions.can('devices') || permissions.can('history') || permissions.can('events')">
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="radio-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Sensores</ion-label>
                   </ion-item>
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
-                      <ion-menu-toggle auto-hide="false">
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('devices')">
                         <ion-item [routerLink]="['/devices']" routerLinkActive="selected" detail="false" button
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="hardware-chip-outline"></ion-icon>
                           <ion-label>Dispositivos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
-                    </ion-list>
-                  </div>
-                  <div slot="content" class="accordion-content">
-                    <ion-list class="menu-list">
-                      <ion-menu-toggle auto-hide="false">
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('history')">
                         <ion-item [routerLink]="['/historical-details']" routerLinkActive="selected" detail="false"
                           button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="podium-outline"></ion-icon>
                           <ion-label>Histórico de datos</ion-label>
+                        </ion-item>
+                      </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false">
+                        <ion-item [routerLink]="['/events']" routerLinkActive="selected" detail="false" button
+                          lines="none" class="submenu-item">
+                          <ion-icon slot="start" name="flash-outline"></ion-icon>
+                          <ion-label>Eventos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                     </ion-list>
@@ -169,7 +181,7 @@
                 </ion-accordion>
 
                 <!-- Manufactura -->
-                <ion-accordion value="mfg" *ngIf="!permissions.isViewer() && !permissions.isAndon()">
+                <ion-accordion value="mfg" *ngIf="permissions.can('manufacturing')">
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="cube-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Manufactura</ion-label>
@@ -216,28 +228,28 @@
                 </ion-accordion>
 
                 <!-- Mantenimiento -->
-                <ion-accordion value="mtto" *ngIf="!permissions.isViewer()">
+                <ion-accordion value="mtto" *ngIf="permissions.can('maintenance') || permissions.can('events')">
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="hammer-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Mantenimiento</ion-label>
                   </ion-item>
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
-                      <ion-menu-toggle auto-hide="false">
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('maintenance')">
                         <ion-item routerLinkActive="selected" detail="false" button [routerLink]="['/failures']"
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="warning-outline"></ion-icon>
                           <ion-label>Fallas</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
-                      <ion-menu-toggle auto-hide="false">
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('events')">
                         <ion-item routerLinkActive="selected" detail="false" button [routerLink]="['/alerts']"
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="notifications-outline"></ion-icon>
                           <ion-label>Alertas</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
-                      <ion-menu-toggle auto-hide="false">
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('maintenance')">
                         <ion-item routerLinkActive="selected" detail="false" button [routerLink]="['/kpis']"
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="pie-chart-outline"></ion-icon>
@@ -249,18 +261,25 @@
                 </ion-accordion>
 
                 <!-- Configuraciones -->
-                <ion-accordion value="settings" *ngIf="!permissions.isViewer() && !permissions.isAndon()">
+                <ion-accordion value="settings" *ngIf="permissions.can('users') || permissions.can('api') || permissions.can('manufacturing') || permissions.isAccessManager()">
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="settings-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Configuraciones</ion-label>
                   </ion-item>
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
-                      <ion-menu-toggle auto-hide="false">
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('users')">
                         <ion-item [routerLink]="['/settings/users']" routerLinkActive="selected" detail="false" button
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="people-outline"></ion-icon>
                           <ion-label>Usuarios</ion-label>
+                        </ion-item>
+                      </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('api')">
+                        <ion-item [routerLink]="['/api-docs']" routerLinkActive="selected" detail="false" button
+                          lines="none" class="submenu-item">
+                          <ion-icon slot="start" name="document-text-outline"></ion-icon>
+                          <ion-label>API para equipos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
@@ -277,7 +296,7 @@
                           <ion-label>Integraciones</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
-                      <ion-menu-toggle auto-hide="false">
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('manufacturing') || permissions.isAccessManager()">
                         <ion-item [routerLink]="['/fusion_connection']" routerLinkActive="selected" detail="false"
                             button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="barcode-outline"></ion-icon>
@@ -301,16 +320,7 @@
           <!-- Footer -->
           <ion-footer class="menu-footer ion-no-border">
             <ion-toolbar>
-              <ion-item lines="none" *ngIf="!permissions.isAndon()">
-                <ion-label>Servidor remoto</ion-label>
-                <ion-toggle slot="end" [(ngModel)]="remoteServer" (ionChange)="ChangeServerMode()"
-                  color="primary"></ion-toggle>
-              </ion-item>
-              <ion-item lines="none">
-                <ion-label>Modo oscuro</ion-label>
-                <ion-toggle slot="end" [(ngModel)]="darkMode" (ionChange)="ChangeColorMode()"
-                  color="primary"></ion-toggle>
-              </ion-item>
+              <!-- Modo oscuro: sol/luna en la barra de cada pantalla; plantilla en Perfil. Servidor remoto: solo en el login local. -->
               <ion-item lines="none">
                 <ion-note>Versión: 1.0.0</ion-note>
               </ion-item>
@@ -323,80 +333,82 @@
 
     <ion-router-outlet id="main-content"></ion-router-outlet>
 
-    <!-- Modal -->
+    <!-- Modal: nuevo / editar tablero (2026-12-04: plantillas, secciones en tarjetas y botones abajo) -->
     <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false"
-      class="dashgroup-modal">
+      class="dashgroup-modal" [class.dg-new]="dashboardGroupData.isNew">
       <ng-template>
         <ion-header>
-          <ion-toolbar color="primary">
-            <ion-title>{{ dashboardGroupData.isNew ? 'Nuevo grupo de tableros' : 'Editar grupo de tableros' }}</ion-title>
+          <ion-toolbar class="dg-toolbar">
+            <div class="dg-head">
+              <span class="group-icon-badge"><ion-icon [name]="dashIcon || 'stats-chart-outline'"></ion-icon></span>
+              <div class="dg-head-text">
+                <strong>{{ dashboardGroupData.isNew ? 'Nuevo tablero' : 'Editar tablero' }}</strong>
+                <small>{{ dashboardGroupData.group_name || 'Sin nombre' }}<ng-container *ngIf="!dashboardGroupData.isNew"> · ID {{ dashboardGroupData.dashboard_group_id }}</ng-container></small>
+              </div>
+            </div>
             <ion-buttons slot="end">
+              <!-- Organización en el encabezado (2026-12-04): al editar solo se muestra -->
+              <label class="dg-org" [class.locked]="!dashboardGroupData.isNew"
+                [title]="dashboardGroupData.isNew ? 'Organización' : 'La organización no se puede cambiar'">
+                <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+                <ion-select interface="popover" aria-label="Organización" [disabled]="!dashboardGroupData.isNew"
+                  [(ngModel)]="dashboardGroupData.organization_id">
+                  <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
+                </ion-select>
+              </label>
               <ion-button (click)="setOpen(false)">Cerrar</ion-button>
             </ion-buttons>
           </ion-toolbar>
         </ion-header>
-        <ion-content class="ion-padding">
-          <div class="modal-group-preview">
-            <span class="group-icon-badge">
-              <ion-icon name="stats-chart-outline"></ion-icon>
-            </span>
-            <span class="modal-group-preview-name">{{ dashboardGroupData.group_name || 'Nuevo grupo' }}</span>
-            <ion-badge color="medium" *ngIf="!dashboardGroupData.isNew">ID {{ dashboardGroupData.dashboard_group_id }}</ion-badge>
+        <ion-content class="dg-content">
+          <div class="dg-grid" [class.dg-two]="dashboardGroupData.isNew">
+            <div class="dg-col" *ngIf="dashboardGroupData.isNew">
+              <section class="dg-card">
+                <div class="section-title"><ion-icon name="layers-outline"></ion-icon> Empezar con</div>
+                <app-dashboard-template-picker [(value)]="newDashTemplate"></app-dashboard-template-picker>
+              </section>
+            </div>
+            <div class="dg-col">
+              <section class="dg-card">
+                <div class="section-title"><ion-icon name="pricetag-outline"></ion-icon> Información</div>
+                <ion-input class="dg-field" fill="outline" label="Nombre" labelPlacement="stacked" placeholder="Producción planta 1"
+                  [(ngModel)]="dashboardGroupData.group_name" maxlength="200"></ion-input>
+                <ion-textarea class="dg-field" fill="outline" label="Descripción" labelPlacement="stacked" placeholder="Para qué sirve (opcional)"
+                  [(ngModel)]="dashboardGroupData.description" [rows]="2" [counter]="true" maxlength="150"></ion-textarea>
+                <div class="dg-sub">Icono en el menú</div>
+                <app-dashboard-icon-picker [(value)]="dashIcon"></app-dashboard-icon-picker>
+              </section>
+            </div>
+            <section class="dg-card dg-wide" *ngIf="dashboardGroupData.isNew">
+              <div class="section-title"><ion-icon name="color-palette-outline"></ion-icon> Estilo</div>
+              <app-dashboard-style-picker [(value)]="newDashStyle" [currentAvailable]="!!currentDashId"></app-dashboard-style-picker>
+            </section>
           </div>
-
-          <div class="section-title">
-            <ion-icon name="pricetag-outline"></ion-icon> Información general
-          </div>
-          <ion-item>
-            <ion-input type="text" placeholder="Producción planta 1" [(ngModel)]="dashboardGroupData.group_name"
-              style="text-align: right;">
-              <div slot="label">
-                <ion-text color="primary">Nombre:</ion-text>
-              </div>
-            </ion-input>
-          </ion-item>
-          <ion-item>
-            <ion-textarea placeholder="Describe brevemente el propósito de este grupo de tableros"
-              [(ngModel)]="dashboardGroupData.description" [autoGrow]="true" [counter]="true" maxlength="150"
-              style="text-align: right;">
-              <div slot="label">
-                <ion-text color="primary">Descripción:</ion-text>
-              </div>
-            </ion-textarea>
-          </ion-item>
-
-          <div class="section-title">
-            <ion-icon name="business-outline"></ion-icon> Organización
-          </div>
-          <ion-item [disabled]="!dashboardGroupData.isNew">
-            <ion-select label="Organización:" class="select" color="primary"
-              [(ngModel)]="dashboardGroupData.organization_id" interface="popover">
-              <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name
-                }}</ion-select-option>
-            </ion-select>
-          </ion-item>
-          <ion-note class="group-org-hint" *ngIf="!dashboardGroupData.isNew">
-            La organización no puede modificarse una vez creado el grupo.
-          </ion-note>
-
-          <ion-fab slot="fixed" vertical="bottom" horizontal="start" *ngIf="!dashboardGroupData.isNew">
-            <ion-fab-button (click)="deleteDashGroup()" color="danger">
-              <ion-icon name="trash-outline"></ion-icon>
-            </ion-fab-button>
-          </ion-fab>
-          <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-            <ion-fab-button (click)="dashboardGroupData.isNew ? addNewWidgetGroup() : updateWidgetGroup()"
-              color="success" [disabled]="!dashboardGroupData.group_name?.trim()">
-              <ion-icon name="checkmark"></ion-icon>
-            </ion-fab-button>
-          </ion-fab>
         </ion-content>
+        <ion-footer class="dg-footer">
+          <ion-toolbar>
+            <ion-buttons slot="start" *ngIf="!dashboardGroupData.isNew && permissions.canDeleteDashboard()">
+              <ion-button fill="clear" color="danger" (click)="deleteDashGroup()">
+                <ion-icon slot="start" name="trash-outline"></ion-icon> Eliminar
+              </ion-button>
+            </ion-buttons>
+            <ion-buttons slot="end">
+              <ion-button fill="solid" color="primary" shape="round" class="dg-save" [disabled]="!dashboardGroupData.group_name?.trim()"
+                (click)="dashboardGroupData.isNew ? addNewWidgetGroup() : updateWidgetGroup()">
+                <ion-icon slot="start" [name]="dashboardGroupData.isNew ? 'add-outline' : 'checkmark'"></ion-icon>
+                {{ dashboardGroupData.isNew ? 'Crear tablero' : 'Guardar' }}
+              </ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-footer>
       </ng-template>
     </ion-modal>
   </ion-split-pane>
+  <div class="menu-glow" *ngIf="showMenu" aria-hidden="true"></div>
 
   <!-- Asistente IA: fuera del split-pane y del ngSwitch de los tableros.
        Se enciende por compañia desde mes_settings (AI_FLAG). -->
   <app-ai-chat *ngIf="aiHabilitado && showMenu"></app-ai-chat>
 </ion-app>
-<p-toast></p-toast>
+<!-- Avisos abajo al centro: no tapan las acciones de la barra superior ni los botones de los pies de modal (2026-12-04) -->
+<p-toast position="bottom-center" styleClass="app-toast" [breakpoints]="{ '640px': { width: 'calc(100vw - 24px)' } }"></p-toast>

@@ -1,0 +1,143 @@
+/* ViewEncapsulation.None: todo va bajo .dashboard-grid para no afectar otras páginas. */
+
+.dashboard-grid {
+  min-height: 120px;
+}
+
+/* Mientras se arrastra o redimensiona: lugar para crecer hacia abajo aunque sea el último widget */
+.dashboard-grid.dg-growing {
+  margin-bottom: 60vh;
+}
+
+.dashboard-grid > .grid-stack-item > .grid-stack-item-content {
+  overflow: hidden;
+}
+
+/* El widget (host display:contents → componente → tarjeta) ocupa toda la celda */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * {
+  display: block;
+  height: 100%;
+}
+
+/* Widgets actuales: su tarjeta llena la celda; si el contenido es más alto, se desplaza dentro */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card {
+  height: 100%;
+  min-height: 0 !important;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  transform: none !important;
+}
+
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card > ion-toolbar {
+  flex: 0 0 auto;
+}
+
+/* Sin scroll dentro de los widgets (2026-12-04): el contenido se ajusta a la celda; lo que no cabe se recorta. */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card > :not(ion-toolbar):not(ion-modal):not(ion-popover) {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Widgets anteriores con altos mínimos de la vista vieja (fuera de la cuadrícula siguen igual) */
+.dashboard-grid .feed-content,
+.dashboard-grid .feed-content .empty-state,
+.dashboard-grid .sparkline-content { min-height: 0 !important; max-height: none !important; }
+.dashboard-grid .feed-content { overflow: hidden !important; }
+.dashboard-grid .sparkline-content { display: flex; flex-direction: column; }
+.dashboard-grid .sparkline-content .spark-svg { flex: 1 1 0; min-height: 24px; height: auto; }
+
+/* Gráficas con fillHeight: el contenedor de ApexCharts toma todo el alto disponible */
+.dashboard-grid apx-chart {
+  display: block;
+  height: 100%;
+}
+
+/* Widgets nuevos (WidgetShell): sin margen propio, la cuadrícula ya separa */
+.dashboard-grid app-widget-shell .shell {
+  margin: 0;
+  height: 100%;
+}
+
+/* Tarjetas de estado del host (cargando / error) */
+.dashboard-grid .host-state {
+  margin: 0;
+  height: 100%;
+}
+
+/* Arrastrar: en la cuadrícula se arrastra desde todo el widget (modo edición), no desde el asa CDK */
+.dashboard-grid .drag-handle,
+.dashboard-grid .drag-handle-btn {
+  display: none !important;
+}
+
+/* Modo edición */
+.dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content {
+  outline: 2px dashed var(--ion-color-primary-tint, #4c8dff);
+  outline-offset: -2px;
+  cursor: move;
+}
+
+.dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content > app-widget-host {
+  pointer-events: auto;
+}
+
+.dashboard-grid .grid-stack-placeholder > .placeholder-content {
+  background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), 0.12);
+  border: 2px dashed var(--ion-color-primary, #3880ff);
+  border-radius: 12px;
+}
+
+.dashboard-grid .ui-resizable-se {
+  opacity: 0;
+}
+
+.dashboard-grid.dg-edit .ui-resizable-se {
+  opacity: 1;
+}
+
+/* Herramientas del modo edición (abajo a la izquierda): tamaño del contenido y sección */
+.dashboard-grid .grid-stack-item-content > .dg-tools {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 28px);
+}
+.dashboard-grid .dg-tools > .dg-move,
+.dashboard-grid .dg-tools > .dg-scale {
+  font: 600 12px/1.2 inherit;
+  border-radius: 6px;
+  border: 1px solid rgba(37, 99, 235, .55);
+  background: rgba(255, 255, 255, .96);
+  color: #1e3a8a;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+}
+.dashboard-grid .dg-tools > .dg-move { min-width: 0; max-width: 140px; padding: 3px 6px; cursor: pointer; }
+.dashboard-grid .dg-tools > .dg-scale { display: inline-flex; align-items: center; overflow: hidden; }
+.dashboard-grid .dg-scale > span { min-width: 40px; text-align: center; padding: 0 2px; }
+.dashboard-grid .dg-scale > button {
+  width: 24px; height: 24px; padding: 0; border: 0; background: transparent; color: inherit;
+  font: 700 16px/1 inherit; cursor: pointer;
+}
+.dashboard-grid .dg-scale > button:hover:not(:disabled) { background: rgba(37, 99, 235, .12); }
+.dashboard-grid .dg-scale > button:disabled { opacity: .35; cursor: default; }
+
+/* Tamaño del contenido (no del contenedor): --wz lo calcula la cuadrícula (fila adaptable × escala del widget) */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > * > ion-card > :not(ion-toolbar):not(ion-modal):not(ion-popover),
+.dashboard-grid .grid-stack-item-content ion-card.shell > .shell-body {
+  zoom: var(--wz, 1);
+}
+
+/* Mapa de planta (Leaflet, sin zoom): el mapa llena su caja en lugar de un alto mínimo fijo (sin scroll interno). */
+.dashboard-grid app-plant-map :is(.map-content, .map-container, .empty-state) {
+  min-height: 0;
+}
+.dashboard-grid app-plant-map .map-container {
+  min-height: 80px;
+}
+.dashboard-grid .apexcharts-legend { overflow: hidden !important; }

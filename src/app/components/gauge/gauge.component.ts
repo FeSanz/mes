@@ -1,8 +1,10 @@
-import { Component, Input, OnInit, EventEmitter, Output, ChangeDetectorRef, LOCALE_ID, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, Input, OnInit, EventEmitter, Output, ChangeDetectorRef, LOCALE_ID, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { trigger, style, transition, animate } from '@angular/animations';
 import { CommonModule } from '@angular/common';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { EndpointsService } from 'src/app/services/endpoints.service';
 import { ApiService } from 'src/app/services/api.service';
 import { addIcons } from 'ionicons';
@@ -30,9 +32,15 @@ export interface GaugeData {
   ]
 })
 export class GaugeComponent implements OnInit {
+  /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  private rt = inject(RealtimeService).scope(inject(DestroyRef));
+  /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
+  private dataSvc = inject(DashboardDataService);
 
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
   widgetData: any = {}
   private humiditySubject = new BehaviorSubject<number>(0);
   public currentValue$ = this.humiditySubject.asObservable();
@@ -58,7 +66,7 @@ export class GaugeComponent implements OnInit {
     this.GetSensorValue()
   }
   GetSensorValue() {
-    this.api.GetRequestRender('sensorData/' + this.widgetData.sensors[0].sensor_id, false).then((response: any) => {
+    this.dataSvc.latestOne(this.widgetData.sensors[0].sensor_id).then((response: any) => {
       const lastValue = response.items.data[0].value
       this.lastDate = response.items.data[0].time
       this.humiditySubject.next(lastValue);
@@ -67,14 +75,12 @@ export class GaugeComponent implements OnInit {
     })
   }
   startSubscriptions() {
-    this.ws.SuscribeById({sensor_id : this.widgetData.sensors[0].sensor_id}, "sensor", (response) => {
+    this.rt.clear();
+    this.rt.sensor(this.widgetData.sensors[0].sensor_id, (response) => {
       const lastValue = response.data.value
       this.lastDate = response.data.time
       this.humiditySubject.next(lastValue);
       this.updateCurrentColor();
-    }).then((ws) => {
-    }).catch(err => {
-      console.log(err);
     });
   }
   
@@ -85,9 +91,10 @@ export class GaugeComponent implements OnInit {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
     //console.log(this.copyWidgetData.widgetType);
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.widgetData.organization_id).then((response: any) => {
+    this.dataSvc.catalog(this.widgetData.organization_id).then((response: any) => {
       //console.log(response);
       this.machines = response.items
       this.isModalOpen = true;

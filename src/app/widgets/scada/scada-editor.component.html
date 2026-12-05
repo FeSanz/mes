@@ -1,0 +1,216 @@
+<div class="se">
+  <!-- Barra -->
+  <header class="se-bar">
+    <strong class="se-title">{{ title || 'Diagrama' }}</strong>
+    <div class="se-tools">
+      <button type="button" (click)="undo()" [disabled]="!past.length" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><ion-icon name="arrow-undo-outline"></ion-icon></button>
+      <button type="button" (click)="redo()" [disabled]="!future.length" title="Rehacer (Ctrl+Y)" aria-label="Rehacer"><ion-icon name="arrow-redo-outline"></ion-icon></button>
+      <span class="se-sep"></span>
+      <button type="button" (click)="copy()" [disabled]="!selNodes.length" title="Copiar (Ctrl+C)" aria-label="Copiar"><ion-icon name="copy-outline"></ion-icon></button>
+      <button type="button" (click)="paste()" [disabled]="!canPaste" title="Pegar (Ctrl+V)" aria-label="Pegar"><ion-icon name="clipboard-outline"></ion-icon></button>
+      <button type="button" (click)="rotate()" [disabled]="!selNodes.length" title="Girar (R)" aria-label="Girar"><ion-icon name="refresh-outline"></ion-icon></button>
+      <button type="button" (click)="flip()" [disabled]="!selNodes.length" title="Espejo (F)" aria-label="Espejo"><ion-icon name="swap-horizontal-outline"></ion-icon></button>
+      <button type="button" (click)="remove()" [disabled]="!sel.size" title="Eliminar (Supr)" aria-label="Eliminar"><ion-icon name="trash-outline"></ion-icon></button>
+      <span class="se-sep"></span>
+      <button type="button" (click)="toggleSnap()" [class.on]="snapOn" title="Imán a cuadrícula" aria-label="Imán a cuadrícula"><ion-icon name="grid-outline"></ion-icon></button>
+      <button type="button" (click)="toggleAnimate()" [class.on]="animate" title="Animar vista previa" aria-label="Animar"><ion-icon [name]="animate ? 'pause-outline' : 'play-outline'"></ion-icon></button>
+      <span class="se-sep"></span>
+      <button type="button" (click)="zoom(0.8)" title="Alejar (−)" aria-label="Alejar"><ion-icon name="remove-outline"></ion-icon></button>
+      <span class="se-pct">{{ view.s * 100 | number:'1.0-0' }}%</span>
+      <button type="button" (click)="zoom(1.25)" title="Acercar (+)" aria-label="Acercar"><ion-icon name="add-outline"></ion-icon></button>
+      <button type="button" (click)="fit()" title="Ajustar (0)" aria-label="Ajustar"><ion-icon name="contract-outline"></ion-icon></button>
+    </div>
+    <div class="se-actions">
+      <button type="button" class="se-btn" (click)="cancel()">Cancelar</button>
+      <button type="button" class="se-btn primary" (click)="save()">Aplicar</button>
+    </div>
+  </header>
+
+  <div class="se-main">
+    <!-- Paleta -->
+    <aside class="se-palette" aria-label="Símbolos">
+      <button type="button" *ngFor="let s of symbols" class="se-sym" draggable="true" (dragstart)="onPaletteDrag($event, s.kind)" (click)="addNode(s.kind)"
+        [title]="'Agregar ' + s.label">
+        <ion-icon [name]="s.icon"></ion-icon><span>{{ s.label }}</span>
+      </button>
+      <div class="se-pal-title">Plantillas</div>
+      <button type="button" *ngFor="let o of objects" class="se-sym se-obj" draggable="true" (dragstart)="onObjectDrag($event, o.id)" (click)="addObject(o)"
+        [title]="'Agregar ' + o.label">
+        <ion-icon [name]="o.icon"></ion-icon><span>{{ o.label }}</span>
+      </button>
+    </aside>
+
+    <!-- Lienzo -->
+    <div #stage class="se-stage" [class.panning]="drag?.kind === 'pan'" [class.linking]="drag?.kind === 'link'"
+      (wheel)="onWheel($event)" (pointerdown)="onDown($event)" (pointermove)="onMove($event)" (pointerup)="onUp($event)" (pointercancel)="onUp($event)"
+      (dragover)="onDragOver($event)" (drop)="onDrop($event)">
+      <svg class="se-svg scada-svg" [ngStyle]="themeVars">
+        <defs>
+          <pattern [attr.id]="uid + 'g'" [attr.width]="m.view.grid" [attr.height]="m.view.grid" patternUnits="userSpaceOnUse">
+            <circle [attr.cx]="0.9" [attr.cy]="0.9" r="0.9" class="se-dot"></circle>
+          </pattern>
+        </defs>
+        <g [attr.transform]="viewT">
+          <rect class="se-canvas" x="0" y="0" [attr.width]="m.view.w" [attr.height]="m.view.h" rx="6" [style.fill]="themeBg"></rect>
+          <rect *ngIf="snapOn" x="0" y="0" [attr.width]="m.view.w" [attr.height]="m.view.h" [attr.fill]="'url(#' + uid + 'g)'" pointer-events="none"></rect>
+
+          <g scadaDiagram [model]="m" [nodes]="states.nodes" [links]="states.links" [selected]="sel"></g>
+
+          <!-- Zonas para tomar los nodos -->
+          <rect *ngFor="let n of m.nodes; trackBy: byId" class="se-hit" [attr.data-hit]="n.id"
+            [attr.x]="box(n).x" [attr.y]="box(n).y" [attr.width]="box(n).w" [attr.height]="box(n).h"></rect>
+
+          <!-- Selección -->
+          <ng-container *ngFor="let n of selNodes; trackBy: byId">
+            <rect class="se-sel" [attr.x]="box(n).x - 4" [attr.y]="box(n).y - 4" [attr.width]="box(n).w + 8" [attr.height]="box(n).h + 8" rx="6"
+              [attr.stroke-width]="1.5 / view.s"></rect>
+            <rect *ngIf="sel.size === 1" class="se-handle" [attr.data-handle]="n.id"
+              [attr.x]="box(n).x + box(n).w + 4 - 6 / view.s" [attr.y]="box(n).y + box(n).h + 4 - 6 / view.s"
+              [attr.width]="12 / view.s" [attr.height]="12 / view.s" [attr.rx]="3 / view.s" [attr.stroke-width]="1.5 / view.s"></rect>
+          </ng-container>
+
+          <!-- Puertos -->
+          <ng-container *ngFor="let n of m.nodes; trackBy: byId">
+            <circle *ngFor="let p of ports(n); trackBy: byKey" class="se-port" [attr.data-port]="p.key"
+              [class.over]="$any(drag)?.over === p.key" [attr.cx]="p.pos[0]" [attr.cy]="p.pos[1]" [attr.r]="portR"></circle>
+          </ng-container>
+
+          <path *ngIf="rubber as r" class="se-rubber" [attr.d]="r" [attr.stroke-width]="2 / view.s"></path>
+          <rect *ngIf="marquee as q" class="se-marquee" [attr.x]="q.x" [attr.y]="q.y" [attr.width]="q.w" [attr.height]="q.h" [attr.stroke-width]="1 / view.s"></rect>
+        </g>
+      </svg>
+      <div class="se-empty" *ngIf="!m.nodes.length">
+        <ion-icon name="layers-outline"></ion-icon>
+        <span>Arrastra símbolos aquí</span>
+      </div>
+      <div class="se-hint">Une puertos <i></i> para crear tuberías · Shift + arrastrar: seleccionar área</div>
+    </div>
+
+    <!-- Propiedades -->
+    <aside class="se-props">
+      <!-- Nodo -->
+      <ng-container *ngIf="node as n">
+        <div class="se-head"><ion-icon [name]="nodeDef!.icon"></ion-icon><strong>{{ nodeDef!.label }}</strong><small>{{ n.id }}</small></div>
+        <label class="se-f"><span>Etiqueta</span>
+          <input type="text" [ngModel]="n.label || ''" (focus)="beginEdit()" (ngModelChange)="setNode('label', $event)" (change)="endEdit()"></label>
+        <div class="se-row">
+          <label class="se-f"><span>Color</span>
+            <input type="color" [ngModel]="n.color || nodeDef!.color" (ngModelChange)="setNodeNow('color', $event)"></label>
+          <label class="se-f"><span>Giro</span>
+            <select [ngModel]="n.rot" (ngModelChange)="setNodeNow('rot', $event)">
+              <option [ngValue]="0">0°</option><option [ngValue]="90">90°</option><option [ngValue]="180">180°</option><option [ngValue]="270">270°</option>
+            </select></label>
+          <label class="se-f se-flip" *ngIf="nodeDef!.ports.length"><span>Espejo</span>
+            <input type="checkbox" [ngModel]="!!n.flip" (ngModelChange)="setNodeNow('flip', $event || undefined)"></label>
+        </div>
+        <div class="se-f" *ngIf="n.kind === 'value'"><span>Forma</span>
+          <div class="se-seg">
+            <button type="button" *ngFor="let t of valueLooks" [class.on]="(n.look || '') === t.id" (click)="setNodeNow('look', t.id || undefined)">{{ t.label }}</button>
+          </div>
+        </div>
+        <div class="se-row se-row4">
+          <label class="se-f"><span>X</span><input type="number" [ngModel]="n.x" (focus)="beginEdit()" (ngModelChange)="setNode('x', $event)" (change)="endEdit()"></label>
+          <label class="se-f"><span>Y</span><input type="number" [ngModel]="n.y" (focus)="beginEdit()" (ngModelChange)="setNode('y', $event)" (change)="endEdit()"></label>
+          <label class="se-f"><span>Ancho</span><input type="number" [ngModel]="n.w" (focus)="beginEdit()" (ngModelChange)="setNode('w', $event)" (change)="endEdit()"></label>
+          <label class="se-f"><span>Alto</span><input type="number" [ngModel]="n.h" (focus)="beginEdit()" (ngModelChange)="setNode('h', $event)" (change)="endEdit()"></label>
+        </div>
+
+        <div class="se-bind" *ngFor="let prop of nodeDef!.props">
+          <div class="se-bind-title">{{ propLabels[prop] }}</div>
+          <select [ngModel]="str(bindOf(prop).sensor_id)" (ngModelChange)="setBindNow(prop, 'sensor_id', $event)" [attr.aria-label]="propLabels[prop] + ': sensor'">
+            <option value="">Sin sensor</option>
+            <option *ngFor="let o of optionsWith(bindOf(prop).sensor_id)" [value]="o.id">{{ o.label }}</option>
+          </select>
+          <ng-container *ngIf="bindOf(prop).sensor_id !== undefined">
+            <div class="se-row" *ngIf="prop === 'level' || prop === 'speed'">
+              <label class="se-f"><span>Mín.</span><input type="number" placeholder="0" [ngModel]="bindOf(prop).min" (focus)="beginEdit()" (ngModelChange)="setBind(prop, 'min', $event)" (change)="endEdit()"></label>
+              <label class="se-f"><span>Máx.</span><input type="number" placeholder="100" [ngModel]="bindOf(prop).max" (focus)="beginEdit()" (ngModelChange)="setBind(prop, 'max', $event)" (change)="endEdit()"></label>
+            </div>
+            <label class="se-f" *ngIf="prop === 'run' || prop === 'open'"><span>Activo si es mayor que</span>
+              <input type="number" placeholder="0" [ngModel]="bindOf(prop).above" (focus)="beginEdit()" (ngModelChange)="setBind(prop, 'above', $event)" (change)="endEdit()"></label>
+            <div class="se-row" *ngIf="prop === 'value'">
+              <label class="se-f"><span>Unidad</span><input type="text" [ngModel]="bindOf(prop).unit" (focus)="beginEdit()" (ngModelChange)="setBind(prop, 'unit', $event)" (change)="endEdit()"></label>
+              <label class="se-f"><span>Decimales</span><input type="number" min="0" max="4" placeholder="1" [ngModel]="bindOf(prop).decimals" (focus)="beginEdit()" (ngModelChange)="setBind(prop, 'decimals', $event)" (change)="endEdit()"></label>
+            </div>
+            <div class="se-row" *ngIf="prop === 'alarm'">
+              <label class="se-f"><span>Mayor que</span><input type="number" [ngModel]="bindOf(prop).above" (focus)="beginEdit()" (ngModelChange)="setBind(prop, 'above', $event)" (change)="endEdit()"></label>
+              <label class="se-f"><span>Menor que</span><input type="number" [ngModel]="bindOf(prop).below" (focus)="beginEdit()" (ngModelChange)="setBind(prop, 'below', $event)" (change)="endEdit()"></label>
+            </div>
+          </ng-container>
+        </div>
+        <div class="se-row se-btns">
+          <button type="button" class="se-btn" (click)="duplicate()"><ion-icon name="copy-outline"></ion-icon> Duplicar</button>
+          <button type="button" class="se-btn danger" (click)="remove()"><ion-icon name="trash-outline"></ion-icon> Eliminar</button>
+        </div>
+      </ng-container>
+
+      <!-- Tubería -->
+      <ng-container *ngIf="link as l">
+        <div class="se-head"><ion-icon name="git-commit-outline"></ion-icon><strong>Tubería</strong><small>{{ nodeName(l.from[0]) }} → {{ nodeName(l.to[0]) }}</small></div>
+        <div class="se-row">
+          <label class="se-f"><span>Color</span>
+            <input type="color" [ngModel]="l.color || '#94a3b8'" (ngModelChange)="setLinkNow('color', $event)"></label>
+          <label class="se-f"><span>Grosor</span>
+            <input type="number" min="4" max="30" [ngModel]="l.width || 10" (focus)="beginEdit()" (ngModelChange)="setLink('width', $event)" (change)="endEdit()"></label>
+        </div>
+        <div class="se-f"><span>Material</span>
+          <div class="se-mats">
+            <button type="button" *ngFor="let t of pipeMaterials" [class.on]="isMaterial(l, t)" (click)="setMaterial(t)" [title]="t.label">
+              <i [style.background]="t.color || 'var(--sc-pipe, #cbd5e1)'"></i>{{ t.label }}</button>
+          </div>
+        </div>
+        <div class="se-f"><span>Tipo</span>
+          <div class="se-seg">
+            <button type="button" *ngFor="let t of linkStyles" [class.on]="(l.style || '') === t.id" (click)="setLinkNow('style', t.id || undefined)">{{ t.label }}</button>
+          </div>
+        </div>
+        <div class="se-bind">
+          <div class="se-bind-title">Flujo</div>
+          <select [ngModel]="str(flowOf().sensor_id)" (ngModelChange)="setFlowNow('sensor_id', $event)" aria-label="Flujo: sensor">
+            <option value="">Sin sensor</option>
+            <option *ngFor="let o of optionsWith(flowOf().sensor_id)" [value]="o.id">{{ o.label }}</option>
+          </select>
+          <div class="se-row" *ngIf="flowOf().sensor_id !== undefined">
+            <label class="se-f"><span>Mín.</span><input type="number" placeholder="0" [ngModel]="flowOf().min" (focus)="beginEdit()" (ngModelChange)="setFlow('min', $event)" (change)="endEdit()"></label>
+            <label class="se-f"><span>Máx.</span><input type="number" placeholder="100" [ngModel]="flowOf().max" (focus)="beginEdit()" (ngModelChange)="setFlow('max', $event)" (change)="endEdit()"></label>
+          </div>
+          <label class="se-check" *ngIf="flowOf().sensor_id === undefined">
+            <input type="checkbox" [ngModel]="!!l.always" (ngModelChange)="setLinkNow('always', $event || undefined)"> Flujo siempre animado
+          </label>
+        </div>
+        <div class="se-row se-btns">
+          <button type="button" class="se-btn danger" (click)="remove()"><ion-icon name="trash-outline"></ion-icon> Eliminar</button>
+        </div>
+      </ng-container>
+
+      <!-- Varios -->
+      <ng-container *ngIf="sel.size > 1">
+        <div class="se-head"><ion-icon name="layers-outline"></ion-icon><strong>{{ sel.size }} elementos</strong></div>
+        <div class="se-row se-btns">
+          <button type="button" class="se-btn" (click)="duplicate()" [disabled]="!selNodes.length"><ion-icon name="copy-outline"></ion-icon> Duplicar</button>
+          <button type="button" class="se-btn danger" (click)="remove()"><ion-icon name="trash-outline"></ion-icon> Eliminar</button>
+        </div>
+      </ng-container>
+
+      <!-- Diagrama -->
+      <ng-container *ngIf="!sel.size">
+        <div class="se-head"><ion-icon name="scan-outline"></ion-icon><strong>Lienzo</strong></div>
+        <div class="se-f"><span>Estilo</span>
+          <div class="se-themes">
+            <button type="button" *ngFor="let t of themes" [class.on]="(m.theme || '') === t.id" (click)="setTheme(t.id)" [title]="t.label">
+              <b [style.background]="t.bg || 'var(--ion-background-color, #fff)'" [style.color]="t.line || 'currentColor'"><i [style.background]="t.pipe || 'currentColor'"></i></b>
+              <small>{{ t.label }}</small>
+            </button>
+          </div>
+        </div>
+        <div class="se-row">
+          <label class="se-f"><span>Ancho</span><input type="number" [ngModel]="m.view.w" (focus)="beginEdit()" (ngModelChange)="setView('w', $event)" (change)="endEdit()"></label>
+          <label class="se-f"><span>Alto</span><input type="number" [ngModel]="m.view.h" (focus)="beginEdit()" (ngModelChange)="setView('h', $event)" (change)="endEdit()"></label>
+        </div>
+        <label class="se-f"><span>Cuadrícula</span><input type="number" min="2" max="100" [ngModel]="m.view.grid" (focus)="beginEdit()" (ngModelChange)="setView('grid', $event)" (change)="endEdit()"></label>
+        <button type="button" class="se-btn wide" (click)="fitCanvas()" [disabled]="!m.nodes.length"><ion-icon name="scan-outline"></ion-icon> Ajustar al contenido</button>
+        <p class="se-note">{{ m.nodes.length }} símbolos · {{ m.links.length }} tuberías</p>
+      </ng-container>
+    </aside>
+  </div>
+</div>

@@ -1,370 +1,189 @@
-ion-select::part(label) {
-    color: var(--ion-color-secondary);
+/* =====================================================================
+   Histórico de datos: mismo lenguaje visual que Dispositivos y los
+   tableros (tarjetas 12px, barra con botones redondos, textos cortos).
+   ===================================================================== */
+ion-toolbar { padding-left: .5rem; }
+
+.tb-btn { --padding-start: 14px; --padding-end: 16px; height: 36px; margin: 0 4px; text-transform: none; letter-spacing: 0; font-weight: 600;
+  --color: var(--ion-text-color); --border-color: rgba(var(--ion-text-color-rgb, 0, 0, 0), .38); --border-width: 1px; }
+.tb-btn ion-icon { font-size: 20px; }
+@media (max-width: 576px) {
+  .tb-label { display: none; }
+  .tb-btn { --padding-start: 8px; --padding-end: 8px; }
+  .tb-btn ion-icon { margin: 0; }
 }
 
-.filter-bar {
-    --background: transparent;
-    padding: 10px;
+.org-pick {
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding-left: 12px; margin: 0 4px; border-radius: 18px;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .2);
+  ion-icon { color: var(--ion-color-medium); font-size: 16px; }
+  ::ng-deep .p-select { background: transparent; border: 0; box-shadow: none; min-width: 150px; max-width: 240px; }
+  ::ng-deep .p-select-label { padding: 6px 4px; font-weight: 600; }
+}
+@media (max-width: 576px) { .org-pick { ion-icon { display: none; } padding-left: 6px; ::ng-deep .p-select { min-width: 84px; max-width: 104px; } } ion-title { padding-inline: 6px; font-size: 1rem; } }
 
-    // Contenedor principal: permite saltos de línea
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end; // Alinea los elementos al pie para que coincidan visualmente
-    gap: 16px; // Espacio uniforme entre todos los elementos
-
-    ion-select {
-        flex: 1 1 200px; // Crece, se encoge, pero base de 200px
-        min-width: 180px;
-    }
-
-    .date-container {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 16px;
-        flex: 1 1 300px; // El contenedor de fechas necesita más espacio, por eso es 300px
-        align-items: flex-end;
-    }
-
-    .date-group {
-        display: flex;
-        flex-direction: column; // Label arriba, botón abajo
-        align-items: flex-start;
-        gap: 4px;
-        flex: 1 1 140px; // Se adaptan a 140px mínimo cada uno
-
-        ion-label {
-            font-size: 0.75rem;
-            color: var(--ion-color-secondary);
-            font-weight: 600;
-        }
-    }
+.page { padding: 12px 16px 40px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.spacer { flex: 1; }
+.muted { color: var(--ion-color-medium); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--ion-color-primary)); margin-right: 6px; flex-shrink: 0; }
+.count {
+  font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 10px; margin-left: 4px;
+  background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .15); color: var(--ion-color-primary);
+}
+.hx-card {
+  background: var(--ion-card-background, var(--ion-color-back-shade)); border-radius: 12px;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .1);
 }
 
-:host ::ng-deep {
-    .p-datatable {
-
-        // Fondo más suave que el negro puro
-        .p-datatable-thead>tr>th {
-            background: var(--ion-color-step-100);
-            color: var(--ion-color-step-800);
-            border-bottom: 2px solid var(--ion-color-primary);
-            padding: 12px 16px;
-        }
-
-        .p-datatable-tbody>tr {
-            background: var(--ion-color-back);
-            transition: background 0.2s;
-
-            &:hover {
-                background: var(--ion-color-step-50);
-            }
-
-            >td {
-                border-bottom: 1px solid var(--ion-color-step-150);
-                padding: 10px 16px;
-            }
-        }
-    }
-
-    // Paginador más limpio
-    .p-paginator {
-        background: transparent !important;
-
-        .p-paginator-page {
-            border-radius: 8px;
-
-            &.p-highlight {
-                background: var(--ion-color-primary) !important;
-            }
-        }
-    }
+/* ---- controles ---- */
+.hx-controls { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+.hx-sensors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.hx-add {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; cursor: pointer; font: inherit; font-size: .86rem; font-weight: 700;
+  border: 0; background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff);
+  ion-icon { font-size: 17px; }
+  .count { background: rgba(255, 255, 255, .25); color: inherit; }
+  &:disabled { opacity: .5; cursor: default; }
+}
+.hx-chip {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 4px 0 11px; border-radius: 17px; cursor: pointer; font: inherit; font-size: .84rem; font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 12%, transparent); color: var(--ion-text-color); max-width: 240px;
+  &.off { opacity: .5; border-style: dashed; .hx-chip-name { text-decoration: line-through; } }
+}
+.hx-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hx-chip-x { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; margin-left: 4px; color: var(--ion-color-medium); font-size: 15px; flex-shrink: 0;
+  &:hover { background: var(--ion-color-danger); color: #fff; } }
+.hx-hint { font-size: .86rem; color: var(--ion-color-medium); }
+.hx-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.hx-field {
+  display: flex; flex-direction: column; gap: 3px; min-width: 150px; flex: 0 1 190px;
+  > span { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ion-color-medium); padding-left: 2px; }
+  ion-select, input {
+    height: 38px; min-height: 38px; border-radius: 10px; padding: 0 10px; font: inherit; font-size: .9rem; font-weight: 600; width: 100%;
+    border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .22); background: var(--ion-background-color, #fff); color: var(--ion-text-color);
+    --padding-start: 0; --padding-end: 0;
+  }
+  input { outline: 0; color-scheme: light dark; &:focus { border-color: var(--ion-color-primary); } }
+}
+.hx-icon-btn {
+  width: 38px; height: 38px; border-radius: 10px; cursor: pointer; display: grid; place-items: center; font-size: 19px; flex-shrink: 0;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .22); background: transparent; color: var(--ion-text-color);
+  &:hover:not(:disabled) { border-color: var(--ion-color-primary); color: var(--ion-color-primary); }
+  ion-spinner { width: 18px; height: 18px; }
 }
 
-:host ::ng-deep {
-    .p-datatable {
+/* ---- resumen por sensor ---- */
+.hx-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+.hx-stat {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 12px 16px; text-align: left; font: inherit; color: var(--ion-text-color); cursor: pointer;
+  transition: transform .15s, box-shadow .15s, opacity .15s;
+  &::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--c); }
+  &:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(0, 0, 0, .14); }
+  &.off { opacity: .5; }
+}
+.hx-stat-head { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.hx-stat-icon { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; flex-shrink: 0;
+  background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.hx-stat-id { display: flex; flex-direction: column; min-width: 0; flex: 1;
+  strong { font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  span { font-size: .72rem; color: var(--ion-color-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.hx-stat-eye { color: var(--ion-color-medium); font-size: 16px; }
+.hx-stat-main { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.hx-stat-val { font-size: 1.55rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hx-stat-sub { font-size: .72rem; color: var(--ion-color-medium); }
+.hx-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 8px; border-top: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .12);
+  span { display: flex; flex-direction: column; font-size: .86rem; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  em { font-style: normal; font-size: .66rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ion-color-medium); } }
 
-        .p-datatable-thead>tr>th,
-        .p-datatable-tbody>tr>td {
-            padding: 4px 8px !important; // Ajusta estos valores (actualmente: 4px arriba/abajo, 8px lados)
-            line-height: 1; // Reduce el interlineado
-        }
-    }
+/* ---- gráfica ---- */
+.hx-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.hx-card-title { display: flex; flex-direction: column; flex: 1 1 180px; min-width: 0;
+  strong { font-size: .98rem; display: inline-flex; align-items: center; }
+  span { font-size: .76rem; color: var(--ion-color-medium); } }
+.hx-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 11px; background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .09);
+  button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+    font: inherit; font-size: .8rem; font-weight: 600; color: var(--ion-color-medium);
+    ion-icon { font-size: 16px; }
+    &.active { background: var(--ion-card-background, var(--ion-background-color, #fff)); color: var(--ion-color-primary); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); } } }
+.hx-toggle { display: inline-flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; border-radius: 11px; cursor: pointer; font: inherit; font-size: .8rem; font-weight: 600;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .22); background: transparent; color: var(--ion-color-medium);
+  ion-icon { font-size: 16px; }
+  &.active { border-color: var(--ion-color-primary); color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .1); } }
+.hx-chart-body { padding: 0 6px 6px; min-height: 300px; }
+.hx-split { display: flex; flex-direction: column; padding: 0 6px 8px; }
+.hx-split-item { position: relative; }
+.hx-split-name { position: absolute; left: 62px; top: 4px; z-index: 2; font-size: .76rem; font-weight: 700; pointer-events: none; }
+.hx-empty { text-align: center; padding: 28px 12px !important; color: var(--ion-color-medium); font-size: .9rem; }
+/* tooltip y menús de ApexCharts acordes al tema */
+:host ::ng-deep .apexcharts-tooltip { border-radius: 10px !important; box-shadow: 0 6px 20px rgba(0, 0, 0, .28) !important; }
+:host ::ng-deep .apexcharts-toolbar { z-index: 3; }
+
+/* ---- tabla ---- */
+.hx-table { overflow: hidden; padding-bottom: 4px; }
+.val-cell { font-variant-numeric: tabular-nums; font-weight: 600; }
+.hx-del { width: 30px; height: 30px; border-radius: 8px; border: 0; background: transparent; color: var(--ion-color-medium); cursor: pointer; display: inline-grid; place-items: center; font-size: 16px;
+  &:hover { background: rgba(var(--ion-color-danger-rgb, 235, 68, 90), .14); color: var(--ion-color-danger); } }
+:host ::ng-deep .hx-table .p-datatable-table-container { background: transparent; }
+:host ::ng-deep .hx-table th, :host ::ng-deep .hx-table td { white-space: nowrap; }
+
+.hx-none { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 70px 20px; color: var(--ion-color-medium);
+  > ion-icon { font-size: 46px; } }
+
+/* ---- selector de sensores ---- */
+.hx-pick-modal { --width: min(720px, 100%); --height: min(88vh, 820px); --border-radius: 14px; }
+.ed-head-title { display: inline-flex; align-items: center; gap: 8px; ion-icon { color: var(--ion-color-primary); font-size: 20px; } }
+.pk-content { --padding-start: 14px; --padding-end: 14px; --padding-top: 12px; --padding-bottom: 16px; }
+.hx-search {
+  display: flex; align-items: center; gap: 8px; padding: 0 12px; height: 40px; margin-bottom: 12px; border-radius: 20px;
+  border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .18); background: var(--ion-card-background, var(--ion-color-back-shade));
+  ion-icon { color: var(--ion-color-medium); font-size: 18px; flex-shrink: 0; }
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ion-text-color); font: inherit; font-size: .9rem; }
+  &:focus-within { border-color: var(--ion-color-primary); }
+}
+.pk-machine { border-radius: 12px; margin-bottom: 8px; border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .14);
+  background: var(--ion-card-background, rgba(var(--ion-text-color-rgb, 128, 128, 128), .03));
+  &.open .pk-chev { transform: rotate(180deg); } }
+.pk-machine-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 6px; cursor: pointer; min-width: 0;
+  strong { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+.pk-check { width: 34px; height: 34px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; font-size: 21px; color: var(--ion-color-medium); border-radius: 9px; flex-shrink: 0;
+  &.all { color: var(--ion-color-primary); } &.some { color: var(--ion-color-primary); opacity: .6; }
+  &:hover { background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .12); } }
+.pk-dev { color: var(--ion-color-primary); font-size: 18px; flex-shrink: 0; }
+.pk-chev { color: var(--ion-color-medium); transition: transform .15s; }
+.pk-sensors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; padding: 2px 10px 10px; }
+.pk-sensor { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; cursor: pointer; font: inherit; text-align: left; min-width: 0; color: var(--ion-text-color);
+  border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .16); background: transparent;
+  > ion-icon:first-child { font-size: 17px; color: var(--ion-color-primary); flex-shrink: 0; }
+  .pk-tick { display: none; color: var(--ion-color-primary); font-size: 17px; flex-shrink: 0; }
+  &.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .1); .pk-tick { display: block; } .pk-sensor-val { display: none; } }
+  &:hover { border-color: var(--ion-color-primary); } }
+.pk-sensor-name { flex: 1; min-width: 0; font-size: .86rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-sensor-val { font-size: .78rem; color: var(--ion-color-medium); font-variant-numeric: tabular-nums; }
+.ed-footer ion-button { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ed-save { --padding-start: 16px; --padding-end: 18px; height: 38px; --box-shadow: 0 3px 10px rgba(var(--ion-color-primary-rgb, 56, 128, 255), .35); }
+
+@media (max-width: 640px) {
+  .page { padding: 10px 10px 30px; gap: 10px; }
+  .hx-field { flex: 1 1 130px; min-width: 120px; }
+  .hx-stats { display: flex; overflow-x: auto; gap: 8px; scroll-snap-type: x proximity; padding-bottom: 2px; scrollbar-width: none; }
+  .hx-stats::-webkit-scrollbar { display: none; }
+  .hx-stat { flex: 0 0 62%; scroll-snap-align: start; }
+  .hx-sensors { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .hx-sensors::-webkit-scrollbar { display: none; }
+  .hx-add, .hx-chip { flex-shrink: 0; }
+  .hx-stat { padding: 10px 10px 10px 13px; }
+  .hx-stat-val { font-size: 1.25rem; }
+  .hx-seg button span, .hx-toggle span { display: none; }
+  .hx-chip { max-width: 160px; }
+}
+@media (min-width: 2200px) {
+  .hx-stats { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
 }
 
-.search-actions-container {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px;
-
-    .search-input {
-        flex-grow: 1;
-        padding: 12px;
-        border: 1px solid var(--ion-color-step-200);
-        border-radius: 8px;
-        background: var(--ion-color-step-50);
-    }
-
-    ion-button {
-        height: 44px;
-        width: 44px;
-        margin: 0;
-    }
+/* 2026-12-05: al deslizar la tabla, la columna fija (Fecha) tapa lo que pasa por debajo y marca su borde */
+:host ::ng-deep .hx-table .p-datatable-frozen-column {
+  background: var(--ion-background-color, #fff) !important;
+  box-shadow: 6px 0 8px -6px rgba(0, 0, 0, .35);
+  z-index: 2;
 }
-
-
-.setting-item {
-    --padding-start: 0;
-    --inner-padding-end: 0;
-    --min-height: 40px;
-    margin-bottom: 4px;
-    background: transparent;
-
-    &:last-child {
-        margin-bottom: 0;
-    }
-
-    ion-select,
-    ion-range,
-    ion-toggle {
-        width: 100%;
-        --padding-start: 4px;
-    }
-}
-
-.setting-select {
-    --color: var(--ion-color-secondary);
-    color: var(--ion-color-secondary);
-    font-size: 13px;
-}
-
-.setting-row {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-
-    &.setting-row--between {
-        justify-content: space-between;
-    }
-}
-
-.setting-label {
-    color: var(--ion-color-secondary);
-    font-size: 13px;
-    white-space: nowrap;
-}
-
-.setting-range {
-    --bar-background-active: var(--ion-color-secondary);
-    --knob-background: var(--ion-color-secondary);
-    padding-top: 0;
-    padding-bottom: 0;
-}
-
-.setting-toggle {
-    --color: var(--ion-color-secondary);
-    color: var(--ion-color-secondary);
-    --checked-color: var(--ion-color-secondary);
-    font-size: 13px;
-}
-
-.kpi-stack {
-    margin-bottom: 10px;
-}
-
-.kpi-card {
-    margin: 0 0 6px 0;
-    padding: 10px;
-    border-radius: 8px;
-    border-left: 4px solid var(--ion-color-primary);
-    background-color: var(--ion-color-back);
-    transition: box-shadow 0.15s ease;
-
-    &:last-child {
-        margin-bottom: 0;
-    }
-
-    &:hover {
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-    }
-
-    &.kpi-card--warning {
-        border-left-color: var(--ion-color-warning);
-    }
-
-    &.kpi-card--success {
-        border-left-color: var(--ion-color-success);
-    }
-}
-
-.kpi-label {
-    font-size: 10px;
-    text-transform: uppercase;
-    color: var(--ion-color-medium);
-    margin: 0 0 4px 0;
-}
-
-.kpi-value {
-    font-weight: bold;
-    margin: 2px 0 0 0;
-    color: var(--ion-color-dark);
-
-    &.kpi-value--stack {
-        font-size: 1.4rem;
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-    }
-
-    &.kpi-value--success {
-        font-size: 1.3rem;
-        color: var(--ion-color-success);
-    }
-}
-
-.kpi-subtext {
-    font-size: 0.75rem;
-    font-weight: normal;
-    color: var(--ion-color-medium);
-}
-
-.kpi-limits-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.85rem;
-    color: var(--ion-color-dark);
-}
-
-.chart-settings-panel {
-    background-color: var(--ion-color-back);
-    margin: 0;
-    border-radius: 8px;
-
-    ion-card-content {
-        padding-top: 0;
-    }
-
-    ion-list {
-        padding-top: 0;
-        padding-bottom: 0;
-    }
-}
-
-// En pantallas móviles colapsará abajo automáticamente gracias al sistema responsivo de grid.
-// El row estira ambas columnas a la misma altura; el panel de ajustes
-// y la tarjeta de la gráfica se reparten ese alto por igual.
-.details-row {
-    align-items: stretch;
-}
-
-.chart-col {
-    display: flex;
-
-    .chart-card {
-        flex: 1;
-        display: flex;
-        flex-direction: column;
-        margin: 0;
-
-        apx-chart {
-            flex: 1;
-            display: block;
-            width: 100%;
-            min-height: 0; // permite que el chart se achique dentro del flex sin desbordar
-        }
-    }
-}
-
-.side-col {
-    display: flex;
-    flex-direction: column;
-
-    .chart-settings-panel {
-        flex: 1;
-    }
-}
-
-@media (max-width: 991px) {
-    .chart-col,
-    .side-col {
-        display: block;
-    }
-
-    // En una sola columna la gráfica ya no hereda el alto por flex-stretch,
-    // así que necesita un alto propio para poder renderizarse (chart.height: '100%').
-    .chart-card {
-        height: 424px;
-    }
-
-    .chart-settings-panel {
-        flex: none;
-        margin-left: 0;
-        margin-top: 16px;
-    }
-}
-
-::ng-deep .opened {
-    background: var(--ion-color-back) !important;
-}
-
-::ng-deep .opened button {
-    color: var(--ion-color-dark) !important;
-}
-
-ion-datetime-button::part(native) {
-    background-color: var(--ion-color-medium);
-
-    /* Reducir el tamaño */
-    padding-top: 4px;
-    padding-bottom: 4px;
-    padding-inline: 8px;
-    /* Controla el espacio de los lados */
-    font-size: 0.85rem;
-    /* Hace la letra un poco más pequeña */
-    height: auto;
-    /* Permite que el botón se encoja al nuevo padding */
-}
-
-ion-toggle::part(label) {
-    color: var(--ion-color-secondary);
-}
-
-.cell-ellipsis {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.cell-dash {
-    color: var(--ion-color-medium);
-    font-style: italic;
-}
-
-.aggregated-info {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 4px;
-}
-
-.aggregated-badge {
-    font-size: 11px;
-}
-
-.aggregated-text {
-    font-size: 0.95rem;
-}
-
-.comment-cell {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    display: block;
-}
-
-.row-action-btn {
-    margin: 0;
-    --opacity: 0.5;
-}
+:host ::ng-deep .hx-table .p-datatable-table-container { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }

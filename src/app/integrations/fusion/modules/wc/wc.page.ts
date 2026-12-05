@@ -27,12 +27,14 @@ import { arrowForward, chevronDownOutline, closeOutline, cloudOutline, serverOut
 import { HeightTable } from "../../../../models/tables.prime";
 import { ToggleMenu } from 'src/app/models/design';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-wc',
   templateUrl: './wc.page.html',
   styleUrls: ['./wc.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, Button, FloatLabel, IconField, InputIcon, InputText, IonButton, IonButtons, IonIcon, IonMenuButton, PrimeTemplate, Select, TableModule]
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, Button, FloatLabel, IconField, InputIcon, InputText, IonButton, IonButtons, IonIcon, IonMenuButton, PrimeTemplate, Select, TableModule]
 })
 export class WcPage implements OnInit, AfterViewInit, OnDestroy {
 

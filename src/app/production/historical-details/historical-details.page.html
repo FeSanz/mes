@@ -8,343 +8,270 @@
       </ion-menu-button>
     </ion-buttons>
     <ion-title>Histórico de datos</ion-title>
-    <div slot="end" class="card-select flex flex-wrap justify-center items-end gap-4">
-      <p-floatlabel class="w-full md:w-56" variant="on">
+    <ion-buttons slot="end">
+      <div class="org-pick">
+        <ion-icon name="business-outline"></ion-icon>
         <p-select [(ngModel)]="organizationSelected" inputId="organization_select" name="orgSelection"
           [options]="userData.Company.Organizations" optionLabel="Name" [filter]="true" filterBy="Name"
-          placeholder="Seleccione una organización" [virtualScroll]="true" [virtualScrollItemSize]="38"
-          (onChange)="loadInitialData()" appendTo="body" />
-        <label for="organization_select">Organización</label> <!-- [closable]="!alerts.pd.loading"-->
-      </p-floatlabel>
-    </div>
+          placeholder="Organización" (onChange)="loadCatalog()" appendTo="body" ariaLabel="Organización" />
+      </div>
+      <ion-button fill="outline" shape="round" class="tb-btn" id="hx-export" [disabled]="!hasData" aria-label="Exportar">
+        <ion-icon name="download-outline" slot="start"></ion-icon>
+        <span class="tb-label">Exportar</span>
+      </ion-button>
+      <ion-popover trigger="hx-export" [dismissOnSelect]="true">
+        <ng-template>
+          <ion-list lines="none">
+            <ion-item button [detail]="false" (click)="exportExcel()">
+              <ion-icon slot="start" name="grid-outline" color="success"></ion-icon>Excel</ion-item>
+            <ion-item button [detail]="false" (click)="exportCsv()">
+              <ion-icon slot="start" name="document-text-outline" color="primary"></ion-icon>CSV</ion-item>
+            <ion-item button [detail]="false" (click)="exportPdf()">
+              <ion-icon slot="start" name="document-outline" color="danger"></ion-icon>PDF</ion-item>
+            <ion-item button [detail]="false" (click)="exportImage()">
+              <ion-icon slot="start" name="image-outline" color="tertiary"></ion-icon>Imagen</ion-item>
+          </ion-list>
+        </ng-template>
+      </ion-popover>
+    </ion-buttons>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
-  <ion-item class="filter-bar">
-    <ion-select label="Dispositivo:" label-placement="floating" [(ngModel)]="selectedMachine"
-      (ionChange)="onMachineChange()">
-      <ion-select-option *ngFor="let m of machines" [value]="m">{{ m.machine_name }}</ion-select-option>
-    </ion-select>
-
-    <ion-select label="Sensor:" label-placement="floating" [(ngModel)]="selectedSensor" (ionChange)="loadHistory()">
-      <ion-select-option *ngFor="let s of selectedMachine?.sensors" [value]="s.sensor_id">
-        {{ s.sensor_name }}
-      </ion-select-option>
-    </ion-select>
-
-    <ion-select label="Periodo:" label-placement="floating" [(ngModel)]="selectedPeriod" (ionChange)="onPeriodChange()">
-      <ion-select-option value="last_hour">Última hora</ion-select-option>
-      <ion-select-option value="today">Hoy</ion-select-option>
-      <ion-select-option value="yesterday">Ayer</ion-select-option>
-      <ion-select-option value="this_week">Esta semana (Lunes a hoy)</ion-select-option>
-      <ion-select-option value="last_7_days">Hace una semana (7 días atrás)</ion-select-option>
-      <ion-select-option value="this_month">Este mes (Día 1 a hoy)</ion-select-option>
-      <ion-select-option value="last_30_days">Hace 1 mes (30 días atrás)</ion-select-option>
-      <ion-select-option value="last_month_calendar">Mes pasado (Mes calendario)</ion-select-option>
-      <ion-select-option value="last_2_months">Hace 2 meses</ion-select-option>
-      <ion-select-option value="last_6_months">Hace 6 meses</ion-select-option>
-      <ion-select-option value="custom">Personalizado</ion-select-option>
-    </ion-select>
-
-    <ion-select label="Agrupar cada:" label-placement="floating" [(ngModel)]="groupByPeriod"
-      (ionChange)="loadHistory()">
-      <ion-select-option value="">Sin lapso (Todo)</ion-select-option>
-      <ion-select-option value="minute">1 minuto</ion-select-option>
-      <ion-select-option value="5_minutes">5 minutos</ion-select-option>
-      <ion-select-option value="15_minutes">15 minutos</ion-select-option>
-      <ion-select-option value="30_minutes">30 minutos</ion-select-option>
-      <ion-select-option value="hour">1 hora</ion-select-option>
-      <ion-select-option value="5_hours">5 horas</ion-select-option>
-      <ion-select-option value="day">1 día</ion-select-option>
-    </ion-select>
-
-    <ion-select label="Cálculo:" label-placement="floating" [(ngModel)]="selectedAggregation"
-      (ionChange)="loadHistory()" *ngIf="groupByPeriod && groupByPeriod !== ''">
-      <ion-select-option value="avg">Promedio</ion-select-option>
-      <ion-select-option value="max">Valor Máximo</ion-select-option>
-      <ion-select-option value="min">Valor Mínimo</ion-select-option>
-      <ion-select-option value="median">Mediana</ion-select-option>
-      <ion-select-option value="sum">Suma Total</ion-select-option>
-      <ion-select-option value="count">Conteo de muestras</ion-select-option>
-    </ion-select>
-
-    <div class="date-container" *ngIf="selectedPeriod === 'custom'">
-      <div class="date-group">
-        <ion-label>Desde</ion-label>
-        <ion-datetime-button datetime="start"></ion-datetime-button>
+<ion-content [fullscreen]="true">
+  <div class="page">
+    <!-- ================= Qué y cuándo ================= -->
+    <div class="hx-card hx-controls">
+      <div class="hx-sensors">
+        <button type="button" class="hx-add" (click)="openPicker()" [disabled]="loadingCatalog || !machines.length">
+          <ion-icon name="layers-outline"></ion-icon>Sensores<span class="count">{{ picked.length }}</span>
+        </button>
+        <button type="button" class="hx-chip" *ngFor="let p of picked; trackBy: trackPicked" [class.off]="p.hidden" [style.--c]="p.color"
+          (click)="toggleHidden(p)" [appCustomTooltip]="p.machine + (p.hidden ? ' · oculto' : '')">
+          <span class="dot"></span>
+          <span class="hx-chip-name">{{ p.name }}</span>
+          <span class="hx-chip-x" (click)="removePicked(p, $event)" role="button" aria-label="Quitar"><ion-icon name="close-outline"></ion-icon></span>
+        </button>
+        <span class="hx-hint" *ngIf="!picked.length && !loadingCatalog">{{ machines.length ? 'Elige sensores' : 'Sin dispositivos en esta organización' }}</span>
       </div>
-      <div class="date-group">
-        <ion-label color="primary">Hasta</ion-label>
-        <ion-datetime-button datetime="end"></ion-datetime-button>
+
+      <div class="hx-filters">
+        <label class="hx-field">
+          <span>Periodo</span>
+          <ion-select interface="popover" [(ngModel)]="period" (ionChange)="onPeriodChange()" aria-label="Periodo">
+            <ion-select-option *ngFor="let p of periods" [value]="p.value">{{ p.label }}</ion-select-option>
+          </ion-select>
+        </label>
+        <ng-container *ngIf="period === 'custom'">
+          <label class="hx-field">
+            <span>Desde</span>
+            <input type="datetime-local" [(ngModel)]="customStart" (change)="load()" [max]="customEnd" aria-label="Desde">
+          </label>
+          <label class="hx-field">
+            <span>Hasta</span>
+            <input type="datetime-local" [(ngModel)]="customEnd" (change)="load()" [min]="customStart" aria-label="Hasta">
+          </label>
+        </ng-container>
+        <label class="hx-field">
+          <span>Agrupar</span>
+          <ion-select interface="popover" [(ngModel)]="grouping" (ionChange)="load()" aria-label="Agrupar">
+            <ion-select-option *ngFor="let g of groupings" [value]="g.value">{{ g.label }}</ion-select-option>
+          </ion-select>
+        </label>
+        <label class="hx-field" *ngIf="usesAggregation">
+          <span>Cálculo</span>
+          <ion-select interface="popover" [(ngModel)]="aggregation" (ionChange)="load()" aria-label="Cálculo">
+            <ion-select-option *ngFor="let a of aggregations" [value]="a.value">{{ a.label }}</ion-select-option>
+          </ion-select>
+        </label>
+        <button type="button" class="hx-icon-btn" (click)="load()" [disabled]="loading" appCustomTooltip="Actualizar" aria-label="Actualizar">
+          <ion-spinner *ngIf="loading" name="crescent"></ion-spinner>
+          <ion-icon *ngIf="!loading" name="refresh-outline"></ion-icon>
+        </button>
       </div>
     </div>
 
-    <ion-modal #modalStart [keepContentsMounted]="true">
-      <ng-template>
-        <ion-datetime id="start" presentation="date-time" [(ngModel)]="startDate" locale="es-MX" hourCycle="h12"
-          show-default-buttons="true" cancel-text="Cancelar" done-text="Confirmar"
-          (ionChange)="onDateChange(modalStart)">
-        </ion-datetime>
-      </ng-template>
-    </ion-modal>
-
-    <ion-modal #modalEnd [keepContentsMounted]="true">
-      <ng-template>
-        <ion-datetime id="end" presentation="date-time" [(ngModel)]="endDate" locale="es-MX" hourCycle="h12"
-          show-default-buttons="true" cancel-text="Cancelar" done-text="Confirmar"
-          (ionChange)="onDateChange(modalEnd)">
-        </ion-datetime>
-      </ng-template>
-    </ion-modal>
-
-    <ion-buttons>
-      <ion-button (click)="loadHistory()" appCustomTooltip="Refrescar">
-        <ion-icon slot="icon-only" name="refresh-outline" color="secondary"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-item>
-  <ion-grid fixed="false" class="ion-no-padding">
-    <ion-row class="details-row" [style.minHeight.px]="alturaGrafica">
-      <ion-col size="12" size-lg="10" class="chart-col">
-        <ion-card class="chart-card">
-          <apx-chart [series]="chartOptions.series" [chart]="chartOptions.chart" [dataLabels]="chartOptions.dataLabels"
-            [markers]="chartOptions.markers" [title]="chartOptions.title" [fill]="chartOptions.fill"
-            [theme]="chartOptions.theme" [noData]="chartOptions.noData" [yaxis]="chartOptions.yaxis"
-            [xaxis]="chartOptions.xaxis" [tooltip]="chartOptions.tooltip" [stroke]="chartOptions.stroke"
-            [grid]="chartOptions.grid" [colors]="chartOptions.colors">
-          </apx-chart>
-        </ion-card>
-      </ion-col>
-
-      <ion-col size="12" size-lg="2" class="side-col">
-
-        <div class="kpi-stack">
-
-          <ion-card class="kpi-card">
-            <ion-card-subtitle class="kpi-label">
-              Total de muestras
-            </ion-card-subtitle>
-            <ion-card-title class="kpi-value kpi-value--stack">
-              {{ summaryMetrics.totalRecords }}
-
-              <span class="kpi-subtext">
-                Desde {{ summaryMetrics.firstDate | date:'HH:mm a dd/MM/YYYY' }} hasta {{ summaryMetrics.lastDate |
-                date:'HH:mm a dd/MM/YYYY' }}
-              </span>
-            </ion-card-title>
-          </ion-card>
-          <ion-card class="kpi-card kpi-card--warning">
-            <ion-card-subtitle class="kpi-label">
-              Límites Detectados
-            </ion-card-subtitle>
-            <div class="kpi-limits-row">
-              <span appCustomTooltip="{{summaryMetrics.maxValueDate | date:'HH:mm a dd/MM/YYYY'}}">🔺 Max: <strong>{{
-                  summaryMetrics.maxValue }}</strong></span>
-              <span appCustomTooltip="{{summaryMetrics.minValueDate | date:'HH:mm a dd/MM/YYYY'}}">🔻 Min: <strong>{{
-                  summaryMetrics.minValue }}</strong></span>
-            </div>
-          </ion-card>
-          <ion-card class="kpi-card kpi-card--success">
-            <ion-card-subtitle class="kpi-label">
-              Promedio Total
-            </ion-card-subtitle>
-            <ion-card-title class="kpi-value kpi-value--success">
-              {{ summaryMetrics.avgValue }}
-            </ion-card-title>
-          </ion-card>
+    <!-- ================= Resumen por sensor ================= -->
+    <div class="hx-stats" *ngIf="picked.length">
+      <button type="button" class="hx-card hx-stat" *ngFor="let p of picked; trackBy: trackPicked" [class.off]="p.hidden" [style.--c]="p.color"
+        (click)="toggleHidden(p)" [attr.aria-pressed]="!p.hidden">
+        <div class="hx-stat-head">
+          <span class="hx-stat-icon"><ion-icon [name]="p.icon"></ion-icon></span>
+          <div class="hx-stat-id">
+            <strong>{{ p.name }}</strong>
+            <span>{{ p.machine }}</span>
+          </div>
+          <ion-icon class="hx-stat-eye" name="eye-off-outline" *ngIf="p.hidden"></ion-icon>
         </div>
+        <div class="hx-stat-main">
+          <span class="hx-stat-val">{{ fmt(p.stats?.last) }}</span>
+          <span class="hx-stat-sub">último · {{ (p.stats?.count || 0) | number }} lecturas</span>
+        </div>
+        <div class="hx-stat-row">
+          <span><em>Mín</em>{{ fmt(p.stats?.min) }}</span>
+          <span><em>Prom</em>{{ fmt(p.stats?.avg) }}</span>
+          <span><em>Máx</em>{{ fmt(p.stats?.max) }}</span>
+        </div>
+      </button>
+    </div>
 
-        <ion-card class="chart-settings-panel">
-          <ion-card-content>
-            <ion-list lines="none">
+    <!-- ================= Gráfica ================= -->
+    <div class="hx-card hx-chart" *ngIf="picked.length">
+      <div class="hx-card-head">
+        <div class="hx-card-title">
+          <strong>{{ periodLabel }}</strong>
+          <span>{{ groupingText() }}</span>
+        </div>
+        <div class="hx-seg" role="group" aria-label="Vista">
+          <button type="button" [class.active]="view === 'together'" (click)="setView('together')" appCustomTooltip="Todas en una gráfica">
+            <ion-icon name="analytics-outline"></ion-icon><span>Juntas</span></button>
+          <button type="button" [class.active]="view === 'split'" (click)="setView('split')" appCustomTooltip="Una gráfica por sensor">
+            <ion-icon name="reorder-four-outline"></ion-icon><span>Separadas</span></button>
+        </div>
+        <div class="hx-seg" role="group" aria-label="Tipo de gráfica">
+          <button type="button" *ngFor="let k of chartKinds" [class.active]="chartKind === k.value" (click)="setChartKind(k.value)"
+            [appCustomTooltip]="k.label" [attr.aria-label]="k.label"><ion-icon [name]="k.icon"></ion-icon></button>
+        </div>
+        <button type="button" class="hx-toggle" *ngIf="view === 'together' && picked.length > 1" [class.active]="ownAxes" (click)="toggleAxes()"
+          appCustomTooltip="Una escala por sensor (para valores muy distintos)" [attr.aria-pressed]="ownAxes">
+          <ion-icon name="swap-vertical-outline"></ion-icon><span>Escalas propias</span>
+        </button>
+      </div>
 
-              <ion-item class="setting-item">
-                <ion-select label="Tipo de gráfico" label-placement="start" [(ngModel)]="chartOptions.chart.type"
-                  (ionChange)="updateChartSettings()" class="setting-select">
-                  <ion-select-option value="line">Línea</ion-select-option>
-                  <ion-select-option value="bar">Barras</ion-select-option>
-                  <ion-select-option value="area">Área</ion-select-option>
-                </ion-select>
-              </ion-item>
+      <div class="hx-chart-body" *ngIf="view === 'together' && mainChart as o">
+        <apx-chart [series]="o.series" [chart]="o.chart" [colors]="o.colors" [stroke]="o.stroke" [fill]="o.fill" [dataLabels]="o.dataLabels"
+          [markers]="o.markers" [grid]="o.grid" [xaxis]="o.xaxis" [yaxis]="o.yaxis" [tooltip]="o.tooltip" [legend]="o.legend"
+          [theme]="o.theme" [plotOptions]="o.plotOptions" [noData]="o.noData"></apx-chart>
+      </div>
+      <div class="hx-split" *ngIf="view === 'split'">
+        <div class="hx-split-item" *ngFor="let c of splitCharts; trackBy: trackChart">
+          <span class="hx-split-name" [style.color]="c.options.colors[0]">{{ c.options.series[0].name }}</span>
+          <apx-chart [series]="c.options.series" [chart]="c.options.chart" [colors]="c.options.colors" [stroke]="c.options.stroke" [fill]="c.options.fill"
+            [dataLabels]="c.options.dataLabels" [markers]="c.options.markers" [grid]="c.options.grid" [xaxis]="c.options.xaxis" [yaxis]="c.options.yaxis"
+            [tooltip]="c.options.tooltip" [legend]="c.options.legend" [theme]="c.options.theme" [plotOptions]="c.options.plotOptions"
+            [noData]="c.options.noData"></apx-chart>
+        </div>
+        <div class="hx-empty" *ngIf="!splitCharts.length">Todos los sensores están ocultos</div>
+      </div>
+    </div>
 
-              <ion-item class="setting-item" *ngIf="chartOptions.chart.type !== 'bar'">
-                <ion-select label="Curvatura" label-placement="start" [(ngModel)]="chartOptions.stroke.curve"
-                  (ionChange)="updateChartSettings()" class="setting-select">
-                  <ion-select-option value="smooth">Suave</ion-select-option>
-                  <ion-select-option value="straight">Recta</ion-select-option>
-                  <ion-select-option value="stepline">Escalón</ion-select-option>
-                </ion-select>
-              </ion-item>
+    <!-- ================= Tabla ================= -->
+    <div class="hx-card hx-table" *ngIf="picked.length">
+      <div class="hx-card-head">
+        <div class="hx-card-title">
+          <strong>{{ tableRaw ? 'Lecturas' : 'Lapsos' }} <span class="count">{{ tableRows.length | number }}</span></strong>
+          <span *ngIf="truncated">Se muestran las {{ 5000 | number }} más recientes por sensor</span>
+        </div>
+      </div>
 
-              <ion-item class="setting-item">
-                <div class="setting-row">
-                  <ion-label class="setting-label">
-                    Grosor
-                  </ion-label>
-                  <ion-range min="1" max="10" step="1" [(ngModel)]="chartOptions.stroke.width"
-                    (ionChange)="updateChartSettings()" class="setting-range">
-                  </ion-range>
-                </div>
-              </ion-item>
+      <!-- Una fila por lectura -->
+      <p-table *ngIf="tableRaw" [value]="tableRows" [paginator]="true" [rows]="25" [rowsPerPageOptions]="[25, 50, 100, 250]" styleClass="p-datatable-sm"
+        [scrollable]="true" sortField="t" [sortOrder]="-1">
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="t" style="min-width: 150px;">Fecha <p-sortIcon field="t"></p-sortIcon></th>
+            <th pSortableColumn="sensor">Sensor <p-sortIcon field="sensor"></p-sortIcon></th>
+            <th pSortableColumn="machine">Dispositivo <p-sortIcon field="machine"></p-sortIcon></th>
+            <th pSortableColumn="value" class="ion-text-end">Valor <p-sortIcon field="value"></p-sortIcon></th>
+            <th>Comentario</th>
+            <th style="width: 48px;" *ngIf="canDelete"></th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-r>
+          <tr>
+            <td>{{ r.t | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td><span class="dot" [style.background]="r.color"></span>{{ r.sensor }}</td>
+            <td class="muted">{{ r.machine }}</td>
+            <td class="ion-text-end val-cell">{{ fmt(r.value) }}</td>
+            <td class="muted">{{ r.comment || '—' }}</td>
+            <td *ngIf="canDelete" class="ion-text-center">
+              <button type="button" class="hx-del" *ngIf="r.id" (click)="deleteReading(r)" appCustomTooltip="Eliminar" aria-label="Eliminar lectura">
+                <ion-icon name="trash-outline"></ion-icon></button>
+            </td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="canDelete ? 6 : 5" class="hx-empty">Sin lecturas en este periodo</td></tr></ng-template>
+      </p-table>
 
-              <ion-item class="setting-item">
-                <div class="setting-row">
-                  <ion-label class="setting-label">
-                    Alto
-                  </ion-label>
-                  <ion-range min="250" max="700" step="10" [(ngModel)]="alturaGrafica"
-                    (ionChange)="updateChartHeight()" class="setting-range">
-                  </ion-range>
-                </div>
-              </ion-item>
+      <!-- Una fila por lapso, una columna por sensor -->
+      <p-table *ngIf="!tableRaw" [value]="tableRows" [paginator]="true" [rows]="25" [rowsPerPageOptions]="[25, 50, 100, 250]" styleClass="p-datatable-sm"
+        [scrollable]="true" sortField="t" [sortOrder]="-1">
+        <ng-template pTemplate="header">
+          <tr>
+            <th pSortableColumn="t" pFrozenColumn style="min-width: 150px;">Fecha <p-sortIcon field="t"></p-sortIcon></th>
+            <th *ngFor="let c of tableCols" [pSortableColumn]="c.field" class="ion-text-end" style="min-width: 130px;">
+              <span class="dot" [style.background]="c.color"></span>{{ c.header }} <p-sortIcon [field]="c.field"></p-sortIcon>
+            </th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-r>
+          <tr>
+            <td pFrozenColumn>{{ r.t | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td *ngFor="let c of tableCols" class="ion-text-end val-cell">{{ fmt(r[c.field]) }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td [attr.colspan]="tableCols.length + 1" class="hx-empty">Sin datos en este periodo</td></tr></ng-template>
+      </p-table>
+    </div>
 
-              <ion-item class="setting-item">
-                <div class="setting-row setting-row--between">
-                  <ion-label class="setting-label">
-                    Color
-                  </ion-label>
-                  <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
-                    [(ngModel)]="chartOptions.colors[0]" (change)="updateChartSettings()">
-                  </ngx-colors>
-                </div>
-              </ion-item>
-
-              <ion-item class="setting-item">
-                <ion-toggle [(ngModel)]="mostrarPuntos" (ionChange)="toggleMarkers()" color="secondary"
-                  class="setting-toggle">
-                  Mostrar puntos
-                </ion-toggle>
-              </ion-item>
-
-              <ion-item class="setting-item">
-                <ion-toggle [(ngModel)]="mostrarGrid" (ionChange)="toggleGrid()" color="secondary"
-                  class="setting-toggle">
-                  Mostrar cuadrícula
-                </ion-toggle>
-              </ion-item>
-
-              <ion-item class="setting-item" *ngIf="chartOptions.chart.type !== 'line'">
-                <ion-toggle [(ngModel)]="rellenoDegradado" (ionChange)="toggleGradientFill()" color="secondary"
-                  class="setting-toggle">
-                  Relleno degradado
-                </ion-toggle>
-              </ion-item>
-
-              <ion-item class="setting-item">
-                <ion-toggle [(ngModel)]="animacionesActivas" (ionChange)="toggleAnimations()" color="secondary"
-                  class="setting-toggle">
-                  Animaciones
-                </ion-toggle>
-              </ion-item>
-
-              <ion-item class="setting-item">
-                <ion-toggle [(ngModel)]="tooltipOscuro" (ionChange)="toggleTooltipTheme()" color="secondary"
-                  class="setting-toggle">
-                  Tooltip oscuro
-                </ion-toggle>
-              </ion-item>
-
-            </ion-list>
-          </ion-card-content>
-        </ion-card>
-
-      </ion-col>
-
-    </ion-row>
-  </ion-grid>
-  <div class="search-actions-container">
-    <input pInputText type="text" (input)="dt.filterGlobal($any($event.target).value, 'contains')"
-      placeholder="Buscar valor o id" class="search-input" />
-
-    <ion-buttons id="popover-button">
-      <ion-button>
-        <ion-icon slot="icon-only" name="ellipsis-vertical-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-    <ion-popover trigger="popover-button" [dismissOnSelect]="true">
-      <ng-template>
-        <ion-content>
-          <ion-list>
-            <ion-item button (click)="exportarExcel()" [disabled]="historyData.length < 1">
-              <ion-icon slot="start" name="document-text-outline" color="success"></ion-icon>
-              <ion-label>Exportar a Excel</ion-label>
-            </ion-item>
-            <ion-item button (click)="exportarPDF()" [disabled]="historyData.length < 1">
-              <ion-icon slot="start" name="document-outline" color="danger"></ion-icon>
-              <ion-label>Exportar a PDF</ion-label>
-            </ion-item>
-            <ion-item button (click)="sendEmail()" disabled>
-              <ion-icon slot="start" name="mail-outline" color="secondary"></ion-icon>
-              <ion-label>Enviar por correo</ion-label>
-            </ion-item>
-          </ion-list>
-        </ion-content>
-      </ng-template>
-    </ion-popover>
+    <div class="hx-none" *ngIf="!picked.length && !loadingCatalog">
+      <ion-icon name="analytics-outline"></ion-icon>
+      <span>{{ machines.length ? 'Elige uno o varios sensores' : 'Esta organización no tiene dispositivos con sensores' }}</span>
+      <ion-button *ngIf="machines.length" shape="round" (click)="openPicker()"><ion-icon name="layers-outline" slot="start"></ion-icon>Elegir sensores</ion-button>
+    </div>
   </div>
 
-  <p-table #dt [value]="historyData" [paginator]="true" [rows]="15" [rowsPerPageOptions]="[5, 10, 15, 20, 50, 100]"
-    styleClass="p-datatable-sm" [globalFilterFields]="['sensor_data_id', 'date_time', 'value', 'comment']"
-    [style]="{'width': '100%', 'table-layout': 'fixed'}"> <ng-template pTemplate="header">
-      <tr>
-        <th pSortableColumn="sensor_data_id" style="width: 10%;" class="ion-text-start">
-          ID <p-sortIcon field="sensor_data_id"></p-sortIcon>
-        </th>
-
-        <th pSortableColumn="date_time" style="width: 25%;" class="ion-text-center">
-          Fecha / Periodo <p-sortIcon field="date_time"></p-sortIcon>
-        </th>
-
-        <th pSortableColumn="value" style="width: 15%;" class="ion-text-center">
-          Valor <p-sortIcon field="value"></p-sortIcon>
-        </th>
-
-        <th class="ion-text-center" style="width: 40%;">
-          Detalle / Comentario
-        </th>
-
-        <th style="width: 10%;" class="ion-text-center">
-          Acción
-        </th>
-      </tr>
+  <!-- ================= Selector de sensores ================= -->
+  <ion-modal [isOpen]="picker.open" (ionModalWillDismiss)="picker.open = false" [focusTrap]="false" class="hx-pick-modal">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title><span class="ed-head-title"><ion-icon name="layers-outline"></ion-icon>Sensores <span class="count">{{ picker.ids.size }}/{{ maxSensors }}</span></span></ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="picker.open = false" aria-label="Cerrar"><ion-icon name="close-outline" slot="icon-only"></ion-icon></ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="pk-content">
+        <div class="hx-search">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="search" placeholder="Buscar dispositivo o sensor" [(ngModel)]="picker.search" aria-label="Buscar" />
+        </div>
+        <div class="pk-machine" *ngFor="let m of pickerMachines; trackBy: trackMachine" [class.open]="isMachineOpen(m)">
+          <div class="pk-machine-head" (click)="toggleMachineOpen(m.machine_id)">
+            <button type="button" class="pk-check" [ngClass]="machineState(m)" (click)="toggleMachine(m, $event)"
+              [appCustomTooltip]="machineState(m) === 'all' ? 'Quitar todos' : 'Todo el dispositivo'" aria-label="Todo el dispositivo">
+              <ion-icon [name]="machineState(m) === 'none' ? 'square-outline' : 'checkbox-outline'"></ion-icon>
+            </button>
+            <ion-icon class="pk-dev" [name]="m.machine_icon || 'hardware-chip-outline'"></ion-icon>
+            <strong>{{ m.machine_name }}</strong>
+            <span class="count">{{ m.sensors.length }}</span>
+            <span class="spacer"></span>
+            <ion-icon class="pk-chev" name="chevron-down-outline"></ion-icon>
+          </div>
+          <div class="pk-sensors" *ngIf="isMachineOpen(m)">
+            <button type="button" class="pk-sensor" *ngFor="let s of m.sensors" [class.on]="picker.ids.has(s.sensor_id)" (click)="toggleSensor(s.sensor_id)">
+              <ion-icon [name]="s.sensor_icon || 'pulse-outline'" [style.color]="s.sensor_color || null"></ion-icon>
+              <span class="pk-sensor-name">{{ s.sensor_name || s.sensor_var }}</span>
+              <span class="pk-sensor-val">{{ fmt(s.last_value) }}</span>
+              <ion-icon class="pk-tick" name="checkmark"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <div class="hx-empty" *ngIf="!pickerMachines.length">Sin resultados</div>
+      </ion-content>
+      <ion-footer class="ed-footer">
+        <ion-toolbar>
+          <ion-buttons slot="start">
+            <ion-button color="medium" (click)="picker.ids.clear()" [disabled]="!picker.ids.size">Quitar todos</ion-button>
+          </ion-buttons>
+          <ion-buttons slot="end">
+            <ion-button fill="solid" color="primary" shape="round" class="ed-save" (click)="applyPicker()">
+              <ion-icon name="checkmark" slot="start"></ion-icon>Ver {{ picker.ids.size }} {{ picker.ids.size === 1 ? 'sensor' : 'sensores' }}
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-footer>
     </ng-template>
-
-    <ng-template pTemplate="body" let-item>
-      <tr>
-        <td class="ion-text-start cell-ellipsis">
-          <span *ngIf="item.sensor_data_id">{{ item.sensor_data_id }}</span>
-          <span *ngIf="!item.sensor_data_id" class="cell-dash">-</span>
-        </td>
-
-        <td class="ion-text-center">
-          {{ item.date_time | date:'HH:mm a dd/MM/YYYY' }}
-        </td>
-
-        <td class="ion-text-center">
-          <strong>{{ item.value }}</strong>
-        </td>
-
-        <td class="ion-text-center">
-          <span *ngIf="!item.sensor_data_id" class="aggregated-info">
-            <ion-badge color="secondary" mode="ios" class="aggregated-badge">{{selectedAggregation}}</ion-badge>
-            <span class="aggregated-text">Lapso de: <strong>{{ item.date_time | date:'HH:mm a' }}</strong> a
-              <strong>{{ item.date_time_end | date:'HH:mm a dd/MM/YYYY' }}</strong></span>
-          </span>
-
-          <span *ngIf="item.sensor_data_id" class="comment-cell">
-            {{ item.comment || '-' }}
-          </span>
-        </td>
-
-        <td class="ion-text-center">
-          <ion-button fill="clear" [color]="item.sensor_data_id ? 'danger' : 'medium'"
-            (click)="item.sensor_data_id ? deleteData(item) : null" class="row-action-btn"
-            [appCustomTooltip]="item.sensor_data_id ? 'Eliminar registro' : 'Los datos agrupados no se pueden eliminar'">
-            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-          </ion-button>
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+  </ion-modal>
 </ion-content>

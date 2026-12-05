@@ -40,17 +40,20 @@ export const routes: Routes = [
   {
     path: 'monitoring/:groupId',
     loadComponent: () => import('./production/monitoring/monitoring.page').then(m => m.MonitoringPage),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: { perm: ['dashboards', 'view'], dashboardParam: 'groupId' }
   },
   {
     path: 'devices',
     loadComponent: () => import('./production/devices/devices.page').then(m => m.DevicesPage),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: { perm: ['devices', 'view'] }
   },
   {
     path: 'settings/users',
     loadComponent: () => import('./settings/users/users.page').then(m => m.UsersPage),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: { perm: ['users', 'view'] }
   },
   {
     path: 'test',
@@ -60,6 +63,10 @@ export const routes: Routes = [
   {
     path: 'login',
     loadComponent: () => import('./login/login.page').then(m => m.LoginPage)
+  },
+  {
+    path: 'reset-password/:token', // enlace del correo: crear o cambiar la contraseña (sin sesión)
+    loadComponent: () => import('./reset-password/reset-password.page').then(m => m.ResetPasswordPage)
   },
   {
     path: 'settings/user',
@@ -74,12 +81,19 @@ export const routes: Routes = [
   {
     path: 'alerts',
     loadComponent: () => import('./integrations/modules/alerts/alerts.page').then(m => m.AlertsPage),
+    canActivate: [AuthGuard],
+    data: { perm: ['events', 'view'] }
+  },
+  {
+    path: 'events',
+    loadComponent: () => import('./integrations/modules/events/events.page').then(m => m.EventsPage),
     canActivate: [AuthGuard]
   },
   {
     path: 'failures',
     loadComponent: () => import('./integrations/modules/failures/failures.page').then(m => m.FailuresPage),
-    canActivate: [AuthGuard]
+    canActivate: [AuthGuard],
+    data: { perm: ['maintenance', 'view'] }
   },
   {
     path: 'machines',
@@ -112,7 +126,9 @@ export const routes: Routes = [
   },
   {
     path: 'kpis',
-    loadComponent: () => import('./integrations/modules/kpis/kpis.page').then(m => m.KpisPage)
+    loadComponent: () => import('./integrations/modules/kpis/kpis.page').then(m => m.KpisPage),
+    canActivate: [AuthGuard],
+    data: { perm: ['maintenance', 'view'] }
   },
   {
     path: 'grid-data',
@@ -147,12 +163,20 @@ export const routes: Routes = [
     loadComponent: () => import('./settings/registros/work-orders/work-orders.page').then( m => m.WorkOrdersPage)
   },
   {
-    path: 'settings',
-    loadComponent: () => import('./settings/settings/settings.page').then( m => m.SettingsPage)
+    path: 'settings', // la pantalla Ajustes se quitó (2026-12-04): sus interruptores viven en Perfil
+    redirectTo: 'settings/user', pathMatch: 'full'
+  },
+  {
+    path: 'api-docs',
+    loadComponent: () => import('./settings/api-docs/api-docs.page').then(m => m.ApiDocsPage),
+    canActivate: [AuthGuard],
+    data: { perm: ['api', 'view'] }
   },
   {
     path: 'historical-details',
-    loadComponent: () => import('./production/historical-details/historical-details.page').then( m => m.HistoricalDetailsPage)
+    loadComponent: () => import('./production/historical-details/historical-details.page').then( m => m.HistoricalDetailsPage),
+    canActivate: [AuthGuard],
+    data: { perm: ['history', 'view'] }
   },
   {
     path: 'movil',

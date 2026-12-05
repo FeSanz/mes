@@ -13,12 +13,14 @@ import {
   globeOutline, alarmOutline, clipboardOutline, menuOutline, eyeOutline } from 'ionicons/icons';
 import { ToggleMenu } from 'src/app/models/design';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-grid-data',
   templateUrl: './grid-data.page.html',
   styleUrls: ['./grid-data.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonIcon, IonButton, IonCard, IonGrid, IonRow, IonCol]
 })
 export class GridDataPage implements OnInit {

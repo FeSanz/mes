@@ -1,0 +1,188 @@
+<ion-header [translucent]="true" style="box-shadow: none !important;">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button autoHide="false">
+        <ion-button size="large" (click)="ToggleMenu()"><ion-icon name="menu-outline" slot="icon-only"></ion-icon></ion-button>
+      </ion-menu-button>
+    </ion-buttons>
+    <ion-title>API para equipos</ion-title>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="ad" *ngIf="allowed; else denied">
+    <!-- Lateral: máquina de los ejemplos + índice (fijo en pantallas grandes) -->
+    <aside class="ad-side">
+      <section class="ad-card ad-pick">
+        <label>
+          <span>Dispositivo de los ejemplos</span>
+          <select [(ngModel)]="machineId">
+            <option *ngIf="!machines.length" value="">Sin dispositivos con token</option>
+            <option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }} · ID {{ m.machine_id }}</option>
+          </select>
+        </label>
+        <div class="ad-token">
+          <span>Token</span>
+          <code>{{ shownToken }}</code>
+          <button type="button" (click)="showToken = !showToken" [title]="showToken ? 'Ocultar' : 'Mostrar'"
+            [attr.aria-label]="showToken ? 'Ocultar token' : 'Mostrar token'">
+            <ion-icon [name]="showToken ? 'eye-off-outline' : 'eye-outline'"></ion-icon></button>
+          <button type="button" (click)="copy('tk', token)" title="Copiar" aria-label="Copiar token">
+            <ion-icon [name]="copied === 'tk' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+        </div>
+        <p class="ad-vars" *ngIf="machine"><span>Variables</span><code *ngFor="let v of vars">{{ v }}</code></p>
+      </section>
+
+      <!-- Guía completa en Markdown: para pegarla a un agente de IA o guardarla con el firmware -->
+      <section class="ad-card ad-ai">
+        <div class="ad-ai-head"><ion-icon name="sparkles-outline"></ion-icon><b>Guía para IA</b></div>
+        <label class="ad-check"><input type="checkbox" [(ngModel)]="aiWithToken"> Incluir el token</label>
+        <div class="ad-ai-btns">
+          <button type="button" (click)="copyGuide()"><ion-icon [name]="copied === 'ai' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'ai' ? 'Copiada' : 'Copiar' }}</button>
+          <button type="button" (click)="downloadGuide()"><ion-icon name="download-outline"></ion-icon>.md</button>
+        </div>
+      </section>
+
+      <nav class="ad-nav" aria-label="Secciones">
+        <button type="button" *ngFor="let s of sections" (click)="go(s.id)">
+          <ion-icon [name]="s.icon" aria-hidden="true"></ion-icon><span>{{ s.l }}</span>
+        </button>
+      </nav>
+    </aside>
+
+    <div class="ad-main">
+      <!-- Autorización -->
+      <section class="ad-card" id="ad-auth">
+        <h2><span class="ad-ico c-auth"><ion-icon name="key-outline"></ion-icon></span>Autorización</h2>
+        <div class="ad-tw">
+          <table class="ad-table">
+            <tr><th>Canal</th><th>Dónde va el token del dispositivo</th></tr>
+            <tr><td>HTTP</td><td>En el cuerpo JSON: <code>"token"</code>. Sin cabeceras de autorización.</td></tr>
+            <tr><td>MQTT</td><td>Como <b>usuario</b> al conectar (contraseña vacía).</td></tr>
+          </table>
+        </div>
+        <p class="ad-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>El token está en Dispositivos. Solo deja escribir en los sensores de ese dispositivo y recibir sus comandos.</span></p>
+      </section>
+
+      <!-- HTTP -->
+      <section class="ad-card" id="ad-http">
+        <h2><span class="ad-ico c-http"><ion-icon name="globe-outline"></ion-icon></span>Enviar por HTTP</h2>
+        <p class="ad-base"><span>Base</span><code>{{ apiBase }}</code></p>
+
+        <div class="ad-eps">
+          <div class="ad-ep">
+            <div class="ad-ep-head"><b class="m post">POST</b><code>/sensorData</code><span>Un valor</span></div>
+            <div class="ad-code">
+              <div class="ad-code-bar"><span>JSON</span>
+                <button type="button" (click)="copyBody('1')" aria-label="Copiar cuerpo">
+                  <ion-icon [name]="copied === 'b1' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'b1' ? 'Copiado' : 'Copiar' }}</button></div>
+              <pre>{{ body1Shown }}</pre>
+            </div>
+            <div class="ad-tw">
+              <table class="ad-table small">
+                <tr><th>Campo</th><th>Tipo</th><th></th></tr>
+                <tr><td><code>token</code></td><td>texto</td><td><span class="tag req">Obligatorio</span></td></tr>
+                <tr><td><code>sensor_var</code></td><td>texto</td><td><span class="tag req">Obligatorio</span> Variable del sensor de esa máquina.</td></tr>
+                <tr><td><code>value</code></td><td>número</td><td><span class="tag req">Obligatorio</span></td></tr>
+                <tr><td><code>comment</code></td><td>texto</td><td><span class="tag opt">Opcional</span></td></tr>
+              </table>
+            </div>
+            <p class="ad-res"><span class="st ok">201</span><code>{{ '{' }} "errorsExistFlag": false {{ '}' }}</code></p>
+            <p class="ad-res"><span><span class="st warn">400</span>faltan campos</span><span><span class="st warn">404</span>token o variable no existen</span></p>
+          </div>
+
+          <div class="ad-ep">
+            <div class="ad-ep-head"><b class="m post">POST</b><code>/sensorsData</code><span>Varios valores</span></div>
+            <div class="ad-code">
+              <div class="ad-code-bar"><span>JSON</span>
+                <button type="button" (click)="copyBody('n')" aria-label="Copiar cuerpo">
+                  <ion-icon [name]="copied === 'bn' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'bn' ? 'Copiado' : 'Copiar' }}</button></div>
+              <pre>{{ bodyNShown }}</pre>
+            </div>
+            <div class="ad-tw">
+              <table class="ad-table small">
+                <tr><th>Campo</th><th>Tipo</th><th></th></tr>
+                <tr><td><code>token</code></td><td>texto</td><td><span class="tag req">Obligatorio</span></td></tr>
+                <tr><td><code>items[]</code></td><td>lista</td><td><span class="tag req">Obligatorio</span> <code>sensor_var</code>, <code>value</code> y <code>comment</code> opcional.</td></tr>
+              </table>
+            </div>
+            <p class="ad-res"><span class="st ok">200</span>con <code>items: [{{ '{' }} sensor_var, status {{ '}' }}]</code></p>
+            <p class="ad-res">Una variable nueva crea el sensor.</p>
+            <p class="ad-res"><span class="st warn">404</span>token no existe</p>
+          </div>
+        </div>
+
+        <h3>Ejemplo</h3>
+        <div class="ad-langs" role="tablist">
+          <button type="button" role="tab" *ngFor="let l of langs" [class.on]="lang === l.v" [attr.aria-selected]="lang === l.v" (click)="lang = l.v">{{ l.l }}</button>
+        </div>
+        <div class="ad-code">
+          <div class="ad-code-bar"><span>{{ langLabel('http') }}</span>
+            <button type="button" (click)="copyExample('http')" aria-label="Copiar ejemplo">
+              <ion-icon [name]="copied === 'http' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'http' ? 'Copiado' : 'Copiar' }}</button></div>
+          <pre>{{ example('http', shownToken) }}</pre>
+        </div>
+      </section>
+
+      <!-- MQTT -->
+      <section class="ad-card" id="ad-mqtt">
+        <h2><span class="ad-ico c-mqtt"><ion-icon name="radio-outline"></ion-icon></span>Enviar por MQTT</h2>
+        <div class="ad-tw">
+          <table class="ad-table">
+            <tr><th>Conexión</th><th>Dirección</th></tr>
+            <tr><td>WebSocket <span class="tag ok">recomendado en la nube</span></td><td><code>{{ wsUrl }}</code> · subprotocolo <code>mqtt</code></td></tr>
+            <tr><td>TCP</td><td><code>{{ tcpHost }}:1883</code> (solo en servidor propio o red local)</td></tr>
+            <tr><td>Usuario</td><td>Token del dispositivo (contraseña vacía)</td></tr>
+          </table>
+        </div>
+        <div class="ad-tw">
+          <table class="ad-table">
+            <tr><th>Topic</th><th>Cuerpo</th></tr>
+            <tr><td><code>sensores/{{ var1 }}/data</code></td><td><code>{{ mqttPayload }}</code></td></tr>
+            <tr><td><code>sensores/batch/&lt;id&gt;</code></td><td><code>{{ mqttBatch }}</code></td></tr>
+          </table>
+        </div>
+        <h3>Ejemplo</h3>
+        <div class="ad-langs" role="tablist">
+          <button type="button" role="tab" *ngFor="let l of langs" [class.on]="lang === l.v" [attr.aria-selected]="lang === l.v" (click)="lang = l.v">{{ l.v === 'curl' ? 'Mosquitto' : l.l }}</button>
+        </div>
+        <div class="ad-code">
+          <div class="ad-code-bar"><span>{{ langLabel('mqtt') }}</span>
+            <button type="button" (click)="copyExample('mqtt')" aria-label="Copiar ejemplo">
+              <ion-icon [name]="copied === 'mqtt' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'mqtt' ? 'Copiado' : 'Copiar' }}</button></div>
+          <pre>{{ example('mqtt', shownToken) }}</pre>
+        </div>
+      </section>
+
+      <!-- Comandos -->
+      <section class="ad-card" id="ad-cmd">
+        <h2><span class="ad-ico c-cmd"><ion-icon name="git-pull-request-outline"></ion-icon></span>Recibir comandos</h2>
+        <p>Los widgets Interruptor, Botón y Deslizador mandan comandos al dispositivo.</p>
+        <ol class="ad-steps">
+          <li>Conecta por MQTT con el token.</li>
+          <li>Suscríbete a <code>comandos/{{ machineIdNum }}/#</code> (o <code>comandos/{{ machineIdNum }}/{{ var1 }}</code>).</li>
+          <li>Llega: <code>{{ cmdPayload }}</code></li>
+          <li>Aplica el valor y <b>repórtalo</b> como dato normal del mismo sensor: el widget marca <i>Confirmado</i>.</li>
+        </ol>
+        <p class="ad-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>Un dispositivo no puede escuchar comandos de otro ni publicar en <code>comandos/</code>.</span></p>
+      </section>
+
+      <!-- Errores -->
+      <section class="ad-card" id="ad-err">
+        <h2><span class="ad-ico c-err"><ion-icon name="alert-circle-outline"></ion-icon></span>Errores</h2>
+        <div class="ad-tw">
+          <table class="ad-table small">
+            <tr><th>Código</th><th>Significado</th></tr>
+            <tr *ngFor="let e of errors"><td><span class="st" [ngClass]="e.k">{{ e.c }}</span></td><td>{{ e.t }}</td></tr>
+          </table>
+        </div>
+        <p class="ad-note"><ion-icon name="information-circle-outline"></ion-icon><span>Todas las respuestas traen <code>errorsExistFlag</code> y <code>message</code>.</span></p>
+      </section>
+    </div>
+  </div>
+
+  <ng-template #denied>
+    <div class="ad-denied">Sin permiso.</div>
+  </ng-template>
+</ion-content>

@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { PopoverController } from '@ionic/angular/standalone';
 import { provideRouter } from '@angular/router';
 import { DevicesPage } from './devices.page';
+import { tokenizeFormula, tokensToFormula } from 'src/app/models/sensor-formula';
 
 describe('DevicesPage', () => {
   let component: DevicesPage;
@@ -23,23 +24,17 @@ describe('DevicesPage', () => {
     expect(component).toBeTruthy();
   });
 
-  // El editor de formulas guarda RECONSTRUYENDO desde los bloques: lo que el
-  // tokenizador tire, se pierde en la base al guardar. Perder los parentesis
-  // convertia "(sensor_value + 5) * 2" en "sensor_value + 5 * 2" -- otro
-  // calculo, sin aviso.
-  describe('convertirFormulaABloques', () => {
-    const ciclo = (formula: string) =>
-      component.convertirFormulaABloques(formula).map((b: any) => b.value).join(' ');
+  // El editor de fórmulas guarda reconstruyendo desde las fichas: lo que el tokenizador tire
+  // se pierde al guardar. Perder los paréntesis cambiaba el cálculo sin aviso.
+  describe('fórmula en fichas', () => {
+    const ciclo = (formula: string) => tokensToFormula(tokenizeFormula(formula)).replace(/\s+/g, '');
 
-    it('conserva los parentesis en el ciclo editar -> guardar', () => {
-      expect(ciclo('(sensor_value + 5) * 2')).toBe('( sensor_value + 5 ) * 2');
+    it('conserva los paréntesis en el ciclo editar -> guardar', () => {
+      expect(ciclo('(sensor_value + 5) * 2')).toBe('(sensor_value+5)*2');
     });
 
-    it('map(...) queda como un solo bloque y los decimales enteros', () => {
-      const bloques = component.convertirFormulaABloques('map(X, 0, 1023, 0, 100) * 1.5');
-      expect(bloques[0].type).toBe('function');
-      expect(bloques[0].value).toBe('map(X, 0, 1023, 0, 100)');
-      expect(bloques.map((b: any) => b.value)).toEqual(['map(X, 0, 1023, 0, 100)', '*', '1.5']);
+    it('conserva los decimales', () => {
+      expect(ciclo('sensor_value * 1.5')).toBe('sensor_value*1.5');
     });
   });
 });

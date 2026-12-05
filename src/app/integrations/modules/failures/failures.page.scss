@@ -1,17 +1,51 @@
-ion-select::part(label) {
-  color: var(--ion-color-primary);
+// Fallas (rediseño 2026-12-05). Lista simple; colores del tema.
+ion-content { --background: var(--ion-color-back, var(--ion-background-color)); }
+
+.fl, .fl-form {
+  --fl-text: rgba(var(--ion-text-color-rgb, 15, 23, 42), .92);
+  --fl-muted: rgba(var(--ion-text-color-rgb, 15, 23, 42), .6);
+  --fl-line: rgba(var(--ion-text-color-rgb, 15, 23, 42), .12);
+  --fl-soft: rgba(var(--ion-text-color-rgb, 15, 23, 42), .06);
+  --fl-card: var(--ion-color-card, var(--ion-card-background, #fff));
+  color: var(--fl-text);
+  font-size: clamp(13px, .25vw + 10.5px, 16px);
+}
+.fl { padding: clamp(10px, 1.2vw, 24px); display: flex; flex-direction: column; gap: clamp(10px, 1vw, 18px); }
+.fl-msg { margin: 2em 0; text-align: center; color: var(--fl-muted); }
+
+.fl-bar { display: flex; flex-wrap: wrap; gap: .7em 1em; align-items: center; background: var(--fl-card); border: 1px solid var(--fl-line); border-radius: 14px; padding: .8em 1em; }
+.fl-search { display: inline-flex; align-items: center; gap: .4em; height: 2.5em; padding: 0 .7em; border-radius: 10px; border: 1px solid var(--fl-line); background: var(--ion-background-color, #fff);
+  flex: 1 1 200px; max-width: 340px; color: var(--fl-muted); min-width: 0;
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fl-text); font: inherit; }
+}
+.fl-chips { display: flex; gap: .4em; flex-wrap: wrap; flex: 1 1 auto;
+  button { display: inline-flex; align-items: center; gap: .45em; height: 2.1em; padding: 0 .85em; border-radius: 999px; border: 1px solid var(--fl-line); background: transparent; color: var(--fl-text); font: inherit; font-size: .86em; cursor: pointer; white-space: nowrap;
+    i { width: .55em; height: .55em; border-radius: 50%; }
+    &.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .13); color: var(--ion-color-primary); font-weight: 600; } }
+}
+.fl-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4em; height: 2.5em; padding: 0 1.1em; border-radius: 10px; border: 1px solid var(--fl-line); background: transparent; color: var(--fl-text); font: inherit; font-size: .92em; font-weight: 600; cursor: pointer; white-space: nowrap;
+  &.main { background: var(--ion-color-primary); border-color: transparent; color: var(--ion-color-primary-contrast, #fff); font-weight: 700; }
+  &:disabled { opacity: .5; cursor: default; }
 }
 
-ion-toggle::part(label) {
-  color: var(--ion-color-primary);
+.fl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: .6em; }
+.fl-item { --c: #94a3b8; display: flex; align-items: center; gap: .4em; padding: .6em .7em .6em .9em; background: var(--fl-card); border: 1px solid var(--fl-line); border-left: 4px solid var(--c); border-radius: 12px; min-width: 0; }
+.fl-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .15em;
+  b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small { display: flex; align-items: center; gap: .5em; color: var(--fl-muted); font-size: .8em; }
+}
+.fl-tag { padding: .05em .55em; border-radius: 999px; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
+.fl-ico { flex: none; width: 2.2em; height: 2.2em; border: 0; border-radius: 50%; background: transparent; color: var(--fl-muted); font-size: 1em; cursor: pointer; display: grid; place-items: center;
+  &:hover { background: var(--fl-soft); color: var(--fl-text); }
+  &.bad:hover { color: var(--ion-color-danger); }
 }
 
-ion-input::part(label) {
-  color: var(--ion-color-primary);
+.fl-form { display: flex; flex-direction: column; gap: 1em; padding: 1.1em 1.2em; background: var(--fl-card);
+  header { display: flex; align-items: center; b { flex: 1; font-size: 1.15em; } }
+  footer { display: flex; justify-content: flex-end; gap: .5em; margin-top: .3em; }
 }
-
-p-datepicker {
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
+.fl-field { display: flex; flex-direction: column; gap: .4em;
+  > span { font-size: .78em; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--fl-muted); }
+  input { height: 2.6em; padding: 0 .8em; border-radius: 10px; border: 1px solid var(--fl-line); background: var(--ion-background-color, #fff); color: var(--fl-text); font: inherit; }
 }
+@media (max-width: 700px) { .fl-search { max-width: none; flex-basis: 100%; } .fl-btn.main { margin-left: auto; } }

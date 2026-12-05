@@ -43,6 +43,8 @@ import {
 } from "ionicons/icons";
 import {addIcons} from "ionicons";
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 
 @Component({
   selector: 'app-production',
@@ -50,7 +52,7 @@ import {addIcons} from "ionicons";
   styleUrls: ['./production.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton, IonCard, IonCol, IonGrid, IonRow, Button, IconField, InputIcon, InputText, PrimeTemplate, TableModule,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton, IonCard, IonCol, IonGrid, IonRow, Button, IconField, InputIcon, InputText, PrimeTemplate, TableModule,
     Tag, ProgressBar, Slider, FloatLabel, Select, IonButton, IonIcon]
 })
 export class ProductionPage implements OnInit, AfterViewInit, OnDestroy  {

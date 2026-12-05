@@ -26,12 +26,14 @@ import { ToggleMenu } from 'src/app/models/design';
 
 import { closeOutline, cloudOutline, chevronDownOutline, arrowForward, trash, serverOutline, menuOutline } from 'ionicons/icons';
 
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+
 @Component({
   selector: 'app-resources',
   templateUrl: './resources.page.html',
   styleUrls: ['./resources.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
+  imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon,
     TableModule, ButtonModule, InputTextModule, IconFieldModule, InputIconModule, TagModule, DropdownModule,
     MultiSelectModule, Select, FloatLabel]

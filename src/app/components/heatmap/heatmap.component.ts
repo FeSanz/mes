@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ViewChild, Input, OnChanges, SimpleChanges, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ViewChild, Input, OnChanges, SimpleChanges, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, inject, DestroyRef } from '@angular/core';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonText, IonCard, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonPopover, IonList, IonItem, IonFab, IonFabButton, IonItemOption, IonItemOptions, IonItemSliding,
   IonSelect, IonSelectOption, IonModal, IonInput, IonDatetime, IonDatetimeButton, IonToggle, IonRange
@@ -9,6 +9,8 @@ import { FormsModule } from '@angular/forms';
 import { NgxColorsModule } from 'ngx-colors';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { ApiService } from 'src/app/services/api.service';
 import { ellipsisVertical, moveOutline, pencilOutline, trashOutline, checkmark } from 'ionicons/icons';
 import { addIcons } from 'ionicons';
@@ -41,12 +43,20 @@ export type ChartOptions = {
     IonHeader, IonTitle, IonSelect, IonSelectOption, IonModal, CdkDragHandle, IonDatetime, IonDatetimeButton, IonToggle],
 })
 export class HeatmapComponent implements OnInit {
+  /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  private rt = inject(RealtimeService).scope(inject(DestroyRef));
+  /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
+  private dataSvc = inject(DashboardDataService);
   @ViewChild("heatmapChart", { static: false }) chart: ChartComponent | undefined;
   widgetData: any = {}
   @Input() data: HeatmapData = {};
   @Input() refreshData: boolean = false;
+  /** Fase 3: dentro de la cuadrícula 2D la gráfica ocupa todo el alto de su celda (si no, 350 px como siempre). */
+  @Input() fillHeight = false;
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
   public chartOptions: ChartOptions;
   title = "Heatmap"
   copyWidgetData: any = {}
@@ -56,7 +66,7 @@ export class HeatmapComponent implements OnInit {
   customStartDate = '2025-07-10T13:34:49';
   customEndDate = '2025-07-10T13:34:49';
   isPaused = false;
-  nowDate = ''
+  nowDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19); // nunca vacío: ion-datetime avisa si [max] es ''
   constructor(
     private api: ApiService,
     private ws: WebSocketService,
@@ -122,6 +132,7 @@ export class HeatmapComponent implements OnInit {
 
   }
   ngOnInit() {
+    if (this.fillHeight && this.chartOptions?.chart) (this.chartOptions.chart as any).height = '100%';
     this.initializeConfig();
   }
   initializeConfig() {
@@ -160,9 +171,7 @@ export class HeatmapComponent implements OnInit {
     const sensors = this.widgetData.sensors;
     const sensorIDsString = sensors.map((sensor: any) => sensor.sensor_id).join(',');
     try {
-      const response: any = await this.api.GetRequestRender(
-        `sensorsDataHM/?sensors=${sensorIDsString}&start=${startStr}&end=${endStr}&aggregation=${this.widgetData.aggregation}`, false
-      );
+      const response: any = await this.dataSvc.heatmap(sensorIDsString.split(','), startStr, endStr, this.widgetData.aggregation);
       const series = this.generateHeatmapMatrix(response.items[0].data);
       this.chartOptions.series = series
       this.startSubscriptions()
@@ -223,14 +232,12 @@ export class HeatmapComponent implements OnInit {
   }
 
   startSubscriptions() {
-    this.ws.SuscribeById({ sensor_id: this.widgetData.sensors[0].sensor_id }, "sensor", (response) => {
+    this.rt.clear();
+    this.rt.sensor(this.widgetData.sensors[0].sensor_id, (response) => {
       this.updateHeatmapWithNewData(response.data.value, response.data.time)
       //this.lastDate = response.data.time
       //this.updateHeatmapSafe({ value: lastValue, time: response.data.time });
       this.adjustColorScale();
-    }).then((ws) => {
-    }).catch(err => {
-      console.log(err);
     });
   }
   updateHeatmapWithNewData(newValue: string, newTime: string) {
@@ -537,8 +544,9 @@ export class HeatmapComponent implements OnInit {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.widgetData.organization_id).then((response: any) => {
+    this.dataSvc.catalog(this.widgetData.organization_id).then((response: any) => {
       this.machines = response.items
       this.isModalOpen = true;
       //this.copyWidgetData.machine = response.data[0].MachineId + ""

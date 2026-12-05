@@ -19,8 +19,18 @@ import { LOCALE_ID } from '@angular/core';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es';
 import { register } from 'swiper/element/bundle';
+import { registerSensorIcons } from './app/models/sensor-icons';
 
 register();
+
+// Táctil: los globos de las gráficas se quitan al soltar el dedo y al abrir el menú (2026-12-05)
+const hideChartTips = () => document.querySelectorAll('.apexcharts-active').forEach(e => {
+  if (/apexcharts-(tooltip|xaxistooltip|yaxistooltip|xcrosshairs|ycrosshairs)/.test(String((e as any).className?.baseVal ?? e.className))) e.classList.remove('apexcharts-active');
+});
+document.addEventListener('touchend', () => setTimeout(hideChartTips, 60), { passive: true });
+document.addEventListener('touchcancel', () => setTimeout(hideChartTips, 60), { passive: true });
+document.addEventListener('ionWillOpen', hideChartTips);
+registerSensorIcons(); // iconos de sensores (Ionicons + propios mes-*) disponibles en toda la app
 
 registerLocaleData(localeEs, 'es');
 

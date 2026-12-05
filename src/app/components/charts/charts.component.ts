@@ -1,5 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef, AfterViewInit, ElementRef, NgZone, HostBinding } from '@angular/core';
+import { observeSize } from 'src/app/widgets/size-observer';
+import { ChartNavigatorComponent } from 'src/app/widgets/chart-navigator/chart-navigator.component';
+import { NavRange, extent } from 'src/app/widgets/chart-navigator/chart-navigator';
 import { NgModel } from '@angular/forms';
 import {
   IonCard, IonCardHeader, IonText, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonItemOption, IonItemOptions,
@@ -10,6 +13,8 @@ import { NgxColorsModule } from 'ngx-colors';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from 'src/app/services/api.service';
 import { WebSocketService } from 'src/app/services/web-socket.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { DashboardDataService, CHART_MAX_POINTS } from 'src/app/services/dashboard-data.service';
 import { EndpointsService } from 'src/app/services/endpoints.service';
 import { addIcons } from 'ionicons';
 import { copyOutline, duplicateOutline, ellipsisVertical, moveOutline, pencilOutline, trashOutline } from 'ionicons/icons';
@@ -30,8 +35,21 @@ export type ChartOptions = {
   dataLabels: ApexDataLabels;
   legend: ApexLegend,
   annotations: ApexAnnotations; // <--- Agrégala aquí
+  fill?: any;
+  markers?: any;
+  grid?: any;
 };
 
+/** Etiqueta corta del eje Y: 1250000 → 1.3M, 15300 → 15.3k, 150.00 → 150, 0.50 → 0.5. */
+export function compactAxis(v: number): string {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '';
+  const n = Number(v), a = Math.abs(n);
+  if (a >= 1e6) return +(n / 1e6).toFixed(1) + 'M';
+  if (a >= 1e4) return +(n / 1e3).toFixed(1) + 'k';
+  return String(+n.toFixed(a < 10 ? 2 : a < 100 ? 1 : 0));
+}
+
+import { chartLook, seriesColor } from 'src/app/widgets/chart-style';
 @Component({
   selector: 'app-charts',
   templateUrl: './charts.component.html',
@@ -39,15 +57,24 @@ export type ChartOptions = {
   standalone: true,
   imports: [FormsModule, CommonModule, NgApexchartsModule, NgxColorsModule, IonText, IonCard, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonAccordion, IonAccordionGroup,
     IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonInput, IonItemOption, IonItemOptions, IonItemSliding,
-    IonHeader, IonTitle, IonSelect, IonSelectOption, IonModal, CdkDragHandle, IonDatetime, IonDatetimeButton, IonToggle],
+    IonHeader, IonTitle, IonSelect, IonSelectOption, IonModal, CdkDragHandle, IonDatetime, IonDatetimeButton, IonToggle, ChartNavigatorComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
-export class ChartsComponent implements OnInit {
+export class ChartsComponent implements OnInit, AfterViewInit {
+  /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  private rt = inject(RealtimeService).scope(inject(DestroyRef));
+  /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
+  private dataSvc = inject(DashboardDataService);
   @ViewChild("splineChart", { static: false }) chart: ChartComponent | undefined;
   @Input() data: SplineData = {};
   @Input() refreshData: boolean = false;
+  /** Fase 3: dentro de la cuadrícula 2D la gráfica ocupa todo el alto de su celda (si no, 350 px como siempre). */
+  @Input() fillHeight = false;
+  @HostBinding('class.fill') get fillClass() { return this.fillHeight; }
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
   public chartOptions: ChartOptions;
   widgetData: any = {}
   copyWidgetData: any = {}
@@ -55,11 +82,10 @@ export class ChartsComponent implements OnInit {
   isModalOpen = false;
   showChart: boolean = true;
 
-  private conexionesLocales: { [sensorId: string]: WebSocket } = {};
   isPaused = false;
   customStartDate = '2025-07-10T13:34:49';
   customEndDate = '2025-07-10T13:34:49';
-  nowDate = ''
+  nowDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19); // nunca vacío: ion-datetime avisa si [max] es ''
   constructor(private changeDetector: ChangeDetectorRef,
     private alerts: AlertsService,
     private ws: WebSocketService,
@@ -89,6 +115,7 @@ export class ChartsComponent implements OnInit {
         type: "area",
         toolbar: {
           show: true,
+          offsetY: -10, // sube al hueco bajo el encabezado: no tapa la primera línea de la cuadrícula
           tools: {
             download: window.innerWidth > 768,
             selection: true,
@@ -114,6 +141,12 @@ export class ChartsComponent implements OnInit {
             }
           }
         },
+        events: {
+          // La barra de navegación sigue al zoom/desplazamiento de la gráfica (y al botón de inicio).
+          zoomed: (_c: any, e: any) => this.onChartZoom(e?.xaxis),
+          scrolled: (_c: any, e: any) => this.onChartZoom(e?.xaxis),
+          beforeResetZoom: () => { this.onChartZoom(null); return undefined as any; },
+        },
         zoom: {
           enabled: true,
           type: 'x',
@@ -132,38 +165,103 @@ export class ChartsComponent implements OnInit {
         type: "datetime",
         labels: {
           datetimeUTC: false,
-          format: "dd/MM/yy hh:mm"
+          format: "dd/MM/yy HH:mm"
         }
       },
+      // Eje Y compacto (2026-12-05): números cortos y pegados al borde para dejarle el ancho a la gráfica
       yaxis: {
+        labels: {
+          offsetX: -12,
+          minWidth: 0,
+          style: { fontSize: '10px' },
+          formatter: (v: number) => compactAxis(v),
+        },
       },
+      grid: { padding: { left: -4, right: 2, top: -8, bottom: 0 } },
       tooltip: {
         x: {
-          format: "dd/MM/yy hh:mm"
-        }
+          format: "dd/MM/yy HH:mm"
+        },
+        y: { formatter: (v: number) => (v === null || v === undefined ? '' : String(+Number(v).toFixed(2))) },
       },
       legend: {
-        show: true,              // Asegúrate de que esté visible
-        position: 'bottom',      // Posición horizontal
+        show: true,
+        position: 'bottom',
         horizontalAlign: 'center',
         floating: false,
-        offsetY: 0,
-        itemMargin: {
-          horizontal: 10,
-          vertical: 5
-        }
+        offsetY: 2,
+        fontSize: '11px',
+        // Leyenda compacta: al tocar una serie se oculta o vuelve; no debe quitarle alto a la gráfica.
+        markers: { size: 5, offsetX: -2 } as any,
+        itemMargin: { horizontal: 8, vertical: 0 }
       }
     };
   }
 
+  private hostEl = inject(ElementRef<HTMLElement>);
+  private zone = inject(NgZone);
+  private destroyRef = inject(DestroyRef);
+  private fitTimer: any = null;
+
+  // ------------------------------------------------ barra de navegación (2026-12-03)
+  /** Periodo visible (null = todo). */
+  zoomRange: NavRange | null = null;
+  /** Sube cuando cambian los datos, para que la barra se redibuje. */
+  navVersion = 0;
+  get showNavigator(): boolean { return this.widgetData?.navigator !== 'N'; }
+
+  onNavigatorRange(r: NavRange | null) {
+    this.zoomRange = r;
+    const e = extent(this.chartOptions.series as any);
+    if (!this.chart || !e) return;
+    r ? this.chart.zoomX(r.min, r.max) : this.chart.zoomX(e.x0, e.x1);
+  }
+
+  private onChartZoom(x: { min?: number; max?: number } | null) {
+    const e = extent(this.chartOptions.series as any);
+    const r = x && Number.isFinite(x.min) && Number.isFinite(x.max) ? { min: x.min!, max: x.max! } : null;
+    this.zoomRange = r && e && (r.min > e.x0 || r.max < e.x1) ? r : null;
+    this.changeDetector.detectChanges();
+  }
+
+  /** Tras recibir datos se conserva el acercamiento elegido. */
+  private afterDataUpdate() {
+    this.navVersion++;
+    if (this.zoomRange && this.chart) this.chart.zoomX(this.zoomRange.min, this.zoomRange.max);
+  }
+
+  /**
+   * En la cuadrícula la gráfica toma el alto de su celda (2026-12-03). Si se dibujó cuando la celda
+   * aún medía 0 (queda con alto NaN y sin series), o la celda cambia de tamaño, se vuelve a medir.
+   */
+  ngAfterViewInit() {
+    if (!this.fillHeight) return;
+    // se observa la gráfica (no la tarjeta): su alto cambia también al aparecer la barra de navegación
+    const content = this.hostEl.nativeElement.querySelector('apx-chart') || this.hostEl.nativeElement.querySelector('ion-card-content');
+    if (!content) return;
+    const stop = observeSize(content, this.zone, (_w, h) => {
+      if (h <= 0) return;
+      clearTimeout(this.fitTimer);
+      this.fitTimer = setTimeout(() => {
+        this.chart?.updateOptions({ chart: { height: '100%' } }, false, false);
+        if (this.zoomRange) this.chart?.zoomX(this.zoomRange.min, this.zoomRange.max);
+      }, 120);
+    });
+    this.destroyRef.onDestroy(() => { stop(); clearTimeout(this.fitTimer); });
+  }
+
   ngOnInit() {
+    if (this.fillHeight && this.chartOptions?.chart) (this.chartOptions.chart as any).height = '100%';
     this.widgetData = this.data
     this.initializeChart();
   }
   initializeChart() {
-    if (this.widgetData.chartType) {
-      this.chartOptions.chart.type = this.widgetData.chartType;
-    }
+    // Presentación (plantillas del editor): tipo, trazo, relleno y puntos
+    const look = chartLook(this.widgetData);
+    if (this.widgetData.chartType) this.chartOptions.chart.type = look.type;
+    this.chartOptions.stroke = { ...this.chartOptions.stroke, ...look.stroke };
+    this.chartOptions.fill = look.fill;
+    this.chartOptions.markers = look.markers;
 
     // Asignación limpia
     if (this.widgetData.annotations) {
@@ -182,13 +280,11 @@ export class ChartsComponent implements OnInit {
     const sensors = this.widgetData.sensors;
     const sensorIDsString = sensors.map((sensor: any) => sensor.sensor_id).join(',');
     try {
-      const response: any = await this.api.GetRequestRender(
-        `sensorsData/?sensors=${sensorIDsString}&start=${startStr}&end=${endStr}`, false
-      );
-      const data = response.items.map((sensor: any) => {
+      const response: any = await this.dataSvc.series(sensorIDsString.split(','), startStr, endStr, { maxPoints: CHART_MAX_POINTS });
+      const data = response.items.map((sensor: any, i: number) => {
         const colorObj = sensors.find((s: any) => s.sensor_id == sensor.sensor_id);
         return {
-          color: colorObj.color,
+          color: seriesColor(this.widgetData, i, colorObj?.color),
           name: sensor.sensor_name,
           zIndex: sensor.sensor_id,
           data: sensor.data.map((data: any) => ({
@@ -198,6 +294,8 @@ export class ChartsComponent implements OnInit {
         };
       });
       this.chartOptions.series = data;
+      this.zoomRange = null;
+      this.navVersion++;
       // Primero, extraemos los valores y validamos que sean números reales
       const minVal = this.widgetData.yMin;
       const maxVal = this.widgetData.yMax;
@@ -301,15 +399,10 @@ export class ChartsComponent implements OnInit {
   }
   startSubscriptions() {
     const sensores = this.widgetData.sensors;
-    for (const sensor_id in this.conexionesLocales) {
-      if (this.conexionesLocales[sensor_id]) {
-        this.conexionesLocales[sensor_id].close();
-        delete this.conexionesLocales[sensor_id];
-      }
-    }
+    this.rt.clear(); // libera suscripciones previas (antes: cerraba un WebSocket por sensor)
     sensores.forEach((sensor: any) => {
       const sensor_id = sensor.sensor_id;
-      this.ws.SuscribeById({ sensor_id }, "sensor", (data) => {
+      this.rt.sensor(sensor_id, (data) => {
         if (this.isPaused) return;
         const timestamp = new Date(data.data.time).getTime();
         const { start } = this.getDateRangeFromOption(this.widgetData.dateRange);
@@ -321,25 +414,14 @@ export class ChartsComponent implements OnInit {
           if (this.chart && this.chart.updateSeries) {
             this.chart.updateSeries(this.chartOptions.series);
             this.ajustarYaxis();
+            this.afterDataUpdate();
           }
         }
-      }).then((ws: any) => {
-        this.conexionesLocales[sensor_id] = ws;
-      }).catch(err => {
-        console.error('Error suscribiendo a sensor', sensor_id, err);
       });
     });
   }
   stopSubscriptions() {
-    for (const sensorId in this.conexionesLocales) {
-      const ws = this.conexionesLocales[sensorId];
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        //console.log("unsuscribed");
-        ws.send(JSON.stringify({ type: 'unsuscribe', sensor_id: sensorId }));
-        ws.close();
-      }
-    }
-    this.conexionesLocales = {};
+    this.rt.clear();
   }
   UpdateNow() {
     this.nowDate = this.formatLocalISO(new Date())
@@ -413,8 +495,9 @@ export class ChartsComponent implements OnInit {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + this.widgetData.organization_id).then((response: any) => {
+    this.dataSvc.catalog(this.widgetData.organization_id).then((response: any) => {
       this.machines = response.items
       this.isModalOpen = true;
       //this.newWidgetData.machine = response.data[0].MachineId + ""

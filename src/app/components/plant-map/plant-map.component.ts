@@ -48,6 +48,8 @@ export class PlantMapComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() data: PlantMapData = {};
   @Output() remove = new EventEmitter<number>();
   @Output() duplicate = new EventEmitter<number>();
+  /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
+  @Output() edit = new EventEmitter<void>();
 
   constructor(
     private changeDetector: ChangeDetectorRef,
@@ -183,6 +185,7 @@ export class PlantMapComponent implements OnInit, AfterViewInit, OnDestroy {
     this.duplicate.emit(this.widgetData.id);
   }
   editChart() {
+    if (this.edit.observed) { this.edit.emit(); return; }
     this.copyWidgetData = JSON.parse(JSON.stringify(this.widgetData))
     this.isModalOpen = true;
   }
