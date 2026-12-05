@@ -268,9 +268,38 @@ ion-modal.widget-editor-modal {
 .widget-tip .wt-row b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 @keyframes wt-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 /* El dibujo se resalta mientras el puntero está encima */
-.wt-host { transition: filter .15s ease, transform .15s ease; cursor: default; }
-.wt-host.wt-on { filter: brightness(1.07) saturate(1.08) drop-shadow(0 3px 8px rgba(0, 0, 0, .22)); transform: scale(1.015); }
-.hg-grid.wt-host.wt-on { filter: none; transform: none; }
+.wt-host { cursor: default; }
+
+/* Realce al pasar o tocar: ya no crece todo el widget, solo la pieza de contenido bajo el puntero
+   (gráfico del indicador, cifra, tendencia…). En el SCADA crece el símbolo, no el diagrama. */
+.wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
+    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill),
+.scada-svg.wt-host .sc-node > g {
+  transition: transform .15s ease, filter .15s ease;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (hover: hover) {
+  .wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
+      .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill):hover {
+    transform: scale(1.06);
+    filter: brightness(1.07) saturate(1.08) drop-shadow(0 3px 8px rgba(0, 0, 0, .22));
+  }
+
+  .scada-svg.wt-host .sc-node:hover > g {
+    transform: scale(1.14);
+    filter: brightness(1.1) drop-shadow(0 3px 6px rgba(0, 0, 0, .3));
+  }
+}
+
+/* Pantalla táctil: mientras se mantiene el dedo sobre la pieza */
+.wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
+    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill):active {
+  transform: scale(1.06);
+}
+
+.scada-svg.wt-host .sc-node:active > g { transform: scale(1.14); }
 @media (prefers-reduced-motion: reduce) { .wt-host, .widget-tip { transition: none; animation: none; } }
 
 /* =====================================================================

@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — El realce al pasar el puntero ya no agranda todo el widget
+
+- Antes, al acercar el puntero (o tocar) crecía el widget completo. Ahora crece solo la pieza de contenido bajo el puntero: el gráfico del indicador (gauge, termómetro, tanque), la cifra, la tendencia, el icono o piloto de encendido/apagado.
+- **SCADA**: crece el símbolo sobre el que pasa el puntero, no el diagrama.
+- Reglas en `global.scss` (`.wt-host …`); la directiva `appWidgetTip` no cambió. Probado en navegador: la pieza escala 1.06 (símbolo SCADA 1.14) y el contenedor queda sin transformación.
+
 ## 2026-12-05 — Gráficas: leyenda compacta y barra de zoom sin encimarse
 
 - **Leyenda** (las series de colores que se tachan al tocarlas): letra y marcadores más chicos, renglón de 23 px con toda su altura tocable (antes solo respondía el texto). `components/charts` y `global.scss`.
