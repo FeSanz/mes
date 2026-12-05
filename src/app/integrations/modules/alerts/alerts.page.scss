@@ -1,58 +1,114 @@
-ion-input {
-    text-align: right;
+// Alertas (rediseño 2026-12-05). Tarjetas de las activas + lista de finalizadas; colores del tema.
+ion-content { --background: var(--ion-color-back, var(--ion-background-color)); }
+
+.al, .al-pick {
+  --al-text: rgba(var(--ion-text-color-rgb, 15, 23, 42), .92);
+  --al-muted: rgba(var(--ion-text-color-rgb, 15, 23, 42), .6);
+  --al-line: rgba(var(--ion-text-color-rgb, 15, 23, 42), .12);
+  --al-soft: rgba(var(--ion-text-color-rgb, 15, 23, 42), .06);
+  --al-card: var(--ion-color-card, var(--ion-card-background, #fff));
+  --al-wait: #f59e0b; --al-repair: #3b82f6; --al-ok: #16a34a;
+  color: var(--al-text);
+  font-size: clamp(13px, .25vw + 10.5px, 16px);
+}
+.al { padding: clamp(10px, 1.2vw, 24px); display: flex; flex-direction: column; gap: clamp(10px, 1vw, 18px); }
+.al-card { background: var(--al-card); border: 1px solid var(--al-line); border-radius: 14px; padding: 1em 1.15em; min-width: 0; }
+.al-msg { margin: 2em 0; text-align: center; color: var(--al-muted); display: flex; align-items: center; justify-content: center; gap: .4em;
+  ion-icon { font-size: 1.4em; color: var(--al-ok); } }
+
+// ---------------------------------------------------------------- barra
+.al-bar { display: flex; flex-wrap: wrap; gap: .8em 1.2em; align-items: flex-end; }
+.al-field { display: flex; flex-direction: column; gap: .4em; min-width: 0;
+  > span { display: inline-flex; align-items: center; gap: .35em; font-size: .78em; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--al-muted); }
+  select { height: 2.5em; min-width: 200px; max-width: 100%; padding: 0 .7em; border-radius: 10px; border: 1px solid var(--al-line); background: var(--ion-background-color, #fff);
+    color: var(--al-text); font: inherit; }
+}
+.al-seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--al-soft); max-width: 100%;
+  button { height: 2.15em; padding: 0 .9em; border: 0; border-radius: 8px; background: transparent; color: var(--al-muted); font: inherit; font-size: .9em; font-weight: 600; cursor: pointer; white-space: nowrap;
+    b { margin-left: .3em; padding: 0 .45em; border-radius: 999px; background: var(--ion-color-danger); color: #fff; font-size: .85em; } }
+  button.on { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); }
+  &.sm button { height: 1.9em; font-size: .82em; }
+}
+.al-counts { display: inline-flex; gap: 1em; align-items: center; height: 2.4em; font-size: .9em; font-weight: 600;
+  span { display: inline-flex; align-items: center; gap: .4em; white-space: nowrap; }
+  i { width: .65em; height: .65em; border-radius: 50%; }
+  .wait i { background: var(--al-wait); } .repair i { background: var(--al-repair); }
+}
+.al-search { display: inline-flex; align-items: center; gap: .4em; height: 2.5em; padding: 0 .7em; border-radius: 10px; border: 1px solid var(--al-line); background: var(--ion-background-color, #fff);
+  flex: 1 1 160px; max-width: 320px; margin-left: auto; color: var(--al-muted); min-width: 0;
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--al-text); font: inherit; }
+}
+.al-live { display: inline-flex; align-items: center; gap: .4em; height: 2.5em; font-size: .82em; color: var(--al-muted); white-space: nowrap;
+  i { width: .6em; height: .6em; border-radius: 50%; background: var(--al-muted); }
+  &.on i { background: var(--al-ok); box-shadow: 0 0 0 3px rgba(22, 163, 74, .2); }
 }
 
-ion-select::part(label) {
-    color: var(--ion-color-primary);
+// ---------------------------------------------------------------- activas
+.al-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: clamp(10px, 1vw, 18px); }
+.al-item { --c: var(--al-wait); background: var(--al-card); border: 1px solid var(--al-line); border-left: 5px solid var(--c); border-radius: 14px; padding: .9em 1em; display: flex; flex-direction: column; gap: .7em; min-width: 0;
+  &.repair { --c: var(--al-repair); }
+  header { display: flex; align-items: flex-start; gap: .6em; }
+  footer { display: flex; gap: .5em; justify-content: flex-end; flex-wrap: wrap; margin-top: auto; }
+}
+.al-name { flex: 1; min-width: 0; display: flex; flex-direction: column;
+  b { font-size: 1.12em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small { color: var(--al-muted); font-size: .8em; }
+}
+.al-state { flex: none; padding: .2em .7em; border-radius: 999px; font-size: .78em; font-weight: 700; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap; }
+.al-fail { display: flex; align-items: center; gap: .5em; flex-wrap: wrap; min-height: 1.6em;
+  b { font-weight: 600; } b.muted { color: var(--al-muted); font-weight: 500; font-style: italic; }
+  small { color: var(--al-muted); font-size: .8em; }
+}
+.al-tag { --c: #94a3b8; padding: .12em .6em; border-radius: 999px; font-size: .78em; font-weight: 600; color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); white-space: nowrap; }
+.al-times { display: grid; grid-template-columns: 1fr 1fr; gap: .5em;
+  > div { padding: .45em .7em; border-radius: 10px; background: var(--al-soft); display: flex; flex-direction: column; }
+  small { color: var(--al-muted); font-size: .75em; }
+  b { font-variant-numeric: tabular-nums; font-size: 1.15em; }
+  .run b { color: var(--c); }
+}
+.al-btn { display: inline-flex; align-items: center; justify-content: center; gap: .4em; height: 2.4em; padding: 0 1em; border-radius: 10px; border: 1px solid transparent; font: inherit; font-size: .9em; font-weight: 700; cursor: pointer; white-space: nowrap;
+  &.warn { background: var(--al-wait); color: #1f1300; }
+  &.ok { background: var(--al-ok); color: #fff; }
+  &.ghost { background: transparent; border-color: var(--al-line); color: var(--al-text); font-weight: 600; }
+  &:disabled { opacity: .5; cursor: default; }
 }
 
-ion-toggle::part(label) {
-    color: var(--ion-color-primary);
+// ---------------------------------------------------------------- finalizadas
+.al-table { overflow-x: auto;
+  table { width: 100%; border-collapse: collapse; font-size: .92em; }
+  th { text-align: left; padding: .5em .6em; font-size: .78em; text-transform: uppercase; letter-spacing: .03em; color: var(--al-muted); border-bottom: 1px solid var(--al-line); white-space: nowrap; }
+  td { padding: .55em .6em; border-bottom: 1px solid var(--al-soft); }
+  .mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+}
+.al-more { display: inline-flex; align-items: center; gap: .4em; margin-top: .8em; font-size: .9em; font-weight: 600; color: var(--ion-color-primary); text-decoration: none; }
+@media (max-width: 700px) {
+  .al-search { max-width: none; margin-left: 0; flex-basis: 100%; }
+  .al-table { thead { display: none; }
+    tr { display: grid; grid-template-columns: 1fr 1fr; gap: .1em .8em; padding: .6em 0; border-bottom: 1px solid var(--al-line); }
+    td { border: 0; padding: .15em 0; display: flex; flex-direction: column; min-width: 0;
+      &::before { content: attr(data-l); font-size: .72em; color: var(--al-muted); text-transform: uppercase; } }
+  }
 }
 
-ion-input::part(label) {
-    color: var(--ion-color-primary);
+// ---------------------------------------------------------------- modal de falla
+.al-pick { display: flex; flex-direction: column; gap: .7em; height: 100%; padding: 1em 1.1em; background: var(--al-card);
+  header { display: flex; align-items: flex-start; gap: .6em;
+    > div { flex: 1; display: flex; flex-direction: column; min-width: 0; b { font-size: 1.15em; } small { color: var(--al-muted); } } }
+  footer { display: flex; justify-content: flex-end; gap: .5em; }
+  .al-search { flex: none; max-width: none; margin: 0; }
+  .al-msg { margin: 1.5em 0; }
 }
-
-.selected-failure {
-    border: 1px solid var(--ion-color-primary);
+.al-x { width: 2.2em; height: 2.2em; border: 0; border-radius: 50%; background: var(--al-soft); color: var(--al-text); font-size: 1em; cursor: pointer; display: grid; place-items: center; }
+.al-chips { display: flex; gap: .4em; flex-wrap: wrap;
+  button { height: 2em; padding: 0 .8em; border-radius: 999px; border: 1px solid var(--al-line); background: transparent; color: var(--al-text); font: inherit; font-size: .85em; cursor: pointer;
+    &.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .13); color: var(--ion-color-primary); font-weight: 600; } }
 }
-
-::ng-deep ion-select::part(popover) {
-    z-index: 2000 !important;
-    /* mayor que el overlay del p-dialog (~1100) */
-}
-
-.dialog-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-}
-
-.table-caption {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    /* separación entre izquierda y derecha */
-    gap: 1rem;
-    flex-wrap: wrap;
-    /* evita desbordes */
-}
-
-.table-caption-left {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    /* separación entre botones */
-}
-
-.table-caption-right {
-    display: flex;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    /* ajusta el espacio */
-    /* Alinea al final, es decir, a la derecha */
-    align-items: center;
-    /* Opcional: centra verticalmente */
+.al-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: .3em;
+  button { display: flex; align-items: center; gap: .7em; padding: .55em .7em; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--al-text); font: inherit; text-align: left; cursor: pointer;
+    &:hover { background: var(--al-soft); }
+    &.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .1); }
+    i { flex: none; width: .7em; height: .7em; border-radius: 50%; }
+    span { flex: 1; min-width: 0; display: flex; flex-direction: column; small { color: var(--al-muted); font-size: .8em; } }
+    ion-icon { color: var(--ion-color-primary); font-size: 1.3em; }
+  }
 }

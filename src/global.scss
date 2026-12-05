@@ -386,3 +386,7 @@ ion-modal.scada-full-modal { --width: 96vw; --height: 92vh; --border-radius: 16p
   box-shadow: 0 6px 16px rgba(0, 0, 0, .3); z-index: 30000 !important;
   .fx-x { display: none; }
 }
+
+// Alertas y Fallas (2026-12-05): modales cortos
+ion-modal.al-modal { --width: min(520px, 96vw); --height: min(660px, 92vh); --border-radius: 16px; }
+ion-modal.fl-modal { --width: min(460px, 94vw); --height: auto; --border-radius: 16px; }

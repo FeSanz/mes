@@ -18,9 +18,9 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 | `monitoring/:groupId` | `MonitoringPage` — dashboard de widgets | IoT / Dashboards |
 | `devices` | Máquinas y sensores con último valor; filtros por estado, buscador; tocar un sensor abre su histórico | IoT |
 | `historical-details` | Histórico de **varios sensores** (hasta 12) o dispositivo completo: resumen exacto por sensor, gráfica junta/separada, tabla por lapso, export Excel/CSV/PDF/imagen; acepta `?org=&machine=&sensor=` | IoT |
-| `alerts`, `alert-history`, `failures` | Andon/mantenimiento: alertas activas, histórico, catálogo de fallas | Mantenimiento |
+| `alerts`, `alert-history`, `failures` | Andon/mantenimiento: alertas activas (tarjetas por paso, en vivo), histórico, catálogo de fallas (lista + modal). Rehechas 2026-12-05 sin PrimeNG | Mantenimiento |
 | `events` | Reglas de eventos (WIP) | IoT |
-| `kpis` | KPIs (disponibilidad, MTTR, MTBF…) por máquina/recurso | Mantenimiento |
+| `kpis` | KPIs de paros con plantilla fija (disponibilidad, MTBF, MTTR, MTTA, tendencia, fallas, línea de tiempo) desde `GET /kpis/summary`; formatos en `kpi-format.ts` | Mantenimiento |
 | `fusion_connection` | Configurar conexión a Oracle Fusion | ERP |
 | `organizations`, `shifts`, `resources`, `items`, `wo`, `wc` | Módulos de sincronización con Fusion | ERP |
 | `production-campaign` | Campañas de producción / secuencia de OTs | ERP |

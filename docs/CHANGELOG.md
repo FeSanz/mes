@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — KPIs, Alertas y Fallas rehechos
+- **KPIs** (`integrations/modules/kpis`): plantilla fija, sin PrimeNG ni ApexCharts. Arriba organización, periodo (Hoy, 24 h, 7 días, 30 días, Este mes, Rango) y máquinas como fichas (toca para elegir; vacío = todas). Después: disponibilidad con desglose de OEE, Paros, Tiempo de paro, MTBF, MTTR, MTTA y tiempo operando; tendencia por lapso; fallas principales (por tiempo o por veces, con acumulado); paro por área; línea de tiempo y tabla por máquina (tocar una = verla sola). Todo sale de `GET /kpis/summary`. **Rendimiento, calidad y OEE salen «—»**: no hay conteo de piezas todavía. Se actualiza solo por WebSocket (`alerts`).
+- **Alertas** (`integrations/modules/alerts`): las activas son tarjetas con un solo botón por paso (**Asignar falla → Atender → Finalizar**), reloj de respuesta y de reparación, y contador «sin atender / en atención». Finalizadas en lista corta (últimas 5, 7 o 30 días) con enlace al historial. La falla se elige en un modal con búsqueda y filtro por área. Indicador **En vivo** del WebSocket; la lista se recarga con cada aviso y también tras cada acción (antes dependía solo del aviso). Se quitó un filtro de fecha para andón que iba mal formado y nunca se aplicaba.
+- **Fallas** (`integrations/modules/failures`): lista simple con búsqueda y filtro por área; alta y edición en un modal de tres campos; eliminar pide confirmación. Se quitaron selección múltiple, exportación y paginación.
+- `kpi-format.ts`: periodos y formatos (duración, porcentaje) reutilizables.
+
 ## 2026-12-05 — API para equipos, perfil en modal y organizaciones con icono y mapa
 - **API para equipos** (`settings/api-docs`): usa todo el ancho (en 2K las secciones van en dos columnas), el selector de dispositivo ya no se sale, y solo documenta **lo que puede hacer el dispositivo** con su token (se quitó lo de sesión/JWT). **Guía para IA**: copia o descarga un Markdown con los datos reales del dispositivo elegido (URLs, variables, cuerpos, ejemplos, comandos, errores), con o sin token.
 - **Perfil en modal ancho** (`settings/user/profile-panel.component`): cuenta a la izquierda, apariencia y notificaciones a la derecha. El avatar son las **iniciales con el color del tema**. La ruta `/settings/user` sigue funcionando con el mismo panel.

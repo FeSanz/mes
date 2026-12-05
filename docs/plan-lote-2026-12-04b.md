@@ -44,10 +44,10 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [x] En el menú, en vez de los 3 puntos + popover, botón directo de **cerrar sesión**.
 
 ## H. KPIs, alertas y fallas (hechos sin IA: rehacer apariencia)
-- [ ] KPIs: organización, periodo y filtros bien distribuidos; selección fácil de máquinas; por periodos; indicadores correctos (OEE, disponibilidad, rendimiento, calidad, MTBF, MTTR…); plantilla general no configurable.
-- [ ] Alertas: campos e interfaz más intuitivos; revisar su WebSocket.
-- [ ] Fallas: lista simple (modal si conviene), sin datos de sobra.
-- [ ] Que KPIs/alertas/fallas puedan usarse en tableros (widgets con sus límites).
+- [x] KPIs: organización, periodo y filtros bien distribuidos; selección fácil de máquinas; por periodos; indicadores correctos (OEE, disponibilidad, rendimiento, calidad, MTBF, MTTR…); plantilla general no configurable.
+- [x] Alertas: campos e interfaz más intuitivos; revisar su WebSocket.
+- [x] Fallas: lista simple (modal si conviene), sin datos de sobra.
+- [ ] Que KPIs/alertas/fallas puedan usarse en tableros (widgets con sus límites). *Parcial: ya existen los widgets «alertas» y «disponibilidad»; falta uno de KPI que lea `/kpis/summary`.*
 
 ## I. Organizaciones (settings/users)
 - [x] Ver organizaciones en **tarjetas o en mapa** (si tienen latitud/longitud), con su icono; icono editable o imagen subida (reducirla para que quepa).
@@ -70,3 +70,4 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - 2026-12-04 · Eventos rediseñado (archivos del usuario, **sin commit**).
 - 2026-12-04 · A Dispositivos (fórmula, icono/imagen, ubicación, color) + B Tiempo real y pausa → backend e08ce9a + frontend «Lote 2: fórmulas con reglas…». Falta: que los widgets propongan el color del sensor (va con C).
 - K: los NG0912 se van reiniciando `ng serve`/`ionic serve` (ya estaba `prebundle: false`); aviso de `ion-datetime` corregido.
+- 2026-12-05: **H** — KPIs (backend `GET /kpis/summary` + página nueva), Alertas y Fallas rehechas. Rendimiento/calidad/OEE quedan sin dato hasta tener conteo de piezas. Pendiente el widget de KPI para tableros.

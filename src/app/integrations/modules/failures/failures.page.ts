@@ -1,339 +1,108 @@
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import {
-  IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
-  IonGrid,
-  IonRow,
-  IonCol,
-  IonCard,
-  IonButton,
-  IonIcon,
-  IonButtons,
-  IonMenuButton,
-  IonInput,
-  IonItem,
-  IonText,
-  IonLabel
-} from '@ionic/angular/standalone';
+import { FormsModule } from '@angular/forms';
+import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonMenuButton, IonModal, IonTitle, IonToolbar } from '@ionic/angular/standalone';
+import { addIcons } from 'ionicons';
+import { addOutline, closeOutline, constructOutline, menuOutline, pencilOutline, refreshOutline, searchOutline, trashOutline } from 'ionicons/icons';
+import { ToggleMenu } from 'src/app/models/design';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { ApiService } from 'src/app/services/api.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
-
-import { ConfirmationService } from "primeng/api";
-import { TableModule } from "primeng/table";
-import { pencilOutline, trashOutline, eyeOutline, menuOutline } from 'ionicons/icons';
-import { addIcons } from 'ionicons';
-import { Select } from "primeng/select";
-import { ToggleMenu } from "../../../models/design";
-import { Button } from "primeng/button";
-import { IconField } from "primeng/iconfield";
-import { InputText } from "primeng/inputtext";
-import { InputIcon } from "primeng/inputicon";
-import {HeightSingleTable, RowsPerPageFull} from "../../../models/tables.prime";
-import { Platform } from "@ionic/angular";
-import { Tag } from "primeng/tag";
-import { Dialog } from "primeng/dialog";
-
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
+export const FAILURE_TYPES = ['Paro NO programado', 'Paro programado', 'Apagado'];
+export const FAILURE_AREAS = ['Producción', 'Mantenimiento', 'Almacén', 'Calidad'];
+const AREA_COLORS: Record<string, string> = { 'Mantenimiento': '#ef4444', 'Producción': '#22c55e', 'Calidad': '#f59e0b', 'Almacén': '#3b82f6' };
+
+/** Catálogo de fallas (rediseño 2026-12-05): lista simple con búsqueda y filtro por área; alta y edición en un modal corto. */
 @Component({
   selector: 'app-failures',
   templateUrl: './failures.page.html',
   styleUrls: ['./failures.page.scss'],
   standalone: true,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, TableModule, IonGrid, IonRow, IonCol, IonCard,
-    IonButton, IonIcon, IonButtons, IonMenuButton, Select, Button, IconField, InputText, InputIcon, Tag, Dialog, IonInput, IonItem, IonText, IonLabel, ReactiveFormsModule]
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonIcon, IonButtons, IonMenuButton, IonModal],
 })
+export class FailuresPage {
+  protected readonly ToggleMenu = ToggleMenu;
+  readonly types = FAILURE_TYPES;
+  readonly areas = FAILURE_AREAS;
 
-export class FailuresPage implements OnInit {
-  failuresData: any = { items: [] }
-  selectedFailures: any[] = [];
-  userData: any = {};
+  companyId: number | null = null;
+  items: any[] = [];
+  loading = false;
+  search = '';
+  area = '';
 
-  isModalNewOpen: boolean = false
-  isEditMode: boolean = false;
-  failureIdCurrent: number = 0;
+  form: { id: number | null; name: string; type: string; area: string } | null = null;
+  saving = false;
 
-  rowsPerPage: number = 23;
-  rowsPerPageOptions: number[] = [5, 10, 20];
-  scrollHeight: string = '550px';
-  searchValueAl: string = '';
-
-  ftypes: string[] = ['Paro NO programado', 'Paro programado', 'Apagado'];
-  areas: string[] = ['Producción', 'Mantenimiento', 'Almacén', 'Calidad'];
-
-  formFailure: any = {
-    name: '',
-    type: '',
-    area: ''
-  };
-  // Agregar referencia a la tabla
-  @ViewChild('dtFailures') dtFailures: any;
-
-  // Definir columnas para exportación
-  cols: any[] = [];
-  exportColumns: any[] = [];
-  constructor(
-    private cdr: ChangeDetectorRef,
-    public alerts: AlertsService,
-    private apiService: ApiService,
-    public permissions: PermissionsService,
-    private changeDetector: ChangeDetectorRef,
-    private confirmationService: ConfirmationService,
-    private platform: Platform,) {
-    this.userData = JSON.parse(String(localStorage.getItem("userData")));
-    addIcons({ pencilOutline, trashOutline, eyeOutline, menuOutline });
+  constructor(public alerts: AlertsService, private api: ApiService, public permissions: PermissionsService, private cd: ChangeDetectorRef) {
+    addIcons({ addOutline, closeOutline, constructOutline, menuOutline, pencilOutline, refreshOutline, searchOutline, trashOutline });
   }
 
-  ngOnInit() {
-    // Definir columnas para exportación
-    this.cols = [
-      { field: 'failure_id', header: 'ID' },
-      { field: 'name', header: 'Nombre de la falla' },
-      { field: 'type', header: 'Tipo' },
-      { field: 'area', header: 'Área' }
-    ];
-
-    this.exportColumns = this.cols.map((col) => ({
-      title: col.header,
-      dataKey: col.field
-    }));
-
-    this.RowsPerPage();
-  }
+  get canEdit(): boolean { return this.permissions.canDo('maintenance', 'edit', this.permissions.isSuperAdmin()); }
 
   ionViewDidEnter() {
-    this.UpdateScrollHeight();
-    this.GetFailures()
+    let user: any = {};
+    try { user = JSON.parse(String(localStorage.getItem('userData'))) || {}; } catch { /* sin sesión */ }
+    this.companyId = Number(user?.Company?.CompanyId) || null;
+    this.load(true);
   }
 
-  private RowsPerPage() {
-    const viewportHeight = window.innerHeight;
+  async load(spinner = false) {
+    if (!this.companyId) return;
+    this.loading = true;
+    try {
+      const r: any = await this.api.GetRequestRender(`failuresByCompany/${this.companyId}`, spinner);
+      if (r?.errorsExistFlag) this.alerts.Error(r.error || r.message || 'No se pudieron cargar las fallas');
+      else this.items = (r?.items || []).slice().sort((a: any, b: any) => String(a.name).localeCompare(String(b.name), 'es'));
+    } catch { this.alerts.Error('No se pudieron cargar las fallas'); }
+    this.loading = false;
+    this.cd.detectChanges();
+  }
 
-    // Calcular filas por pagina
-    this.rowsPerPage = RowsPerPageFull(viewportHeight);
+  // ---------------------------------------------------------------- vista
+  get areasUsed(): string[] {
+    const used = new Set(this.items.map(f => f.area).filter((a: any) => a && String(a).trim()));
+    return [...this.areas.filter(a => used.has(a)), ...[...used].filter(a => !this.areas.includes(a))];
+  }
+  get shown(): any[] {
+    const q = this.search.trim().toLowerCase();
+    return this.items.filter(f => (!this.area || f.area === this.area) && (!q || [f.name, f.type, f.area].some(v => String(v ?? '').toLowerCase().includes(q))));
+  }
+  areaColor(a: string): string { return AREA_COLORS[a] || '#94a3b8'; }
+  typeShort(t: string): string { return t === 'Paro programado' ? 'Programado' : t === 'Paro NO programado' ? 'No programado' : (t || '—'); }
+  trackId(_: number, f: any) { return f.failure_id; }
 
-    // Actualizar opciones del selector
-    this.rowsPerPageOptions = [
-      Math.max(5, Math.floor(this.rowsPerPage / 2)),
-      this.rowsPerPage,
-      Math.min(50, this.rowsPerPage * 2)
-    ];
+  // ---------------------------------------------------------------- alta / edición
+  openNew() { this.form = { id: null, name: '', type: this.types[0], area: this.area || this.areas[1] }; }
+  openEdit(f: any) { this.form = { id: Number(f.failure_id), name: f.name || '', type: f.type || this.types[0], area: f.area || this.areas[1] }; }
+  close() { this.form = null; this.saving = false; }
+  get valid(): boolean { return !!(this.form && this.form.name.trim() && this.form.type && this.form.area); }
 
-    // Forzar actualización de la tabla si ya existe
-    if (this.dtFailures) {
-      this.dtFailures.rows = this.rowsPerPage;
-      this.cdr.detectChanges();
+  async save() {
+    if (!this.form || !this.valid || this.saving) return;
+    this.saving = true;
+    const f = this.form;
+    const body = { CompanyId: this.companyId, Name: f.name.trim(), Type: f.type, Area: f.area };
+    try {
+      const r: any = f.id ? await this.api.PutRequestRender(`failures/${f.id}`, body) : await this.api.PostRequestRender('failures', body);
+      if (r?.errorsExistFlag) { this.alerts.ToastZIndex(); this.alerts.Info(r.message || r.error); this.saving = false; return; }
+      this.alerts.Success(f.id ? 'Falla actualizada' : 'Falla creada');
+      this.close();
+      this.load();
+    } catch {
+      this.alerts.ToastZIndex(); this.alerts.Error('No se pudo guardar');
+      this.saving = false;
     }
   }
 
-  @HostListener('window:resize', ['$event'])
-  onResize(event: any) {
-    this.UpdateScrollHeight();
+  async remove(f: any) {
+    if (!(await this.alerts.ShowAlert(`¿Eliminar «${f.name}»?`, 'Eliminar falla', 'Atrás', 'Eliminar'))) return;
+    const r: any = await this.api.DeleteRequestRender('failures/' + f.failure_id);
+    if (r?.errorsExistFlag) { this.alerts.Info(r.message || r.error || 'No se pudo eliminar (¿tiene alertas?)'); return; }
+    this.alerts.Success('Falla eliminada');
+    this.items = this.items.filter(x => x.failure_id !== f.failure_id);
+    this.cd.detectChanges();
   }
-
-  private UpdateScrollHeight() {
-    this.scrollHeight = HeightSingleTable(this.platform.height());
-  }
-
-
-  GetFailures() {
-    this.apiService.GetRequestRender(`failuresByCompany/${this.userData.Company.CompanyId}`).then((response: any) => {
-      if (!response.errorsExistFlag) {
-        this.failuresData = response
-      } else {
-        this.alerts.Error(response.error)
-      }
-
-    }).catch(error => {
-      console.error('Error al obtener OTs:', error);
-    });
-  }
-
-
-  ClearAlerts(table: any) {
-    table.clear();
-    this.searchValueAl = '';
-  }
-
-  OnFilterGlobal(event: Event, table: any) {
-    const target = event.target as HTMLInputElement;
-    table.filterGlobal(target.value, 'contains');
-  }
-
-  // Metodo para exportar a CSV
-  ExportCSV() {
-    this.dtFailures.exportCSV();
-  }
-
-  // Opcional: Exportar solo seleccionados
-  ExportSelectedCSV() {
-    if (this.selectedFailures.length === 0) {
-      this.alerts.Warning("Seleccione al menos un elemento para exportar");
-      return;
-    }
-    this.dtFailures.exportCSV({ selectionOnly: true });
-  }
-
-  CreateOrUpdateFailure() {
-    // Validar formulario
-    if (!this.formFailure.name?.trim() || !this.formFailure.type || !this.formFailure.area) {
-      this.alerts.Warning("Llene todos los campos requeridos");
-      return;
-    }
-
-    const payload = {
-      CompanyId: this.userData.Company.CompanyId,
-      Name: this.formFailure.name.trim(),
-      Type: this.formFailure.type,
-      Area: this.formFailure.area,
-    };
-
-    const path = this.isEditMode ? `failures/${this.failureIdCurrent}` : 'failures';
-    const apiMethod = this.isEditMode
-      ? this.apiService.PutRequestRender(path, payload)
-      : this.apiService.PostRequestRender(path, payload);
-
-    apiMethod.then((response: any) => {
-      if (response.errorsExistFlag) {
-        this.isModalNewOpen = true;
-        this.alerts.ToastZIndex();
-        this.alerts.Info(response.message);
-      } else {
-        this.alerts.Success(response.message);
-
-        if (this.isEditMode) {
-          // Actualizar existente
-          const index = this.failuresData.items.findIndex(
-            (item: any) => item.failure_id === this.failureIdCurrent
-          );
-
-          if (index !== -1) {
-            this.failuresData.items[index] = {
-              ...this.failuresData.items[index],
-              name: payload.Name,
-              type: payload.Type,
-              area: payload.Area
-            };
-          }
-        } else {
-          // Agregar nuevo
-          const newFailure = {
-            failure_id: response.items[0].FailureId,
-            name: payload.Name,
-            type: payload.Type,
-            area: payload.Area,
-            company_id: payload.CompanyId
-          };
-
-          this.failuresData.items = [newFailure, ...this.failuresData.items];
-
-          if (this.failuresData.totalResults !== undefined) {
-            this.failuresData.totalResults++;
-          }
-        }
-
-        // Resetear formulario
-        this.formFailure = { name: '', type: '', area: '' };
-        this.isModalNewOpen = false;
-        this.isEditMode = false;
-        this.failureIdCurrent = 0;
-        this.changeDetector.detectChanges();
-      }
-    }).catch(error => {
-      this.isModalNewOpen = true;
-      this.alerts.ToastZIndex();
-      console.error('Error:', error);
-      this.alerts.Error(`Error al ${this.isEditMode ? 'actualizar' : 'crear'} la falla`);
-    });
-  }
-
-  isFormValid(): boolean {
-    return !!(
-      this.formFailure.name &&
-      this.formFailure.name.trim() !== '' &&
-      this.formFailure.type &&
-      this.formFailure.area
-    );
-  }
-
-  EditableForm(failure: any) {
-    this.isEditMode = true;
-    this.isModalNewOpen = true;
-    this.failureIdCurrent = failure.failure_id;
-    this.formFailure = {
-      name: failure.name,
-      type: failure.type,
-      area: failure.area
-    };
-  }
-
-  async DeleteFailure() {
-    if (this.selectedFailures.length === 0) {
-      this.alerts.Warning("Seleccione algún elemento para eliminar");
-      return;
-    }
-
-    this.confirmationService.confirm({
-      message: '¿Está seguro de que desea eliminar los elementos seleccionados?',
-      header: 'Confirm',
-      icon: 'fas fa-circle-exclamation',
-      rejectButtonProps: {
-        label: 'No',
-        severity: 'secondary',
-        variant: 'text'
-      },
-      acceptButtonProps: {
-        severity: 'danger',
-        label: 'Si'
-      },
-      accept: async () => {
-        try {
-          let successCount = 0;
-
-          // Eliminar uno por uno (secuencial)
-          for (const item of this.selectedFailures) {
-            const response = await this.apiService.DeleteRequestRender('failures/' + item.failure_id);
-
-            if (!response.errorsExistFlag) {
-              successCount++;
-            }
-          }
-
-          this.alerts.Success(`Fallas eliminadas [${successCount}/ ${this.selectedFailures.length}]`);
-
-
-          // Recargar la página solo si hubo eliminaciones exitosas
-          if (successCount > 0) {
-            setTimeout(() => {
-              this.RefreshTables();
-            }, 1500);
-          }
-
-        } catch (error) {
-          console.error('Error al eliminar:', error);
-          this.alerts.Error('Error al eliminar');
-        }
-      }
-    });
-
-  }
-
-  RefreshTables() {
-    this.GetFailures();
-
-    // Limpiar valores de búsqueda
-    this.searchValueAl = '';
-
-    // Limpiar selecciones
-    this.selectedFailures = [];
-
-  }
-
-  protected readonly ToggleMenu = ToggleMenu;
 }
