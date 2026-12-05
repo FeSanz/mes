@@ -65,6 +65,10 @@ export const routes: Routes = [
     loadComponent: () => import('./login/login.page').then(m => m.LoginPage)
   },
   {
+    path: 'reset-password/:token', // enlace del correo: crear o cambiar la contraseña (sin sesión)
+    loadComponent: () => import('./reset-password/reset-password.page').then(m => m.ResetPasswordPage)
+  },
+  {
     path: 'settings/user',
     loadComponent: () => import('./settings/user/user.page').then(m => m.UserPage),
     canActivate: [AuthGuard]

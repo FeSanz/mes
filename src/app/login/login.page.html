@@ -2,8 +2,8 @@
   <div class="lg-wrap">
     <form class="lg-card" autocomplete="on" (submit)="$event.preventDefault()">
       <div class="lg-avatar"><ion-icon name="person-outline" aria-hidden="true"></ion-icon></div>
-      <h1>Iniciar sesión</h1>
-      <p class="lg-sub">Entra con tu correo</p>
+      <h1>{{ mode === 'login' ? 'Iniciar sesión' : 'Recuperar acceso' }}</h1>
+      <p class="lg-sub">{{ mode === 'login' ? 'Entra con tu correo' : (resetSent ? 'Revisa tu correo' : 'Te mandamos un enlace') }}</p>
 
       <label class="lg-field">
         <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
@@ -11,6 +11,13 @@
           autocomplete="username" inputmode="email"></ion-input>
       </label>
 
+      <ng-container *ngIf="mode === 'forgot'">
+        <p class="lg-note" *ngIf="resetSent">Si el correo existe, llegará un enlace que vale 60 minutos.</p>
+        <ion-button expand="block" class="lg-btn" [disabled]="busy" (click)="SendReset()" *ngIf="!resetSent">{{ busy ? 'Enviando…' : 'Enviar enlace' }}</ion-button>
+        <p class="lg-signup"><a href="#" (click)="$event.preventDefault(); SetMode('login')">Volver a iniciar sesión</a></p>
+      </ng-container>
+
+      <ng-container *ngIf="mode === 'login'">
       <label class="lg-field">
         <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
         <ion-input placeholder="Contraseña" type="password" aria-label="Contraseña" [(ngModel)]="password" name="password"
@@ -21,12 +28,13 @@
 
       <div class="lg-row">
         <ion-checkbox labelPlacement="end" justify="start" [(ngModel)]="authRemember" name="remember">Recordarme</ion-checkbox>
-        <span class="lg-forgot">Olvidé mi contraseña</span>
+        <span class="lg-forgot" role="button" tabindex="0" (click)="SetMode('forgot')" (keyup.enter)="SetMode('forgot')">Olvidé mi contraseña</span>
       </div>
 
       <ion-button expand="block" class="lg-btn" [disabled]="busy" (click)="LogIn()">{{ busy ? 'Entrando…' : 'Iniciar sesión' }}</ion-button>
 
       <p class="lg-signup">¿No eres miembro? <a href="/setup-page">Regístrate</a></p>
+      </ng-container>
     </form>
   </div>
 

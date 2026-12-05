@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Contraseña por enlace, invitación de usuarios y documento de IA
+- **Login**: «Olvidé mi contraseña» ya funciona: pide el correo y manda un enlace (`POST /auth/forgot-password`).
+- **Página nueva** `/reset-password/:token` (`src/app/reset-password`, sin sesión ni menú): crear o cambiar la contraseña desde el enlace del correo; avisa si el enlace venció.
+- **Usuarios**: al crear, la contraseña puede ir **vacía** → se manda una invitación para que el usuario cree la suya. Al editar, «Enviarle un enlace para cambiarla».
+- **Documento** [ia-sugerencias.md](ia-sugerencias.md): cómo sumar un asistente (tableros por instrucción con colores de marca, fallas/anomalías/predictivo, API oficial, privacidad y ahorro de tokens). Solo propuesta.
+- Qué configurar para que salgan los correos: `iot-services-rd/docs/correos-y-acceso.md`.
+
 ## 2026-12-05 — KPIs, Alertas y Fallas rehechos
 - **KPIs** (`integrations/modules/kpis`): plantilla fija, sin PrimeNG ni ApexCharts. Arriba organización, periodo (Hoy, 24 h, 7 días, 30 días, Este mes, Rango) y máquinas como fichas (toca para elegir; vacío = todas). Después: disponibilidad con desglose de OEE, Paros, Tiempo de paro, MTBF, MTTR, MTTA y tiempo operando; tendencia por lapso; fallas principales (por tiempo o por veces, con acumulado); paro por área; línea de tiempo y tabla por máquina (tocar una = verla sola). Todo sale de `GET /kpis/summary`. **Rendimiento, calidad y OEE salen «—»**: no hay conteo de piezas todavía. Se actualiza solo por WebSocket (`alerts`).
 - **Alertas** (`integrations/modules/alerts`): las activas son tarjetas con un solo botón por paso (**Asignar falla → Atender → Finalizar**), reloj de respuesta y de reparación, y contador «sin atender / en atención». Finalizadas en lista corta (últimas 5, 7 o 30 días) con enlace al historial. La falla se elige en un modal con búsqueda y filtro por área. Indicador **En vivo** del WebSocket; la lista se recarga con cada aviso y también tras cada acción (antes dependía solo del aviso). Se quitó un filtro de fecha para andón que iba mal formado y nunca se aplicaba.

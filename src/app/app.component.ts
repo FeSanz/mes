@@ -158,7 +158,7 @@ export class AppComponent implements OnInit {
     window.addEventListener('dashboards:changed', () => this.GetDashGroup());
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
-        this.showMenu = !event.url.includes('login');
+        this.showMenu = !event.url.includes('login') && !event.url.includes('reset-password');
       }
     });
     this.initializeApp()

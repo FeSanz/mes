@@ -53,17 +53,17 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [x] Ver organizaciones en **tarjetas o en mapa** (si tienen latitud/longitud), con su icono; icono editable o imagen subida (reducirla para que quepa).
 
 ## J. Notificaciones, correos y contraseñas
-- [ ] Notificaciones en el móvil en segundo plano: revisar que sigan funcionando y que se vean bien.
-- [ ] Roles: andón recibe paros; quien no tenga el rol no, salvo que un evento lo incluya. Ver si eventos IoT y andón se pueden agrupar para no duplicar.
-- [ ] Correos de alertas (andón) y eventos (IoT): buena plantilla HTML, adaptable, redacción editable en BD.
-- [ ] **Restablecer contraseña por correo** (enlace); alta de usuario sin que el admin defina la contraseña.
-- [ ] Lista de lo que el usuario debe proporcionar (SMTP de Google, etc.). Documentar a futuro el acceso con Google/redes.
+- [ ] Notificaciones en el móvil en segundo plano: revisar que sigan funcionando y que se vean bien. *Revisado el código (llegan con la app cerrada, «resuelta» reemplaza a «nueva»); **falta probar en un teléfono**.*
+- [x] Roles: andón recibe paros; quien no tenga el rol no, salvo que un evento lo incluya. Ver si eventos IoT y andón se pueden agrupar para no duplicar.
+- [x] Correos de alertas (andón) y eventos (IoT): buena plantilla HTML, adaptable, redacción editable en BD.
+- [x] **Restablecer contraseña por correo** (enlace); alta de usuario sin que el admin defina la contraseña.
+- [x] Lista de lo que el usuario debe proporcionar (SMTP de Google, etc.). Documentar a futuro el acceso con Google/redes.
 
 ## K. Consola
 - [x] Siguen saliendo muchos **NG0912** (iconos y componentes de PrimeNG duplicados) y el aviso de `ion-datetime` con fecha vacía.
 
 ## L. IA (solo sugerencia documentada)
-- [ ] Documento: cómo usar IA (chat) para crear tableros por instrucción, con colores de marca; ayuda para rastrear fallas/anomalías/predictivo; API oficial, privacidad y ahorro de tokens.
+- [x] Documento: cómo usar IA (chat) para crear tableros por instrucción, con colores de marca; ayuda para rastrear fallas/anomalías/predictivo; API oficial, privacidad y ahorro de tokens.
 
 ## Avance
 
@@ -71,3 +71,6 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - 2026-12-04 · A Dispositivos (fórmula, icono/imagen, ubicación, color) + B Tiempo real y pausa → backend e08ce9a + frontend «Lote 2: fórmulas con reglas…». Falta: que los widgets propongan el color del sensor (va con C).
 - K: los NG0912 se van reiniciando `ng serve`/`ionic serve` (ya estaba `prebundle: false`); aviso de `ion-datetime` corregido.
 - 2026-12-05: **H** — KPIs (backend `GET /kpis/summary` + página nueva), Alertas y Fallas rehechas. Rendimiento/calidad/OEE quedan sin dato hasta tener conteo de piezas. Pendiente el widget de KPI para tableros.
+- 2026-12-05: **J** — plantillas de correo editables por compañía (`mes_email_templates`), avisos de paros solo a quienes tienen el área Eventos, restablecer contraseña e invitación por enlace (`mes_password_resets`). Detalle y lista de lo que hay que configurar: `iot-services-rd/docs/correos-y-acceso.md`. Los correos de eventos IoT tienen plantilla lista, pero el motor de eventos (trabajo aparte) aún usa la suya. **No se envió ningún correo real**: `SMTP_PORT` está en 87.
+- 2026-12-05: **L** — `docs/ia-sugerencias.md`.
+- Pendiente del lote: widget de KPI para tableros (H), pantalla para editar las plantillas de correo (J), probar notificaciones en un teléfono (J).

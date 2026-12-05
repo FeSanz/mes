@@ -51,8 +51,8 @@ export function validateUser(f: UserForm, isNew: boolean): Record<string, string
   const e: Record<string, string> = {};
   if (!f.name?.trim()) e['name'] = 'Escribe el nombre';
   if (!EMAIL.test(f.email?.trim() || '')) e['email'] = 'Correo no válido';
-  if (isNew && (f.newPassword || '').length < 4) e['password'] = 'Mínimo 4 caracteres';
-  if (!isNew && f.newPassword && f.newPassword.length < 4) e['password'] = 'Mínimo 4 caracteres';
+  // vacía: al crear se manda invitación por correo; al editar se conserva la actual
+  if (f.newPassword && f.newPassword.length < 4) e['password'] = 'Mínimo 4 caracteres';
   if (!f.orgIds?.length) e['orgs'] = 'Elige al menos una organización';
   return e;
 }

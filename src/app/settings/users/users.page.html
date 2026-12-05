@@ -296,11 +296,12 @@
               <ion-select-option *ngFor="let r of assignable" [value]="r.value">{{ r.label }}</ion-select-option>
             </ion-select>
             <ion-input [label]="isNewUser ? 'Contraseña' : 'Nueva contraseña'" labelPlacement="stacked" fill="outline"
-              type="password" [(ngModel)]="form.newPassword" [placeholder]="isNewUser ? '' : 'Vacío = no cambia'"
+              type="password" [(ngModel)]="form.newPassword" [placeholder]="isNewUser ? 'Vacía = invitación por correo' : 'Vacío = no cambia'"
               [class.ion-invalid]="!!err('password')" [class.ion-touched]="!!err('password')" [errorText]="err('password')">
               <ion-input-password-toggle slot="end"></ion-input-password-toggle>
             </ion-input>
           </div>
+          <button type="button" class="um-link" *ngIf="!isNewUser && !isSelf" (click)="sendPasswordLink()">Enviarle un enlace para cambiarla</button>
           <p class="um-hint">{{ isSelf ? 'Es tu usuario: tu rol y estado no se cambian aquí.' : roleOf(form.role).hint }}</p>
           <div class="um-switch">
             <span>Usuario activo</span>

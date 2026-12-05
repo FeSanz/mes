@@ -19,6 +19,7 @@
 | [plan-roles.md](plan-roles.md) | Roles y permisos por área y tablero (propuesta) |
 | [plan-lote-2026-12-04.md](plan-lote-2026-12-04.md) | **Lote en curso** (dispositivos, fórmulas, eventos, histórico, SCADA, widgets, consola limpia): lista para retomar |
 | [plan-lote-2026-12-04b.md](plan-lote-2026-12-04b.md) | **Lote en curso** (dispositivos, fórmulas, eventos, histórico, SCADA, widgets, consola limpia): lista para retomar |
+| [ia-sugerencias.md](ia-sugerencias.md) | **Propuesta** de IA: tableros por instrucción, fallas/anomalías, API, privacidad y costo |
 | [CHANGELOG.md](CHANGELOG.md) | Bitácora de cambios del front |
 
 Backend: ver `../../iot-services-rd/docs/README.md` (API, base de datos, transportes).

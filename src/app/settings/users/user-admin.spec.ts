@@ -10,9 +10,10 @@ describe('user-admin', () => {
     expect(assignableRoles(true).some(r => r.value === 'SuperAdmin')).toBeTrue();
   });
 
-  it('validación: nuevo pide contraseña; editar permite dejarla vacía', () => {
+  it('validación: la contraseña puede ir vacía (nuevo = invitación; editar = se conserva)', () => {
     const f = { ...emptyUserForm(2), name: 'Ana', email: 'ana@x.com' };
-    expect(validateUser(f, true)['password']).toBeDefined();
+    expect(validateUser(f, true)['password']).toBeUndefined();
+    expect(validateUser({ ...f, newPassword: '12' }, true)['password']).toBeDefined();
     expect(Object.keys(validateUser({ ...f, newPassword: '1234' }, true)).length).toBe(0);
     expect(Object.keys(validateUser(f, false)).length).toBe(0);
     expect(validateUser({ ...f, email: 'ana' }, false)['email']).toBeDefined();

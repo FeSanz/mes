@@ -263,13 +263,22 @@ export class UsersPage implements OnInit {
       : await this.api.PutRequestRenderQuiet('users/' + this.form.user_id, body);
     this.saving = false;
     if (r && r.status < 300 && !r.data?.errorsExistFlag) {
-      this.alerts.Success(this.isNewUser ? 'Usuario creado' : 'Usuario actualizado');
+      if (this.isNewUser && r.data?.invited === false) this.alerts.Warning('Usuario creado, pero la invitación no salió');
+      else this.alerts.Success(this.isNewUser ? (r.data?.invited ? 'Invitación enviada' : 'Usuario creado') : 'Usuario actualizado');
       this.userModalOpen = false;
       await this.load();
     } else {
       this.alerts.Info(r?.data?.message || r?.data?.error || 'No se pudo guardar');
     }
     this.cd.detectChanges();
+  }
+
+  /** Manda al usuario un enlace para que él mismo cree su contraseña. */
+  async sendPasswordLink() {
+    if (!(await this.alerts.ShowAlert('Se enviará un enlace a ' + this.form.email, 'Cambiar contraseña', 'Cancelar', 'Enviar'))) return;
+    const r = await this.api.PostRequestRenderQuiet('users/' + this.form.user_id + '/invite', {});
+    if (r && r.status < 300 && !r.data?.errorsExistFlag) this.alerts.Success('Enlace enviado');
+    else this.alerts.Info(r?.data?.message || 'No se pudo enviar');
   }
 
   async deleteUser() {

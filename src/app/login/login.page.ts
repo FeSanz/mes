@@ -39,6 +39,9 @@ export class LoginPage {
   readonly localDev = isLocalDev()
   /** Evita dos envíos seguidos (clic + Enter). */
   busy = false
+  /** «forgot» = pedir el enlace para cambiar la contraseña. */
+  mode: 'login' | 'forgot' = 'login'
+  resetSent = false
 
   constructor(private api: ApiService, 
     private navCtrl: NavController, 
@@ -79,6 +82,20 @@ export class LoginPage {
       }
     }).catch(() => { this.busy = false; })
   }
+
+  /** Pide el enlace por correo. El servidor responde igual exista o no el correo. */
+  async SendReset() {
+    const email = (this.username || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { this.alerts.Info('Escribe tu correo'); return; }
+    if (this.busy) return;
+    this.busy = true;
+    const r = await this.api.PostRequestRenderQuiet('auth/forgot-password', { email });
+    this.busy = false;
+    if (!r) { this.alerts.Error('Sin conexión con el servidor'); return; }
+    if (r.data?.errorsExistFlag) { this.alerts.Info(r.data.message); return; }
+    this.resetSent = true;
+  }
+  SetMode(m: 'login' | 'forgot') { this.mode = m; this.resetSent = false; }
 
   GetCredentials() {//Retorna el usuario y contraseña
     const credentials = {
