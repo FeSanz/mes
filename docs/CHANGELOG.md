@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Histórico de datos con varios sensores
+- **Varios sensores a la vez** (hasta 12) o el **dispositivo completo**: botón «Sensores» abre un selector con buscador, dispositivos plegables y casilla de «todo el dispositivo». Cada sensor queda como una etiqueta con su color (el del sensor o uno de la paleta); tocarla lo oculta, la × lo quita.
+- **Resumen por sensor**: último valor, lecturas, mín, promedio y máx **exactos** del periodo (`GET /sensorsData/stats`).
+- **Gráfica**: «Juntas» (una sola, con opción «Escalas propias» para valores muy distintos) o «Separadas» (una por sensor, sincronizadas); línea, área, barras o escalón.
+- **Periodo y agrupación**: hoy, ayer, 7/30 días, mes o rango propio; agrupar automático (según el rango), sin agrupar o por minuto…día, con promedio/máx/mín/mediana/suma/conteo.
+- **Tabla**: agrupada = una fila por lapso y una columna por sensor; sin agrupar = una fila por lectura (con borrar si hay permiso). 25/50/100/250 filas.
+- **Exportar**: Excel (resumen + datos, `GET /sensorsData/exportMulti`), CSV, PDF e imagen de la gráfica.
+- Recuerda sensores, periodo y vista por organización; sigue aceptando `?org=&machine=&sensor=`.
+
 ## 2026-12-04 — Lote 2: fórmulas con reglas, apariencia de dispositivos, tiempo real y pausa
 
 - **Fórmula en modal aparte y ancho** (`devices.page`): paleta arriba (valores, operadores, funciones) y panel de la fórmula abajo. Se agrega con clic o **arrastrando** al lugar exacto; los bloques se mueven dentro del panel. La fórmula empieza **apagada**; prenderla sin fórmula abre el editor. Solo «Aplicar fórmula» la pasa al sensor.

@@ -33,7 +33,7 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [ ] (del lote 1) Tablero nuevo vacío o **generado desde un dispositivo**.
 
 ## E. Histórico de datos
-- [ ] Varios sensores / dispositivo completo; distintas vistas si aporta; exportación a criterio; tamaño de tabla a criterio.
+- [x] Varios sensores / dispositivo completo; distintas vistas si aporta; exportación a criterio; tamaño de tabla a criterio.
 
 ## F. APIs para equipos
 - [ ] En 2K el contenido queda centrado con márgenes: usar el ancho. El selector «Máquina» se sale del contenedor.
