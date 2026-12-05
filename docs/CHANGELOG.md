@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Ajustes tras probar la app en el teléfono
+
+- **Widgets con fondo propio claro**: el texto va oscuro aunque la app esté en modo oscuro (antes los títulos salían claros sobre tarjeta clara). `bgTone()` en `widgets/widget-appearance.ts`, clase `.wa-on-light` en `widget-host` y `global.scss`.
+- **Cuadrícula en una columna (móvil)**: la fila no baja de la altura base (52 px), así los tableros con filas compactas ya no recortan los widgets; un diagrama SCADA apaisado toma la altura que pide su proporción. `widgets/dashboard-grid`.
+- Probado en el teléfono (SM-S948B): barras del sistema, menú, dispositivos (cuadrícula, lista y mapa) y tableros 30–32.
+
 ## 2026-12-05 — App móvil: barras del sistema, menú compacto, gráficas con más ancho y dispositivos en lista o mapa
 - **Barras del sistema** (`services/theme.service.ts` → `syncSystemBars()`): la barra de estado y la de navegación ya no son azules; toman el color de la barra de la pantalla (claro u oscuro) con los iconos del tono contrario. Se actualiza al cambiar de tema.
 - **Menú**: al desplegar una sección se desliza hasta dejar su contenido a la vista (`accordionChanged`). En celular va pegado al borde, sin esquinas, con filas más bajas y el botón «Salir» siempre visible (el nombre largo ya no lo empuja).

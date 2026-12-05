@@ -9,7 +9,7 @@ import { addIcons } from 'ionicons';
 import { alertCircleOutline, trashOutline } from 'ionicons/icons';
 import { getWidgetDefinition } from '../widget-registry';
 import { WidgetDefinition } from '../widget-types';
-import { EffectiveAppearance, OrgDashboardSettings, resolveAppearance } from '../widget-appearance';
+import { EffectiveAppearance, OrgDashboardSettings, resolveAppearance, bgTone } from '../widget-appearance';
 import { WidgetStyle, mergeStyles, styleToCss } from '../widget-style';
 import { withDashboardRange } from '../dashboard-range';
 
@@ -29,7 +29,7 @@ import { withDashboardRange } from '../dashboard-range';
   template: `
     <!-- Apariencia (tema, redondeo, encabezado, título): clases/variables leídas por global.scss -->
     <div class="wa" [class.wa-dark]="ap.theme === 'dark'" [class.wa-header-none]="ap.headerStyle === 'none'"
-      [class.wa-title-center]="ap.titleAlign === 'center'" [class.wa-custom-bg]="!!ap.widgetBg"
+      [class.wa-title-center]="ap.titleAlign === 'center'" [class.wa-custom-bg]="!!ap.widgetBg" [class.wa-on-light]="onLight"
       [style.--wa-radius]="ap.cardRadius + 'px'" [style.--wa-bg]="ap.widgetBg || null"
       [ngClass]="ws.classes" [style]="ws.vars">
     <ion-card *ngIf="state === 'loading'" class="host-state">
@@ -95,6 +95,8 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
 
   state: 'loading' | 'ready' | 'unsupported' | 'error' = 'loading';
   ap: EffectiveAppearance = resolveAppearance(null, null);
+  /** Fondo de widget propio y claro: el texto va oscuro aunque la app esté en modo oscuro. */
+  onLight = false;
   ws: { classes: string[]; vars: Record<string, string> } = { classes: [], vars: {} };
   private ref: ComponentRef<any> | null = null;
   private def: WidgetDefinition | undefined;
@@ -131,6 +133,7 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
     const style = mergeStyles(this.dashboardStyle, this.widget?.['style']);
     if (style['radius'] !== undefined) this.ap = { ...this.ap, cardRadius: Number(style['radius']) };
     this.ws = styleToCss(style);
+    this.onLight = bgTone(this.ap.widgetBg) === 'light';
   }
 
   ngOnDestroy() {

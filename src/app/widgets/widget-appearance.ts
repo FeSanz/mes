@@ -67,13 +67,23 @@ export function resolveTheme<T extends OrgDashboardSettings>(a: T, appDark: bool
   return a?.theme === 'auto' ? { ...a, theme: appDark ? 'dark' : 'light' } : a;
 }
 
+/** Tono de un color #rgb/#rrggbb: 'dark' si es oscuro, 'light' si es claro; null si no es hex. */
+export function bgTone(color: string | null | undefined): 'light' | 'dark' | null {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || '').trim());
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].split('').map(c => c + c).join('') : m[1];
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+  return (r * 299 + g * 587 + b * 114) / 1000 < 140 ? 'dark' : 'light';
+}
+
 /** Apariencia final de un widget: lo del widget si lo define, si no lo de la organización. */
 export function resolveAppearance(params: Record<string, any> | null | undefined, org: OrgDashboardSettings | null | undefined): EffectiveAppearance {
   const o = withOrgDefaults(org);
   const p = params || {};
   const radius = num(p['cardRadius']);
   return {
-    theme: o.theme === 'dark' ? 'dark' : 'light',
+    // Con fondo de widget propio, el texto sigue a ese fondo (claro u oscuro) y no al modo de la app.
+    theme: bgTone(o.widgetBg) ?? (o.theme === 'dark' ? 'dark' : 'light'),
     widgetBg: o.widgetBg,
     cardRadius: radius === null ? o.cardRadius : clampRadius(radius),
     headerStyle: p['headerStyle'] === 'color' || p['headerStyle'] === 'none' ? p['headerStyle'] : o.headerStyle,

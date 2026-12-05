@@ -110,6 +110,20 @@ ion-modal.widget-editor-modal {
   background: var(--wa-bg) !important;
 }
 
+/* Fondo propio claro: texto oscuro aunque la app esté en modo oscuro */
+.wa.wa-on-light {
+  --wa-text: #1f2328;
+  --wa-muted: #6b7280;
+}
+
+.wa.wa-on-light > * > ion-card,
+.wa.wa-on-light app-widget-shell > ion-card {
+  --ion-text-color: #1f2328;
+  --ion-text-color-rgb: 31, 35, 40;
+  --color: var(--wa-text);
+  color: var(--wa-text);
+}
+
 /* ---------- Encabezado sin color ---------- */
 .wa.wa-header-none > * > ion-card > ion-toolbar,
 .wa.wa-header-none app-widget-shell > ion-card > ion-toolbar {

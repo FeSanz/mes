@@ -94,6 +94,9 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
 
   /** Alto de fila (px). La página lo baja en pantallas con poca altura; el contenido se reduce igual. */
   @Input() cellHeight = GRID_CELL_HEIGHT;
+  /** En una columna (móvil) la fila no baja de la altura base: con filas compactas los widgets quedaban recortados. */
+  private oneCol = false;
+  private get cell(): number { return this.oneCol ? Math.max(this.cellHeight || GRID_CELL_HEIGHT, GRID_CELL_HEIGHT) : this.cellHeight; }
   /** Secciones a las que se puede mover un widget (Fase 4); vacío = sin selector. */
   @Input() moveTargets: { id: number | null; name: string }[] = [];
   /** Sección de esta cuadrícula (null = principal). */
@@ -132,7 +135,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     if (changes['widgets']) this.computeLayouts();
     if (changes['editMode'] && this.grid) { this.grid.setStatic(!this.editMode); this.grid.setAnimation(this.editMode); }
     if (changes['cellHeight'] && this.grid && !changes['cellHeight'].firstChange) {
-      const h = this.cellHeight;
+      const h = this.cell;
       this.zone.runOutsideAngular(() => this.grid?.cellHeight(h));
       this.onResized();
       this.refitSoon();
@@ -166,6 +169,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       grid.on('dragstart resizestart', () => { this.gridEl.nativeElement.classList.add('dg-growing'); this.autoScroll.start(this.gridEl.nativeElement); });
       grid.on('dragstop resizestop', () => { this.autoScroll.stop(); this.gridEl.nativeElement.classList.remove('dg-growing'); });
       this.lastColumn = grid.getColumn();
+      setTimeout(() => this.checkColumn());
       // Al volver de 1 columna (móvil) a 12, gridstack no siempre restaura el acomodo exacto → se reaplica.
       this.columnObserver = new ResizeObserver(() => setTimeout(() => { this.checkColumn(); this.onWidthChange(); }));
       this.columnObserver.observe(this.gridEl.nativeElement);
@@ -196,7 +200,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   scalable(w: any) { return canScale(w.jsonParams?.['widgetType']); }
   scaleOf(w: any) { return readScale(w.jsonParams?.['contentScale']); }
   zoomOf(w: any) {
-    const z = contentZoom(w.jsonParams?.['widgetType'], w.jsonParams?.['contentScale'], this.cellHeight);
+    const z = contentZoom(w.jsonParams?.['widgetType'], w.jsonParams?.['contentScale'], this.cell);
     return Math.round(z * (this.fit.get(w.id) ?? 1) * 100) / 100;
   }
   bump(w: any, dir: -1 | 1) {
@@ -239,7 +243,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   private fitKey(w: any): string {
     const l = this.layoutOf(w);
     const width = Math.round((this.gridEl?.nativeElement.clientWidth || 0) / 24);
-    return [w.id, l.w, l.h, this.cellHeight, width, w.jsonParams?.['contentScale'] || ''].join(':');
+    return [w.id, l.w, l.h, this.cell, width, w.jsonParams?.['contentScale'] || ''].join(':');
   }
   private static readFitCache(): Record<string, [number, number]> {
     try { return JSON.parse(localStorage.getItem(FIT_CACHE_KEY) || '{}') || {}; } catch { return {}; }
@@ -401,8 +405,33 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
         this.syncing = false;
       }
     }
+    const one = col === 1;
+    if (one !== this.oneCol) {
+      this.oneCol = one;
+      const h = this.cell;
+      this.zone.runOutsideAngular(() => grid.cellHeight(h));
+      this.cdr.detectChanges();
+      this.scheduleFit(true);
+      if (one) for (const ms of [700, 3000]) setTimeout(() => this.tightenDiagrams(), ms);
+    }
     if (col !== this.lastColumn) this.scheduleFit(true);
     this.lastColumn = col;
+  }
+
+  /**
+   * Una columna (móvil): un diagrama apaisado (SCADA) no necesita la altura que tiene en escritorio;
+   * se baja a la que pide su proporción. Al volver a 12 columnas, checkColumn restaura lo guardado.
+   */
+  private tightenDiagrams() {
+    const grid = this.grid;
+    if (!grid || !this.oneCol || this.editMode) return;
+    for (const node of grid.engine.nodes as GridStackNode[]) {
+      const el = node.el;
+      const vb = el?.querySelector('svg.scada-svg')?.getAttribute('viewBox')?.split(/\s+/).map(Number);
+      if (!el || !vb || vb.length !== 4 || !(vb[2] > 0) || !(vb[3] > 0)) continue;
+      const h = Math.max(this.minH, Math.ceil((el.clientWidth * vb[3] / vb[2] + 72) / this.cell));
+      if (h < (node.h || 0)) this.zone.runOutsideAngular(() => grid.update(el, { h }));
+    }
   }
 
   private onGridChange() {
