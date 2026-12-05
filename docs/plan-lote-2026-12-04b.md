@@ -74,4 +74,4 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - 2026-12-05: **J** — plantillas de correo editables por compañía (`mes_email_templates`), avisos de paros solo a quienes tienen el área Eventos, restablecer contraseña e invitación por enlace (`mes_password_resets`). Detalle y lista de lo que hay que configurar: `iot-services-rd/docs/correos-y-acceso.md`. Los correos de eventos IoT tienen plantilla lista, pero el motor de eventos (trabajo aparte) aún usa la suya. **No se envió ningún correo real**: `SMTP_PORT` está en 87.
 - 2026-12-05: **L** — `docs/ia-sugerencias.md`.
 - Pendiente del lote: widget de KPI para tableros (H), pantalla para editar las plantillas de correo (J), probar notificaciones en un teléfono (J).
-- 2026-12-05: widget «KPI de paros», pestaña Usuarios → Correos y SCADA con compresor, intercambiador, medidor y materiales de tubería. Queda solo probar las notificaciones en un teléfono.
+- 2026-12-05: widget «KPI de paros», pestaña Usuarios → Correos y SCADA con compresor, intercambiador, medidor y materiales de tubería → 4fdfe13. Queda solo probar las notificaciones en un teléfono.
