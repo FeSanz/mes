@@ -35,7 +35,7 @@ export type ConfigField = (
       /** Con este parámetro en este valor, el selector muestra los equipos realistas (`EquipArtComponent`). */
       equipArtWhen?: { key: string; value: string } }
   | { kind: 'statuses'; key: string; label: string; tab: EditorTab; options: SelectOption[] }
-  | { kind: 'machine'; key: string; label: string; tab: EditorTab }           // machine_id + machine_name
+  | { kind: 'machine'; key: string; label: string; tab: EditorTab; optional?: boolean }           // machine_id + machine_name
   | { kind: 'sensors'; key: 'sensors'; label: string; tab: EditorTab; sensors: SensorFieldConfig }
   | { kind: 'rules'; key: 'rules'; label: string; tab: EditorTab }            // reglas de color (heatmap)
   | { kind: 'annotations'; key: 'annotations'; label: string; tab: EditorTab } // anotaciones eje Y (chart)

@@ -36,6 +36,19 @@ export function themeVars(id: string | null | undefined): Record<string, string>
   return { color: t.text!, '--sc-line': t.line!, '--sc-body': t.body!, '--sc-pipe': t.pipe!, '--sc-muted': t.muted! };
 }
 
+/** Materiales de tubería: fijan color y grosor de una vez. */
+export const PIPE_MATERIALS: { id: string; label: string; color?: string; width: number }[] = [
+  { id: 'tema', label: 'Tema', width: 10 },
+  { id: 'acero', label: 'Acero', color: '#9ca3af', width: 12 },
+  { id: 'cobre', label: 'Cobre', color: '#b87333', width: 8 },
+  { id: 'pvc', label: 'PVC', color: '#e2e8f0', width: 12 },
+  { id: 'cpvc', label: 'CPVC', color: '#fde68a', width: 10 },
+  { id: 'agua', label: 'Agua', color: '#3b82f6', width: 10 },
+  { id: 'gas', label: 'Gas', color: '#facc15', width: 8 },
+  { id: 'vapor', label: 'Vapor', color: '#ef4444', width: 10 },
+  { id: 'manguera', label: 'Hule', color: '#111827', width: 6 },
+];
+
 const N = (id: string, kind: ScadaNode['kind'], x: number, y: number, w: number, h: number, label?: string): ScadaNode =>
   ({ id, kind, x, y, w, h, rot: 0, ...(label ? { label } : {}) });
 
@@ -74,6 +87,19 @@ export const SCADA_OBJECTS: ScadaObjectTemplate[] = [
     nodes: [N('f', 'fan', 0, 30, 80, 80, 'Ventilador'), N('j', 'junction', 170, 60, 20, 20), N('n1', 'value', 250, 0, 130, 56, 'Zona 1'), N('n2', 'value', 250, 90, 130, 56, 'Zona 2'),
       N('v1', 'valve', 130, -40, 50, 50, 'Compuerta')],
     links: [{ id: 'a', from: ['f', 'out'], to: ['j', 'l'], style: 'duct', always: true }],
+  },
+  {
+    id: 'aire', label: 'Aire comprimido', icon: 'contract-outline',
+    nodes: [N('k', 'compressor', 0, 55, 110, 90, 'Compresor'), N('t', 'tank', 190, 0, 100, 200, 'Tanque pulmón'), N('g', 'meter', 360, 144, 64, 64, 'Presión'),
+      N('v', 'valve', 490, 128, 70, 70, 'Salida')],
+    links: [{ id: 'a', from: ['k', 'out'], to: ['t', 'side'], always: true }, { id: 'b', from: ['t', 'out'], to: ['g', 'in'], always: true },
+      { id: 'c', from: ['g', 'out'], to: ['v', 'in'], always: true }],
+  },
+  {
+    id: 'intercambio', label: 'Intercambiador', icon: 'swap-vertical-outline',
+    nodes: [N('p', 'pump', 0, 44, 80, 80, 'Bomba'), N('e', 'exchanger', 150, 50, 170, 84, 'Intercambiador'), N('g', 'meter', 390, 60, 64, 64, 'Salida'),
+      { ...N('n1', 'value', 150, -50, 150, 32, 'Entrada fría'), look: 'chip' }, { ...N('n2', 'value', 220, 170, 150, 32, 'Salida fría'), look: 'chip' }],
+    links: [{ id: 'a', from: ['p', 'out'], to: ['e', 'in'], always: true, color: '#b87333' }, { id: 'b', from: ['e', 'out'], to: ['g', 'in'], always: true, color: '#b87333' }],
   },
   {
     id: 'medicion', label: 'Mediciones', icon: 'speedometer-outline',

@@ -6,7 +6,7 @@ import { ScadaSymbolComponent } from './scada-symbol.component';
 import { MIRRORED } from './scada-symbols';
 
 /** Símbolos con etiqueta debajo (los demás la llevan dentro). */
-const LABEL_BELOW = new Set(['tank', 'silo', 'pump', 'valve', 'motor', 'fan', 'conveyor', 'led']);
+const LABEL_BELOW = new Set(['tank', 'silo', 'pump', 'compressor', 'exchanger', 'valve', 'motor', 'fan', 'conveyor', 'meter', 'led']);
 
 /**
  * Tuberías, símbolos y etiquetas de un diagrama (2026-12-04). Lo usan el widget y el editor.

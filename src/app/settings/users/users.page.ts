@@ -21,6 +21,7 @@ import {
 } from 'ionicons/icons';
 import { resizeImageFile } from 'src/app/models/image-resize';
 import { OrgMapComponent, parseCoordinates } from './org-map.component';
+import { EmailTemplatesComponent } from './email-templates.component';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
@@ -55,7 +56,7 @@ interface OrgForm {
   templateUrl: './users.page.html',
   styleUrls: ['./users.page.scss'],
   standalone: true,
-  imports: [ThemeToggleComponent, OrgMapComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
+  imports: [ThemeToggleComponent, OrgMapComponent, EmailTemplatesComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
     IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
 })
 export class UsersPage implements OnInit {
@@ -64,7 +65,7 @@ export class UsersPage implements OnInit {
   readonly initials = initials;
   protected readonly ToggleMenu = ToggleMenu;
 
-  tab: 'users' | 'orgs' | 'roles' = 'users';
+  tab: 'users' | 'orgs' | 'roles' | 'mail' = 'users';
   isSmallScreen = false;
   loading = false;
   company: any = {};

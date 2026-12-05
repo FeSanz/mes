@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — SCADA con más equipos y materiales, widget de KPI y pestaña de correos
+- **SCADA** (`widgets/scada`): símbolos nuevos **Compresor** (encendido/velocidad), **Intercambiador** (serpentín, muestra su valor) y **Medidor** en línea (burbuja con el valor, va sobre la tubería). **Materiales de tubería** en un clic (Tema, Acero, Cobre, PVC, CPVC, Agua, Gas, Vapor, Hule): fijan color y grosor. **Valor** con tres formas: Tarjeta, Etiqueta (una línea) y Solo número. Plantillas nuevas «Aire comprimido» e «Intercambiador».
+- **Widget «KPI de paros»** (`widgets/kpi`): un indicador de `GET /kpis/summary` (disponibilidad, MTBF, MTTR, MTTA, paros o tiempo de paro) de toda la organización o de una máquina, con **meta** (color por cumplimiento) y mini-tendencia. Se actualiza con las alertas y cada minuto. El campo «Máquina» del editor acepta `optional` («Todas»).
+- **Usuarios → Correos** (`settings/users/email-templates.component.ts`): editar asunto, título, mensaje, botón y color de cada correo, insertar datos con un clic, vista previa real, restaurar y enviarse una prueba. Solo quien administra usuarios.
+
 ## 2026-12-05 — Contraseña por enlace, invitación de usuarios y documento de IA
 - **Login**: «Olvidé mi contraseña» ya funciona: pide el correo y manda un enlace (`POST /auth/forgot-password`).
 - **Página nueva** `/reset-password/:token` (`src/app/reset-password`, sin sesión ni menú): crear o cambiar la contraseña desde el enlace del correo; avisa si el enlace venció.

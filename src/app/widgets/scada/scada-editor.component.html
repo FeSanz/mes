@@ -103,6 +103,11 @@
           <label class="se-f se-flip" *ngIf="nodeDef!.ports.length"><span>Espejo</span>
             <input type="checkbox" [ngModel]="!!n.flip" (ngModelChange)="setNodeNow('flip', $event || undefined)"></label>
         </div>
+        <div class="se-f" *ngIf="n.kind === 'value'"><span>Forma</span>
+          <div class="se-seg">
+            <button type="button" *ngFor="let t of valueLooks" [class.on]="(n.look || '') === t.id" (click)="setNodeNow('look', t.id || undefined)">{{ t.label }}</button>
+          </div>
+        </div>
         <div class="se-row se-row4">
           <label class="se-f"><span>X</span><input type="number" [ngModel]="n.x" (focus)="beginEdit()" (ngModelChange)="setNode('x', $event)" (change)="endEdit()"></label>
           <label class="se-f"><span>Y</span><input type="number" [ngModel]="n.y" (focus)="beginEdit()" (ngModelChange)="setNode('y', $event)" (change)="endEdit()"></label>
@@ -147,6 +152,12 @@
             <input type="color" [ngModel]="l.color || '#94a3b8'" (ngModelChange)="setLinkNow('color', $event)"></label>
           <label class="se-f"><span>Grosor</span>
             <input type="number" min="4" max="30" [ngModel]="l.width || 10" (focus)="beginEdit()" (ngModelChange)="setLink('width', $event)" (change)="endEdit()"></label>
+        </div>
+        <div class="se-f"><span>Material</span>
+          <div class="se-mats">
+            <button type="button" *ngFor="let t of pipeMaterials" [class.on]="isMaterial(l, t)" (click)="setMaterial(t)" [title]="t.label">
+              <i [style.background]="t.color || 'var(--sc-pipe, #cbd5e1)'"></i>{{ t.label }}</button>
+          </div>
         </div>
         <div class="se-f"><span>Tipo</span>
           <div class="se-seg">

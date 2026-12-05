@@ -273,6 +273,22 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
         { value: 'last7days', label: 'Últimos 7 días' }, { value: 'thisMonth', label: 'Este mes' }] },
     ],
   },
+  {
+    type: 'kpi', category: 'metricas', label: 'KPI de paros', icon: 'speedometer-outline', defaultColSize: 3,
+    description: 'Disponibilidad, MTBF, MTTR, paros.',
+    load: () => import('./kpi/kpi-widget.component').then(m => m.KpiWidgetComponent),
+    fields: [
+      { kind: 'select', key: 'kpi', label: 'Indicador', tab: 'datos', options: [
+        { value: 'availability', label: 'Disponibilidad' }, { value: 'mtbf', label: 'MTBF (entre fallas)' }, { value: 'mttr', label: 'MTTR (reparación)' },
+        { value: 'mtta', label: 'MTTA (respuesta)' }, { value: 'stops', label: 'Paros' }, { value: 'down', label: 'Tiempo de paro' }] },
+      { kind: 'select', key: 'windowRange', label: 'Periodo', tab: 'datos', options: [
+        { value: 'today', label: 'Hoy' }, { value: '24h', label: '24 h' }, { value: '7d', label: '7 días' }, { value: '30d', label: '30 días' }, { value: 'month', label: 'Este mes' }] },
+      { kind: 'machine', key: 'machine_id', label: 'Máquina', tab: 'datos', optional: true },
+      { kind: 'number', key: 'goal', label: 'Meta (% · minutos · veces)', tab: 'datos', placeholder: 'Sin meta', min: 0 },
+      { kind: 'toggle', key: 'showTrend', label: 'Mostrar tendencia', tab: 'apariencia', defaultOn: true },
+    ],
+    defaults: () => ({ kpi: 'availability', windowRange: '7d', showTrend: 'Y', machine_id: '', machine_name: '' }),
+  },
   // ------------------------------------------------------------ Gráficas
   {
     type: 'chart', category: 'graficas', label: 'Serie de tiempo', icon: 'analytics-outline', legacy: true, acceptsRefresh: true, acceptsFill: true, defaultColSize: 6,

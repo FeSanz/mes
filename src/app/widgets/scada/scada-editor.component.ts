@@ -9,15 +9,15 @@ import {
   addOutline, arrowRedoOutline, arrowUndoOutline, beakerOutline, clipboardOutline, closeOutline, cogOutline, contractOutline, copyOutline,
   gitCommitOutline, gridOutline, layersOutline, pauseOutline, playOutline, radioButtonOnOutline, refreshOutline, removeOutline,
   scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline, swapHorizontalOutline, flaskOutline,
-  funnelOutline, apertureOutline, reorderTwoOutline, gitMergeOutline,
+  funnelOutline, apertureOutline, reorderTwoOutline, gitMergeOutline, swapVerticalOutline, ellipseOutline,
 } from 'ionicons/icons';
 import {
   LINK_STYLES, Pt, ScadaLink, ScadaModel, ScadaNode, nextId, nodeBox, normalizeScada, pasteNodes, portPos, removeNodes, routeOrtho, pathD, snap,
 } from './scada-model';
-import { PROP_LABELS, SCADA_SYMBOLS, ScadaProp, ScadaSymbolDef, symbolDef } from './scada-symbols';
+import { PROP_LABELS, SCADA_SYMBOLS, ScadaProp, ScadaSymbolDef, VALUE_LOOKS, symbolDef } from './scada-symbols';
 import { computeStates } from './scada-bindings';
 import { ScadaDiagramComponent } from './scada-diagram.component';
-import { SCADA_OBJECTS, SCADA_THEMES, ScadaObjectTemplate, scadaTheme, themeVars } from './scada-themes';
+import { PIPE_MATERIALS, SCADA_OBJECTS, SCADA_THEMES, ScadaObjectTemplate, scadaTheme, themeVars } from './scada-themes';
 
 /** Portapapeles compartido entre aperturas del editor (copiar en un widget, pegar en otro). */
 let clipboard: { nodes: ScadaNode[]; links: ScadaLink[] } | null = null;
@@ -74,7 +74,7 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
       addOutline, arrowRedoOutline, arrowUndoOutline, beakerOutline, clipboardOutline, closeOutline, cogOutline, contractOutline, copyOutline,
       gitCommitOutline, gridOutline, layersOutline, pauseOutline, playOutline, radioButtonOnOutline, refreshOutline, removeOutline,
       scanOutline, speedometerOutline, syncOutline, textOutline, trashOutline, swapHorizontalOutline, flaskOutline,
-      funnelOutline, apertureOutline, reorderTwoOutline, gitMergeOutline,
+      funnelOutline, apertureOutline, reorderTwoOutline, gitMergeOutline, swapVerticalOutline, ellipseOutline,
     });
   }
 
@@ -425,6 +425,17 @@ export class ScadaEditorComponent implements OnInit, AfterViewInit {
     this.change(() => this.patchNodes(ids, n => ({ flip: n.flip ? undefined : true })));
   }
   readonly linkStyles = LINK_STYLES;
+  readonly valueLooks = VALUE_LOOKS;
+  readonly pipeMaterials = PIPE_MATERIALS;
+  isMaterial(l: ScadaLink, t: { color?: string; width: number }) { return (l.color || '') === (t.color || '') && (l.width || 10) === t.width; }
+  /** Material de tubería: color y grosor en un solo paso (se deshace junto). */
+  setMaterial(t: { color?: string; width: number }) {
+    const l = this.link;
+    if (!l) return;
+    this.beginEdit();
+    this.set({ ...this.m, links: this.m.links.map(x => (x.id === l.id ? { ...x, color: t.color, width: t.width } : x)) });
+    this.endEdit();
+  }
   copy() {
     const nodes = this.selNodes;
     if (!nodes.length) return;

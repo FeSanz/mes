@@ -85,6 +85,36 @@ let seq = 0;
         </svg:g>
       </svg:g>
 
+      <!-- Compresor: carcasa con pistón/rodete y tanque inferior -->
+      <svg:g *ngSwitchCase="'compressor'" [attr.transform]="scaleT" [class.sc-on]="state?.run" [class.sc-off]="state?.run === false">
+        <svg:rect class="sc-body" x="0" y="37" width="16" height="16" rx="2"></svg:rect>
+        <svg:rect class="sc-body" x="94" y="37" width="16" height="16" rx="2"></svg:rect>
+        <svg:rect class="sc-body" x="20" y="62" width="70" height="22" rx="11"></svg:rect>
+        <svg:line class="sc-line" x1="32" y1="84" x2="32" y2="90"></svg:line>
+        <svg:line class="sc-line" x1="78" y1="84" x2="78" y2="90"></svg:line>
+        <svg:path class="sc-body sc-run-fill" d="M14 20 L96 30 L96 60 L14 70 Z" stroke-linejoin="round"></svg:path>
+        <svg:g class="sc-rotor" [class.sc-spin]="state?.run" [style.animation-duration]="spin">
+          <svg:path class="sc-blade" d="M38 45 L38 31 M38 45 L50 52 M38 45 L26 52"></svg:path>
+          <svg:circle class="sc-hub" cx="38" cy="45" r="4.5"></svg:circle>
+        </svg:g>
+        <svg:line *ngFor="let x of [62, 72, 82]" class="sc-fin" [attr.x1]="x" [attr.x2]="x" y1="33" y2="57"></svg:line>
+        <svg:circle class="sc-dot" cx="88" cy="18" r="3.5"></svg:circle>
+      </svg:g>
+
+      <!-- Intercambiador de calor: carcasa con serpentín; el valor (temperatura) al centro -->
+      <ng-container *ngSwitchCase="'exchanger'">
+        <svg:rect class="sc-body" x="1" [attr.y]="node.h * 0.12" [attr.width]="node.w - 2" [attr.height]="node.h * 0.76" [attr.rx]="node.h * 0.38"></svg:rect>
+        <svg:path class="sc-coil" [attr.d]="coilD" [attr.stroke]="state?.alarm ? '#ef4444' : accent"></svg:path>
+        <svg:text *ngIf="state?.text" class="sc-pct" [attr.x]="node.w / 2" [attr.y]="node.h / 2 + 5" [attr.font-size]="exSize">{{ state?.text }}</svg:text>
+      </ng-container>
+
+      <!-- Medidor en línea: burbuja de instrumento con el valor -->
+      <svg:g *ngSwitchCase="'meter'" [attr.transform]="scaleT">
+        <svg:line class="sc-line" x1="0" y1="32" x2="64" y2="32"></svg:line>
+        <svg:circle class="sc-body" cx="32" cy="32" r="26" [style.stroke]="state?.alarm ? '#ef4444' : accent" stroke-width="2.4"></svg:circle>
+        <svg:text class="sc-meter" x="32" y="36" [attr.font-size]="meterSize" [class.sc-alarm-text]="state?.alarm">{{ state?.text || '—' }}</svg:text>
+      </svg:g>
+
       <!-- Válvula: abierta (acento) / cerrada (rojo) -->
       <svg:g *ngSwitchCase="'valve'" [attr.transform]="scaleT">
         <svg:line class="sc-line" x1="35" y1="47.6" x2="35" y2="20"></svg:line>
@@ -109,12 +139,26 @@ let seq = 0;
       </svg:g>
 
       <!-- Valor: tarjeta con etiqueta y número -->
-      <ng-container *ngSwitchCase="'value'">
-        <svg:rect class="sc-body" x="0.75" y="0.75" [attr.width]="node.w - 1.5" [attr.height]="node.h - 1.5" rx="10"></svg:rect>
-        <svg:rect x="0.75" y="10" width="4" [attr.height]="node.h - 20" rx="2" [attr.fill]="state?.alarm ? '#ef4444' : accent"></svg:rect>
-        <svg:text class="sc-small" x="14" y="19">{{ node.label || 'Valor' }}</svg:text>
-        <svg:text class="sc-big" x="14" [attr.y]="node.h - 13" [attr.font-size]="bigSize" [class.sc-alarm-text]="state?.alarm"
-          [attr.fill]="state?.alarm ? null : accent">{{ state?.text || '—' }}</svg:text>
+      <ng-container *ngSwitchCase="'value'" [ngSwitch]="node.look || ''">
+        <!-- Solo número: sin caja, centrado -->
+        <svg:text *ngSwitchCase="'plain'" class="sc-big sc-mid" [attr.x]="node.w / 2" [attr.y]="node.h / 2" [attr.font-size]="plainSize"
+          [class.sc-alarm-text]="state?.alarm" [attr.fill]="state?.alarm ? null : accent">{{ state?.text || '—' }}</svg:text>
+        <!-- Etiqueta: una línea «nombre  valor» -->
+        <ng-container *ngSwitchCase="'chip'">
+          <svg:rect class="sc-body" x="0.75" y="0.75" [attr.width]="node.w - 1.5" [attr.height]="node.h - 1.5" [attr.rx]="node.h / 2"
+            [style.stroke]="state?.alarm ? '#ef4444' : null"></svg:rect>
+          <svg:circle [attr.cx]="node.h / 2" [attr.cy]="node.h / 2" [attr.r]="node.h * 0.16" [attr.fill]="state?.alarm ? '#ef4444' : accent"></svg:circle>
+          <svg:text class="sc-small sc-vmid" [attr.x]="node.h * 0.85" [attr.y]="node.h / 2" [attr.font-size]="chipSize * 0.8">{{ node.label || 'Valor' }}</svg:text>
+          <svg:text class="sc-big sc-vmid sc-end" [attr.x]="node.w - node.h * 0.4" [attr.y]="node.h / 2" [attr.font-size]="chipSize"
+            [class.sc-alarm-text]="state?.alarm" [attr.fill]="state?.alarm ? null : accent">{{ state?.text || '—' }}</svg:text>
+        </ng-container>
+        <ng-container *ngSwitchDefault>
+          <svg:rect class="sc-body" x="0.75" y="0.75" [attr.width]="node.w - 1.5" [attr.height]="node.h - 1.5" rx="10"></svg:rect>
+          <svg:rect x="0.75" y="10" width="4" [attr.height]="node.h - 20" rx="2" [attr.fill]="state?.alarm ? '#ef4444' : accent"></svg:rect>
+          <svg:text class="sc-small" x="14" y="19">{{ node.label || 'Valor' }}</svg:text>
+          <svg:text class="sc-big" x="14" [attr.y]="node.h - 13" [attr.font-size]="bigSize" [class.sc-alarm-text]="state?.alarm"
+            [attr.fill]="state?.alarm ? null : accent">{{ state?.text || '—' }}</svg:text>
+        </ng-container>
       </ng-container>
 
       <!-- Indicador LED -->
@@ -131,7 +175,7 @@ let seq = 0;
     </ng-container>
 
     <!-- Alarma: marco rojo que parpadea -->
-    <svg:rect *ngIf="state?.alarm && node.kind !== 'value' && node.kind !== 'led' && node.kind !== 'junction'" class="sc-alarm sc-blink"
+    <svg:rect *ngIf="state?.alarm && node.kind !== 'value' && node.kind !== 'meter' && node.kind !== 'led' && node.kind !== 'junction'" class="sc-alarm sc-blink"
       x="-5" y="-5" [attr.width]="node.w + 10" [attr.height]="node.h + 10" rx="12"></svg:rect>
   `,
   styles: [`
@@ -167,6 +211,11 @@ let seq = 0;
     .sc-small { font-size: 11px; fill: var(--sc-muted); }
     .sc-big { font-weight: 700; font-variant-numeric: tabular-nums; }
     .sc-alarm-text { fill: #ef4444; }
+    .sc-mid { text-anchor: middle; dominant-baseline: central; }
+    .sc-vmid { dominant-baseline: central; }
+    .sc-end { text-anchor: end; }
+    .sc-meter { text-anchor: middle; font-weight: 700; fill: currentColor; font-variant-numeric: tabular-nums; }
+    .sc-coil { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; opacity: .85; }
     .sc-led { fill: var(--sc-muted); transition: fill .3s; }
     .sc-label-text { fill: currentColor; font-weight: 600; dominant-baseline: middle; }
     .sc-alarm { fill: none; stroke: #ef4444; stroke-width: 2.5; stroke-dasharray: 6 4; }
@@ -225,5 +274,22 @@ export class ScadaSymbolComponent {
     const chars = Math.max(4, (this.state?.text || '—').length);
     return Math.max(10, Math.min(this.node.h * 0.42, (this.node.w - 24) / (chars * 0.6), 30));
   }
+  /** «Solo número»: lo más grande que quepa. */
+  get plainSize() {
+    const chars = Math.max(3, (this.state?.text || '—').length);
+    return Math.max(10, Math.min(this.node.h * 0.8, (this.node.w - 6) / (chars * 0.6), 96));
+  }
+  get chipSize() { return Math.max(9, Math.min(this.node.h * 0.48, 22)); }
+  // medidor: el texto cabe en la burbuja (base 64)
+  get meterSize() { const chars = Math.max(3, (this.state?.text || '—').length); return Math.max(7, Math.min(15, 44 / (chars * 0.6))); }
+  // intercambiador: serpentín en zigzag dentro de la carcasa
+  get coilD() {
+    const w = this.node.w, h = this.node.h, x0 = h * 0.42, x1 = w - h * 0.42, top = h * 0.3, bot = h * 0.7;
+    const n = Math.max(4, Math.min(14, Math.round((x1 - x0) / 14))), step = (x1 - x0) / n;
+    let d = `M${x0.toFixed(1)} ${(h / 2).toFixed(1)}`;
+    for (let i = 0; i < n; i++) d += ` L${(x0 + step * (i + 0.5)).toFixed(1)} ${(i % 2 ? bot : top).toFixed(1)}`;
+    return d + ` L${x1.toFixed(1)} ${(h / 2).toFixed(1)}`;
+  }
+  get exSize() { return Math.max(10, Math.min(this.node.h * 0.26, 18)); }
   get textSize() { return Math.max(10, Math.min(this.node.h * 0.62, 28)); }
 }

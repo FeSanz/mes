@@ -108,3 +108,9 @@
 .se-seg button { flex: 1; padding: 6px 2px; font: inherit; font-size: 12px; border-radius: 7px; cursor: pointer;
   border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .16); background: transparent; color: inherit; }
 .se-seg button.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .12); color: var(--ion-color-primary); font-weight: 600; }
+
+// Materiales de tubería (2026-12-05)
+.se-mats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.se-mats button { display: flex; align-items: center; gap: 5px; padding: 5px 6px; font: inherit; font-size: 11.5px; border-radius: 7px; cursor: pointer; border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .15); background: transparent; color: inherit; min-width: 0; overflow: hidden; white-space: nowrap; }
+.se-mats button i { flex: none; width: 14px; height: 6px; border-radius: 3px; border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .25); }
+.se-mats button.on { border-color: var(--ion-color-primary); background: rgba(var(--ion-color-primary-rgb), .12); color: var(--ion-color-primary); font-weight: 600; }

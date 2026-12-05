@@ -20,7 +20,7 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 | `historical-details` | Histórico de **varios sensores** (hasta 12) o dispositivo completo: resumen exacto por sensor, gráfica junta/separada, tabla por lapso, export Excel/CSV/PDF/imagen; acepta `?org=&machine=&sensor=` | IoT |
 | `alerts`, `alert-history`, `failures` | Andon/mantenimiento: alertas activas (tarjetas por paso, en vivo), histórico, catálogo de fallas (lista + modal). Rehechas 2026-12-05 sin PrimeNG | Mantenimiento |
 | `events` | Reglas de eventos (WIP) | IoT |
-| `kpis` | KPIs de paros con plantilla fija (disponibilidad, MTBF, MTTR, MTTA, tendencia, fallas, línea de tiempo) desde `GET /kpis/summary`; formatos en `kpi-format.ts` | Mantenimiento |
+| `kpis` | KPIs de paros con plantilla fija (disponibilidad, MTBF, MTTR, MTTA, tendencia, fallas, línea de tiempo) desde `GET /kpis/summary`; formatos en `kpi-format.ts`; widget de tablero en `widgets/kpi` | Mantenimiento |
 | `fusion_connection` | Configurar conexión a Oracle Fusion | ERP |
 | `organizations`, `shifts`, `resources`, `items`, `wo`, `wc` | Módulos de sincronización con Fusion | ERP |
 | `production-campaign` | Campañas de producción / secuencia de OTs | ERP |

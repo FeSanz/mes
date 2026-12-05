@@ -47,7 +47,7 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - [x] KPIs: organización, periodo y filtros bien distribuidos; selección fácil de máquinas; por periodos; indicadores correctos (OEE, disponibilidad, rendimiento, calidad, MTBF, MTTR…); plantilla general no configurable.
 - [x] Alertas: campos e interfaz más intuitivos; revisar su WebSocket.
 - [x] Fallas: lista simple (modal si conviene), sin datos de sobra.
-- [ ] Que KPIs/alertas/fallas puedan usarse en tableros (widgets con sus límites). *Parcial: ya existen los widgets «alertas» y «disponibilidad»; falta uno de KPI que lea `/kpis/summary`.*
+- [x] Que KPIs/alertas/fallas puedan usarse en tableros (widgets con sus límites): widgets «Feed de alertas», «Disponibilidad» y **«KPI de paros»** (con meta).
 
 ## I. Organizaciones (settings/users)
 - [x] Ver organizaciones en **tarjetas o en mapa** (si tienen latitud/longitud), con su icono; icono editable o imagen subida (reducirla para que quepa).
@@ -74,3 +74,4 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 - 2026-12-05: **J** — plantillas de correo editables por compañía (`mes_email_templates`), avisos de paros solo a quienes tienen el área Eventos, restablecer contraseña e invitación por enlace (`mes_password_resets`). Detalle y lista de lo que hay que configurar: `iot-services-rd/docs/correos-y-acceso.md`. Los correos de eventos IoT tienen plantilla lista, pero el motor de eventos (trabajo aparte) aún usa la suya. **No se envió ningún correo real**: `SMTP_PORT` está en 87.
 - 2026-12-05: **L** — `docs/ia-sugerencias.md`.
 - Pendiente del lote: widget de KPI para tableros (H), pantalla para editar las plantillas de correo (J), probar notificaciones en un teléfono (J).
+- 2026-12-05: widget «KPI de paros», pestaña Usuarios → Correos y SCADA con compresor, intercambiador, medidor y materiales de tubería. Queda solo probar las notificaciones en un teléfono.

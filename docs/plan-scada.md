@@ -97,3 +97,9 @@ Ejemplo en la BD: widget 393 del tablero 32 (Planta Demo).
 - `node.flip`: espejo horizontal antes del giro; cambia de lado los puertos y voltea el dibujo de bomba, válvula, motor y ventilador (`MIRRORED`).
 - `link.style`: sin valor = tubo; `line`, `signal` (punteada, se anima con flujo) o `duct` (ancho y hueco).
 - El widget muestra un globo por símbolo con lo que tiene ligado (nivel, estado, velocidad, valor, alarma).
+
+## Ampliación 2026-12-05
+- Símbolos: `compressor` (Compresor: encendido/velocidad; se voltea con Espejo), `exchanger` (Intercambiador: 4 puertos, valor al centro, se estira) y `meter` (Medidor en línea: valor y alarma).
+- `PIPE_MATERIALS` (`scada-themes.ts`): no agrega campos al modelo; cada material solo fija `color` y `width` de la tubería.
+- `node.look` (solo `value`): sin valor = tarjeta; `chip` = etiqueta de una línea; `plain` = solo el número.
+- Plantillas de objetos: `aire` (compresor → tanque pulmón → medidor → válvula) e `intercambio`.

@@ -2,7 +2,7 @@
  * Catálogo de símbolos del SCADA (2026-12-04). El dibujo vive en `scada-symbol.component.ts`;
  * aquí: tamaño por defecto, puertos (x, y como fracción de la caja, sin girar) y propiedades ligables.
  */
-export type ScadaKind = 'tank' | 'silo' | 'pump' | 'valve' | 'motor' | 'fan' | 'conveyor' | 'junction' | 'value' | 'led' | 'text';
+export type ScadaKind = 'tank' | 'silo' | 'pump' | 'compressor' | 'exchanger' | 'valve' | 'motor' | 'fan' | 'conveyor' | 'junction' | 'meter' | 'value' | 'led' | 'text';
 export type ScadaPortDir = 'left' | 'right' | 'up' | 'down';
 export type ScadaProp = 'level' | 'run' | 'speed' | 'open' | 'value' | 'alarm';
 
@@ -52,6 +52,24 @@ export const SCADA_SYMBOLS: ScadaSymbolDef[] = [
     props: ['run', 'alarm'],
   },
   {
+    kind: 'compressor', label: 'Compresor', icon: 'contract-outline', w: 110, h: 90, stretch: false, prefix: 'k', color: '#22c55e',
+    ports: [
+      { id: 'in', x: 0, y: 0.5, dir: 'left' },
+      { id: 'out', x: 1, y: 0.5, dir: 'right' },
+    ],
+    props: ['run', 'speed', 'alarm'],
+  },
+  {
+    kind: 'exchanger', label: 'Intercambiador', icon: 'swap-vertical-outline', w: 150, h: 80, stretch: true, prefix: 'e', color: '#ef4444',
+    ports: [
+      { id: 'in', x: 0, y: 0.5, dir: 'left' },
+      { id: 'out', x: 1, y: 0.5, dir: 'right' },
+      { id: 'top', x: 0.25, y: 0, dir: 'up' },
+      { id: 'bottom', x: 0.75, y: 1, dir: 'down' },
+    ],
+    props: ['value', 'alarm'],
+  },
+  {
     kind: 'valve', label: 'Válvula', icon: 'git-commit-outline', w: 70, h: 70, stretch: false, prefix: 'v', color: '#22c55e',
     ports: [
       { id: 'in', x: 0, y: 0.68, dir: 'left' },
@@ -88,6 +106,14 @@ export const SCADA_SYMBOLS: ScadaSymbolDef[] = [
     props: [],
   },
   {
+    kind: 'meter', label: 'Medidor', icon: 'ellipse-outline', w: 64, h: 64, stretch: false, prefix: 'g', color: '#3b82f6',
+    ports: [
+      { id: 'in', x: 0, y: 0.5, dir: 'left' },
+      { id: 'out', x: 1, y: 0.5, dir: 'right' },
+    ],
+    props: ['value', 'alarm'],
+  },
+  {
     kind: 'value', label: 'Valor', icon: 'speedometer-outline', w: 120, h: 64, stretch: true, prefix: 'n', color: '#3b82f6',
     ports: [],
     props: ['value', 'alarm'],
@@ -105,7 +131,13 @@ export const SCADA_SYMBOLS: ScadaSymbolDef[] = [
 ];
 
 /** Símbolos cuyo dibujo se voltea con «Espejo» (los demás son simétricos o llevan texto: solo cambian sus puertos). */
-export const MIRRORED = new Set<ScadaKind>(['pump', 'valve', 'motor', 'fan']);
+export const MIRRORED = new Set<ScadaKind>(['pump', 'valve', 'motor', 'fan', 'compressor']);
+
+/** Formas de mostrar un «Valor». Sin valor = tarjeta. */
+export type ScadaValueLook = 'plain' | 'chip';
+export const VALUE_LOOKS: { id: '' | ScadaValueLook; label: string }[] = [
+  { id: '', label: 'Tarjeta' }, { id: 'chip', label: 'Etiqueta' }, { id: 'plain', label: 'Solo número' },
+];
 
 export function symbolDef(kind: string): ScadaSymbolDef {
   return SCADA_SYMBOLS.find(s => s.kind === kind) || SCADA_SYMBOLS[0];

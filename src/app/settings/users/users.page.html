@@ -46,7 +46,14 @@
         <ion-icon name="key-outline"></ion-icon><span>Roles</span><b>{{ permRoles.length }}</b></button>
       <button type="button" role="tab" *ngIf="isSuperAdmin" [class.on]="tab === 'orgs'" [attr.aria-selected]="tab === 'orgs'" (click)="tab = 'orgs'">
         <ion-icon name="business-outline"></ion-icon><span>Organizaciones</span><b>{{ organizations.length }}</b></button>
+      <button type="button" role="tab" *ngIf="canManageRoles" [class.on]="tab === 'mail'" [attr.aria-selected]="tab === 'mail'" (click)="tab = 'mail'">
+        <ion-icon name="mail-outline"></ion-icon><span>Correos</span></button>
     </nav>
+
+    <!-- ============================== Correos ============================== -->
+    <section class="um-card" *ngIf="tab === 'mail' && canManageRoles">
+      <app-email-templates></app-email-templates>
+    </section>
 
     <!-- ============================== Usuarios ============================== -->
     <section class="um-card" *ngIf="tab === 'users'">

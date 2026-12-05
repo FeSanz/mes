@@ -23,6 +23,7 @@ export interface ScadaNode {
   x: number; y: number; w: number; h: number;
   rot: number;             // 0 | 90 | 180 | 270
   flip?: boolean;          // espejo horizontal (antes del giro)
+  look?: 'plain' | 'chip'; // solo «Valor»: sin valor = tarjeta
   label?: string;
   color?: string;          // color de acento (líquido, encendido...)
   bind?: ScadaNodeBind;
@@ -83,6 +84,7 @@ export function normalizeScada(raw: any): ScadaModel {
       w: Math.max(10, num(n.w, def.w)), h: Math.max(10, num(n.h, def.h)),
       rot: ((Math.round(num(n.rot, 0) / 90) * 90) % 360 + 360) % 360,
       ...(n.flip ? { flip: true } : {}),
+      ...(def.kind === 'value' && (n.look === 'plain' || n.look === 'chip') ? { look: n.look } : {}),
       ...(n.label ? { label: String(n.label) } : {}),
       ...(n.color ? { color: String(n.color) } : {}),
       ...(n.bind && typeof n.bind === 'object' ? { bind: n.bind } : {}),

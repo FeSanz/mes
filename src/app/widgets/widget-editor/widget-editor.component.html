@@ -271,6 +271,7 @@
 
           <ion-item *ngSwitchCase="'machine'">
             <ion-select [label]="f.label" interface="popover" [(ngModel)]="draft.params['machine_id']" (ionChange)="onWidgetMachineChange()">
+              <ion-select-option *ngIf="$any(f).optional" value="">Todas</ion-select-option>
               <ion-select-option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }}</ion-select-option>
             </ion-select>
           </ion-item>

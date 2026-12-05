@@ -227,7 +227,7 @@ export function validateDraft(draft: WidgetDraft): string | null {
       return 'Selecciona al menos un sensor válido';
     }
   }
-  if (def.fields.some(f => f.kind === 'machine') && !draft.params['machine_id']) return 'Selecciona una máquina';
+  if (def.fields.some(f => f.kind === 'machine' && !f.optional) && !draft.params['machine_id']) return 'Selecciona una máquina';
   return null;
 }
 
