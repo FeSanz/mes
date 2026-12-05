@@ -85,6 +85,11 @@ export const routes: Routes = [
     data: { perm: ['events', 'view'] }
   },
   {
+    path: 'events',
+    loadComponent: () => import('./integrations/modules/events/events.page').then(m => m.EventsPage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'failures',
     loadComponent: () => import('./integrations/modules/failures/failures.page').then(m => m.FailuresPage),
     canActivate: [AuthGuard],

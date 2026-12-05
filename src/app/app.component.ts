@@ -46,7 +46,7 @@ import {
   gitNetworkOutline, closeOutline, barChartOutline, pieChartOutline, addOutline, checkmark, pencilOutline, trashOutline,
   reorderThreeOutline, reorderTwoOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline,
   cashOutline, notificationsOutline, calendarOutline, buildOutline, addCircleOutline, createOutline, albumsOutline,
-  layersOutline, cloudUploadOutline, barcodeOutline, pricetagOutline, businessOutline,
+  layersOutline, cloudUploadOutline, barcodeOutline, pricetagOutline, businessOutline, flashOutline,
   searchOutline, chevronBackOutline, chevronForwardOutline
 } from 'ionicons/icons';
 
@@ -139,7 +139,7 @@ export class AppComponent implements OnInit {
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
       person, homeOutline, analyticsOutline, radioOutline, trendingUpOutline, documentTextOutline, cashOutline, notificationsOutline, calendarOutline,
       buildOutline, addCircleOutline, createOutline, albumsOutline, layersOutline, cloudUploadOutline, barcodeOutline,
-      pricetagOutline, businessOutline, searchOutline, chevronBackOutline, chevronForwardOutline
+      pricetagOutline, businessOutline, flashOutline, searchOutline, chevronBackOutline, chevronForwardOutline
     });
 
     const isLogged = localStorage.getItem('isLogged') == 'true' ? true : false

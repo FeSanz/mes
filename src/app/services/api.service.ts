@@ -354,6 +354,30 @@ export class ApiService {
     }
   }
 
+  async PatchRequestRender(endPoint: string, payload: any, show: boolean = true) {
+    try {
+      if (show) await this.alerts.ShowLoading()
+      const token = localStorage.getItem('tk')
+      const options = {
+        url: `${this.urlRender}/${endPoint}`,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
+        },
+        data: payload
+      };
+      const response: HttpResponse = await CapacitorHttp.patch(options);
+      this.RequestStatusCode(response.status);
+      return response.data;
+    } catch (error: any) {
+      console.log('Error (PG):', error);
+      await this.alerts.Error(`Error de conexión render: ${error.message || error}`);
+      return null;
+    } finally {
+      if (show) await this.alerts.HideLoading()
+    }
+  }
+
   async DeleteRequestRender(endPoint: string) {
     await this.alerts.ShowLoading();
     const token = localStorage.getItem('tk')

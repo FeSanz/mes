@@ -169,6 +169,13 @@
                           <ion-label>Histórico de datos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false">
+                        <ion-item [routerLink]="['/events']" routerLinkActive="selected" detail="false" button
+                          lines="none" class="submenu-item">
+                          <ion-icon slot="start" name="flash-outline"></ion-icon>
+                          <ion-label>Eventos</ion-label>
+                        </ion-item>
+                      </ion-menu-toggle>
                     </ion-list>
                   </div>
                 </ion-accordion>
