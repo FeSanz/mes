@@ -2,6 +2,17 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Dispositivos: tarjetas iguales, ~100 iconos, editor nuevo y fórmulas
+
+- **Tarjetas del mismo tamaño** (272 px; 300 en 2K). Hasta 6 sensores: mosaicos grandes (3×2); hasta 12: medianos (4 columnas); más de 12: 11 y **«+N ver todos»**, que abre un modal con la cuadrícula completa (buscador, clic → histórico). También en ⋮ → Ver sensores.
+- **Iconos de sensor** (`models/sensor-icons.ts`): 101 en 8 grupos (Ambiente, Eléctrico, Fluidos, Mecánico, Producción, Seguridad, Posición, Conectividad). 36 son propios `mes-*` (voltaje, corriente, caudal, nivel, tanque, válvula, bomba, motor, vibración, torreta…) dibujados como Ionicons (512 px, trazo 32, puntas redondas). Se registran una vez en `main.ts` y sirven en toda la app. Buscador en el selector; al escribir el nombre de un sensor nuevo se propone el icono.
+- **Editor de dispositivo**: datos + token en una tarjeta; token oculto (4 primeros y 4 últimos) con Ver y Copiar; sensores como filas que se abren (buscador con más de 6); un solo botón **Guardar dispositivo** abajo (como el editor de widgets), sin Cancelar. Valida nombre, variable faltante o repetida y fórmula.
+- **Variable**: se arma sola del nombre en minúsculas, sin acentos (`Temp. del horno` → `temp_del_horno`); en sensores ya guardados no cambia sola.
+- **Fórmulas** (`models/sensor-formula.ts`, motor en el backend `lib/formula.js`): interruptor por sensor (apagada = guardada pero no se aplica); bloques que se arrastran, clic en un número para cambiarlo, modo texto; paleta con Valor, Anterior, **variables de otros sensores**, operadores y 38 funciones en 6 grupos (escala, límites, redondeo, lógica, matemáticas, unidades); una función sobre una fórmula completa la envuelve. **Prueba en vivo** con el motor del servidor («Si llega 183.5 se guarda 3,291.52»).
+- **Exportar / Importar** sensores en JSON (nombre, variable, icono, fórmula); importar agrega los nuevos y actualiza los de la misma variable.
+- Guardar ahora sí cambia la organización del dispositivo (backend).
+- `production/devices/*`, `models/sensor-icons.ts`, `models/sensor-formula.ts`, `main.ts`.
+
 ## 2026-12-04 — Sin Ajustes, versión abajo, activos por defecto y consola limpia
 
 - Se quitó la pantalla **Ajustes** (`/settings` redirige a Perfil). Sus interruptores (Alertas, Push, Correo) están en Perfil → **Notificaciones** (solo con permiso de editar Eventos).

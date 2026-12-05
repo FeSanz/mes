@@ -9,7 +9,7 @@
     </ion-buttons>
     <ion-title>Dispositivos</ion-title>
     <ion-buttons slot="end">
-      <ion-button fill="solid" color="primary" shape="round" class="tb-btn add-btn" *ngIf="permissions.canDo('devices', 'edit', !permissions.isViewer())"
+      <ion-button fill="solid" color="primary" shape="round" class="tb-btn add-btn" *ngIf="canEdit"
         (click)="openAsNewMachine()" aria-label="Agregar dispositivo">
         <ion-icon name="add" slot="start"></ion-icon>
         <span class="tb-label">Agregar dispositivo</span>
@@ -65,7 +65,7 @@
                 </span>
               </div>
               <ion-toggle [checked]="machine.is_active !== 'N'" (ionChange)="DeactiveDev($event, machine)"
-                [disabled]="!permissions.canDo('devices', 'edit', !permissions.isViewer())" aria-label="Activo" appCustomTooltip="Activo"></ion-toggle>
+                [disabled]="!canEdit" aria-label="Activo" appCustomTooltip="Activo"></ion-toggle>
               <ion-button fill="clear" size="small" color="medium" [id]="'dev-menu-' + machine.machine_id" aria-label="Más opciones">
                 <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
               </ion-button>
@@ -74,30 +74,34 @@
                   <ion-list lines="none">
                     <ion-item button [detail]="false" (click)="openAsEditMachine(machine)">
                       <ion-icon slot="start" name="pencil-outline"></ion-icon>Editar</ion-item>
+                    <ion-item button [detail]="false" (click)="openSensors(machine)" [disabled]="!machine.sensors?.length">
+                      <ion-icon slot="start" name="apps-outline"></ion-icon>Ver sensores</ion-item>
                     <ion-item button [detail]="false" (click)="goHistory(machine)" [disabled]="!machine.sensors?.length">
                       <ion-icon slot="start" name="analytics-outline"></ion-icon>Ver histórico</ion-item>
                     <ion-item button [detail]="false" (click)="copyToken(machine)">
                       <ion-icon slot="start" name="copy-outline"></ion-icon>Copiar token</ion-item>
-                    <ion-item button [detail]="false" *ngIf="permissions.canDo('devices', 'admin', permissions.isSuperAdmin())" (click)="deleteMachine(machine.machine_id)">
+                    <ion-item button [detail]="false" *ngIf="canAdmin" (click)="deleteMachine(machine.machine_id)">
                       <ion-icon slot="start" name="trash-outline" color="danger"></ion-icon>Eliminar</ion-item>
                   </ion-list>
                 </ng-template>
               </ion-popover>
             </div>
 
-            <div class="dv-tiles" *ngIf="machine.sensors?.length; else noSensors">
-              <button type="button" class="dv-tile" *ngFor="let sensor of tiles(machine)"
-                (click)="goHistory(machine, sensor)" [class.has-formula]="sensor.formula"
-                [appCustomTooltip]="(sensor.formula ? 'Con fórmula · ' : '') + 'Último: ' + (sensor.last_date_time ? (sensor.last_date_time | date: 'dd/MM HH:mm') : '—') + ' · ver histórico'">
-                <ion-icon [name]="sensor.sensor_icon || 'pulse-outline'"></ion-icon>
-                <span class="dv-tile-val">{{ fmt(sensor.last_value) }}</span>
-                <span class="dv-tile-label">{{ sensor.sensor_name || sensor.sensor_var }}</span>
-              </button>
-              <button type="button" class="dv-tile more" *ngIf="machine.sensors.length > MAX_TILES" (click)="openAsEditMachine(machine)">
-                <span class="dv-tile-val">+{{ machine.sensors.length - MAX_TILES }}</span>
-                <span class="dv-tile-label">sensores</span>
-              </button>
-            </div>
+            <ng-container *ngIf="machine.sensors?.length; else noSensors">
+              <div class="dv-tiles" *ngIf="tiles(machine) as lay" [ngClass]="'sz-' + lay.size" [style.--rows]="lay.rows">
+                <button type="button" class="dv-tile" *ngFor="let sensor of lay.items"
+                  (click)="goHistory(machine, sensor)" [class.has-formula]="sensor.formula && sensor.formula_enabled !== false"
+                  [appCustomTooltip]="(sensor.sensor_name || sensor.sensor_var) + ' · ' + (sensor.last_date_time ? (sensor.last_date_time | date: 'dd/MM HH:mm') : 'sin datos')">
+                  <ion-icon [name]="sensor.sensor_icon || 'pulse-outline'"></ion-icon>
+                  <span class="dv-tile-val">{{ fmt(sensor.last_value) }}</span>
+                  <span class="dv-tile-label">{{ sensor.sensor_name || sensor.sensor_var }}</span>
+                </button>
+                <button type="button" class="dv-tile more" *ngIf="lay.more" (click)="openSensors(machine)" aria-label="Ver todos los sensores">
+                  <span class="dv-tile-val">+{{ lay.more }}</span>
+                  <span class="dv-tile-label">ver todos</span>
+                </button>
+              </div>
+            </ng-container>
             <ng-template #noSensors>
               <div class="dv-empty">
                 <ion-icon name="speedometer-outline"></ion-icon>
@@ -125,18 +129,49 @@
     <div class="dv-none" *ngIf="loaded && !visibleOrgs.length">
       <ion-icon name="hardware-chip-outline"></ion-icon>
       <span>{{ search || statusFilter !== 'all' ? 'Sin resultados' : 'Aún no hay dispositivos' }}</span>
-      <ion-button *ngIf="!search && statusFilter === 'all' && permissions.canDo('devices', 'edit', !permissions.isViewer())" shape="round" (click)="openAsNewMachine()">
+      <ion-button *ngIf="!search && statusFilter === 'all' && canEdit" shape="round" (click)="openAsNewMachine()">
         <ion-icon name="add" slot="start"></ion-icon>Agregar dispositivo
       </ion-button>
     </div>
   </div>
+
+  <!-- ======================= Todos los sensores de un dispositivo ======================= -->
+  <ion-modal [isOpen]="sensorsModal.open" (ionModalDidDismiss)="sensorsModal.open = false" [focusTrap]="false" class="dv-sensors-modal">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ sensorsModal.machine?.machine_name }} <span class="count">{{ sensorsModal.machine?.sensors?.length }}</span></ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="sensorsModal.open = false" aria-label="Cerrar"><ion-icon name="close-outline" slot="icon-only"></ion-icon></ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <div class="dv-search sm" *ngIf="(sensorsModal.machine?.sensors?.length || 0) > 12">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="search" placeholder="Buscar sensor" [(ngModel)]="sensorsModal.search" aria-label="Buscar sensor" />
+        </div>
+        <div class="sm-grid">
+          <button type="button" class="sm-item" *ngFor="let s of modalSensors" (click)="goHistoryFromModal(s)" appCustomTooltip="Ver histórico">
+            <span class="sm-icon"><ion-icon [name]="s.sensor_icon || 'pulse-outline'"></ion-icon></span>
+            <span class="sm-val">{{ fmt(s.last_value) }}</span>
+            <span class="sm-name">{{ s.sensor_name || s.sensor_var }}</span>
+            <span class="sm-sub"><code>{{ s.sensor_var }}</code> · {{ s.last_date_time ? (s.last_date_time | date: 'dd/MM HH:mm') : 'sin datos' }}</span>
+          </button>
+        </div>
+        <div class="dv-empty" *ngIf="!modalSensors.length"><span>Sin resultados</span></div>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
 
   <!-- ======================= Editor de dispositivo ======================= -->
   <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false" class="dv-modal">
     <ng-template>
       <ion-header>
         <ion-toolbar>
-          <ion-title>{{ machine.isNew ? 'Nuevo dispositivo' : 'Editar dispositivo' }}</ion-title>
+          <ion-title>
+            <span class="ed-head-title"><ion-icon name="hardware-chip-outline"></ion-icon>{{ machine.isNew ? 'Nuevo dispositivo' : 'Editar dispositivo' }}</span>
+          </ion-title>
           <ion-buttons slot="end">
             <ion-button (click)="isModalOpen = false" aria-label="Cerrar">
               <ion-icon name="close-outline" slot="icon-only"></ion-icon>
@@ -144,160 +179,192 @@
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
-      <ion-content class="ion-padding">
-        <div class="ed-section">
-          <div class="ed-title"><ion-icon name="hardware-chip-outline"></ion-icon>Datos</div>
+      <ion-content class="ed-content">
+        <!-- Datos + token -->
+        <section class="ed-card">
           <div class="ed-fields">
-            <ion-input label="Nombre" labelPlacement="stacked" fill="outline" placeholder="Torno CNC"
-              [(ngModel)]="machine.machine_name"></ion-input>
-            <ion-input label="Código" labelPlacement="stacked" fill="outline" placeholder="MCH-101"
-              [(ngModel)]="machine.machine_code"></ion-input>
+            <ion-input label="Nombre" labelPlacement="stacked" fill="outline" placeholder="Torno CNC" maxlength="80"
+              [(ngModel)]="machine.machine_name" [disabled]="!canEdit"></ion-input>
+            <ion-input label="Código" labelPlacement="stacked" fill="outline" placeholder="MCH-101" maxlength="40"
+              [(ngModel)]="machine.machine_code" [disabled]="!canEdit"></ion-input>
             <ion-select label="Organización" labelPlacement="stacked" fill="outline" interface="popover"
-              [(ngModel)]="machine.organization_id">
+              [(ngModel)]="machine.organization_id" [disabled]="!canEdit">
               <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
             </ion-select>
           </div>
-        </div>
-
-        <div class="ed-section">
-          <div class="ed-title"><ion-icon name="key-outline"></ion-icon>Token de conexión</div>
           <div class="ed-token">
-            <code>{{ machine.token }}</code>
-            <ion-button fill="clear" size="small" appCustomTooltip="Copiar" (click)="copyFromInputToken()" aria-label="Copiar token">
-              <ion-icon name="copy-outline" slot="icon-only"></ion-icon>
-            </ion-button>
+            <ion-icon name="key-outline"></ion-icon>
+            <span class="ed-token-label">Token</span>
+            <code [class.shown]="showToken">{{ maskedToken }}</code>
+            <button type="button" (click)="showToken = !showToken" [appCustomTooltip]="showToken ? 'Ocultar' : 'Ver completo'"
+              [attr.aria-label]="showToken ? 'Ocultar token' : 'Ver token completo'">
+              <ion-icon [name]="showToken ? 'eye-off-outline' : 'eye-outline'"></ion-icon></button>
+            <button type="button" (click)="copyFromInputToken()" appCustomTooltip="Copiar" aria-label="Copiar token">
+              <ion-icon name="copy-outline"></ion-icon></button>
           </div>
+        </section>
+
+        <!-- Sensores -->
+        <div class="ed-bar">
+          <span class="ed-title"><ion-icon name="speedometer-outline"></ion-icon>Sensores <span class="count">{{ machine.sensors?.length || 0 }}</span></span>
+          <div class="dv-search sm" *ngIf="(machine.sensors?.length || 0) > 6">
+            <ion-icon name="search-outline"></ion-icon>
+            <input type="search" placeholder="Buscar" [(ngModel)]="sensorSearch" aria-label="Buscar sensor" />
+          </div>
+          <span class="spacer"></span>
+          <button type="button" class="ed-mini" (click)="exportJson()" [disabled]="!machine.sensors?.length" appCustomTooltip="Exportar sensores (JSON)">
+            <ion-icon name="download-outline"></ion-icon><span>Exportar</span></button>
+          <label class="ed-mini" *ngIf="canEdit" appCustomTooltip="Importar sensores (JSON)">
+            <ion-icon name="cloud-upload-outline"></ion-icon><span>Importar</span>
+            <input type="file" accept=".json,application/json" hidden (change)="importJson($event)">
+          </label>
         </div>
 
-        <div class="ed-section">
-          <div class="ed-title">
-            <ion-icon name="speedometer-outline"></ion-icon>Sensores
-            <span class="count">{{ machine.sensors?.length || 0 }}</span>
+        <div class="ed-sensor" *ngFor="let sensor of editorSensors; trackBy: trackSensor" [class.open]="sensor._open">
+          <!-- Fila resumida -->
+          <div class="ed-sensor-head" (click)="sensor._open = !sensor._open; sensor._open && openFormula(sensor)">
+            <button type="button" class="ed-sensor-icon" (click)="$event.stopPropagation(); sensor._open = true; toggleIcons(sensor)"
+              [appCustomTooltip]="'Icono: ' + (iconLabel(sensor.sensor_icon) || 'elegir')" aria-label="Cambiar icono">
+              <ion-icon [name]="sensor.sensor_icon || 'pulse-outline'"></ion-icon>
+            </button>
+            <div class="ed-sensor-id">
+              <strong>{{ sensor.sensor_name || 'Sensor nuevo' }}</strong>
+              <code *ngIf="sensor.sensor_var">{{ sensor.sensor_var }}</code>
+            </div>
+            <span class="ed-fx" *ngIf="sensor.formula" [class.off]="!sensor.formula_enabled" appCustomTooltip="{{ sensor.formula_enabled ? 'Fórmula activa' : 'Fórmula apagada' }}">ƒx</span>
+            <span class="ed-last" *ngIf="sensor.sensor_id">{{ fmt(sensor.last_value) }}</span>
+            <ion-icon class="ed-chev" name="chevron-down-outline"></ion-icon>
           </div>
 
-          <div class="ed-sensor" *ngFor="let sensor of machine.sensors; let i = index">
-            <div class="ed-sensor-head">
-              <span class="ed-sensor-icon"><ion-icon [name]="sensor.sensor_icon"></ion-icon></span>
-              <strong>{{ sensor.sensor_name || 'Sensor ' + (i + 1) }}</strong>
-              <span class="spacer"></span>
-              <ion-button fill="clear" size="small" color="danger" *ngIf="!sensor.sensor_id || permissions.canDo('devices', 'admin', permissions.isSuperAdmin())"
-                (click)="removeSensor(sensor)" appCustomTooltip="Quitar sensor" aria-label="Quitar sensor">
-                <ion-icon name="trash-outline" slot="icon-only"></ion-icon>
-              </ion-button>
-            </div>
+          <div class="ed-sensor-body" *ngIf="sensor._open">
             <div class="ed-fields two">
-              <ion-input label="Nombre" labelPlacement="stacked" fill="outline" placeholder="Temperatura"
-                [(ngModel)]="sensor.sensor_name"></ion-input>
-              <ion-input label="Variable" labelPlacement="stacked" fill="outline" placeholder="temp"
-                [(ngModel)]="sensor.sensor_var"></ion-input>
-            </div>
-            <div class="ed-icons" role="radiogroup" aria-label="Icono">
-              <button type="button" *ngFor="let icon of iconList" class="ed-icon-btn" [class.active]="sensor.sensor_icon === icon.name"
-                (click)="selectIcon(sensor, icon.name)" [appCustomTooltip]="icon.label" [attr.aria-label]="icon.label">
-                <ion-icon [name]="icon.name"></ion-icon>
-              </button>
+              <ion-input label="Nombre" labelPlacement="stacked" fill="outline" placeholder="Temperatura del horno" maxlength="80"
+                [ngModel]="sensor.sensor_name" (ionInput)="onSensorName(sensor, $event.detail.value)" [disabled]="!canEdit"></ion-input>
+              <ion-input label="Variable (identificador)" labelPlacement="stacked" fill="outline" placeholder="temperatura_horno" maxlength="40"
+                class="mono" [value]="sensor.sensor_var" (ionInput)="onSensorVar(sensor, $event)" [disabled]="!canEdit"
+                [class.ion-invalid]="!!varError(sensor) && !!sensor.sensor_name" [class.ion-touched]="!!varError(sensor) && !!sensor.sensor_name"
+                [errorText]="varError(sensor)" helperText="El equipo envía sus datos con este nombre"></ion-input>
             </div>
 
-            <details class="formula-editor" [open]="!!sensor.blocks?.length">
-              <summary><ion-icon name="calculator-outline"></ion-icon>Fórmula
-                <span class="formula-preview" *ngIf="sensor.blocks?.length">{{ formulaText(sensor) }}</span>
-                <span class="formula-preview muted" *ngIf="!sensor.blocks?.length">Sin fórmula (valor directo)</span>
-              </summary>
-              <div class="formula-toolbar">
-                <div class="toolbar-group">
-                  <span class="toolbar-group-label">Operadores</span>
-                  <div class="toolbar-group-items">
-                    <ion-chip outline="true" (click)="insertarEnFormula(' + ', sensor)" appCustomTooltip="suma">+</ion-chip>
-                    <ion-chip outline="true" (click)="insertarEnFormula(' - ', sensor)" appCustomTooltip="resta">-</ion-chip>
-                    <ion-chip outline="true" (click)="insertarEnFormula(' * ', sensor)" appCustomTooltip="multiplicación">*</ion-chip>
-                    <ion-chip outline="true" (click)="insertarEnFormula(' / ', sensor)" appCustomTooltip="división">/</ion-chip>
-                  </div>
-                </div>
-                <div class="toolbar-group">
-                  <span class="toolbar-group-label">Valores</span>
-                  <div class="toolbar-group-items">
-                    <ion-chip outline="true" color="warning" (click)="insertarEnFormula('sensor_value', sensor)"
-                      appCustomTooltip="valor del sensor">sensor_value</ion-chip>
-                    <ion-chip outline="true" color="tertiary" (click)="insertarEnFormula('map(X, 0, 1023, 0, 100)', sensor)"
-                      appCustomTooltip="Reescala a otro rango">MAP</ion-chip>
-                    <div class="input-group">
-                      <input type="number" #numInput placeholder="0">
-                      <button class="add-btn" (click)="insertarNumero(numInput, sensor)" appCustomTooltip="agregar número">
-                        <ion-icon name="add-outline"></ion-icon>
+            <!-- Iconos -->
+            <div class="ed-iconpick" *ngIf="iconFor === sensor">
+              <div class="dv-search sm">
+                <ion-icon name="search-outline"></ion-icon>
+                <input type="search" placeholder="Buscar icono: presión, motor, nivel…" [(ngModel)]="iconSearch" aria-label="Buscar icono" />
+              </div>
+              <div class="ed-icongroups">
+                <ng-container *ngFor="let g of iconGroups">
+                  <div class="ed-icongroup" *ngIf="iconsOf(g) as list" [hidden]="!list.length">
+                    <span class="ed-group-label">{{ g }}</span>
+                    <div class="ed-icons">
+                      <button type="button" *ngFor="let icon of list" class="ed-icon-btn" [class.active]="sensor.sensor_icon === icon.name"
+                        (click)="selectIcon(sensor, icon.name)" [appCustomTooltip]="icon.label" [attr.aria-label]="icon.label">
+                        <ion-icon [name]="icon.name"></ion-icon>
                       </button>
                     </div>
                   </div>
+                </ng-container>
+              </div>
+            </div>
+
+            <!-- Fórmula -->
+            <div class="fx" [class.off]="!sensor.formula_enabled">
+              <div class="fx-head">
+                <ion-toggle [(ngModel)]="sensor.formula_enabled" [disabled]="!canEdit" aria-label="Usar fórmula" (ionChange)="openFormula(sensor)"></ion-toggle>
+                <span class="fx-title">Fórmula</span>
+                <span class="fx-state">{{ sensor.formula_enabled ? (sensor.formula ? 'Se aplica al recibir cada dato' : 'Sin fórmula: se guarda el valor recibido') : 'Apagada: se guarda el valor recibido' }}</span>
+                <span class="spacer"></span>
+                <div class="fx-modes" *ngIf="sensor.formula_enabled">
+                  <button type="button" [class.on]="sensor._mode === 'blocks'" (click)="sensor._mode = 'blocks'" appCustomTooltip="Bloques"><ion-icon name="apps-outline"></ion-icon></button>
+                  <button type="button" [class.on]="sensor._mode === 'text'" (click)="sensor._mode = 'text'" appCustomTooltip="Texto"><ion-icon name="code-slash-outline"></ion-icon></button>
                 </div>
               </div>
-              <div class="formula-block-editor" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
-                <div cdkDropList cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event, sensor)" class="block-container">
-                  <ion-chip cdkDrag cdkDragHandle *ngFor="let block of sensor.blocks; let i = index" class="block-chip"
-                    [class.editable]="isBlockEditable(block)" [color]="getBlockColor(block.type)"
-                    [appCustomTooltip]="isBlockEditable(block) ? 'clic para editar' : ''">
-                    <ion-label (click)="isBlockEditable(block) && manejarClick(sensor, i, $event)">{{ getBlockDisplay(block) }}</ion-label>
-                    <ion-icon *ngIf="isBlockEditable(block)" name="pencil-outline" class="edit-icon"
-                      (click)="manejarClick(sensor, i, $event)"></ion-icon>
-                    <ion-icon name="close-circle" class="delete-icon" (click)="$event.stopPropagation(); removerBloque(sensor, i)"></ion-icon>
-                  </ion-chip>
-                  <div class="block-container-empty" *ngIf="!sensor.blocks || sensor.blocks.length === 0">
-                    Agrega bloques para construir la fórmula
+
+              <ng-container *ngIf="sensor.formula_enabled">
+                <!-- Bloques: arrastrar para mover, clic en un número para cambiarlo -->
+                <div class="fx-blocks" *ngIf="sensor._mode === 'blocks'" cdkDropList cdkDropListOrientation="mixed" (cdkDropListDropped)="dropToken($event, sensor)">
+                  <span class="fx-tok" *ngFor="let t of sensor._tokens; let i = index" cdkDrag [ngClass]="'k-' + t.type"
+                    [class.editing]="editTok?.sensor === sensor && editTok?.index === i" (click)="startEdit(sensor, i)">
+                    <ng-container *ngIf="editTok?.sensor === sensor && editTok?.index === i; else tokText">
+                      <input type="number" class="fx-num" [(ngModel)]="editTok!.value" (blur)="commitEdit()" (keydown.enter)="commitEdit()"
+                        (click)="$event.stopPropagation()" aria-label="Número" autofocus>
+                    </ng-container>
+                    <ng-template #tokText>{{ tokenLabel(t) }}</ng-template>
+                    <button type="button" class="fx-x" (click)="$event.stopPropagation(); removeToken(sensor, i)" aria-label="Quitar">×</button>
+                  </span>
+                  <span class="fx-empty" *ngIf="!sensor._tokens?.length">Elige abajo valores, operadores o funciones</span>
+                </div>
+                <textarea class="fx-text" *ngIf="sensor._mode === 'text'" rows="2" spellcheck="false" maxlength="500" placeholder="map(sensor_value, 0, 1023, 0, 100)"
+                  [ngModel]="sensor.formula" (ngModelChange)="setFormulaText(sensor, $event)" aria-label="Fórmula"></textarea>
+
+                <!-- Paleta -->
+                <div class="fx-pal">
+                  <div class="fx-row">
+                    <span class="ed-group-label">Valores</span>
+                    <button type="button" class="fx-chip k-value" (click)="insertFormula(sensor, 'sensor_value')" appCustomTooltip="Valor que envía el equipo">Valor</button>
+                    <button type="button" class="fx-chip k-var" (click)="insertFormula(sensor, 'prev')" appCustomTooltip="Último valor guardado de este sensor">Anterior</button>
+                    <button type="button" class="fx-chip k-var" *ngFor="let v of formulaVarsFor(sensor)" (click)="insertFormula(sensor, v.v)"
+                      [appCustomTooltip]="'Último valor de ' + v.l">{{ v.v }}</button>
+                    <span class="fx-numadd">
+                      <input type="number" #num placeholder="123" aria-label="Número" (keydown.enter)="num.value && insertFormula(sensor, num.value); num.value = ''">
+                      <button type="button" (click)="num.value && insertFormula(sensor, num.value); num.value = ''" appCustomTooltip="Agregar número"><ion-icon name="add-outline"></ion-icon></button>
+                    </span>
+                  </div>
+                  <div class="fx-row">
+                    <span class="ed-group-label">Operadores</span>
+                    <button type="button" class="fx-chip k-op" *ngFor="let o of operators" (click)="insertFormula(sensor, o.v)" [appCustomTooltip]="o.hint">{{ o.l }}</button>
+                    <button type="button" class="fx-chip ghost" (click)="backspace(sensor)" [disabled]="!sensor._tokens?.length" appCustomTooltip="Borrar el último"><ion-icon name="backspace-outline"></ion-icon></button>
+                    <button type="button" class="fx-chip ghost" (click)="clearFormula(sensor)" [disabled]="!sensor._tokens?.length" appCustomTooltip="Vaciar"><ion-icon name="trash-outline"></ion-icon></button>
+                  </div>
+                  <div class="fx-row">
+                    <span class="ed-group-label">Funciones</span>
+                    <div class="fx-tabs">
+                      <button type="button" *ngFor="let g of fnGroups" [class.on]="fnGroup === g" (click)="fnGroup = g">{{ g }}</button>
+                    </div>
+                  </div>
+                  <div class="fx-row fns">
+                    <button type="button" class="fx-chip k-fn" *ngFor="let f of fnsOf(fnGroup)" (click)="insertFn(sensor, f)" [appCustomTooltip]="f.hint">{{ f.label }}</button>
                   </div>
                 </div>
-              </div>
-            </details>
-          </div>
 
-          <button type="button" class="ed-add" (click)="addNewSensor()">
-            <ion-icon name="add-outline"></ion-icon>Agregar sensor
-          </button>
+                <!-- Prueba con el motor del servidor -->
+                <div class="fx-test" *ngIf="sensor.formula">
+                  <ion-icon name="flask-outline"></ion-icon>
+                  <span>Si llega</span>
+                  <input type="number" [(ngModel)]="sensor._test.value" (ngModelChange)="queueTest(sensor)" aria-label="Valor de prueba">
+                  <span>se guarda</span>
+                  <ion-spinner *ngIf="sensor._test.busy" name="dots"></ion-spinner>
+                  <b class="ok" *ngIf="!sensor._test.busy && sensor._test.out?.ok">{{ fmt(sensor._test.out.value) }}</b>
+                  <b class="bad" *ngIf="!sensor._test.busy && sensor._test.out && !sensor._test.out.ok"><ion-icon name="alert-circle-outline"></ion-icon>{{ sensor._test.out.error }}</b>
+                </div>
+              </ng-container>
+              <code class="fx-saved" *ngIf="!sensor.formula_enabled && sensor.formula">{{ sensor.formula }}</code>
+            </div>
+
+            <div class="ed-sensor-foot" *ngIf="canEdit && (!sensor.sensor_id || canAdmin)">
+              <button type="button" class="ed-mini danger" (click)="removeSensor(sensor)"><ion-icon name="trash-outline"></ion-icon><span>Quitar sensor</span></button>
+            </div>
+          </div>
         </div>
 
-        <ion-popover #popoverNumber triggerAction="click" class="block-editor-popover">
-          <ng-template>
-            <ion-content class="ion-padding">
-              <div class="popover-editor-title"><ion-icon name="pencil-outline"></ion-icon> Número</div>
-              <ion-input type="number" label="Valor" labelPlacement="stacked" fill="outline" [(ngModel)]="valorTemporal"></ion-input>
-              <ion-row class="popover-editor-actions">
-                <ion-col><ion-button expand="block" fill="outline" (click)="popoverNumber.dismiss()">Cancelar</ion-button></ion-col>
-                <ion-col><ion-button expand="block" (click)="guardarNumero()">Guardar</ion-button></ion-col>
-              </ion-row>
-            </ion-content>
-          </ng-template>
-        </ion-popover>
+        <div class="dv-empty" *ngIf="machine.sensors?.length && !editorSensors.length"><span>Sin resultados</span></div>
 
-        <ion-popover #popoverMap triggerAction="click" (didDismiss)="onPopoverDismiss($event)" class="block-editor-popover">
-          <ng-template>
-            <ion-content class="ion-padding">
-              <div class="popover-editor-title"><ion-icon name="pencil-outline"></ion-icon> MAP</div>
-              <ion-note class="popover-editor-hint">Reescala de un rango de entrada a uno de salida.</ion-note>
-              <ion-row>
-                <ion-col><ion-input type="number" label="Entrada mín" labelPlacement="stacked" fill="outline" [(ngModel)]="mapData.inMin"></ion-input></ion-col>
-                <ion-col><ion-input type="number" label="Entrada máx" labelPlacement="stacked" fill="outline" [(ngModel)]="mapData.inMax"></ion-input></ion-col>
-              </ion-row>
-              <ion-row>
-                <ion-col><ion-input type="number" label="Salida mín" labelPlacement="stacked" fill="outline" [(ngModel)]="mapData.outMin"></ion-input></ion-col>
-                <ion-col><ion-input type="number" label="Salida máx" labelPlacement="stacked" fill="outline" [(ngModel)]="mapData.outMax"></ion-input></ion-col>
-              </ion-row>
-              <ion-row class="popover-editor-actions">
-                <ion-col><ion-button expand="block" fill="outline" (click)="popoverMap.dismiss()">Cancelar</ion-button></ion-col>
-                <ion-col><ion-button expand="block" (click)="guardarMapa()">Guardar</ion-button></ion-col>
-              </ion-row>
-            </ion-content>
-          </ng-template>
-        </ion-popover>
+        <button type="button" class="ed-add" (click)="addNewSensor()" *ngIf="canEdit">
+          <ion-icon name="add-outline"></ion-icon>Agregar sensor
+        </button>
       </ion-content>
-      <ion-footer>
-        <ion-toolbar class="ed-actions">
-          <ion-buttons slot="start">
-            <ion-button color="danger" *ngIf="!machine.isNew && permissions.canDo('devices', 'admin', permissions.isSuperAdmin())" (click)="deleteMachine()">
-              <ion-icon name="trash-outline" slot="start"></ion-icon>Eliminar
+      <ion-footer class="ed-footer">
+        <ion-toolbar>
+          <ion-buttons slot="start" *ngIf="!machine.isNew && canAdmin">
+            <ion-button color="danger" (click)="deleteMachine()" aria-label="Eliminar dispositivo">
+              <ion-icon name="trash-outline" slot="start"></ion-icon><span class="tb-label">Eliminar</span>
             </ion-button>
           </ion-buttons>
-          <ion-buttons slot="end">
-            <ion-button (click)="isModalOpen = false">Cancelar</ion-button>
-            <ion-button fill="solid" color="primary" shape="round" *ngIf="permissions.canDo('devices', 'edit', !permissions.isViewer())"
-              (click)="machine.isNew ? addNewMachine() : updateMachine()">
-              <ion-icon name="checkmark-outline" slot="start"></ion-icon>Guardar
+          <ion-buttons slot="end" *ngIf="canEdit">
+            <ion-button fill="solid" color="primary" shape="round" class="ed-save" (click)="save()" [disabled]="saving">
+              <ion-spinner *ngIf="saving" name="crescent" slot="start"></ion-spinner>
+              <ion-icon *ngIf="!saving" name="checkmark" slot="start"></ion-icon>
+              {{ machine.isNew ? 'Crear dispositivo' : 'Guardar dispositivo' }}
             </ion-button>
           </ion-buttons>
         </ion-toolbar>
