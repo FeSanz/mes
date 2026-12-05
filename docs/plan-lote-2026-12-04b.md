@@ -1,0 +1,70 @@
+# Plan de cambios — lote 2 del 2026-12-04
+
+Segunda lista que dejó el usuario (después de [plan-lote-2026-12-04.md](plan-lote-2026-12-04.md), que sigue vigente: mismas
+reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marcar cada casilla al terminar y anotar el commit en «Avance».
+
+## A. Dispositivos (editor)
+- [ ] Fórmula **apagada por defecto**; habilitarla es la opción.
+- [ ] El tooltip de las variables (Level, Pump, Flow…) se queda pegado: corregir.
+- [ ] Poder **arrastrar** valores/operadores/funciones al panel y moverlos dentro.
+- [ ] **Reglas de calculadora**: argumentos válidos dentro del paréntesis, sin doble paréntesis vacío, sin dos operadores seguidos, etc.
+- [ ] Paleta (valores, operadores, funciones) **arriba** y panel de fórmula **abajo**; más ancho o **modal aparte** para la fórmula.
+- [ ] Cada dispositivo con **icono propio o imagen** subida; **ubicación** en mapa (clic o latitud/longitud).
+- [ ] Cada sensor con **color** (por defecto el primario del tema); los widgets lo proponen al elegir el sensor (opcional).
+
+## B. Tiempo real (WebSockets)
+- [ ] Avisar por WebSocket los cambios de configuración (tableros, widgets, dispositivos…): otro cliente que ve lo mismo se actualiza al momento.
+- [ ] Conexión persistente: reconexión automática con espera creciente, latido, re-suscripción.
+- [ ] Botón **pausar tiempo real** en el tablero.
+
+## C. Widgets
+- [ ] Todos con **interacción** al pasar el mouse / clic (resaltar parte, tooltip con el valor): bomba, tanque, termómetro, motor, mapa de calor…
+- [ ] Tooltip de las gráficas acorde al tema (hoy hay fondo blanco con texto blanco).
+- [ ] Widget de **texto**: cambiar el color de la pizarra de la plantilla; editor con estilos de un lado y datos del otro.
+- [ ] La vista previa debe reflejar los cambios **de inmediato**.
+- [ ] Varios sensores: no permitir **repetir** el mismo (deshabilitado); icono/color en la **misma fila** que dispositivo, sensor y basura.
+- [ ] Gráfica: **plantillas** (colores, contraste, forma: barras, líneas, área, degradado…).
+- [ ] (del lote 1) SCADA con más componentes y plantillas; plantillas en todos los widgets; quitar mín/máx sobrantes.
+
+## D. Tableros
+- [ ] Configuración: primero **nombre + estilo**; después tablero, organización y colores masivos.
+- [ ] Estilo **«Tema»** (forma básica, colores del tema activo). Aurora/Atardecer/Océano/Bosque solo cambian color → un **botón de color**; las plantillas deben diferir en forma, escala y presentación.
+- [ ] Con escala: no reescalar poco a poco tras cargar; escalar al renderizar.
+- [ ] (del lote 1) Tablero nuevo vacío o **generado desde un dispositivo**.
+
+## E. Histórico de datos
+- [ ] Varios sensores / dispositivo completo; distintas vistas si aporta; exportación a criterio; tamaño de tabla a criterio.
+
+## F. APIs para equipos
+- [ ] En 2K el contenido queda centrado con márgenes: usar el ancho. El selector «Máquina» se sale del contenedor.
+- [ ] Documentación de endpoints **solo de lo que puede hacer el dispositivo**, con ejemplos; apta para dársela a un agente de IA. Mantener el selector de dispositivo que rellena los ejemplos.
+
+## G. Perfil y menú
+- [ ] Perfil de usuario en un **modal ancho** (no página); cambiar la imagen de persona y que contraste con el tema.
+- [ ] En el menú, en vez de los 3 puntos + popover, botón directo de **cerrar sesión**.
+
+## H. KPIs, alertas y fallas (hechos sin IA: rehacer apariencia)
+- [ ] KPIs: organización, periodo y filtros bien distribuidos; selección fácil de máquinas; por periodos; indicadores correctos (OEE, disponibilidad, rendimiento, calidad, MTBF, MTTR…); plantilla general no configurable.
+- [ ] Alertas: campos e interfaz más intuitivos; revisar su WebSocket.
+- [ ] Fallas: lista simple (modal si conviene), sin datos de sobra.
+- [ ] Que KPIs/alertas/fallas puedan usarse en tableros (widgets con sus límites).
+
+## I. Organizaciones (settings/users)
+- [ ] Ver organizaciones en **tarjetas o en mapa** (si tienen latitud/longitud), con su icono; icono editable o imagen subida (reducirla para que quepa).
+
+## J. Notificaciones, correos y contraseñas
+- [ ] Notificaciones en el móvil en segundo plano: revisar que sigan funcionando y que se vean bien.
+- [ ] Roles: andón recibe paros; quien no tenga el rol no, salvo que un evento lo incluya. Ver si eventos IoT y andón se pueden agrupar para no duplicar.
+- [ ] Correos de alertas (andón) y eventos (IoT): buena plantilla HTML, adaptable, redacción editable en BD.
+- [ ] **Restablecer contraseña por correo** (enlace); alta de usuario sin que el admin defina la contraseña.
+- [ ] Lista de lo que el usuario debe proporcionar (SMTP de Google, etc.). Documentar a futuro el acceso con Google/redes.
+
+## K. Consola
+- [ ] Siguen saliendo muchos **NG0912** (iconos y componentes de PrimeNG duplicados) y el aviso de `ion-datetime` con fecha vacía.
+
+## L. IA (solo sugerencia documentada)
+- [ ] Documento: cómo usar IA (chat) para crear tableros por instrucción, con colores de marca; ayuda para rastrear fallas/anomalías/predictivo; API oficial, privacidad y ahorro de tokens.
+
+## Avance
+
+- 2026-12-04 · Eventos rediseñado (archivos del usuario, **sin commit**).

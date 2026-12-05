@@ -18,6 +18,7 @@
 | [plan-scada.md](plan-scada.md) | Widget SCADA: modelo, símbolos, editor visual y fases (1 y 2 hechas) |
 | [plan-roles.md](plan-roles.md) | Roles y permisos por área y tablero (propuesta) |
 | [plan-lote-2026-12-04.md](plan-lote-2026-12-04.md) | **Lote en curso** (dispositivos, fórmulas, eventos, histórico, SCADA, widgets, consola limpia): lista para retomar |
+| [plan-lote-2026-12-04b.md](plan-lote-2026-12-04b.md) | **Lote en curso** (dispositivos, fórmulas, eventos, histórico, SCADA, widgets, consola limpia): lista para retomar |
 | [CHANGELOG.md](CHANGELOG.md) | Bitácora de cambios del front |
 
 Backend: ver `../../iot-services-rd/docs/README.md` (API, base de datos, transportes).
