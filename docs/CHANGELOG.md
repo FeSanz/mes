@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Gráficas: leyenda compacta y barra de zoom sin encimarse
+
+- **Leyenda** (las series de colores que se tachan al tocarlas): letra y marcadores más chicos, renglón de 23 px con toda su altura tocable (antes solo respondía el texto). `components/charts` y `global.scss`.
+- **Barra de zoom**: sube al hueco bajo el encabezado y ya no tapa la primera línea de la cuadrícula.
+- Probado en el teléfono: las burbujas de la gráfica desaparecen al soltar y tocar una serie la oculta o la muestra.
+- **PrimeNG se conserva**: lo usan 22 tablas (11 de Fusion, que no se tocan) además de diálogos, selectores y avisos; quitar el plugin las rompería.
+
 ## 2026-12-05 — Ajustes tras probar la app en el teléfono
 
 - **Widgets con fondo propio claro**: el texto va oscuro aunque la app esté en modo oscuro (antes los títulos salían claros sobre tarjeta clara). `bgTone()` en `widgets/widget-appearance.ts`, clase `.wa-on-light` en `widget-host` y `global.scss`.

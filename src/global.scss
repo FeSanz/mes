@@ -404,3 +404,20 @@ ion-modal.scada-full-modal { --width: 96vw; --height: 92vh; --border-radius: 16p
 // Alertas y Fallas (2026-12-05): modales cortos
 ion-modal.al-modal { --width: min(520px, 96vw); --height: min(660px, 92vh); --border-radius: 16px; }
 ion-modal.fl-modal { --width: min(460px, 94vw); --height: auto; --border-radius: 16px; }
+
+/* Leyenda de las gráficas (app-charts): renglón compacto, pero con alto suficiente para tocarlo.
+   Tocar una serie la oculta o la vuelve a mostrar. La leyenda recorta lo que sale de su caja,
+   así que la zona de toque se agranda dentro del renglón (relleno) y no por fuera. */
+app-charts .apexcharts-legend-series {
+  padding: 5px 0 !important;
+}
+
+app-charts .apexcharts-legend-text {
+  position: relative;
+}
+
+app-charts .apexcharts-legend-text::after {
+  content: '';
+  position: absolute;
+  inset: -5px -8px -5px -20px;
+}

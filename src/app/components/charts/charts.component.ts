@@ -115,6 +115,7 @@ export class ChartsComponent implements OnInit, AfterViewInit {
         type: "area",
         toolbar: {
           show: true,
+          offsetY: -10, // sube al hueco bajo el encabezado: no tapa la primera línea de la cuadrícula
           tools: {
             download: window.innerWidth > 768,
             selection: true,
@@ -176,7 +177,7 @@ export class ChartsComponent implements OnInit, AfterViewInit {
           formatter: (v: number) => compactAxis(v),
         },
       },
-      grid: { padding: { left: -4, right: 2, top: -14, bottom: 0 } },
+      grid: { padding: { left: -4, right: 2, top: -8, bottom: 0 } },
       tooltip: {
         x: {
           format: "dd/MM/yy HH:mm"
@@ -184,15 +185,15 @@ export class ChartsComponent implements OnInit, AfterViewInit {
         y: { formatter: (v: number) => (v === null || v === undefined ? '' : String(+Number(v).toFixed(2))) },
       },
       legend: {
-        show: true,              // Asegúrate de que esté visible
-        position: 'bottom',      // Posición horizontal
+        show: true,
+        position: 'bottom',
         horizontalAlign: 'center',
         floating: false,
-        offsetY: 0,
-        itemMargin: {
-          horizontal: 10,
-          vertical: 5
-        }
+        offsetY: 2,
+        fontSize: '11px',
+        // Leyenda compacta: al tocar una serie se oculta o vuelve; no debe quitarle alto a la gráfica.
+        markers: { size: 5, offsetX: -2 } as any,
+        itemMargin: { horizontal: 8, vertical: 0 }
       }
     };
   }
