@@ -427,6 +427,15 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
     if (!grid || !this.oneCol || this.editMode) return;
     for (const node of grid.engine.nodes as GridStackNode[]) {
       const el = node.el;
+      // Texto: en una columna el renglón se parte más y no cabía; la tarjeta crece hasta mostrarlo completo.
+      const card = el?.querySelector('app-text-widget ion-card') as HTMLElement | null;
+      const extra = card ? card.scrollHeight - card.clientHeight : 0;
+      if (el && card && extra > 2) {
+        const zoom = card.offsetHeight ? card.getBoundingClientRect().height / card.offsetHeight || 1 : 1;
+        const h = (node.h || 0) + Math.ceil(extra * zoom / this.cell);
+        this.zone.runOutsideAngular(() => grid.update(el, { h }));
+        continue;
+      }
       const vb = el?.querySelector('svg.scada-svg')?.getAttribute('viewBox')?.split(/\s+/).map(Number);
       if (!el || !vb || vb.length !== 4 || !(vb[2] > 0) || !(vb[3] > 0)) continue;
       const h = Math.max(this.minH, Math.ceil((el.clientWidth * vb[3] / vb[2] + 72) / this.cell));
