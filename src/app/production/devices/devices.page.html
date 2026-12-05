@@ -39,8 +39,15 @@
         <input type="search" placeholder="Buscar nombre, código o sensor" [(ngModel)]="search" (ngModelChange)="applyFilter()"
           aria-label="Buscar dispositivo" />
       </div>
+      <div class="dv-views" role="group" aria-label="Vista">
+        <button *ngFor="let v of viewModes" type="button" [class.active]="viewMode === v.value" (click)="setView(v.value)"
+          [attr.aria-label]="v.label" [attr.aria-pressed]="viewMode === v.value" [appCustomTooltip]="v.label"><ion-icon [name]="v.icon"></ion-icon></button>
+      </div>
     </div>
 
+    <app-devices-map *ngIf="viewMode === 'map' && loaded && visibleOrgs.length" [points]="mapPoints" [missing]="mapMissing" (pick)="openFromMap($event)"></app-devices-map>
+
+    <ng-container *ngIf="viewMode !== 'map'">
     <section class="dv-section" *ngFor="let org of visibleOrgs; trackBy: trackOrg">
       <div class="dv-section-title">
         <ion-icon name="business-outline"></ion-icon>
@@ -48,7 +55,37 @@
         <span class="count">{{ org.devices.length }}</span>
       </div>
 
-      <div class="dv-grid">
+      <!-- Lista: una fila por dispositivo -->
+      <div class="dv-list" *ngIf="viewMode === 'list'">
+        <div class="dv-row" *ngFor="let machine of org.devices; trackBy: trackMachine" [class.off]="machine.is_active === 'N'">
+          <ng-container *ngIf="deviceStatus(machine) as status">
+            <button type="button" class="dv-row-main" (click)="machine.sensors?.length ? openSensors(machine) : openAsEditMachine(machine)">
+              <span class="dv-icon sm" [ngClass]="'st-' + status.key" [class.has-img]="machine.machine_image">
+                <img *ngIf="machine.machine_image; else rowIcon" [src]="machine.machine_image" alt="">
+                <ng-template #rowIcon><ion-icon [name]="machine.machine_icon || 'hardware-chip-outline'"></ion-icon></ng-template>
+                <span class="dv-icon-dot" [class.pulse]="status.pulse"></span>
+              </span>
+              <span class="dv-row-text">
+                <strong>{{ machine.machine_name }}</strong>
+                <small><span class="dv-status" [ngClass]="'st-' + status.key">{{ status.label }}</span><span *ngIf="machine.machine_code"> · {{ machine.machine_code }}</span></small>
+              </span>
+            </button>
+            <div class="dv-row-vals">
+              <button type="button" class="dv-chip" *ngFor="let sensor of firstSensors(machine)" (click)="goHistory(machine, sensor)">
+                <b>{{ fmt(sensor.last_value) }}</b><small>{{ sensor.sensor_name || sensor.sensor_var }}</small>
+              </button>
+              <button type="button" class="dv-chip more" *ngIf="(machine.sensors?.length || 0) > 4" (click)="openSensors(machine)"><b>+{{ machine.sensors.length - 4 }}</b></button>
+            </div>
+            <span class="dv-row-seen">{{ getLastSeen(machine) ? (getLastSeen(machine) | date: 'dd/MM HH:mm') : 'Sin datos' }}</span>
+            <ion-button fill="clear" size="small" color="medium" (click)="goHistory(machine)" [disabled]="!machine.sensors?.length" aria-label="Histórico" appCustomTooltip="Histórico">
+              <ion-icon slot="icon-only" name="analytics-outline"></ion-icon></ion-button>
+            <ion-button fill="clear" size="small" color="medium" (click)="openAsEditMachine(machine)" aria-label="Editar" appCustomTooltip="Editar">
+              <ion-icon slot="icon-only" name="create-outline"></ion-icon></ion-button>
+          </ng-container>
+        </div>
+      </div>
+
+      <div class="dv-grid" *ngIf="viewMode === 'grid'">
         <ion-card *ngFor="let machine of org.devices; trackBy: trackMachine" class="dv-card"
           [class.off]="machine.is_active === 'N'">
           <ng-container *ngIf="deviceStatus(machine) as status">
@@ -127,6 +164,7 @@
         </ion-card>
       </div>
     </section>
+    </ng-container>
 
     <div class="dv-none" *ngIf="loaded && !visibleOrgs.length">
       <ion-icon name="hardware-chip-outline"></ion-icon>

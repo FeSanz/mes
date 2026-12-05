@@ -37,7 +37,17 @@ export type ChartOptions = {
   annotations: ApexAnnotations; // <--- Agrégala aquí
   fill?: any;
   markers?: any;
+  grid?: any;
 };
+
+/** Etiqueta corta del eje Y: 1250000 → 1.3M, 15300 → 15.3k, 150.00 → 150, 0.50 → 0.5. */
+export function compactAxis(v: number): string {
+  if (v === null || v === undefined || !Number.isFinite(Number(v))) return '';
+  const n = Number(v), a = Math.abs(n);
+  if (a >= 1e6) return +(n / 1e6).toFixed(1) + 'M';
+  if (a >= 1e4) return +(n / 1e3).toFixed(1) + 'k';
+  return String(+n.toFixed(a < 10 ? 2 : a < 100 ? 1 : 0));
+}
 
 import { chartLook, seriesColor } from 'src/app/widgets/chart-style';
 @Component({
@@ -157,12 +167,21 @@ export class ChartsComponent implements OnInit, AfterViewInit {
           format: "dd/MM/yy HH:mm"
         }
       },
+      // Eje Y compacto (2026-12-05): números cortos y pegados al borde para dejarle el ancho a la gráfica
       yaxis: {
+        labels: {
+          offsetX: -12,
+          minWidth: 0,
+          style: { fontSize: '10px' },
+          formatter: (v: number) => compactAxis(v),
+        },
       },
+      grid: { padding: { left: -4, right: 2, top: -14, bottom: 0 } },
       tooltip: {
         x: {
           format: "dd/MM/yy HH:mm"
-        }
+        },
+        y: { formatter: (v: number) => (v === null || v === undefined ? '' : String(+Number(v).toFixed(2))) },
       },
       legend: {
         show: true,              // Asegúrate de que esté visible

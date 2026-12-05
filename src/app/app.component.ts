@@ -40,7 +40,6 @@ import {
 import { NavController } from '@ionic/angular';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
 import { EdgeToEdge } from '@capawesome/capacitor-android-edge-to-edge-support';
-import { StatusBar, Style } from '@capacitor/status-bar';
 import {
   person, ellipsisVerticalOutline, personOutline, settingsOutline, powerOutline, homeOutline, cubeOutline,
   statsChartOutline, hardwareChipOutline, hammerOutline, warningOutline, timeOutline, peopleOutline, podiumOutline,
@@ -95,6 +94,18 @@ export class AppComponent implements OnInit {
     isNew: true
   }
   accordeon = ['dash']
+  private openSections = new Set<string>(['dash']);
+  /** Al desplegar una sección del menú se desliza hasta que su contenido quede a la vista. */
+  accordionChanged(ev: any) {
+    const group = ev?.target as HTMLElement;
+    if (!group || group.tagName !== 'ION-ACCORDION-GROUP') return;
+    const now = new Set<string>([].concat(ev.detail?.value ?? []) as string[]);
+    const opened = [...now].find(v => !this.openSections.has(v));
+    this.openSections = now;
+    if (!opened) return;
+    const acc = group.querySelector(`ion-accordion[value="${opened}"]`) as HTMLElement | null;
+    setTimeout(() => acc?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 330); // tras la animación de apertura
+  }
   isModalOpen = false
   /** Plantilla elegida al crear un tablero ('' = en blanco); se aplica en el tablero recién creado. */
   newDashTemplate = ''
@@ -177,8 +188,7 @@ export class AppComponent implements OnInit {
     this.platform.ready().then(async () => {
       if (this.platform.is('capacitor')) {
         await EdgeToEdge.enable();
-        await EdgeToEdge.setBackgroundColor({ color: '#0054e9' }); // barra de estado + navegación
-        await StatusBar.setStyle({ style: Style.Light }); // iconos claros
+        await this.theme.syncSystemBars(); // barras del sistema del color de la pantalla (claro/oscuro)
       }
     });
   }

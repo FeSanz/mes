@@ -2,6 +2,16 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — App móvil: barras del sistema, menú compacto, gráficas con más ancho y dispositivos en lista o mapa
+- **Barras del sistema** (`services/theme.service.ts` → `syncSystemBars()`): la barra de estado y la de navegación ya no son azules; toman el color de la barra de la pantalla (claro u oscuro) con los iconos del tono contrario. Se actualiza al cambiar de tema.
+- **Menú**: al desplegar una sección se desliza hasta dejar su contenido a la vista (`accordionChanged`). En celular va pegado al borde, sin esquinas, con filas más bajas y el botón «Salir» siempre visible (el nombre largo ya no lo empuja).
+- **Gráficas** (`components/charts`): eje Y compacto (`compactAxis`: 150.00 → 150, 15300 → 15.3k), etiquetas pegadas al borde y menos margen arriba y a los lados: la gráfica gana ancho en celular y PC.
+- **Globos**: al soltar el dedo desaparecen de inmediato (los propios de los widgets y los de ApexCharts) y también al abrir el menú.
+- **Tableros**: espacio al final para que el último widget no quede bajo el botón flotante de pantalla completa.
+- **Histórico**: al deslizar la tabla, la columna fija de fecha tiene fondo sólido y sombra (ya no se encima el texto).
+- **Dispositivos**: vistas **Cuadrícula / Lista / Mapa** (se recuerda la elegida). La barra de resumen, búsqueda y vistas queda fija arriba al desplazar. El mapa (`devices-map.component.ts`) pinta un punto por dispositivo con ubicación, del color de su estado.
+- Datos de prueba: SCADA de planta completo (54 símbolos, 16 tuberías) en el widget 393; ver `iot-services-rd/docs/CHANGELOG.md` para los dispositivos, histórico y paros sembrados.
+
 ## 2026-12-05 — SCADA con equipos ilustrados
 - **Símbolos con volumen** (`widgets/scada/scada-symbol.component.ts`): se cambió el dibujo plano por ilustraciones con degradados (pintura, acero, brillos): tanque y tolva de acero con nivel, bomba centrífuga, motor aletado, ventilador, compresor, intercambiador con mirilla, válvula con bridas, medidor de carátula, banda con rodillos, lámpara de panel y valores como pantalla de instrumento. Mismo tamaño y mismos puertos: los diagramas guardados no cambian.
 - **Colores**: en bomba, motor, ventilador y compresor el color del nodo es la **pintura** (sin color = azul industrial); el estado lo da el **piloto** (verde en marcha, rojo detenido, gris sin dato). La válvula sigue tomando el color de su estado.

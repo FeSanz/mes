@@ -34,16 +34,37 @@ import {
 
 type DeviceStatusKey = 'online' | 'nosignal' | 'off';
 
+import { DevicesMapComponent, DeviceMapPoint } from './devices-map.component';
+import { gridOutline, listOutline } from 'ionicons/icons';
+
 @Component({
   selector: 'app-devices',
   templateUrl: './devices.page.html',
   styleUrls: ['./devices.page.scss'],
   standalone: true,
-  imports: [MapPickerComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
+  imports: [DevicesMapComponent, MapPickerComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
     CustomTooltipDirective, DragDropModule, IonSpinner, IonRefresher, IonRefresherContent, IonCard, IonMenuButton, IonPopover, IonList, IonModal, IonInput, IonSelect, IonSelectOption],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DevicesPage implements OnInit {
+  /** Vista de la lista: cuadrícula, lista o mapa (se recuerda en el equipo). */
+  viewMode: 'grid' | 'list' | 'map' = (['grid', 'list', 'map'].includes(localStorage.getItem('devicesView') || '') ? localStorage.getItem('devicesView') : 'grid') as any;
+  readonly viewModes: { value: 'grid' | 'list' | 'map'; label: string; icon: string }[] = [
+    { value: 'grid', label: 'Cuadrícula', icon: 'grid-outline' },
+    { value: 'list', label: 'Lista', icon: 'list-outline' },
+    { value: 'map', label: 'Mapa', icon: 'map-outline' },
+  ];
+  /** Lista: los primeros sensores de la fila. */
+  firstSensors(m: any): any[] { return (m?.sensors || []).slice(0, 4); }
+  mapPoints: DeviceMapPoint[] = [];
+  mapMissing = 0;
+  setView(v: 'grid' | 'list' | 'map') { this.viewMode = v; localStorage.setItem('devicesView', v); }
+  openFromMap(id: number) {
+    for (const org of this.visibleOrgs) {
+      const m = org.devices.find((d: any) => d.machine_id === id);
+      if (m) { m.sensors?.length ? this.openSensors(m) : this.openAsEditMachine(m); return; }
+    }
+  }
   organizations: any = []
   /** Organizaciones filtradas por búsqueda y estado (lo que se pinta). */
   visibleOrgs: any[] = [];
@@ -106,7 +127,7 @@ export class DevicesPage implements OnInit {
       add, analyticsOutline, businessOutline, calculatorOutline, closeOutline, createOutline, searchOutline, timeOutline, openOutline, closeCircleOutline,
       menuOutline, hardwareChipOutline, ellipsisVertical, addCircleOutline, pencilOutline, trashOutline, copyOutline, addOutline, checkmarkOutline, checkmark,
       documentOutline, speedometerOutline, keyOutline, eyeOutline, eyeOffOutline, chevronDownOutline, downloadOutline, cloudUploadOutline, alertCircleOutline,
-      checkmarkCircleOutline, codeSlashOutline, appsOutline, backspaceOutline, flaskOutline, imageOutline, locationOutline, colorPaletteOutline, mapOutline
+      checkmarkCircleOutline, codeSlashOutline, appsOutline, backspaceOutline, flaskOutline, imageOutline, locationOutline, colorPaletteOutline, mapOutline, gridOutline, listOutline
     });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
   }
@@ -177,6 +198,15 @@ export class DevicesPage implements OnInit {
       return { ...org, devices };
     }).filter((org: any) => org.devices.length);
     this.stats = stats;
+    // puntos del mapa: solo los dispositivos visibles que tienen ubicación
+    const colors: Record<string, string> = { online: '#22c55e', nosignal: '#f59e0b', off: '#9ca3af' };
+    const all = ([] as any[]).concat(...this.visibleOrgs.map((o: any) => o.devices.map((m: any) => ({ m, org: o.organization_name }))));
+    const located = all.filter((x: any) => Number.isFinite(parseFloat(x.m.latitude)) && Number.isFinite(parseFloat(x.m.longitude)));
+    this.mapMissing = all.length - located.length;
+    this.mapPoints = located.map((x: any) => {
+      const st = this.deviceStatus(x.m);
+      return { id: x.m.machine_id, name: x.m.machine_name, sub: `${st.label} · ${x.org}`, lat: parseFloat(x.m.latitude), lng: parseFloat(x.m.longitude), color: colors[st.key] };
+    });
   }
   trackOrg = (_: number, o: any) => o.organization_id;
   trackMachine = (_: number, m: any) => m.machine_id;

@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { ApiService } from './api.service';
+import { Capacitor } from '@capacitor/core';
+import { EdgeToEdge } from '@capawesome/capacitor-android-edge-to-edge-support';
+import { StatusBar, Style } from '@capacitor/status-bar';
 
 /**
  * Tema general de la app (2026-12-04): plantilla de colores + modo claro/oscuro, por usuario.
@@ -159,6 +162,23 @@ export class ThemeService {
       if (vars[k]) document.body.style.setProperty(k, vars[k]);
       else document.body.style.removeProperty(k);
     }
+    this.syncSystemBars();
+  }
+
+  /**
+   * App móvil: la barra de estado y la de navegación toman el color de la barra de la pantalla
+   * (sin color propio), con iconos oscuros en claro y claros en oscuro.
+   */
+  async syncSystemBars() {
+    if (!Capacitor.isNativePlatform()) return;
+    const dark = this.isDark;
+    try {
+      const cs = getComputedStyle(document.body);
+      let color = (cs.getPropertyValue('--ion-toolbar-background') || cs.getPropertyValue('--ion-background-color') || '').trim();
+      if (!/^#[0-9a-f]{6}$/i.test(color)) color = dark ? '#121212' : '#ffffff';
+      await EdgeToEdge.setBackgroundColor({ color });
+      await StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light });
+    } catch { /* sin plugin (web) */ }
   }
 
   /** Guarda en el servidor (agrupa cambios seguidos). Sin sesión o sin backend nuevo: solo queda local. */

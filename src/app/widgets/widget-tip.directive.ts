@@ -121,6 +121,9 @@ export class WidgetTipDirective implements OnChanges, OnDestroy {
     box.style.top = Math.max(pad, y) + 'px';
   }
 
+  /** Al soltar el dedo el globo se quita de inmediato (no queda encima del menú). */
+  @HostListener('touchend') @HostListener('touchcancel') release() { this.hide(); }
+
   @HostListener('mousedown') press() { /* se conserva al hacer clic: el valor sigue a la vista */ }
 
   hide() { this.closeBox(); }

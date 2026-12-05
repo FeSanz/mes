@@ -57,7 +57,7 @@
                 <ion-text> NAVEGACIÓN</ion-text>
               </div>
               <!-- Acordeón de Tableros -->
-              <ion-accordion-group [multiple]="true" [value]="accordeon">
+              <ion-accordion-group [multiple]="true" [value]="accordeon" (ionChange)="accordionChanged($event)">
                 <ion-accordion value="dash" *ngIf="permissions.can('dashboards')">
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="pie-chart-outline" class="menu-icon"></ion-icon>

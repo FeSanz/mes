@@ -228,6 +228,7 @@
       </ion-col>
     </ion-row>
   </ion-grid>
+  <div class="dash-end-space no-export" *ngIf="!kiosk" aria-hidden="true"></div>
   <ion-fab slot="fixed" vertical="bottom" horizontal="end" *ngIf="!kiosk" class="no-export">
     <ion-fab-button (click)="toggleFullscreen()">
       <ion-icon [name]="isFullscreen ? 'contract-outline' : 'expand-outline'"></ion-icon>
