@@ -2,6 +2,18 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Lote 2: fórmulas con reglas, apariencia de dispositivos, tiempo real y pausa
+
+- **Fórmula en modal aparte y ancho** (`devices.page`): paleta arriba (valores, operadores, funciones) y panel de la fórmula abajo. Se agrega con clic o **arrastrando** al lugar exacto; los bloques se mueven dentro del panel. La fórmula empieza **apagada**; prenderla sin fórmula abre el editor. Solo «Aplicar fórmula» la pasa al sensor.
+- **Reglas de calculadora** (`models/sensor-formula.ts` → `checkFormula`): sin dos valores u operadores seguidos, sin paréntesis vacíos ni dobles, coma solo dentro de funciones, número de argumentos por función, variables desconocidas, paréntesis sin cerrar. Lo que rompe la regla no se inserta (aviso corto) y el bloque con error se marca en rojo; no se puede aplicar ni guardar una fórmula inválida.
+- **Tooltip que se quedaba pegado** (`app-tooltip.directive.ts`): se quita al salir, al hacer clic/arrastrar, al desplazar y cuando el elemento se destruye; ya no usa `innerHTML`. La paleta de variables ya no se recrea en cada ciclo.
+- **Dispositivo**: icono propio (los ~100 del catálogo) o **imagen subida** (se reduce a 256 px, `models/image-resize.ts`), y **ubicación** por latitud/longitud o clic en el mapa (`components/map-picker`). **Color por sensor** (Tema por defecto, 10 colores o uno a elegir); se exporta/importa en el JSON.
+- **Tiempo real de cambios**: `WebSocketService.changes$(area, alcance)` (un socket compartido). El tablero se recarga solo cuando otro cliente lo cambia; si aquí se está editando aparece el botón **Actualizar**. Dispositivos también se recarga. `ApiService` manda `X-Client-Id`, `X-Change-Company` y `X-Change-Scope` (`models/change-origin.ts`).
+- **Conexión persistente**: `SuscribeById` (alertas, eventos, OT…) ahora se reconecta sola (1 s → 30 s), vuelve a suscribirse, manda latido y reacciona al volver la red o la pestaña. `RealtimeService` (sensores) detecta sockets colgados.
+- **Pausar datos en vivo** en el tablero (botón «En vivo» / «Reanudar»): los widgets conservan lo último; al reanudar se recargan.
+- `ion-datetime` ya no avisa de fecha vacía (`nowDate` de gráficas y mapa de calor).
+- Los avisos **NG0912** desaparecen al reiniciar `ng serve` / `ionic serve` (el `prebundle: false` de `angular.json` solo se lee al arrancar); comprobado con consola limpia en Usuarios, Histórico, Dispositivos y Eventos.
+
 ## 2026-12-04 — Dispositivos: tarjetas iguales, ~100 iconos, editor nuevo y fórmulas
 
 - **Tarjetas del mismo tamaño** (272 px; 300 en 2K). Hasta 6 sensores: mosaicos grandes (3×2); hasta 12: medianos (4 columnas); más de 12: 11 y **«+N ver todos»**, que abre un modal con la cuadrícula completa (buscador, clic → histórico). También en ⋮ → Ver sensores.

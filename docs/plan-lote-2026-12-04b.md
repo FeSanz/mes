@@ -4,18 +4,18 @@ Segunda lista que dejó el usuario (después de [plan-lote-2026-12-04.md](plan-l
 reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marcar cada casilla al terminar y anotar el commit en «Avance».
 
 ## A. Dispositivos (editor)
-- [ ] Fórmula **apagada por defecto**; habilitarla es la opción.
-- [ ] El tooltip de las variables (Level, Pump, Flow…) se queda pegado: corregir.
-- [ ] Poder **arrastrar** valores/operadores/funciones al panel y moverlos dentro.
-- [ ] **Reglas de calculadora**: argumentos válidos dentro del paréntesis, sin doble paréntesis vacío, sin dos operadores seguidos, etc.
-- [ ] Paleta (valores, operadores, funciones) **arriba** y panel de fórmula **abajo**; más ancho o **modal aparte** para la fórmula.
-- [ ] Cada dispositivo con **icono propio o imagen** subida; **ubicación** en mapa (clic o latitud/longitud).
-- [ ] Cada sensor con **color** (por defecto el primario del tema); los widgets lo proponen al elegir el sensor (opcional).
+- [x] Fórmula **apagada por defecto**; habilitarla es la opción.
+- [x] El tooltip de las variables (Level, Pump, Flow…) se queda pegado: corregir.
+- [x] Poder **arrastrar** valores/operadores/funciones al panel y moverlos dentro.
+- [x] **Reglas de calculadora**: argumentos válidos dentro del paréntesis, sin doble paréntesis vacío, sin dos operadores seguidos, etc.
+- [x] Paleta (valores, operadores, funciones) **arriba** y panel de fórmula **abajo**; más ancho o **modal aparte** para la fórmula.
+- [x] Cada dispositivo con **icono propio o imagen** subida; **ubicación** en mapa (clic o latitud/longitud).
+- [x] Cada sensor con **color** (por defecto el primario del tema); los widgets lo proponen al elegir el sensor (opcional).
 
 ## B. Tiempo real (WebSockets)
-- [ ] Avisar por WebSocket los cambios de configuración (tableros, widgets, dispositivos…): otro cliente que ve lo mismo se actualiza al momento.
-- [ ] Conexión persistente: reconexión automática con espera creciente, latido, re-suscripción.
-- [ ] Botón **pausar tiempo real** en el tablero.
+- [x] Avisar por WebSocket los cambios de configuración (tableros, widgets, dispositivos…): otro cliente que ve lo mismo se actualiza al momento.
+- [x] Conexión persistente: reconexión automática con espera creciente, latido, re-suscripción.
+- [x] Botón **pausar tiempo real** en el tablero.
 
 ## C. Widgets
 - [ ] Todos con **interacción** al pasar el mouse / clic (resaltar parte, tooltip con el valor): bomba, tanque, termómetro, motor, mapa de calor…
@@ -68,3 +68,5 @@ reglas de commits, documentación y pruebas). **No tocar nada de Fusion.** Marca
 ## Avance
 
 - 2026-12-04 · Eventos rediseñado (archivos del usuario, **sin commit**).
+- 2026-12-04 · A Dispositivos (fórmula, icono/imagen, ubicación, color) + B Tiempo real y pausa → backend e08ce9a + frontend «Lote 2: fórmulas con reglas…». Falta: que los widgets propongan el color del sensor (va con C).
+- K: los NG0912 se van reiniciando `ng serve`/`ionic serve` (ya estaba `prebundle: false`); aviso de `ion-datetime` corregido.

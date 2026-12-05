@@ -28,7 +28,23 @@ export class RealtimeService {
   private pingTimer: any = null;
   private reconnectAttempts = 0;
 
-  constructor(private legacyWs: WebSocketService) { }
+  /** Pausa: se siguen recibiendo los datos pero no se entregan a los widgets (botón «Pausar» del tablero). */
+  paused = false;
+  private lastSeen = 0;
+
+  constructor(private legacyWs: WebSocketService) {
+    // Al volver la red o la pestaña, si el socket quedó colgado se reabre de inmediato (sin esperar el reintento)
+    const wake = () => {
+      if (document.visibilityState === 'hidden' || !this.listeners.size) return;
+      const s = this.socket;
+      if (!s || s.readyState > WebSocket.OPEN) { this.reconnectAttempts = 0; this.ensureConnected(); }
+      else if (s.readyState === WebSocket.OPEN && this.lastSeen && Date.now() - this.lastSeen > 75000) { try { s.close(); } catch { } }
+    };
+    window.addEventListener('online', wake);
+    document.addEventListener('visibilitychange', wake);
+  }
+
+  setPaused(v: boolean) { this.paused = v; }
 
   /** Crea un grupo de suscripciones que se libera solo al destruirse el componente. */
   scope(destroyRef: DestroyRef): RealtimeScope {
@@ -101,19 +117,26 @@ export class RealtimeService {
 
     socket.onopen = () => {
       this.reconnectAttempts = 0;
+      this.lastSeen = Date.now();
       // Al (re)conectar, el servidor no recuerda nada: suscribir todo lo activo.
       this.pendingUnsubscribe.clear();
       this.pendingSubscribe.clear();
       const all = [...this.listeners.keys()];
       if (all.length) this.send({ typews: 'sensor-subscribe', sensors: all });
       clearInterval(this.pingTimer);
-      // Mantener viva la conexión detrás de proxies (el servidor ignora tipos desconocidos).
-      this.pingTimer = setInterval(() => this.send({ typews: 'ping' }), 30000);
+      // Latido: mantiene viva la conexión detrás de proxies; el servidor contesta `pong`.
+      // Si no llega nada en 75 s la conexión se da por muerta y se reabre.
+      this.pingTimer = setInterval(() => {
+        if (Date.now() - this.lastSeen > 75000) { try { socket.close(); } catch { } return; }
+        this.send({ typews: 'ping' });
+      }, 25000);
     };
 
     socket.onmessage = (event) => {
       let msg: any;
+      this.lastSeen = Date.now();
       try { msg = JSON.parse(event.data); } catch { return; }
+      if (this.paused) return;
       const sensorId = msg?.data?.sensorId;
       if (sensorId === undefined || sensorId === null) return;
       const handlers = this.listeners.get(String(sensorId));
@@ -123,7 +146,7 @@ export class RealtimeService {
       }
     };
 
-    socket.onerror = (err) => console.error('Error en WebSocket compartido de sensores:', err);
+    socket.onerror = () => { /* el cierre que sigue programa el reintento */ };
 
     socket.onclose = () => {
       clearInterval(this.pingTimer);

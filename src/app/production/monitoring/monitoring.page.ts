@@ -15,7 +15,7 @@ import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline
   calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
   scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
   speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
-  swapVerticalOutline, refreshOutline, layersOutline, resizeOutline } from 'ionicons/icons';
+  swapVerticalOutline, refreshOutline, layersOutline, resizeOutline, pauseOutline, playOutline, syncOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PermissionsService } from 'src/app/services/permissions.service';
@@ -41,6 +41,8 @@ const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; setti
 const CONTENT_WIDTH: Record<string, number> = { banner: 12, separator: 12, clock: 3 };
 import { OrgDashboardSettings, resolveTheme, withOrgDefaults } from 'src/app/widgets/widget-appearance';
 import { ThemeService } from 'src/app/services/theme.service';
+import { RealtimeService } from 'src/app/services/realtime.service';
+import { setChangeScope } from 'src/app/models/change-origin';
 import { Subscription, skip } from 'rxjs';
 import { DASHBOARD_THEMES, DashboardTheme, SHAPE_PRESETS, ShapePreset, ThemePreview, applyShape, matchShape, matchTheme, pickStyle, shapeOnly, stylePreview, themePreview } from 'src/app/widgets/dashboard-themes';
 import { WidgetStyle, pageBackground, sanitizeStyle } from 'src/app/widgets/widget-style';
@@ -177,8 +179,10 @@ export class MonitoringPage {
     private dataSvc: DashboardDataService,
     private location: Location,
     private hostEl: ElementRef<HTMLElement>,
-    private theme: ThemeService) {
-    addIcons({ menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
+    private theme: ThemeService,
+    private wsChanges: WebSocketService,
+    private realtime: RealtimeService) {
+    addIcons({ pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
       scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, arrowUpOutline, arrowDownOutline,
       speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
@@ -240,8 +244,46 @@ export class MonitoringPage {
     this.shouldRefresh = false;*/
   }
   private viewActive = false;
+
+  // ---- Tiempo real: cambios hechos por otros clientes + pausa de datos (2026-12-04) ----
+  /** Otro cliente cambió este tablero mientras aquí se editaba: se ofrece actualizar. */
+  remotePending = false;
+  /** Pausa la llegada de datos en vivo (los widgets conservan lo último que mostraron). */
+  livePaused = false;
+  private changesSub?: Subscription;
+  private remoteTimer: any = null;
+
+  private get isBusyEditing(): boolean {
+    return this.editLayout || this.editor?.open || this.isGeneralModalOpen || this.isModalOpen || !!this.pendingLayout?.length;
+  }
+  private watchRemoteChanges() {
+    this.changesSub?.unsubscribe();
+    setChangeScope(this.id);
+    this.changesSub = this.wsChanges.changes$('dashboards', () => this.id).subscribe(() => {
+      clearTimeout(this.remoteTimer);
+      // Se agrupan los avisos seguidos (mover varios widgets genera varios guardados)
+      this.remoteTimer = setTimeout(() => {
+        if (!this.viewActive) return;
+        if (this.isBusyEditing) { this.remotePending = true; this.changeDetector.detectChanges(); }
+        else this.applyRemoteChanges();
+      }, 700);
+    });
+  }
+  /** Recarga el tablero con lo que guardó el otro cliente. */
+  applyRemoteChanges() {
+    this.remotePending = false;
+    this.GetDasboards();
+  }
+  toggleLive() {
+    this.livePaused = !this.livePaused;
+    this.realtime.setPaused(this.livePaused);
+    if (!this.livePaused) { this.reloadKey++; }   // al reanudar se piden los datos que faltaron
+    this.changeDetector.detectChanges();
+  }
+
   ionViewDidEnter() {
     this.viewActive = true;
+    this.watchRemoteChanges();
     this.GetDasboards()
     if (this.kioskFromUrl && !this.kiosk) this.enterKiosk(false);
   }
@@ -369,10 +411,15 @@ export class MonitoringPage {
   toggleEditLayout() {
     this.editLayout = !this.editLayout;
     if (!this.editLayout) this.flushLayout();
+    if (!this.editLayout && this.remotePending) setTimeout(() => { if (!this.isBusyEditing) this.applyRemoteChanges(); }, 1200);
     this.layoutStatus = '';
   }
   ionViewWillLeave() {
     this.viewActive = false;
+    this.changesSub?.unsubscribe(); this.changesSub = undefined;
+    clearTimeout(this.remoteTimer);
+    setChangeScope(null);
+    if (this.livePaused) { this.livePaused = false; this.realtime.setPaused(false); }
     this.flushLayout();
     this.editLayout = false;
     if (this.kiosk) this.exitKiosk(false);
@@ -810,7 +857,7 @@ export class MonitoringPage {
     if (sec > 0) {
       this.refreshTimer = setInterval(() => {
         // no recargar mientras se edita o si la pestaña no está visible
-        if (document.hidden || this.editLayout || this.editor.open || this.isGeneralModalOpen) return;
+        if (document.hidden || this.livePaused || this.editLayout || this.editor.open || this.isGeneralModalOpen) return;
         this.reloadKey++;
         this.changeDetector.detectChanges();
       }, sec * 1000);
@@ -1528,6 +1575,8 @@ export class MonitoringPage {
   switchDashboard(id: any, updateUrl = true) {
     this.flushLayout();
     this.id = String(id);
+    this.remotePending = false;
+    if (this.viewActive) this.watchRemoteChanges();
     this.widgets = [];
     this.dashboardLoaded = false;
     this.dashboardStyle = {};

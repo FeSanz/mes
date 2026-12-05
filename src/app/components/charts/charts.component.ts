@@ -72,7 +72,7 @@ export class ChartsComponent implements OnInit, AfterViewInit {
   isPaused = false;
   customStartDate = '2025-07-10T13:34:49';
   customEndDate = '2025-07-10T13:34:49';
-  nowDate = ''
+  nowDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19); // nunca vacío: ion-datetime avisa si [max] es ''
   constructor(private changeDetector: ChangeDetectorRef,
     private alerts: AlertsService,
     private ws: WebSocketService,

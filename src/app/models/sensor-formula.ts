@@ -132,11 +132,11 @@ export const FORMULA_OPERATORS: { v: string; l: string; hint: string }[] = [
 ];
 
 /** Sensores de un dispositivo para exportar / importar (sin ids ni datos). */
-export interface SensorExport { name: string; var: string; icon: string; formula: string; formula_enabled: boolean; }
+export interface SensorExport { name: string; var: string; icon: string; formula: string; formula_enabled: boolean; color?: string | null; }
 export function exportSensors(sensors: any[]): SensorExport[] {
   return (sensors || []).map(s => ({
     name: s.sensor_name || '', var: s.sensor_var || '', icon: s.sensor_icon || 'help-outline',
-    formula: s.formula || '', formula_enabled: s.formula_enabled !== false,
+    formula: s.formula || '', formula_enabled: !!s.formula && s.formula_enabled !== false, color: s.sensor_color || null,
   }));
 }
 /** Lee un JSON exportado (lista o `{ sensors: [] }`); ignora lo que no tenga nombre ni variable. */
@@ -148,6 +148,100 @@ export function parseSensorImport(json: string): SensorExport[] {
   return list.map((s: any) => {
     const name = String(s?.name ?? s?.sensor_name ?? '').trim().slice(0, 80);
     const v = cleanVarInput(s?.var ?? s?.sensor_var ?? '') || slugVar(name);
-    return { name: name || v, var: v, icon: String(s?.icon ?? s?.sensor_icon ?? 'help-outline'), formula: String(s?.formula ?? '').slice(0, 500), formula_enabled: s?.formula_enabled !== false };
+    return { name: name || v, var: v, icon: String(s?.icon ?? s?.sensor_icon ?? 'help-outline'), formula: String(s?.formula ?? '').slice(0, 500), formula_enabled: s?.formula_enabled !== false,
+      color: /^#[0-9a-f]{3,8}$/i.test(String(s?.color ?? '')) ? String(s.color) : null };
   }).filter((s: SensorExport) => s.var);
+}
+
+// =====================================================================================
+// Reglas de calculadora (2026-12-04): la fórmula se revisa mientras se arma, antes de probarla en el servidor.
+// =====================================================================================
+export interface FormulaIssue { message: string; index: number; }
+
+/** Argumentos [mín, máx] por función; las que no están aquí toman los de su ejemplo (`insert`). */
+const FN_ARGS: Record<string, [number, number]> = {
+  scale: [2, 3], rnd: [1, 2], log: [1, 2], min: [2, 20], max: [2, 20], round: [1, 2], pow: [2, 2],
+};
+export function fnArgs(name: string): [number, number] | null {
+  if (FN_ARGS[name]) return FN_ARGS[name];
+  const f = FORMULA_FUNCTIONS.find(x => x.name === name);
+  if (!f) return null;
+  const n = f.insert.split(',').length;
+  return [n, n];
+}
+const UNARY = new Set(['-', '+', 'not']);
+const KNOWN_WORDS = new Set([...CONSTS, ...PREV_WORDS, 'PI', 'E', 'tau', 'phi', 'Infinity']);
+
+/**
+ * Revisa la estructura de la fórmula. Devuelve el primer problema (con el índice del bloque) o null.
+ *   partial: true → se está escribiendo: se tolera que falte cerrar paréntesis o el último valor.
+ *   vars → variables de otros sensores que existen (si se pasa, las demás se marcan como desconocidas).
+ */
+export function checkFormula(tokens: FormulaToken[], opts: { partial?: boolean; vars?: string[] } = {}): FormulaIssue | null {
+  interface Frame { fn: string | null; args: number; parts: number; groups: number; at: number; }
+  const stack: Frame[] = [];
+  const top = (): Frame | undefined => stack[stack.length - 1];
+  let expectOperand = true;
+  let pendingFn: string | null = null;
+  const name = (t: FormulaToken) => tokenLabel(t);
+  const bump = () => { const f = top(); if (f) f.parts++; };
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i], prev = tokens[i - 1];
+    if (pendingFn && t.value !== '(') return { index: i, message: `Después de ${pendingFn} va un paréntesis` };
+    switch (t.type) {
+      case 'num': case 'value': case 'var':
+        if (!expectOperand) return { index: i, message: `Falta un operador antes de «${name(t)}»` };
+        if (t.type === 'var' && opts.vars && !KNOWN_WORDS.has(t.value) && !opts.vars.includes(t.value)) return { index: i, message: `Variable desconocida: ${t.value}` };
+        expectOperand = false; bump();
+        break;
+      case 'fn':
+        if (!expectOperand) return { index: i, message: `Falta un operador antes de ${t.value}` };
+        pendingFn = t.value;
+        break;
+      case 'paren':
+        if (t.value === '(') {
+          if (!pendingFn && !expectOperand) return { index: i, message: 'Falta un operador antes del paréntesis' };
+          stack.push({ fn: pendingFn, args: 1, parts: 0, groups: 0, at: i });
+          pendingFn = null; expectOperand = true;
+        } else {
+          const f = top();
+          if (!f) return { index: i, message: 'Sobra un paréntesis de cierre' };
+          if (expectOperand) return { index: i, message: prev?.value === '(' ? 'Paréntesis vacío: falta un valor' : prev?.type === 'sep' ? 'Falta un valor después de la coma' : 'Falta un valor antes de cerrar el paréntesis' };
+          if (f.parts === 1 && f.groups === 1 && f.args === 1) return { index: i, message: 'Paréntesis doble: sobra un par' };
+          if (f.fn) {
+            const lim = fnArgs(f.fn);
+            if (lim && (f.args < lim[0] || f.args > lim[1])) {
+              return { index: f.at - 1, message: `${f.fn} lleva ${lim[0] === lim[1] ? lim[0] : `de ${lim[0]} a ${lim[1]}`} ${lim[1] === 1 ? 'valor' : 'valores'} y tiene ${f.args}` };
+            }
+          }
+          const wasPlain = !f.fn;
+          stack.pop();
+          expectOperand = false;
+          const outer = top();
+          if (outer) { outer.parts++; if (wasPlain) outer.groups++; }
+        }
+        break;
+      case 'sep': {
+        const f = top();
+        if (!f || !f.fn) return { index: i, message: 'La coma solo separa valores dentro de una función' };
+        if (expectOperand) return { index: i, message: 'Falta un valor antes de la coma' };
+        f.args++; f.parts = 0; f.groups = 0; expectOperand = true;
+        break;
+      }
+      default: // operador
+        if (expectOperand) {
+          const prevIsUnary = prev?.type === 'op' && UNARY.has(prev.value) && (i < 2 || tokens[i - 2].type === 'op' || tokens[i - 2].value === '(' || tokens[i - 2].type === 'sep');
+          if (!UNARY.has(t.value) || prevIsUnary) {
+            return { index: i, message: !prev ? 'No puede empezar con un operador' : prev.type === 'op' ? 'Dos operadores seguidos' : `Falta un valor antes de «${name(t)}»` };
+          }
+        } else { expectOperand = true; }
+        bump();
+    }
+  }
+  if (opts.partial) return null;
+  if (pendingFn) return { index: tokens.length - 1, message: `Después de ${pendingFn} va un paréntesis` };
+  if (tokens.length && expectOperand) return { index: tokens.length - 1, message: 'Falta un valor al final' };
+  if (stack.length) return { index: stack[stack.length - 1].at, message: stack.length === 1 ? 'Falta cerrar un paréntesis' : `Faltan cerrar ${stack.length} paréntesis` };
+  return null;
 }

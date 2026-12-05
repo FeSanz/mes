@@ -66,7 +66,7 @@ export class HeatmapComponent implements OnInit {
   customStartDate = '2025-07-10T13:34:49';
   customEndDate = '2025-07-10T13:34:49';
   isPaused = false;
-  nowDate = ''
+  nowDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 19); // nunca vacío: ion-datetime avisa si [max] es ''
   constructor(
     private api: ApiService,
     private ws: WebSocketService,

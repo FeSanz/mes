@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -10,7 +11,8 @@ import {
   add, addCircleOutline, analyticsOutline, businessOutline, calculatorOutline, checkmark, checkmarkOutline, closeOutline, copyOutline, createOutline,
   documentOutline, hardwareChipOutline, searchOutline, speedometerOutline, timeOutline, trashOutline, ellipsisVertical, pencilOutline, menuOutline,
   addOutline, closeCircleOutline, openOutline, keyOutline, eyeOutline, eyeOffOutline, chevronDownOutline, downloadOutline, cloudUploadOutline,
-  alertCircleOutline, checkmarkCircleOutline, codeSlashOutline, appsOutline, backspaceOutline, flaskOutline
+  alertCircleOutline, checkmarkCircleOutline, codeSlashOutline, appsOutline, backspaceOutline, flaskOutline, imageOutline, locationOutline,
+  colorPaletteOutline, mapOutline
 } from 'ionicons/icons';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
@@ -20,11 +22,14 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { ToggleMenu } from 'src/app/models/design';
 import { CustomTooltipDirective } from 'app-tooltip.directive';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { WebSocketService } from 'src/app/services/web-socket.service';
+import { MapPickerComponent } from 'src/app/components/map-picker/map-picker.component';
+import { resizeImageFile } from 'src/app/models/image-resize';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 import { SENSOR_ICONS, SENSOR_ICON_GROUPS, SensorIcon, norm, sensorIconLabel, suggestSensorIcon } from 'src/app/models/sensor-icons';
 import {
-  FORMULA_FN_GROUPS, FORMULA_FUNCTIONS, FORMULA_OPERATORS, FormulaFn, FormulaToken, cleanVarInput, exportSensors, parseSensorImport, slugVar,
-  tokenLabel, tokenizeFormula, tokensToFormula, uniqueVar
+  FORMULA_FN_GROUPS, FORMULA_FUNCTIONS, FORMULA_OPERATORS, FormulaFn, FormulaIssue, FormulaToken, checkFormula, cleanVarInput, exportSensors,
+  parseSensorImport, slugVar, tokenLabel, tokenizeFormula, tokensToFormula, uniqueVar
 } from 'src/app/models/sensor-formula';
 
 type DeviceStatusKey = 'online' | 'nosignal' | 'off';
@@ -34,7 +39,7 @@ type DeviceStatusKey = 'online' | 'nosignal' | 'off';
   templateUrl: './devices.page.html',
   styleUrls: ['./devices.page.scss'],
   standalone: true,
-  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
+  imports: [MapPickerComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
     CustomTooltipDirective, DragDropModule, IonSpinner, IonRefresher, IonRefresherContent, IonCard, IonMenuButton, IonPopover, IonList, IonModal, IonInput, IonSelect, IonSelectOption],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -69,8 +74,24 @@ export class DevicesPage implements OnInit {
   fnGroup = FORMULA_FN_GROUPS[0];
   readonly fnGroups = FORMULA_FN_GROUPS;
   readonly operators = FORMULA_OPERATORS;
-  /** Bloque numérico en edición: sensor + índice. */
-  editTok: { sensor: any; index: number; value: string } | null = null;
+  /** Bloque numérico en edición (índice en fx.tokens). */
+  editTok: { index: number; value: string } | null = null;
+  /**
+   * Editor de fórmula (modal aparte). Trabaja sobre una copia: solo «Aplicar» la pasa al sensor.
+   * `values` es la paleta de valores (estable: no se recrea en cada ciclo, así los tooltips no se quedan pegados).
+   */
+  fx: {
+    open: boolean; sensor: any; tokens: FormulaToken[]; text: string; mode: 'blocks' | 'text';
+    issue: FormulaIssue | null; values: { v: string; l: string; hint: string; k: string }[]; vars: string[];
+    test: { value: any; out: any; busy: boolean };
+  } = { open: false, sensor: null, tokens: [], text: '', mode: 'blocks', issue: null, values: [], vars: [], test: { value: 100, out: null, busy: false } };
+  /** Qué parte de la apariencia del dispositivo está abierta en el editor. */
+  lookPanel: '' | 'icon' | 'map' = '';
+  deviceIconSearch = '';
+  /** Sensor con el selector de color abierto. */
+  colorFor: any = null;
+  readonly sensorColors = ['#3b82f6', '#06b6d4', '#10b981', '#84cc16', '#f59e0b', '#f97316', '#ef4444', '#ec4899', '#8b5cf6', '#64748b'];
+  private changesSub?: Subscription;
   readonly tokenLabel = tokenLabel;
   readonly iconLabel = sensorIconLabel;
 
@@ -79,12 +100,13 @@ export class DevicesPage implements OnInit {
     private api: ApiService,
     private alerts: AlertsService,
     public permissions: PermissionsService,
-    private changeDetector: ChangeDetectorRef) {
+    private changeDetector: ChangeDetectorRef,
+    private ws: WebSocketService) {
     addIcons({
       add, analyticsOutline, businessOutline, calculatorOutline, closeOutline, createOutline, searchOutline, timeOutline, openOutline, closeCircleOutline,
       menuOutline, hardwareChipOutline, ellipsisVertical, addCircleOutline, pencilOutline, trashOutline, copyOutline, addOutline, checkmarkOutline, checkmark,
       documentOutline, speedometerOutline, keyOutline, eyeOutline, eyeOffOutline, chevronDownOutline, downloadOutline, cloudUploadOutline, alertCircleOutline,
-      checkmarkCircleOutline, codeSlashOutline, appsOutline, backspaceOutline, flaskOutline
+      checkmarkCircleOutline, codeSlashOutline, appsOutline, backspaceOutline, flaskOutline, imageOutline, locationOutline, colorPaletteOutline, mapOutline
     });
     this.user = JSON.parse(String(localStorage.getItem("userData")))
   }
@@ -103,10 +125,15 @@ export class DevicesPage implements OnInit {
   }
   ionViewDidEnter() {
     this.getMachines()
+    // Otro cliente guardó un dispositivo: se recarga la lista (si no se está editando)
+    this.changesSub?.unsubscribe();
+    this.changesSub = this.ws.changes$('devices').subscribe(() => { if (!this.isModalOpen) this.getMachines(true); });
   }
-  getMachines() {
+  ionViewWillLeave() { this.changesSub?.unsubscribe(); this.changesSub = undefined; }
+  getMachines(quiet = false) {
     const orgsIds = this.user.Company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
-    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + orgsIds).then((response: any) => {
+    this.api.GetRequestRender('machinesAndSensorsByOrganizations?organizations=' + orgsIds, !quiet).then((response: any) => {
+      if (!response?.items) return;
 
       const orgMap = this.user.Company.Organizations.reduce((acc: any, org: any) => {
         acc[org.OrganizationId] = org.Name;
@@ -234,11 +261,12 @@ export class DevicesPage implements OnInit {
   }
   private resetEditor() {
     this.showToken = false; this.sensorSearch = ''; this.iconFor = null; this.iconSearch = ''; this.editTok = null; this.saving = false;
+    this.lookPanel = ''; this.deviceIconSearch = ''; this.colorFor = null; this.fx.open = false;
   }
   openAsNewMachine() {
     this.resetEditor();
     this.machine = {
-      isNew: true, machine_name: '', machine_code: '', token: this.generateToken(),
+      isNew: true, machine_name: '', machine_code: '', token: this.generateToken(), machine_icon: null, machine_image: null, latitude: null, longitude: null,
       organization_id: this.user.Company.Organizations[0].OrganizationId, sensors: [],
     };
     this.isModalOpen = true;
@@ -254,9 +282,10 @@ export class DevicesPage implements OnInit {
   /** Campos de trabajo del editor (los que empiezan con _ no se guardan). */
   private prepareSensor(s: any, open = false): any {
     return {
-      ...s, formula: s.formula || '', formula_enabled: s.formula_enabled !== false,
-      _tokens: tokenizeFormula(s.formula), _open: open, _varTouched: !!s.sensor_id, _iconTouched: !!s.sensor_id,
-      _test: { value: s.last_value ?? 100, out: null as any, busy: false }, _mode: 'blocks',
+      // La fórmula empieza apagada: solo cuenta como activa si ya hay una guardada y habilitada
+      ...s, formula: s.formula || '', formula_enabled: !!String(s.formula || '').trim() && s.formula_enabled !== false,
+      sensor_color: s.sensor_color || null,
+      _open: open, _varTouched: !!s.sensor_id, _iconTouched: !!s.sensor_id,
     };
   }
   addNewSensor() {
@@ -300,76 +329,163 @@ export class DevicesPage implements OnInit {
   }
   selectIcon(sensor: any, icon: string) { sensor.sensor_icon = icon; sensor._iconTouched = true; this.iconFor = null; }
 
-  // ---- fórmula
-  /** Otras variables del dispositivo que la fórmula puede usar. */
-  formulaVarsFor(sensor: any): { v: string; l: string }[] {
-    return (this.machine.sensors || []).filter((x: any) => x !== sensor && x.sensor_var).map((x: any) => ({ v: x.sensor_var, l: x.sensor_name || x.sensor_var }));
+  // ---- apariencia del dispositivo: icono, imagen y ubicación
+  toggleLook(panel: 'icon' | 'map') { this.lookPanel = this.lookPanel === panel ? '' : panel; this.deviceIconSearch = ''; }
+  deviceIconsOf(group: string): SensorIcon[] {
+    const q = norm(this.deviceIconSearch);
+    return SENSOR_ICONS.filter(i => i.group === group && (!q || norm(i.label).includes(q) || i.kw.some(k => k.includes(q))));
   }
+  selectDeviceIcon(icon: string) { this.machine.machine_icon = icon; this.machine.machine_image = null; this.lookPanel = ''; }
+  async onDeviceImage(ev: any) {
+    const file: File | undefined = ev?.target?.files?.[0];
+    if (ev?.target) ev.target.value = '';
+    if (!file) return;
+    try { this.machine.machine_image = await resizeImageFile(file, 256); this.lookPanel = ''; }
+    catch (e: any) { this.alerts.Error(e?.message || 'No se pudo usar la imagen'); }
+    this.changeDetector.detectChanges();
+  }
+  setLocation(lat: any, lng: any) {
+    const a = lat === '' || lat === null || lat === undefined ? null : Number(lat), b = lng === '' || lng === null || lng === undefined ? null : Number(lng);
+    this.machine.latitude = a !== null && Number.isFinite(a) ? a : null;
+    this.machine.longitude = b !== null && Number.isFinite(b) ? b : null;
+  }
+  get hasLocation(): boolean { return this.machine.latitude !== null && this.machine.latitude !== undefined && this.machine.longitude !== null && this.machine.longitude !== undefined; }
+
+  // ---- color del sensor (null = color del tema)
+  setSensorColor(sensor: any, color: string | null) { sensor.sensor_color = color || null; }
+
+  // ---- fórmula (modal aparte)
   fnsOf(group: string): FormulaFn[] { return FORMULA_FUNCTIONS.filter(f => f.group === group); }
-  private syncFormula(sensor: any) {
-    sensor.formula = tokensToFormula(sensor._tokens);
-    this.editTok = null;
-    this.queueTest(sensor);
+  private fnCache = new Map<string, FormulaFn[]>();
+  /** Lista estable por grupo (para arrastrar desde la paleta). */
+  fnList(group: string): FormulaFn[] {
+    if (!this.fnCache.has(group)) this.fnCache.set(group, this.fnsOf(group));
+    return this.fnCache.get(group)!;
   }
-  insertFormula(sensor: any, text: string) {
-    sensor._tokens = [...(sensor._tokens || []), ...tokenizeFormula(text)];
-    this.syncFormula(sensor);
+  /** Interruptor de la fila del sensor: al prender sin fórmula se abre el editor. */
+  toggleFormula(sensor: any, on: boolean) {
+    sensor.formula_enabled = on;
+    if (on && !String(sensor.formula || '').trim()) this.openFx(sensor);
+  }
+  openFx(sensor: any) {
+    const others = (this.machine.sensors || []).filter((x: any) => x !== sensor && x.sensor_var);
+    this.editTok = null;
+    this.fx = {
+      open: true, sensor, tokens: tokenizeFormula(sensor.formula), text: sensor.formula || '', mode: 'blocks', issue: null,
+      values: [
+        { v: 'sensor_value', l: 'Valor', hint: 'Valor que envía el equipo', k: 'k-value' },
+        { v: 'prev', l: 'Anterior', hint: 'Último valor guardado de este sensor', k: 'k-var' },
+        ...others.map((x: any) => ({ v: x.sensor_var, l: x.sensor_var, hint: 'Último valor de ' + (x.sensor_name || x.sensor_var), k: 'k-var' })),
+      ],
+      vars: others.map((x: any) => x.sensor_var),
+      test: { value: sensor.last_value ?? 100, out: null, busy: false },
+    };
+    this.fxCheck();
+    if (this.fx.text) this.queueTest();
+  }
+  /** Cierra sin aplicar; si el sensor se quedó sin fórmula, el interruptor vuelve a apagado. */
+  closeFx() {
+    const s = this.fx.sensor;
+    this.fx.open = false;
+    if (s && !String(s.formula || '').trim()) s.formula_enabled = false;
+  }
+  applyFx() {
+    this.commitEdit();
+    this.fxCheck();
+    if (this.fx.issue) { this.alerts.Warning(this.fx.issue.message); return; }
+    if (this.fx.test.out && this.fx.test.out.ok === false && this.fx.text.trim()) { this.alerts.Warning(this.fx.test.out.error); return; }
+    const s = this.fx.sensor;
+    s.formula = this.fx.text.trim();
+    s.formula_enabled = !!s.formula;
+    this.fx.open = false;
+  }
+  private fxCheck() { this.fx.issue = checkFormula(this.fx.tokens, { vars: this.fx.vars }); }
+  private fxSync() {
+    this.fx.text = tokensToFormula(this.fx.tokens);
+    this.editTok = null;
+    this.fxCheck();
+    this.queueTest();
   }
   /**
-   * Agrega una función. Si ya hay una fórmula completa la envuelve (`rnd(<lo que había>, 2)`);
-   * si termina en operador, paréntesis abierto o coma, la agrega al final.
+   * Agrega bloques en `index` (o al final) solo si la fórmula sigue teniendo sentido hasta ahí
+   * (reglas de calculadora: sin dos valores u operadores seguidos, sin paréntesis vacíos, etc.).
    */
-  insertFn(sensor: any, fn: FormulaFn) {
-    const toks: FormulaToken[] = sensor._tokens || [];
+  private fxInsert(tokens: FormulaToken[], index?: number): boolean {
+    const at = index === undefined || index === null ? this.fx.tokens.length : Math.max(0, Math.min(index, this.fx.tokens.length));
+    const next = [...this.fx.tokens.slice(0, at), ...tokens, ...this.fx.tokens.slice(at)];
+    // Al final se tolera lo incompleto; en medio debe quedar una fórmula entera
+    const issue = checkFormula(at === this.fx.tokens.length ? next : next.slice(0, at + tokens.length), { partial: true, vars: this.fx.vars });
+    if (issue) { this.alerts.Info(issue.message); return false; }
+    this.fx.tokens = next;
+    this.fxSync();
+    return true;
+  }
+  insertFormula(text: string, index?: number) { this.fxInsert(tokenizeFormula(text), index); }
+  /**
+   * Agrega una función. Con clic: si ya hay una fórmula completa la envuelve (`rnd(<lo que había>, 2)`);
+   * si termina en operador, paréntesis abierto o coma (o se soltó en un lugar), la agrega tal cual.
+   */
+  insertFn(fn: FormulaFn, index?: number) {
+    const toks = this.fx.tokens;
     const last = toks[toks.length - 1];
     const open = !last || last.type === 'op' || last.type === 'sep' || last.value === '(';
-    if (open || !fn.insert.includes('sensor_value')) sensor._tokens = [...toks, ...tokenizeFormula(fn.insert)];
-    else sensor._tokens = tokenizeFormula(fn.insert.replace('sensor_value', tokensToFormula(toks)));
-    this.syncFormula(sensor);
+    if (index !== undefined || open || !fn.insert.includes('sensor_value')) { this.fxInsert(tokenizeFormula(fn.insert), index); return; }
+    if (checkFormula(toks, { vars: this.fx.vars })) { this.alerts.Info('Completa la fórmula antes de envolverla en una función'); return; }
+    this.fx.tokens = tokenizeFormula(fn.insert.replace('sensor_value', tokensToFormula(toks)));
+    this.fxSync();
   }
-  setFormulaText(sensor: any, text: any) {
-    sensor.formula = String(text ?? '').slice(0, 500);
-    sensor._tokens = tokenizeFormula(sensor.formula);
-    this.queueTest(sensor);
+  setFormulaText(text: any) {
+    this.fx.text = String(text ?? '').slice(0, 500);
+    this.fx.tokens = tokenizeFormula(this.fx.text);
+    this.fxCheck();
+    this.queueTest();
   }
-  dropToken(ev: CdkDragDrop<any[]>, sensor: any) {
-    moveItemInArray(sensor._tokens, ev.previousIndex, ev.currentIndex);
-    this.syncFormula(sensor);
+  /** Soltar en el panel: mover un bloque o agregar lo arrastrado desde la paleta. */
+  dropToken(ev: CdkDragDrop<any>) {
+    if (ev.previousContainer === ev.container) {
+      moveItemInArray(this.fx.tokens, ev.previousIndex, ev.currentIndex);
+      this.fxSync();
+      return;
+    }
+    const d = ev.item.data;
+    if (d?.fn) this.insertFn(d.fn, ev.currentIndex);
+    else if (d?.text) this.insertFormula(d.text, ev.currentIndex);
   }
-  removeToken(sensor: any, i: number) { sensor._tokens.splice(i, 1); this.syncFormula(sensor); }
-  backspace(sensor: any) { sensor._tokens.pop(); this.syncFormula(sensor); }
-  clearFormula(sensor: any) { sensor._tokens = []; this.syncFormula(sensor); }
-  startEdit(sensor: any, i: number) {
-    const t: FormulaToken = sensor._tokens[i];
-    if (t.type === 'num') this.editTok = { sensor, index: i, value: t.value };
+  /** La paleta no recibe bloques. */
+  readonly noDrop = () => false;
+  removeToken(i: number) { this.fx.tokens.splice(i, 1); this.fxSync(); }
+  backspace() { this.fx.tokens.pop(); this.fxSync(); }
+  clearFormula() { this.fx.tokens = []; this.fxSync(); }
+  startEdit(i: number) {
+    const t: FormulaToken = this.fx.tokens[i];
+    if (t.type === 'num') this.editTok = { index: i, value: t.value };
   }
   commitEdit() {
     const e = this.editTok;
     if (!e) return;
     const n = Number(e.value);
-    if (e.value !== '' && Number.isFinite(n)) e.sensor._tokens[e.index].value = String(n);
-    this.syncFormula(e.sensor);
+    if (e.value !== '' && Number.isFinite(n) && this.fx.tokens[e.index]) this.fx.tokens[e.index].value = String(Math.abs(n));
+    this.fxSync();
   }
-  private testTimers = new WeakMap<any, any>();
-  queueTest(sensor: any) {
-    clearTimeout(this.testTimers.get(sensor));
-    this.testTimers.set(sensor, setTimeout(() => this.testFormula(sensor), 350));
+  private testTimer: any = null;
+  queueTest() {
+    clearTimeout(this.testTimer);
+    this.testTimer = setTimeout(() => this.testFormula(), 350);
   }
   /** Prueba la fórmula en el servidor (mismo motor que la ingesta) con el valor de ejemplo. */
-  async testFormula(sensor: any) {
-    const t = sensor._test;
-    if (!sensor.formula?.trim()) { t.out = null; return; }
+  async testFormula() {
+    const t = this.fx.test, formula = this.fx.text, sensor = this.fx.sensor;
+    if (!formula.trim() || this.fx.issue) { t.out = null; t.busy = false; return; }
     t.busy = true;
     const vars: Record<string, number> = {};
     for (const x of this.machine.sensors || []) if (x !== sensor && x.sensor_var) vars[x.sensor_var] = Number(x.last_value ?? 0) || 0;
-    const formula = sensor.formula;
-    const r = await this.api.PostRequestRenderQuiet('sensors/formula/test', { formula, value: Number(t.value) || 0, prev: sensor.last_value ?? undefined, vars });
-    if (formula !== sensor.formula) return; // llegó tarde: ya cambió
+    const r = await this.api.PostRequestRenderQuiet('sensors/formula/test', { formula, value: Number(t.value) || 0, prev: sensor?.last_value ?? undefined, vars });
+    if (formula !== this.fx.text) return; // llegó tarde: ya cambió
     t.busy = false;
     t.out = r?.status === 200 ? r.data?.items : { ok: false, error: 'Sin conexión para probar' };
     this.changeDetector.detectChanges();
   }
-  openFormula(sensor: any) { if (sensor.formula && !sensor._test.out) this.queueTest(sensor); }
+  trackTok = (_: number, t: FormulaToken) => t.id;
 
   // ---- exportar / importar sensores (JSON)
   exportJson() {
@@ -391,10 +507,11 @@ export class DevicesPage implements OnInit {
       for (const it of list) {
         const cur = (this.machine.sensors || []).find((s: any) => s.sensor_var === it.var);
         if (cur) {
-          cur.sensor_name = it.name || cur.sensor_name; cur.sensor_icon = it.icon; cur.formula = it.formula; cur.formula_enabled = it.formula_enabled;
-          cur._tokens = tokenizeFormula(it.formula); cur._test.out = null; updated++;
+          cur.sensor_name = it.name || cur.sensor_name; cur.sensor_icon = it.icon; cur.formula = it.formula; cur.formula_enabled = !!it.formula && it.formula_enabled;
+          if (it.color) cur.sensor_color = it.color;
+          updated++;
         } else {
-          const s = this.prepareSensor({ sensor_name: it.name, sensor_var: it.var, sensor_icon: it.icon, formula: it.formula, formula_enabled: it.formula_enabled });
+          const s = this.prepareSensor({ sensor_name: it.name, sensor_var: it.var, sensor_icon: it.icon, formula: it.formula, formula_enabled: it.formula_enabled, sensor_color: it.color || null });
           s._varTouched = true; s._iconTouched = true;
           this.machine.sensors.push(s); added++;
         }
@@ -413,7 +530,10 @@ export class DevicesPage implements OnInit {
       if (!String(s.sensor_name || '').trim()) { s._open = true; return 'Hay un sensor sin nombre'; }
       const e = this.varError(s);
       if (e) { s._open = true; return `${e}: ${s.sensor_name}`; }
-      if (s.formula_enabled && s._test?.out && s._test.out.ok === false && s.formula?.trim()) { s._open = true; return `Fórmula de «${s.sensor_name}»: ${s._test.out.error}`; }
+      if (s.formula_enabled && s.formula?.trim()) {
+        const issue = checkFormula(tokenizeFormula(s.formula), { vars: this.otherVars(s) });
+        if (issue) { s._open = true; return `Fórmula de «${s.sensor_name}»: ${issue.message}`; }
+      }
     }
     return '';
   }
@@ -421,21 +541,25 @@ export class DevicesPage implements OnInit {
     return {
       ...(s.sensor_id ? { sensor_id: s.sensor_id } : {}),
       sensor_name: String(s.sensor_name).trim(), sensor_icon: s.sensor_icon, sensor_var: s.sensor_var,
-      formula: String(s.formula || '').trim(), formula_enabled: s.formula_enabled !== false,
+      formula: String(s.formula || '').trim(), formula_enabled: !!s.formula_enabled && !!String(s.formula || '').trim(),
+      sensor_color: s.sensor_color || null,
     };
   }
   async save() {
     if (this.saving) return;
-    this.commitEdit();
     const err = this.validate();
     if (err) { this.alerts.Warning(err); return; }
     this.saving = true;
     const sensors = (this.machine.sensors || []).map((s: any) => this.sensorBody(s));
+    const look = {
+      machine_icon: this.machine.machine_icon || null, machine_image: this.machine.machine_image || null,
+      latitude: this.machine.latitude ?? null, longitude: this.machine.longitude ?? null,
+    };
     let r: any;
     if (this.machine.isNew) {
       r = await this.api.PostRequestRenderQuiet('machines', {
         organization_id: this.machine.organization_id, code: this.machine.machine_code, token: this.machine.token,
-        name: String(this.machine.machine_name).trim(), is_active: 'Y', work_center_id: 5, work_center: 'Centro de Mecanizado', machine_class: 'A1',
+        name: String(this.machine.machine_name).trim(), is_active: 'Y', work_center_id: 5, work_center: 'Centro de Mecanizado', machine_class: 'A1', ...look,
       });
       const id = r?.data?.result?.machine_id;
       if (id && sensors.length) {
@@ -446,7 +570,7 @@ export class DevicesPage implements OnInit {
     } else {
       r = await this.api.PutRequestRenderQuiet('machines/' + this.machine.machine_id, {
         machine_id: this.machine.machine_id, machine_name: String(this.machine.machine_name).trim(), machine_code: this.machine.machine_code,
-        organization_id: this.machine.organization_id, is_active: this.machine.is_active, sensors,
+        organization_id: this.machine.organization_id, is_active: this.machine.is_active, sensors, ...look,
       });
     }
     this.saving = false;

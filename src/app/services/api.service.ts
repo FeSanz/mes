@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { changeHeaders } from 'src/app/models/change-origin';
 import { Capacitor, CapacitorHttp, HttpResponse } from '@capacitor/core';
 import { AlertsService } from "./alerts.service";
 import { CredentialsService } from "./credentials.service";
@@ -196,7 +197,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         }
       };
       const response: HttpResponse = await CapacitorHttp.get(options);
@@ -217,7 +218,7 @@ export class ApiService {
       const token = localStorage.getItem('tk');
       const options = {
         url: `${this.urlRender}/${endPoint}`,
-        headers: { 'Authorization': 'Bearer ' + token },
+        headers: { 'Authorization': 'Bearer ' + token, ...changeHeaders() },
         responseType: 'blob' as const // Esto es clave
       };
 
@@ -243,7 +244,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         },
         data: payload
       };
@@ -269,7 +270,7 @@ export class ApiService {
       const token = localStorage.getItem('tk')
       const response: HttpResponse = await CapacitorHttp.post({
         url: `${this.urlRender}/${endPoint}`,
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
         data: payload
       });
       if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
@@ -286,7 +287,7 @@ export class ApiService {
       const token = localStorage.getItem('tk')
       const response: HttpResponse = await CapacitorHttp.get({
         url: `${this.urlRender}/${endPoint}`,
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
       });
       if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
       return { status: response.status, data: response.data };
@@ -302,7 +303,7 @@ export class ApiService {
       const token = localStorage.getItem('tk')
       const response: HttpResponse = await CapacitorHttp.put({
         url: `${this.urlRender}/${endPoint}`,
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
         data: payload
       });
       if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
@@ -319,7 +320,7 @@ export class ApiService {
       const token = localStorage.getItem('tk')
       const response: HttpResponse = await CapacitorHttp.delete({
         url: `${this.urlRender}/${endPoint}`,
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token, ...changeHeaders() },
       });
       if (response.status == 401 || response.status == 440) this.RequestStatusCode(response.status);
       return { status: response.status, data: response.data };
@@ -337,7 +338,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         },
         data: payload
       };
@@ -361,7 +362,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         }
       };
       const response: HttpResponse = await CapacitorHttp.delete(options);
@@ -385,7 +386,7 @@ export class ApiService {
         url: `${this.urlRender}/${endPoint}`,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + token,
+          'Authorization': 'Bearer ' + token, ...changeHeaders(),
         },
         data: payload
       };

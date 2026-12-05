@@ -15,6 +15,18 @@
           <ion-select-option *ngFor="let r of dashboardRanges" [value]="r.value">{{ r.label }}</ion-select-option>
         </ion-select>
       </div>
+      <!-- Otro cliente cambió el tablero mientras aquí se editaba -->
+      <ion-button *ngIf="remotePending" fill="solid" color="warning" shape="round" class="tb-btn" title="Otro usuario cambió este tablero"
+        aria-label="Actualizar tablero" (click)="applyRemoteChanges()">
+        <ion-icon name="sync-outline" slot="start"></ion-icon><span class="tb-label">Actualizar</span>
+      </ion-button>
+      <!-- Pausar / reanudar la llegada de datos en vivo -->
+      <ion-button [fill]="livePaused ? 'solid' : 'outline'" [color]="livePaused ? 'warning' : undefined" shape="round" class="tb-btn live-btn"
+        [title]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" [attr.aria-pressed]="livePaused"
+        [attr.aria-label]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" (click)="toggleLive()">
+        <ion-icon [name]="livePaused ? 'play-outline' : 'pause-outline'" slot="start"></ion-icon>
+        <span class="tb-label">{{ livePaused ? 'Reanudar' : 'En vivo' }}</span>
+      </ion-button>
       <!-- Fase 3: cuadrícula 2D. Interruptor: localStorage.dashboardLayout = 'legacy' -->
       <ng-container *ngIf="useGrid && canEditLayout">
         <ion-button fill="solid" color="primary" shape="round" title="Agregar widget" aria-label="Agregar widget" class="tb-btn add-widget-btn"

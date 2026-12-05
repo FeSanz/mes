@@ -332,3 +332,11 @@ ion-modal.scada-full-modal { --width: 96vw; --height: 92vh; --border-radius: 16p
 @media (max-width: 640px) {
   .p-toast.app-toast { bottom: 72px !important; }
 }
+
+/* Bloques de fórmula mientras se arrastran (cdk los cuelga de <body>, fuera del componente) */
+.cdk-drag-preview.fx-tok, .cdk-drag-preview.fx-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px; border-radius: 16px; font-size: .85rem; font-weight: 600; white-space: nowrap;
+  border: 1px solid var(--ion-color-primary); background: var(--ion-card-background, var(--ion-background-color, #fff)); color: var(--ion-text-color);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, .3); z-index: 30000 !important;
+  .fx-x { display: none; }
+}
