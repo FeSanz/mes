@@ -256,24 +256,29 @@ ion-modal.widget-editor-modal {
 /* Globo de los widgets (widgets/widget-tip.directive.ts): valor al pasar el puntero o tocar */
 .widget-tip {
   position: fixed; z-index: 30000; pointer-events: none; min-width: 150px; max-width: 280px; padding: 9px 12px; border-radius: 10px;
-  background: var(--ion-card-background, var(--ion-background-color, #fff)); color: var(--ion-text-color, #1f2328);
-  border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .16); box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+  /* Color fijo y opaco: las variables de tarjeta del tema pueden ser transparentes y el globo no se leía. */
+  background: #0f172a; color: #f1f5f9;
+  border: 1px solid rgba(148, 163, 184, .35); box-shadow: 0 10px 28px rgba(2, 6, 23, .45);
   font-size: 12.5px; line-height: 1.35; animation: wt-in .12s ease-out;
 }
 .widget-tip .wt-title { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; margin-bottom: 5px; padding-bottom: 5px;
   border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12); }
 .widget-tip .wt-title i { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
 .widget-tip .wt-row { display: flex; justify-content: space-between; gap: 16px; padding: 1px 0; }
-.widget-tip .wt-row span { color: var(--ion-color-medium, #6b7280); }
+.widget-tip .wt-row span { color: #94a3b8; }
 .widget-tip .wt-row b { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
 @keyframes wt-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 /* El dibujo se resalta mientras el puntero está encima */
 .wt-host { cursor: default; }
 
-/* Realce al pasar o tocar: ya no crece todo el widget, solo la pieza de contenido bajo el puntero
-   (gráfico del indicador, cifra, tendencia…). En el SCADA crece el símbolo, no el diagrama. */
-.wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
-    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill),
+/* Realce al pasar o tocar: no crece el widget, crece la pieza bajo el puntero, cada una por separado
+   (marco, líquido, escala, cifra, tendencia…). En los indicadores cada trazo del dibujo es una pieza;
+   los que ya traen `transform` (agujas) se dejan quietos para no perder su giro.
+   En el SCADA crece el símbolo, no el diagrama. */
+.wt-host :is(.ix-bar-head, .ix-bar-track, .ix-bar-scale, .ix-bar-name, .ct-head, .ct-main, .ct-meta, .ct-goal, .ct-bars,
+    .metric-label, .metric-value, .metric-delta, .metric-trend, .kw-label, .kw-ring, .kw-value, .kw-goal, .kw-trend,
+    .oo-caption, .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .nm-name),
+.wt-host .ix-svg > :not(defs):not([transform]),
 .scada-svg.wt-host .sc-node > g {
   transition: transform .15s ease, filter .15s ease;
   transform-box: fill-box;
@@ -281,10 +286,16 @@ ion-modal.widget-editor-modal {
 }
 
 @media (hover: hover) {
-  .wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
-      .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill):hover {
-    transform: scale(1.06);
+  .wt-host :is(.ix-bar-head, .ix-bar-track, .ix-bar-scale, .ix-bar-name, .ct-head, .ct-main, .ct-meta, .ct-goal, .ct-bars,
+    .metric-label, .metric-value, .metric-delta, .metric-trend, .kw-label, .kw-ring, .kw-value, .kw-goal, .kw-trend,
+    .oo-caption, .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .nm-name):hover {
+    transform: scale(1.07);
     filter: brightness(1.07) saturate(1.08) drop-shadow(0 3px 8px rgba(0, 0, 0, .22));
+  }
+
+  .wt-host .ix-svg > :not(defs):not([transform]):hover {
+    transform: scale(1.06);
+    filter: brightness(1.08) drop-shadow(0 2px 5px rgba(0, 0, 0, .25));
   }
 
   .scada-svg.wt-host .sc-node:hover > g {
@@ -294,10 +305,10 @@ ion-modal.widget-editor-modal {
 }
 
 /* Pantalla táctil: mientras se mantiene el dedo sobre la pieza */
-.wt-host :is(.ix-svg, .ix-bar, .ct-main, .ct-goal, .ct-bars, .metric-value, .metric-delta, .metric-trend, .kw-row, .kw-goal, .kw-trend,
-    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill):active {
-  transform: scale(1.06);
-}
+.wt-host :is(.ix-bar-head, .ix-bar-track, .ix-bar-scale, .ix-bar-name, .ct-head, .ct-main, .ct-meta, .ct-goal, .ct-bars,
+    .metric-label, .metric-value, .metric-delta, .metric-trend, .kw-label, .kw-ring, .kw-value, .kw-goal, .kw-trend,
+    .oo-caption, .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .nm-name):active,
+.wt-host .ix-svg > :not(defs):not([transform]):active { transform: scale(1.06); }
 
 .scada-svg.wt-host .sc-node:active > g { transform: scale(1.14); }
 @media (prefers-reduced-motion: reduce) { .wt-host, .widget-tip { transition: none; animation: none; } }
@@ -450,3 +461,4 @@ app-charts .apexcharts-legend-text::after {
   position: absolute;
   inset: -5px -8px -5px -20px;
 }
+.wt-host .nm-name { display: inline-block; }

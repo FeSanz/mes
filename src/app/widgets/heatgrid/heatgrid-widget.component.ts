@@ -27,26 +27,34 @@ const LIVE_RELOAD_MS = 60_000;
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
       <div class="hg" [class.hg-values]="data['showValues'] === 'Y'" [style.--hg-r.px]="radius">
-        <div class="hg-grid" [appWidgetTip]="tip" [style.grid-template-rows]="'auto repeat(' + grid.rows.length + ', minmax(0, 1fr))'"
+        <div class="hg-grid" [class.picking]="picked.size > 0" [appWidgetTip]="tip" [style.grid-template-rows]="'auto repeat(' + grid.rows.length + ', minmax(0, 1fr))'"
           (mouseleave)="hover = null">
           <span class="hg-corner"></span>
-          <span class="hg-hour" *ngFor="let h of hours">{{ h % 3 === 0 ? h : '' }}</span>
+          <span class="hg-hour" *ngFor="let h of hours" [class.sel]="hourOn(h)" (click)="pickHour(h)" [title]="'Elegir las ' + h + ':00 de todos los días'">{{ h % 3 === 0 ? h : '' }}</span>
           <ng-container *ngFor="let r of grid.rows; trackBy: trackRow">
-            <span class="hg-day" [class.today]="r.key === todayKey">{{ r.label }}</span>
+            <span class="hg-day" [class.today]="r.key === todayKey" [class.sel]="dayOn(r)" (click)="pickDay(r)" title="Elegir todo el día">{{ r.label }}</span>
             <i *ngFor="let c of r.cells; trackBy: trackCell" class="hg-cell" [class.none]="c.value === null && !c.future"
-              [class.future]="c.future" [class.on]="hover?.cell === c"
+              [class.future]="c.future" [class.on]="hover?.cell === c" [class.sel]="picked.has(r.key + '|' + c.hour)" (click)="pick(r, c)"
               [style.background]="c.color" [style.color]="c.color ? text(c.color) : null"
               (mouseenter)="hover = { row: r, cell: c }">{{ c.value !== null && data['showValues'] === 'Y' ? (c.value | number: numberFormat) : '' }}</i>
           </ng-container>
         </div>
         <div class="hg-foot">
           <span class="hg-info">
+            <ng-container *ngIf="sel as s; else hovering">
+              <button type="button" class="hg-clear" (click)="clearPick()" title="Quitar selección" aria-label="Quitar selección">✕</button>
+              <b>{{ s.n }}</b> {{ s.n === 1 ? 'hora' : 'horas' }} · Prom <b>{{ s.avg | number: numberFormat }}</b>
+              · Mín <b>{{ s.min | number: numberFormat }}</b> · Máx <b>{{ s.max | number: numberFormat }}</b>
+              <ng-container *ngIf="summable"> · Suma <b>{{ s.sum | number: numberFormat }}</b></ng-container> {{ uom }}
+            </ng-container>
+            <ng-template #hovering>
             <ng-container *ngIf="hover; else summary">
               {{ hover.row.date | date: 'EEE d MMM' }}, {{ hover.cell.hour }}:00 ·
               <b>{{ hover.cell.value === null ? (hover.cell.future ? '—' : 'sin datos') : (hover.cell.value | number: numberFormat) }}</b>
               {{ hover.cell.value !== null ? uom : '' }}
             </ng-container>
-            <ng-template #summary>{{ aggLabel }}{{ sensor?.sensor_name ? ' · ' + sensor.sensor_name : '' }}</ng-template>
+            <ng-template #summary>{{ aggLabel }}{{ sensor?.sensor_name ? ' · ' + sensor.sensor_name : '' }} · toca celdas para comparar</ng-template>
+            </ng-template>
           </span>
           <span class="hg-rules" *ngIf="rules.length; else scale">
             <span *ngFor="let r of rules" [title]="r.from + ' – ' + r.to"><b [style.background]="r.color"></b>{{ r.name || (r.from + '–' + r.to) }}</span>
@@ -74,6 +82,13 @@ const LIVE_RELOAD_MS = 60_000;
     .hg-cell.none { background: color-mix(in srgb, var(--wa-muted, #888) 14%, transparent); }
     .hg-cell.future { background: transparent; outline: 1px dashed color-mix(in srgb, var(--wa-muted, #888) 25%, transparent); outline-offset: -1px; }
     .hg-cell.on { transform: scale(1.18); box-shadow: 0 2px 8px rgba(0,0,0,.25); position: relative; z-index: 1; }
+    .hg-cell:not(.future) { cursor: pointer; }
+    .hg-cell.sel { box-shadow: 0 0 0 2px var(--wa-text, var(--ion-text-color, #111)); position: relative; z-index: 1; }
+    .hg-grid.picking .hg-cell:not(.sel):not(.on) { opacity: .45; }
+    .hg-hour, .hg-day { cursor: pointer; border-radius: 3px; }
+    .hg-hour.sel, .hg-day.sel { color: var(--wa-text, var(--ion-text-color)); font-weight: 800; }
+    .hg-clear { border: 0; background: color-mix(in srgb, var(--wa-muted, #888) 22%, transparent); color: inherit; border-radius: 50%; width: 18px; height: 18px;
+      font-size: 10px; line-height: 18px; padding: 0; margin-right: 4px; cursor: pointer; }
     .hg-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; min-height: 18px;
       color: var(--wa-muted, var(--ion-color-medium)); }
     .hg-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -118,6 +133,48 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
     };
   }
   todayKey = '';
+
+  // ---- Selección de celdas (clic): se acumulan para comparar horas, días o turnos. Clic en un día o en una hora elige la fila o columna.
+  /** Celdas elegidas, por «día|hora» (sobrevive a la recarga en vivo). */
+  picked = new Set<string>();
+  /** Resumen de lo elegido (solo celdas con dato); null = nada elegido. */
+  sel: { n: number; sum: number; avg: number; min: number; max: number } | null = null;
+  /** Sumar solo tiene sentido si cada celda es una suma o un conteo. */
+  get summable(): boolean { return ['sum', 'count'].includes(this.data?.['aggregation']); }
+  private k(r: HeatRow, c: HeatCell) { return r.key + '|' + c.hour; }
+  pick(r: HeatRow, c: HeatCell) {
+    if (c.future || this.preview) return;
+    const key = this.k(r, c);
+    this.picked.has(key) ? this.picked.delete(key) : this.picked.add(key);
+    this.summarize();
+  }
+  /** Todo el día: si ya está completo se quita. */
+  pickDay(r: HeatRow) { this.toggleMany(r.cells.filter(c => !c.future).map(c => this.k(r, c))); }
+  /** La misma hora de todos los días. */
+  pickHour(h: number) { this.toggleMany(this.grid.rows.filter(r => r.cells[h] && !r.cells[h].future).map(r => this.k(r, r.cells[h]))); }
+  dayOn(r: HeatRow) { const ks = r.cells.filter(c => !c.future); return ks.length > 0 && ks.every(c => this.picked.has(this.k(r, c))); }
+  hourOn(h: number) { const rs = this.grid.rows.filter(r => r.cells[h] && !r.cells[h].future); return rs.length > 0 && rs.every(r => this.picked.has(r.key + '|' + h)); }
+  clearPick() { this.picked.clear(); this.summarize(); }
+  private toggleMany(keys: string[]) {
+    if (this.preview || !keys.length) return;
+    const all = keys.every(x => this.picked.has(x));
+    keys.forEach(x => all ? this.picked.delete(x) : this.picked.add(x));
+    this.summarize();
+  }
+  private summarize() {
+    const vals: number[] = [];
+    const live = new Set<string>();
+    for (const r of this.grid.rows) for (const c of r.cells) {
+      const key = this.k(r, c);
+      if (!this.picked.has(key)) continue;
+      live.add(key);
+      if (c.value !== null) vals.push(c.value);
+    }
+    this.picked = live;   // se descartan las que ya no están en el periodo
+    const sum = vals.reduce((a, b) => a + b, 0);
+    this.sel = live.size ? { n: vals.length, sum, avg: vals.length ? sum / vals.length : 0, min: vals.length ? Math.min(...vals) : 0, max: vals.length ? Math.max(...vals) : 0 } : null;
+    this.cdr.markForCheck();
+  }
   private lastLoad = 0;
   private pending: any = null;
   private reqSeq = 0;
@@ -185,6 +242,7 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
     this.lastLoad = Date.now();
     this.loading = false;
     this.hover = null;
+    this.summarize();
     this.cdr.markForCheck();
 
     // En vivo: el agregado se vuelve a pedir como máximo una vez por minuto.

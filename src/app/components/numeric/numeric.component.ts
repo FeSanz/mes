@@ -13,6 +13,7 @@ import { ApiService } from 'src/app/services/api.service';
 import { WebSocketService } from 'src/app/services/web-socket.service';
 import { RealtimeService } from 'src/app/services/realtime.service';
 import { DashboardDataService } from 'src/app/services/dashboard-data.service';
+import { WidgetTip, WidgetTipDirective, tipTime } from 'src/app/widgets/widget-tip.directive';
 
 export interface NumericData {
   [key: string]: any;
@@ -23,7 +24,7 @@ export interface NumericData {
   templateUrl: './numeric.component.html',
   styleUrls: ['./numeric.component.scss'],
   standalone: true,
-  imports: [FormsModule, CommonModule, NgxColorsModule, IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItemOption, IonItemOptions, IonItemSliding,
+  imports: [WidgetTipDirective, FormsModule, CommonModule, NgxColorsModule, IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItemOption, IonItemOptions, IonItemSliding,
     IonItem, IonFab, IonFabButton, IonHeader, IonTitle, IonSelect, IonSelectOption, IonModal, IonInput, CdkDragHandle, IonToggle],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -38,6 +39,20 @@ export class NumericComponent implements OnInit {
   @Input() fontSize: string = '50px';
 
   widgetData: any = {}
+  /** Globos por sensor; se reutiliza el objeto mientras no cambie el dato (no se repinta en cada ciclo). */
+  private tips = new Map<any, { key: string; tip: WidgetTip }>();
+  tipOf(n: any): WidgetTip | null {
+    if (!n) return null;
+    const key = [n.sensor_name, n.value, n.uom, n.color, n.date_time].join('|');
+    const hit = this.tips.get(n);
+    if (hit?.key === key) return hit.tip;
+    const tip: WidgetTip = {
+      title: n.sensor_name || this.widgetData?.name, color: n.color,
+      rows: [['Valor', (n.value ?? '—') + (n.uom ? ' ' + n.uom : '')], ['Lectura', tipTime(n.date_time)]],
+    };
+    this.tips.set(n, { key, tip });
+    return tip;
+  }
   copyWidgetData: any = {}
   isModalOpen = false;
   lastDate: any = ""

@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Realce por pieza, globo opaco y selección en el mapa de calor
+
+- **Realce por pieza**: en los indicadores (gauge, termómetro, nivel) cada trazo del dibujo crece por separado al pasar el puntero (marco, líquido, escala, cifra); las agujas se quedan quietas para no perder su giro. En contador, métrica, KPI, On/Off y barra, cada bloque crece por separado. Reglas en `global.scss`.
+- **Globo de los widgets**: fondo fijo y opaco (`#0f172a`, texto claro). Antes tomaba el color de tarjeta del tema, que puede ser transparente.
+- **Widget Número**: ahora tiene globo por sensor (valor y hora de lectura) y su cifra crece al pasar. `components/numeric`.
+- **Mapa de calor**: clic en una celda la elige y se acumulan; el pie muestra horas elegidas, promedio, mínimo, máximo (y suma si el cálculo es suma o conteo). Clic en un día elige toda la fila; clic en una hora, esa hora de todos los días; ✕ limpia. `widgets/heatgrid`.
+- Probado en navegador (tablero 32, consola limpia). En el teléfono solo se instaló: la app pedía iniciar sesión.
+
 ## 2026-12-05 — El realce al pasar el puntero ya no agranda todo el widget
 
 - Antes, al acercar el puntero (o tocar) crecía el widget completo. Ahora crece solo la pieza de contenido bajo el puntero: el gráfico del indicador (gauge, termómetro, tanque), la cifra, la tendencia, el icono o piloto de encendido/apagado.
