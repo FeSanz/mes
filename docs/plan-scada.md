@@ -103,3 +103,8 @@ Ejemplo en la BD: widget 393 del tablero 32 (Planta Demo).
 - `PIPE_MATERIALS` (`scada-themes.ts`): no agrega campos al modelo; cada material solo fija `color` y `width` de la tubería.
 - `node.look` (solo `value`): sin valor = tarjeta; `chip` = etiqueta de una línea; `plain` = solo el número.
 - Plantillas de objetos: `aire` (compresor → tanque pulmón → medidor → válvula) e `intercambio`.
+
+## Estilo ilustrado (2026-12-05)
+- Cada símbolo define sus degradados en `<defs>` con ids propios (`id('p')` pintura, `'s'`/`'sh'`/`'sr'` acero, `'d'` oscuro, `'scr'` pantalla, `'v'` válvula, `'l'` lámpara). Colores como atributos para que la captura PNG/PDF salga igual.
+- `paint` = color del nodo o `#2563a8`; `pilotC` = estado (marcha/paro/sin dato). Los rotores llevan un círculo invisible para que giren centrados.
+- Las variables del tema (`--sc-*`) ya solo afectan a tuberías, textos y fondo.

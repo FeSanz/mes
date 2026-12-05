@@ -35,6 +35,7 @@ const LABEL_BELOW = new Set(['tank', 'silo', 'pump', 'compressor', 'exchanger', 
           <ng-container *ngSwitchDefault>
             <svg:path class="sc-pipe-out" [attr.d]="d" [attr.stroke-width]="(l.width || 10) + 4"></svg:path>
             <svg:path class="sc-pipe-in" [attr.d]="d" [attr.stroke-width]="l.width || 10" [style.stroke]="l.color || null"></svg:path>
+            <svg:path class="sc-pipe-hi" [attr.d]="d" [attr.stroke-width]="(l.width || 10) * 0.3"></svg:path>
           </ng-container>
         </ng-container>
         <svg:path *ngIf="links[l.id]?.dur && l.style !== 'signal'" class="sc-flow" [attr.d]="d" [attr.stroke-width]="flowWidth(l)"
@@ -52,6 +53,8 @@ const LABEL_BELOW = new Set(['tank', 'silo', 'pump', 'compressor', 'exchanger', 
     .sc-pipe-hit { fill: none; stroke: transparent; }
     .sc-pipe-out { fill: none; stroke: var(--sc-line); stroke-linejoin: round; opacity: .55; }
     .sc-pipe-in { fill: none; stroke: var(--sc-pipe); stroke-linejoin: round; }
+    .sc-pipe-out { opacity: .8; }
+    .sc-pipe-hi { fill: none; stroke: #fff; opacity: .5; stroke-linejoin: round; }
     .sc-thin { fill: none; stroke: var(--sc-line); stroke-linejoin: round; stroke-linecap: round; }
     .sc-signal { stroke-dasharray: 6 6; }
     .sc-signal-on { animation: sc-signal 1s linear infinite; }

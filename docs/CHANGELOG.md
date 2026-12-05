@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — SCADA con equipos ilustrados
+- **Símbolos con volumen** (`widgets/scada/scada-symbol.component.ts`): se cambió el dibujo plano por ilustraciones con degradados (pintura, acero, brillos): tanque y tolva de acero con nivel, bomba centrífuga, motor aletado, ventilador, compresor, intercambiador con mirilla, válvula con bridas, medidor de carátula, banda con rodillos, lámpara de panel y valores como pantalla de instrumento. Mismo tamaño y mismos puertos: los diagramas guardados no cambian.
+- **Colores**: en bomba, motor, ventilador y compresor el color del nodo es la **pintura** (sin color = azul industrial); el estado lo da el **piloto** (verde en marcha, rojo detenido, gris sin dato). La válvula sigue tomando el color de su estado.
+- **Tuberías** con brillo de tubo (`scada-diagram.component.ts`).
+- Se corrigió la etiqueta de la forma «Etiqueta» del valor (salía diminuta y encimada).
+- `angular.json`: el límite de estilos por componente sube de 20 kB a 40 kB (la compilación de producción fallaba por `devices.page.scss`, 26 kB).
+- Datos: el SCADA de ejemplo (widget 393, tablero 32) ahora usa compresor, medidor en línea, etiqueta y materiales de tubería.
+
 ## 2026-12-05 — SCADA con más equipos y materiales, widget de KPI y pestaña de correos
 - **SCADA** (`widgets/scada`): símbolos nuevos **Compresor** (encendido/velocidad), **Intercambiador** (serpentín, muestra su valor) y **Medidor** en línea (burbuja con el valor, va sobre la tubería). **Materiales de tubería** en un clic (Tema, Acero, Cobre, PVC, CPVC, Agua, Gas, Vapor, Hule): fijan color y grosor. **Valor** con tres formas: Tarjeta, Etiqueta (una línea) y Solo número. Plantillas nuevas «Aire comprimido» e «Intercambiador».
 - **Widget «KPI de paros»** (`widgets/kpi`): un indicador de `GET /kpis/summary` (disponibilidad, MTBF, MTTR, MTTA, paros o tiempo de paro) de toda la organización o de una máquina, con **meta** (color por cumplimiento) y mini-tendencia. Se actualiza con las alertas y cada minuto. El campo «Máquina» del editor acepta `optional` («Todas»).
