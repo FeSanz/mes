@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnChanges, Output, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonIcon, IonInput, IonItem, IonLabel, IonNote, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular/standalone';
+import { IonButton, IonIcon, IonInput, IonSelect, IonSelectOption, IonTextarea } from '@ionic/angular/standalone';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
 import { closeCircleOutline, codeSlashOutline, optionsOutline } from 'ionicons/icons';
@@ -23,7 +23,7 @@ const ORDER = ['pageBg', 'pageBg2', 'pageAngle', 'pagePattern', 'pageAccent', 'p
 @Component({
   selector: 'app-style-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgxColorsModule, IonButton, IonIcon, IonInput, IonItem, IonLabel, IonNote, IonSelect,
+  imports: [CommonModule, FormsModule, NgxColorsModule, IonButton, IonIcon, IonInput, IonSelect,
     IonSelectOption, IonTextarea],
   changeDetection: ChangeDetectionStrategy.OnPush,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],

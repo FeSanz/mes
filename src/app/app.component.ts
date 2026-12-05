@@ -23,22 +23,18 @@ import {
   IonRouterOutlet,
   IonTitle,
   IonToolbar,
-  IonToggle,
   IonAvatar,
   IonModal,
   IonInput,
   IonTextarea,
   IonSelect,
   IonSelectOption,
-  IonFab,
-  IonFabButton,
   IonSplitPane,
   IonRouterLink,
   IonReorder,
   IonReorderGroup,
   ItemReorderEventDetail,
   IonText,
-  IonBadge,
   MenuController,
 } from '@ionic/angular/standalone';
 
@@ -85,7 +81,7 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, IonToggle, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonFab, IonFabButton, IonRouterLink, Toast, ConfirmDialog, IonBadge, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonAvatar, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent]
 })
 export class AppComponent implements OnInit {
   remoteServer = true

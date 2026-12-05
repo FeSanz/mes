@@ -5,23 +5,13 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonText,
   IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardTitle,
-  IonCardHeader,
   IonCheckbox,
   IonInput,
-  IonItem,
   IonIcon,
-  IonToolbar,
   IonInputPasswordToggle,
-  IonToggle,
-  IonAvatar
-} from '@ionic/angular/standalone';
+  IonToggle
+  } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { businessOutline, lockClosedOutline, mailOutline, personOutline } from 'ionicons/icons';
 import { ApiService } from '../services/api.service';
@@ -36,8 +26,8 @@ import { WebSocketService } from '../services/web-socket.service';
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
   standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, CommonModule, FormsModule, IonText, IonButton, IonCard, IonCardContent, IonCardTitle, IonCardHeader, IonCheckbox,
-    IonInput, IonItem, IonIcon, IonToolbar, IonInputPasswordToggle, IonToggle, IonAvatar]
+  imports: [IonContent, CommonModule, FormsModule, IonButton, IonCheckbox,
+    IonInput, IonIcon, IonInputPasswordToggle, IonToggle]
 })
 export class LoginPage {
   entity: string = ""

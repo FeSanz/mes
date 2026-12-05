@@ -2,9 +2,7 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/c
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, IonCol, IonGrid, IonList, IonItem, IonCard, IonCardContent,
-  IonCardSubtitle, IonCardTitle, IonSelectOption, IonSelect, IonDatetime, IonModal, IonDatetimeButton, IonPopover, IonRange, IonToggle, IonBadge
-} from '@ionic/angular/standalone';
+  IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonList, IonItem, IonSelectOption, IonSelect, IonDatetime, IonModal, IonDatetimeButton, IonPopover, IonRange, IonToggle } from '@ionic/angular/standalone';
 import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
@@ -17,7 +15,6 @@ import { InputTextModule } from 'primeng/inputtext'; // Necesario para el buscad
 import { ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels, ApexTooltip, ApexStroke, NgApexchartsModule } from "ng-apexcharts";
 import { MultiSelectModule } from 'primeng/multiselect';
 import { Select } from 'primeng/select';
-import { FloatLabel } from "primeng/floatlabel"
 import { NgxColorsModule } from 'ngx-colors';
 import { CustomTooltipDirective } from 'app-tooltip.directive';
 
@@ -42,9 +39,8 @@ export type ChartOptions = {
   styleUrls: ['./historical-details.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [ThemeToggleComponent, NgApexchartsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, IonRow, TableModule, MultiSelectModule, Select, IonCard, IonCardContent, IonCardSubtitle, IonCardTitle, IonToggle, IonRange,
-    IonCol, IonGrid, IonList, IonItem, IonSelectOption, IonSelect, IonDatetime, IonModal, IonDatetimeButton, InputTextModule, IonPopover, FloatLabel, NgxColorsModule, CustomTooltipDirective, IonBadge
-  ]
+  imports: [ThemeToggleComponent, NgApexchartsModule, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonLabel, IonMenuButton, IonIcon, IonButton, TableModule, MultiSelectModule, Select, IonToggle, IonRange,
+    IonList, IonItem, IonSelectOption, IonSelect, IonDatetime, IonModal, IonDatetimeButton, InputTextModule, IonPopover, NgxColorsModule, CustomTooltipDirective]
 })
 export class HistoricalDetailsPage {
   sensorId: any;

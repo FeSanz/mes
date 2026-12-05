@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonMenuButton, IonModal, IonInput,
-  IonSelect, IonSelectOption, IonToggle, IonSegment, IonSegmentButton, IonLabel, IonBadge, IonCheckbox, IonFooter,
+  IonSelect, IonSelectOption, IonToggle, IonCheckbox, IonFooter,
   IonInputPasswordToggle, IonSpinner
 } from '@ionic/angular/standalone';
 import { TableModule } from 'primeng/table';
@@ -50,8 +50,7 @@ interface OrgForm {
   styleUrls: ['./users.page.scss'],
   standalone: true,
   imports: [ThemeToggleComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
-    IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonSegment,
-    IonSegmentButton, IonLabel, IonBadge, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
+    IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
 })
 export class UsersPage implements OnInit {
   readonly roles = ROLE_OPTIONS;
@@ -70,7 +69,8 @@ export class UsersPage implements OnInit {
   /** Organizaciones con sus miembros (solo SuperAdmin, GET admin/organizations). */
   adminOrgs: any[] = [];
 
-  filter: UserFilter = { text: '', role: '', status: '' };
+  /** Por defecto solo activos (2026-12-04). */
+  filter: UserFilter = { text: '', role: '', status: 'Y' };
 
   // Modal de usuario
   userModalOpen = false;
@@ -171,11 +171,13 @@ export class UsersPage implements OnInit {
   }
   get activeCount(): number { return this.users.filter(u => u.enabled_flag !== 'N').length; }
   get adminCount(): number { return this.users.filter(u => u.role === 'Admin' || u.role === 'SuperAdmin').length; }
-  countRole(key: string): number { return this.users.filter(u => this.roleKey(u) === key).length; }
+  /** Usuarios del estado elegido (para los conteos de los filtros por rol). */
+  get statusUsers(): any[] { return filterUsers(this.users, { text: '', role: '', status: this.filter.status }); }
+  countRole(key: string): number { return this.statusUsers.filter(u => this.roleKey(u) === key).length; }
   /** Roles en uso (nuevo o base) para los filtros, cada uno con su color. */
   get rolesInUse() { return this.roleFilters; }
   setRole(role: string) { this.filter = { ...this.filter, role: this.filter.role === role ? '' : role }; }
-  clearFilters() { this.filter = { text: '', role: '', status: '' }; }
+  clearFilters() { this.filter = { text: '', role: '', status: 'Y' }; }
 
   orgLabel(id: number): string {
     const o = this.organizations.find(x => x.OrganizationId === Number(id)) || this.adminOrgs.find(x => x.OrganizationId === Number(id));

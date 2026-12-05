@@ -5,22 +5,18 @@ import { addIcons } from 'ionicons';
 import { ellipsisVerticalOutline, chevronForwardOutline, checkmarkOutline, addOutline, 
   trashOutline, pencilOutline, menuOutline, timeOutline, keyOutline, square } from 'ionicons/icons';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonMenuButton, IonItem,
-  IonInput, IonText, IonLabel, IonToggle
+  IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonMenuButton, IonToggle
 } from '@ionic/angular/standalone';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { TableModule } from 'primeng/table';
-import { Select } from 'primeng/select';
-import { FloatLabel } from "primeng/floatlabel"
 import { HeightTable } from "../../models/tables.prime";
 import { ApiService } from "../../services/api.service";
 import { AlertsService } from "../../services/alerts.service";
 import { ToggleMenu } from 'src/app/models/design';
 import { Truncate } from "../../models/math.operations";
-import { Dialog } from "primeng/dialog";
 import { PrimeTemplate } from "primeng/api";
 import { DialogModule } from 'primeng/dialog';
 import { IonBreadcrumb, IonBreadcrumbs } from '@ionic/angular/standalone';
@@ -35,9 +31,8 @@ import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-togg
   styleUrls: ['./verification-codes.page.scss'],
   standalone: true,
   imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
-    IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, FloatLabel, Select, PrimeTemplate, TableModule, ButtonModule,
-    IonText, IonItem, DialogModule, Dialog, InputIconModule, IconFieldModule, IonInput, InputTextModule, IonLabel,
-    IonToggle]
+    IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, PrimeTemplate, TableModule, ButtonModule,
+    DialogModule, InputIconModule, IconFieldModule, InputTextModule, IonToggle]
 })
 export class VerificationCodesPage implements OnInit {
   

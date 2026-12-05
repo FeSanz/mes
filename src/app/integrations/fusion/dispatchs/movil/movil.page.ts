@@ -10,7 +10,6 @@ import {
 } from '@ionic/angular/standalone';
 import { Platform } from '@ionic/angular';
 
-import { Card } from 'primeng/card';
 import { SelectButton } from 'primeng/selectbutton';
 import { InputText } from 'primeng/inputtext';
 import { Button } from 'primeng/button';
@@ -51,7 +50,7 @@ interface SearchMatch {
     IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonButton, IonIcon,
     IonGrid, IonRow, IonCol, IonCard,
     CommonModule, FormsModule,
-    Card, SelectButton, InputText, Button, Tag, FloatLabel, Select,
+    SelectButton, InputText, Button, Tag, FloatLabel, Select,
     Dialog, DialogModule, PrimeTemplate,
     TableModule, DatePicker, IconField, InputIcon
   ]

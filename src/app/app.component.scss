@@ -11,6 +11,7 @@ ion-menu {
 // CONTENEDOR Y PANEL PRINCIPAL
 // ========================================
 .menu-wrapper {
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
   //margin-top: -5px;
   padding-top: 5px;
   padding-left: 7px;
@@ -22,6 +23,8 @@ ion-menu {
   background: #2c2f3e;
   border-radius: 16px;
   overflow: hidden;
+  // Columna de alto completo: la lista ocupa lo que sobra y la versión queda siempre abajo
+  flex: 1; min-height: 0; display: flex; flex-direction: column;
   //box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
@@ -102,7 +105,7 @@ ion-menu {
 // ========================================
 .menu-content {
   --background: var(--ion-color-menu-content);
-  // NOTA: height debe ir como style inline en el HTML
+  flex: 1; min-height: 0; // el alto lo da la columna (.menu-panel)
 }
 
 .navigation-wrapper {

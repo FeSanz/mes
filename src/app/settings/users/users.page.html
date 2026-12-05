@@ -56,9 +56,9 @@
           <input type="search" placeholder="Buscar nombre o correo" [(ngModel)]="filter.text" aria-label="Buscar usuario">
         </label>
         <select class="um-select" [(ngModel)]="filter.status" aria-label="Estado">
-          <option value="">Todos</option>
           <option value="Y">Activos</option>
           <option value="N">Inactivos</option>
+          <option value="">Todos</option>
         </select>
         <span class="um-spacer"></span>
         <ion-button *ngIf="canEdit" fill="solid" color="primary" shape="round" class="um-add" (click)="openNewUser()">
@@ -68,7 +68,7 @@
 
       <div class="um-chips">
         <button type="button" class="um-chip" [class.on]="!filter.role" (click)="filter.role = ''">
-          Todos <span>{{ users.length }}</span>
+          Todos <span>{{ statusUsers.length }}</span>
         </button>
         <button type="button" class="um-chip" *ngFor="let r of rolesInUse; trackBy: trackValue" [class.on]="filter.role === r.value"
           [style.--chip]="r.color" (click)="setRole(r.value)">

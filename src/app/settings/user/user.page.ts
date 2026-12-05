@@ -3,15 +3,18 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonMenuButton, IonButtons, IonIcon, IonButton,
-  IonAvatar, IonList, IonItem, IonLabel, IonBadge, IonItemDivider
+  IonAvatar, IonList, IonItem, IonLabel, IonBadge, IonItemDivider, IonToggle
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import {
   menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
-  sunnyOutline, moonOutline, colorPaletteOutline, gridOutline
+  sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline
 } from 'ionicons/icons';
 import { APP_THEMES, AppTheme, ThemeService } from 'src/app/services/theme.service';
 import { ToggleMenu } from 'src/app/models/design';
+import { ApiService } from 'src/app/services/api.service';
+import { AlertsService } from 'src/app/services/alerts.service';
+import { PermissionsService } from 'src/app/services/permissions.service';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -36,7 +39,7 @@ const ROLE_COLORS: Record<string, string> = {
   styleUrls: ['./user.page.scss'],
   standalone: true,
   imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonMenuButton, IonButtons,
-    IonIcon, IonButton, IonAvatar, IonList, IonItem, IonLabel, IonBadge, IonItemDivider]
+    IonIcon, IonButton, IonAvatar, IonList, IonItem, IonLabel, IonBadge, IonItemDivider, IonToggle]
 })
 export class UserPage {
 
@@ -47,14 +50,37 @@ export class UserPage {
   /** Plantillas del tema general con sus colores de muestra (claro / oscuro). */
   readonly themes = APP_THEMES.map(t => ({ t, light: this.swatch(t, false), dark: this.swatch(t, true) }));
 
-  constructor(public theme: ThemeService) {
+  /** Notificaciones de la compañía (ALERTS_FLAG, PUSH_FLAG, EMAIL_FLAG). Antes vivían en la pantalla Ajustes. */
+  notif: { alerts?: any; push?: any; email?: any } = {};
+
+  constructor(public theme: ThemeService, private api: ApiService, private alerts: AlertsService, private permissions: PermissionsService) {
     addIcons({ menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
-      sunnyOutline, moonOutline, colorPaletteOutline, gridOutline });
+      sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline });
     this.LoadUserData();
   }
 
   ionViewDidEnter() {
     this.LoadUserData();
+    this.loadNotif();
+  }
+
+  get canNotif(): boolean { return this.permissions.canDo('events', 'edit', !this.permissions.isViewer()); }
+  on(s: any): boolean { return s?.Value === true || s?.Value === 'true'; }
+
+  async loadNotif() {
+    const id = this.userData?.Company?.CompanyId;
+    if (!id || !this.canNotif) return;
+    const r: any = await this.api.GetRequestRenderQuiet('settings/' + id);
+    const items: any[] = r?.data?.items || [];
+    const by = (n: string) => items.find(x => x.Name === n);
+    this.notif = { alerts: by('ALERTS_FLAG'), push: by('PUSH_FLAG'), email: by('EMAIL_FLAG') };
+  }
+
+  async setNotif(s: any, ev: any) {
+    const value = !!ev.detail.checked, prev = s.Value;
+    s.Value = value;
+    const r: any = await this.api.PutRequestRenderQuiet('alerts/settings/update', { setting_id: s.SettingId, value, username: this.userData.Name });
+    if (r?.status !== 200 || r.data?.errorsExistFlag) { s.Value = prev; this.alerts.Error('No se pudo guardar.'); }
   }
 
   /** Colores de la miniatura (Clásico = los de siempre). */

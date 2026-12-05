@@ -154,8 +154,8 @@ export const routes: Routes = [
     loadComponent: () => import('./settings/registros/work-orders/work-orders.page').then( m => m.WorkOrdersPage)
   },
   {
-    path: 'settings',
-    loadComponent: () => import('./settings/settings/settings.page').then( m => m.SettingsPage)
+    path: 'settings', // la pantalla Ajustes se quitó (2026-12-04): sus interruptores viven en Perfil
+    redirectTo: 'settings/user', pathMatch: 'full'
   },
   {
     path: 'api-docs',

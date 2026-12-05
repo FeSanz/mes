@@ -4,7 +4,7 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Inp
 import { FormsModule } from '@angular/forms';
 import {
   IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader,
-  IonTitle, IonSelect, IonSelectOption, IonModal, IonInput, IonText, IonToggle, IonLabel
+  IonTitle, IonModal, IonInput, IonText, IonToggle, IonLabel
 } from '@ionic/angular/standalone';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
@@ -36,8 +36,7 @@ const AREA_COLOR: { [key: string]: string } = {
   templateUrl: './alerts-feed.component.html',
   styleUrls: ['./alerts-feed.component.scss'],
   standalone: true,
-  imports: [FormsModule, CommonModule, NgxColorsModule, IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonTitle, IonSelect, IonSelectOption,
-    IonModal, IonInput, IonText, IonLabel, CdkDragHandle, IonToggle],
+  imports: [FormsModule, CommonModule, NgxColorsModule, IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader, IonTitle, IonModal, IonInput, IonText, IonLabel, CdkDragHandle, IonToggle],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AlertsFeedComponent implements OnInit, OnDestroy {

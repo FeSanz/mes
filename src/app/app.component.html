@@ -43,12 +43,6 @@
                 <ion-content>
                   <ion-list>
                     <ion-menu-toggle auto-hide="false">
-                      <ion-item [routerLink]="['/settings']" lines="none" detail="false" button>
-                        <ion-icon slot="start" name="settings-outline" color="primary"></ion-icon>
-                        <ion-label>Ajustes</ion-label>
-                      </ion-item>
-                    </ion-menu-toggle>
-                    <ion-menu-toggle auto-hide="false">
                       <ion-item (click)="LogOut()" lines="none" detail="false" button>
                         <ion-icon slot="start" name="power-outline" color="danger"></ion-icon>
                         <ion-label>Salir</ion-label>
@@ -61,7 +55,7 @@
           </div>
 
           <!-- Contenido del menú -->
-          <ion-content style="height: calc(100vh - 275px);" class="menu-content">
+          <ion-content class="menu-content">
 
             <!-- Sección de Navegación -->
             <div class="navigation-wrapper">

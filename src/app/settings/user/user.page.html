@@ -59,6 +59,20 @@
     </div>
   </section>
 
+  <!-- Notificaciones de la compañía (antes en Ajustes) -->
+  <section class="ap-card" *ngIf="canNotif && notif.alerts">
+    <header class="ap-head">
+      <ion-icon name="notifications-outline"></ion-icon>
+      <b>Notificaciones</b>
+    </header>
+    <label class="ap-row"><span>Alertas</span>
+      <ion-toggle [checked]="on(notif.alerts)" (ionChange)="setNotif(notif.alerts, $event)" aria-label="Alertas"></ion-toggle></label>
+    <label class="ap-row" *ngIf="notif.push"><span>Push (app móvil)</span>
+      <ion-toggle [checked]="on(notif.push)" [disabled]="!on(notif.alerts)" (ionChange)="setNotif(notif.push, $event)" aria-label="Push"></ion-toggle></label>
+    <label class="ap-row" *ngIf="notif.email"><span>Correo</span>
+      <ion-toggle [checked]="on(notif.email)" [disabled]="!on(notif.alerts)" (ionChange)="setNotif(notif.email, $event)" aria-label="Correo"></ion-toggle></label>
+  </section>
+
   <ion-list class="profile-list" inset="true">
     <ion-item-divider>
       <ion-label>Cuenta</ion-label>

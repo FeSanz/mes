@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-04 — Sin Ajustes, versión abajo, activos por defecto y consola limpia
+
+- Se quitó la pantalla **Ajustes** (`/settings` redirige a Perfil). Sus interruptores (Alertas, Push, Correo) están en Perfil → **Notificaciones** (solo con permiso de editar Eventos).
+- Menú: la versión queda siempre abajo (el panel es una columna de alto completo; ya no hay alto fijo en la lista).
+- Usuarios: filtro **Activos** por defecto; los conteos por rol siguen al estado elegido.
+- Consola: se quitaron los 49 avisos `TS-998113` (imports sin usar en 14 componentes).
+- `ng serve` con `"prebundle": false` (`angular.json`): el pre-empaquetado de Vite dejaba copias duplicadas de librerías al re-optimizar → `NG0912` (`_InputIcon`) y `NullInjectorError ... DocumentToken` al abrir pantallas (Histórico). **Reiniciar `ng serve`/`ionic serve`** para que aplique.
+- Queda un aviso de compilación ajeno al código (`empty-glob` de `@stencil/core`, viene de Ionic 8.5); se va al subir Ionic.
+
 ## 2026-12-04 — Usuarios: la tabla siempre aparece
 
 - Si falla la carga de roles u organizaciones, la tabla de usuarios se muestra igual (antes quedaba oculta). `settings/users/users.page.ts` (`load` con try/finally).

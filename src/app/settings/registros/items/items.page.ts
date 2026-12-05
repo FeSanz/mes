@@ -12,8 +12,6 @@ import { InputTextModule } from 'primeng/inputtext';
 import { IconField, IconFieldModule } from 'primeng/iconfield';
 import { InputIcon, InputIconModule } from 'primeng/inputicon';
 import { TableModule } from 'primeng/table';
-import { Select } from 'primeng/select';
-import { FloatLabel } from "primeng/floatlabel"
 import { HeightTable } from "../../../models/tables.prime";
 import { ApiService } from "../../../services/api.service";
 import { AlertsService } from "../../../services/alerts.service";
@@ -33,7 +31,7 @@ import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-togg
   styleUrls: ['./items.page.scss'],
   standalone: true,
   imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
-    IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, FloatLabel, Select, PrimeTemplate, TableModule, ButtonModule,
+    IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, PrimeTemplate, TableModule, ButtonModule,
     IonText, IonItem, DialogModule, Dialog, InputIconModule, IconFieldModule, IonInput, InputTextModule, IonLabel,
     IonToggle]
 })

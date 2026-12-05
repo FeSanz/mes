@@ -2,8 +2,8 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, inj
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonLabel, IonButtons, IonButton, IonIcon, IonItem, IonText, IonNote, IonCard, IonItemOption, IonItemOptions, IonItemSliding, IonToggle,
-  RefresherCustomEvent, IonRefresher, IonRefresherContent, IonMenuButton, IonCardContent, IonPopover, IonList, IonModal, IonInput, IonCol, IonGrid, IonRow, IonSelect, IonSelectOption, IonChip, PopoverController,
+  IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonLabel, IonButtons, IonButton, IonIcon, IonItem, IonNote, IonCard, IonToggle,
+  RefresherCustomEvent, IonRefresher, IonRefresherContent, IonMenuButton, IonPopover, IonList, IonModal, IonInput, IonCol, IonRow, IonSelect, IonSelectOption, IonChip, PopoverController
 } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
 import { add, addCircleOutline, analyticsOutline, businessOutline, calculatorOutline, checkmarkOutline, closeOutline, copyOutline, createOutline, documentOutline, flashOutline, hardwareChipOutline, pulseOutline, searchOutline, speedometerOutline, sunnyOutline, thermometerOutline, timeOutline, trashOutline, waterOutline, ellipsisVertical, pencilOutline, helpOutline, menuOutline, addOutline, closeCircleOutline, openOutline, keyOutline } from 'ionicons/icons';
@@ -33,8 +33,8 @@ interface Block {
   templateUrl: './devices.page.html',
   styleUrls: ['./devices.page.scss'],
   standalone: true,
-  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonLabel, IonButtons, IonButton, IonIcon, IonItemOption, IonItemOptions, IonItem, IonItemSliding, IonToggle, CustomTooltipDirective, IonChip, DragDropModule,
-    IonRefresher, IonRefresherContent, IonText, IonNote, IonCard, IonMenuButton, IonCardContent, IonPopover, IonList, IonModal, IonInput, IonCol, IonGrid, IonRow, IonSelect, IonSelectOption],
+  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonLabel, IonButtons, IonButton, IonIcon, IonItem, IonToggle, CustomTooltipDirective, IonChip, DragDropModule,
+    IonRefresher, IonRefresherContent, IonNote, IonCard, IonMenuButton, IonPopover, IonList, IonModal, IonInput, IonCol, IonRow, IonSelect, IonSelectOption],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class DevicesPage implements OnInit {

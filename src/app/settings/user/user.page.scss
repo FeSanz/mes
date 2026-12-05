@@ -74,3 +74,7 @@ ion-content {
   > ion-icon { font-size: 18px; color: rgba(var(--ion-text-color-rgb, 0, 0, 0), .6); }
   > span { flex: 1; font-weight: 600; }
 }
+
+// Notificaciones (filas con interruptor)
+.ap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 2px; font-size: .92rem; cursor: pointer;
+  & + .ap-row { border-top: 1px solid rgba(127, 127, 127, .18); } }
