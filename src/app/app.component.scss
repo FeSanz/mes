@@ -750,3 +750,14 @@ ion-accordion .accordion-content:has(.dash-add-btn)::before { bottom: 64px; }
   .dash-search { height: 32px; margin: 3px 6px 4px; }
   ion-footer ion-toolbar { --padding-top: 2px; --padding-bottom: 2px; --min-height: 30px; }
 }
+
+// Modal de tablero en celular (2026-12-06): el título ya no se aplasta; la organización baja al contenido
+.dg-org-row, .dg-close-ico { display: none; }
+.dg-head-text strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 600px) {
+  .dg-org-top, .dg-close-txt { display: none; }
+  .dg-close-ico { display: inline-flex; }
+  .dg-org-row { display: block; margin-bottom: 10px; .dg-org { max-width: 100%; margin: 0; } }
+  .dg-toolbar { --min-height: 56px; }
+  .dg-head { padding: 0 8px 0 12px; gap: 10px; }
+}

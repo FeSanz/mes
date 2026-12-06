@@ -519,3 +519,16 @@ ion-modal.um-modal {
 .um-pass ion-button { margin: 0; text-transform: none; }
 .um-must { display: inline-block; margin-top: .15rem; padding: 0 .45em; border-radius: 6px; font-size: .72rem; font-weight: 600; width: fit-content;
   color: #b45309; background: color-mix(in srgb, #f59e0b 16%, transparent); }
+
+/* Celular (2026-12-06): una sola columna; las opciones salen al mantener presionado o con ⋮ */
+.um-tip { margin: 0 2px 8px; font-size: 12px; color: var(--ion-color-medium); }
+.um-mrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.um-user-txt .um-mrow .um-role { color: var(--chip); font-size: .74rem; }
+.um-inactive { padding: 0 .45em; border-radius: 6px; font-size: .72rem; font-weight: 600;
+  background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .1); color: var(--ion-color-medium); }
+@media (max-width: 600px) {
+  :host ::ng-deep .um-table .p-datatable-tbody > tr { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  :host ::ng-deep .um-table .p-datatable-tbody > tr.um-press > td { background: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .1); }
+  :host ::ng-deep .um-table .p-datatable-tbody > tr > td { padding-left: 6px; padding-right: 2px; }
+  .um-user-txt { min-width: 0; b, > span:not(.um-mrow) { overflow-wrap: anywhere; } }
+}

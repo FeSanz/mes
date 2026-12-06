@@ -7,7 +7,8 @@
         </ion-button>
       </ion-menu-button>
     </ion-buttons>
-    <ion-buttons slot="end">
+    <ion-buttons slot="end" *ngIf="!narrow"><ng-container *ngTemplateOutlet="tbActions"></ng-container></ion-buttons>
+    <ng-template #tbActions>
       <!-- Rango global del tablero (Fase 6): solo si hay widgets que usan rango -->
       <div class="range-pick" *ngIf="hasRangeWidgets && allows('range')" title="Rango de fechas del tablero">
         <ion-icon name="calendar-outline"></ion-icon>
@@ -81,9 +82,13 @@
           </ion-list>
         </ng-template>
       </ion-popover>
-    </ion-buttons>
-    <ion-title [class.shared-title]="shared">{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>
+    </ng-template>
+    <ion-title [class.shared-title]="shared" [class.tb-title-narrow]="narrow">{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>
     <ion-buttons slot="end" class="tb-theme" *ngIf="allows('theme')"><app-theme-toggle></app-theme-toggle></ion-buttons>
+  </ion-toolbar>
+  <!-- Celular (2026-12-06): el nombre va arriba y las acciones en una segunda fila -->
+  <ion-toolbar class="tb-row2" *ngIf="narrow">
+    <ion-buttons slot="end"><ng-container *ngTemplateOutlet="tbActions"></ng-container></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -121,7 +126,7 @@
     <app-dashboard-grid #grid [widgets]="mainWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
       [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
       [margin]="gridMargin" [cellHeight]="gridCellHeight" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="null"
-      [style.display]="sections.length && !mainWidgets.length && !editLayout ? 'none' : null"
+      [style.display]="!mainWidgets.length && !editLayout && (sections.length || !widgets.length) ? 'none' : null"
       (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)" (scaleChange)="onScaleChange($event)"
       (remove)="removeWidget($event)" (duplicate)="duplicateWidget($event)" (edit)="openEditor($event)">
     </app-dashboard-grid>
@@ -167,7 +172,7 @@
     </button>
     <div class="dash-pending no-export" *ngIf="!dashboardLoaded"><ion-spinner name="crescent"></ion-spinner></div>
     <!-- Tablero vacío (2026-12-04): ilustración y accesos directos -->
-    <div class="grid-empty" *ngIf="widgets.length === 0 && dashboardLoaded">
+    <div class="grid-empty" [class.ge-readonly]="!canEditLayout" *ngIf="widgets.length === 0 && dashboardLoaded">
       <div class="ge-panel">
         <svg class="ge-art" viewBox="0 0 220 130" aria-hidden="true">
           <rect x="6" y="6" width="208" height="26" rx="7" class="ge-a"></rect>

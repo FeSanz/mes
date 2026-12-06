@@ -83,6 +83,7 @@
         </button>
       </div>
 
+      <p class="um-tip" *ngIf="isSmallScreen && canEdit && !loading">Mantén presionado un usuario para ver sus opciones.</p>
       <div class="um-loading" *ngIf="loading"><ion-spinner name="crescent"></ion-spinner></div>
 
       <p-table *ngIf="!loading" [value]="filteredUsers" dataKey="user_id" styleClass="um-table" [rowHover]="true"
@@ -90,26 +91,32 @@
         <ng-template #header>
           <tr>
             <th pSortableColumn="name">Usuario <p-sortIcon field="name" /></th>
-            <th pSortableColumn="role" class="col-role">Rol <p-sortIcon field="role" /></th>
+            <th pSortableColumn="role" class="col-role" *ngIf="!isSmallScreen">Rol <p-sortIcon field="role" /></th>
             <th *ngIf="!isSmallScreen && canSeeRoles">Permisos</th>
             <th *ngIf="!isSmallScreen">Organizaciones</th>
-            <th class="c" style="width: 6rem">Activo</th>
+            <th class="c" style="width: 6rem" *ngIf="!isSmallScreen">Activo</th>
             <th style="width: 3.5rem" *ngIf="canEdit"></th>
           </tr>
         </ng-template>
         <ng-template #body let-u>
-          <tr [class.off]="u.enabled_flag === 'N'">
+          <tr [class.off]="u.enabled_flag === 'N'" [class.um-press]="pressed === u.user_id"
+            (touchstart)="pressStart(u)" (touchend)="pressEnd()" (touchmove)="pressEnd()" (touchcancel)="pressEnd()"
+            (contextmenu)="onRowMenu(u, $event)">
             <td>
               <div class="um-user">
                 <span class="um-avatar" [style.background]="colorOf(u)">{{ initials(u.name) }}</span>
                 <div class="um-user-txt">
                   <b>{{ u.name }}</b>
                   <span>{{ u.email }}</span>
+                  <span class="um-mrow" *ngIf="isSmallScreen">
+                    <span class="um-role" [style.--chip]="colorOf(u)">{{ userRoleLabel(u) }}</span>
+                    <small class="um-inactive" *ngIf="u.enabled_flag === 'N'">Inactivo</small>
+                  </span>
                   <small class="um-must" *ngIf="u.must_reset" title="Al entrar le llega el enlace a su correo">Debe crear su contraseña</small>
                 </div>
               </div>
             </td>
-            <td>
+            <td *ngIf="!isSmallScreen">
               <span class="um-role" [style.--chip]="colorOf(u)" [title]="'Base: ' + roleOf(u.role).label">{{ userRoleLabel(u) }}</span>
               <small class="um-scope" *ngIf="u.dashboards || u.custom_permissions">
                 <ng-container *ngIf="u.custom_permissions">+ ajustes</ng-container>
@@ -132,13 +139,16 @@
                 <span class="um-org more" *ngIf="u.organizations?.length > 3">+{{ u.organizations.length - 3 }}</span>
               </div>
             </td>
-            <td class="c">
+            <td class="c" *ngIf="!isSmallScreen">
               <ion-toggle [checked]="u.enabled_flag !== 'N'" [disabled]="!canEditUser(u) || isMe(u)" aria-label="Activo"
                 (ionChange)="changeStatus(u, $event.detail.checked)"></ion-toggle>
             </td>
             <td class="c" *ngIf="canEdit">
-              <ion-button fill="clear" size="small" (click)="openEditUser(u)" aria-label="Editar" *ngIf="canEditUser(u)">
+              <ion-button fill="clear" size="small" (click)="openEditUser(u)" aria-label="Editar" *ngIf="canEditUser(u) && !isSmallScreen">
                 <ion-icon slot="icon-only" name="pencil-outline"></ion-icon>
+              </ion-button>
+              <ion-button fill="clear" size="small" color="medium" (click)="openUserActions(u)" aria-label="Opciones" *ngIf="canEditUser(u) && isSmallScreen">
+                <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
               </ion-button>
             </td>
           </tr>

@@ -17,10 +17,12 @@ import { WidgetTip, WidgetTipDirective } from '../widget-tip.directive';
  * Widget SCADA (2026-12-04): diagrama de proceso animado con datos en vivo.
  * Modelo en `parameters.scada` (ver docs/plan-scada.md); se dibuja con el editor visual.
  */
+import { PinchZoomDirective } from '../pinch-zoom.directive';
+
 @Component({
   selector: 'app-scada-widget',
   standalone: true,
-  imports: [CommonModule, WidgetShellComponent, ScadaDiagramComponent, IonIcon, IonModal, WidgetTipDirective],
+  imports: [CommonModule, WidgetShellComponent, ScadaDiagramComponent, IonIcon, IonModal, WidgetTipDirective, PinchZoomDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-widget-shell [headerless]="data['showTitle'] === 'N'" [title]="data['name']" [color]="data['color']" [borderFlag]="data['borderFlag']"
@@ -52,7 +54,7 @@ import { WidgetTip, WidgetTipDirective } from '../widget-tip.directive';
             <strong>{{ data['name'] || 'Diagrama' }}</strong>
             <button type="button" (click)="closeFull()" aria-label="Cerrar" title="Cerrar"><ion-icon name="close-outline"></ion-icon></button>
           </div>
-          <div class="sc-full-body"><ng-container *ngTemplateOutlet="diagram"></ng-container></div>
+          <div class="sc-full-body" appPinchZoom><ng-container *ngTemplateOutlet="diagram"></ng-container></div>
         </div>
       </ng-template>
     </ion-modal>

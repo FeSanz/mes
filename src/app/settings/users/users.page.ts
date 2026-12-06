@@ -5,12 +5,12 @@ import { RouterLink } from '@angular/router';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonMenuButton, IonModal, IonInput,
   IonSelect, IonSelectOption, IonToggle, IonCheckbox, IonFooter,
-  IonInputPasswordToggle, IonSpinner
+  IonInputPasswordToggle, IonSpinner, ActionSheetController
 } from '@ionic/angular/standalone';
 import { TableModule } from 'primeng/table';
 import { addIcons } from 'ionicons';
 import {
-  add, warningOutline,
+  add, warningOutline, ellipsisVertical,
   addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
   personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
@@ -112,8 +112,8 @@ export class UsersPage implements OnInit {
   private origAccess = '';
 
   constructor(private api: ApiService, private alerts: AlertsService, public permissions: PermissionsService,
-    private cd: ChangeDetectorRef, breakpoints: BreakpointObserver) {
-    addIcons({
+    private cd: ChangeDetectorRef, breakpoints: BreakpointObserver, private sheets: ActionSheetController) {
+    addIcons({ ellipsisVertical,
       addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
       personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
@@ -280,6 +280,33 @@ export class UsersPage implements OnInit {
   }
 
   /** Manda al usuario un enlace para que él mismo cree su contraseña. */
+  // ---------------------------------------------------------------- Celular: opciones al mantener presionado
+  pressed: number | null = null;
+  private pressTimer: any = null;
+  pressStart(u: any) {
+    if (!this.isSmallScreen || !this.canEditUser(u)) return;
+    this.pressEnd();
+    this.pressTimer = setTimeout(() => { this.pressTimer = null; this.openUserActions(u); }, 480);
+  }
+  pressEnd() { if (this.pressTimer) { clearTimeout(this.pressTimer); this.pressTimer = null; } }
+  /** Android lanza «contextmenu» al mantener presionado: se anula para que no salga el menú del sistema. */
+  onRowMenu(u: any, ev: Event) { if (this.isSmallScreen && this.canEditUser(u)) ev.preventDefault(); }
+
+  async openUserActions(u: any) {
+    if (!this.canEditUser(u)) return;
+    this.pressed = u.user_id;
+    const active = u.enabled_flag !== 'N', me = this.isMe(u);
+    const buttons: any[] = [{ text: 'Editar', icon: 'pencil-outline', handler: () => { this.openEditUser(u); } }];
+    if (!me) buttons.push({ text: active ? 'Desactivar' : 'Activar', icon: active ? 'pause-circle-outline' : 'checkmark-circle-outline', handler: () => { this.changeStatus(u, !active); } });
+    buttons.push({ text: 'Restablecer contraseña', icon: 'key-outline', handler: () => { this.form = formFromUser(u); this.sendPasswordLink(); } });
+    if (!me) buttons.push({ text: 'Eliminar', icon: 'trash-outline', role: 'destructive', handler: () => { this.form = formFromUser(u); this.deleteUser(); } });
+    buttons.push({ text: 'Cancelar', icon: 'close-outline', role: 'cancel' });
+    const sheet = await this.sheets.create({ header: u.name, subHeader: u.email, buttons });
+    sheet.onDidDismiss().then(() => { this.pressed = null; this.cd.detectChanges(); });
+    await sheet.present();
+    this.cd.detectChanges();
+  }
+
   async sendPasswordLink() {
     if (!(await this.alerts.ShowAlert('Se enviará un enlace a ' + this.form.email + '. No podrá entrar hasta crear su contraseña.', 'Restablecer contraseña', 'Cancelar', 'Enviar'))) return;
     const r = await this.api.PostRequestRenderQuiet('users/' + this.form.user_id + '/reset-password', {});

@@ -83,7 +83,7 @@
                       <ion-menu-toggle auto-hide="false">
                         <ion-reorder-group [disabled]="false" (ionItemReorder)="handleReorder($event)"
                           [class.dash-list-scroll]="editDashOrder">
-                          <ion-item routerLinkActive="selected" detail="false" button lines="none" class="submenu-item dash-item"
+                          <ion-item routerLinkActive="selected" routerDirection="root" detail="false" button lines="none" class="submenu-item dash-item"
                             [title]="dashGroup.group_name"
                             *ngFor="let dashGroup of dashView.items; trackBy: trackByGroup"
                             (click)="GoToDashboards(dashGroup)"
@@ -156,21 +156,21 @@
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('devices')">
-                        <ion-item [routerLink]="['/devices']" routerLinkActive="selected" detail="false" button
+                        <ion-item [routerLink]="['/devices']" routerLinkActive="selected" routerDirection="root" detail="false" button
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="hardware-chip-outline"></ion-icon>
                           <ion-label>Dispositivos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('history')">
-                        <ion-item [routerLink]="['/historical-details']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/historical-details']" routerLinkActive="selected" routerDirection="root" detail="false"
                           button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="podium-outline"></ion-icon>
                           <ion-label>Histórico de datos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/events']" routerLinkActive="selected" detail="false" button
+                        <ion-item [routerLink]="['/events']" routerLinkActive="selected" routerDirection="root" detail="false" button
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="flash-outline"></ion-icon>
                           <ion-label>Eventos</ion-label>
@@ -189,35 +189,35 @@
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/production-campaign']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/production-campaign']" routerLinkActive="selected" routerDirection="root" detail="false"
                           button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="calendar-outline"></ion-icon>
                           <ion-label>Campañas</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/fusion_production']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/fusion_production']" routerLinkActive="selected" routerDirection="root" detail="false"
                           button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="trending-up-outline"></ion-icon>
                           <ion-label>Producción</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/dispatch_transaction']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/dispatch_transaction']" routerLinkActive="selected" routerDirection="root" detail="false"
                           button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="document-text-outline"></ion-icon>
                           <ion-label>Despachos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                        <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/movil']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/movil']" routerLinkActive="selected" routerDirection="root" detail="false"
                           button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
                           <ion-label>Movil</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/costs']" routerLinkActive="selected" detail="false" button
+                        <ion-item [routerLink]="['/costs']" routerLinkActive="selected" routerDirection="root" detail="false" button
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="cash-outline"></ion-icon>
                           <ion-label>Costos</ion-label>
@@ -236,21 +236,21 @@
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('maintenance')">
-                        <ion-item routerLinkActive="selected" detail="false" button [routerLink]="['/failures']"
+                        <ion-item routerLinkActive="selected" routerDirection="root" detail="false" button [routerLink]="['/failures']"
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="warning-outline"></ion-icon>
                           <ion-label>Fallas</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('events')">
-                        <ion-item routerLinkActive="selected" detail="false" button [routerLink]="['/alerts']"
+                        <ion-item routerLinkActive="selected" routerDirection="root" detail="false" button [routerLink]="['/alerts']"
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="notifications-outline"></ion-icon>
                           <ion-label>Alertas</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('maintenance')">
-                        <ion-item routerLinkActive="selected" detail="false" button [routerLink]="['/kpis']"
+                        <ion-item routerLinkActive="selected" routerDirection="root" detail="false" button [routerLink]="['/kpis']"
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="pie-chart-outline"></ion-icon>
                           <ion-label>KPIs</ion-label>
@@ -269,49 +269,49 @@
                   <div slot="content" class="accordion-content">
                     <ion-list class="menu-list">
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('users')">
-                        <ion-item [routerLink]="['/settings/users']" routerLinkActive="selected" detail="false" button
+                        <ion-item [routerLink]="['/settings/users']" routerLinkActive="selected" routerDirection="root" detail="false" button
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="people-outline"></ion-icon>
                           <ion-label>Usuarios</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('api')">
-                        <ion-item [routerLink]="['/api-docs']" routerLinkActive="selected" detail="false" button
+                        <ion-item [routerLink]="['/api-docs']" routerLinkActive="selected" routerDirection="root" detail="false" button
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="document-text-outline"></ion-icon>
                           <ion-label>API para equipos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/settings/usage']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/settings/usage']" routerLinkActive="selected" routerDirection="root" detail="false"
                           *ngIf="permissions.isSuperAdmin()" button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="server-outline"></ion-icon>
                           <ion-label>Consumo de datos</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/grid-data']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/grid-data']" routerLinkActive="selected" routerDirection="root" detail="false"
                           *ngIf="permissions.isSuperAdmin()" button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="build-outline"></ion-icon>
                           <ion-label>Registros</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/fusion_connection']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/fusion_connection']" routerLinkActive="selected" routerDirection="root" detail="false"
                           *ngIf="permissions.isSuperAdmin()" button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="git-network-outline"></ion-icon>
                           <ion-label>Integraciones</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('manufacturing') || permissions.isAccessManager()">
-                        <ion-item [routerLink]="['/fusion_connection']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/fusion_connection']" routerLinkActive="selected" routerDirection="root" detail="false"
                             button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="barcode-outline"></ion-icon>
                           <ion-label>Escáners</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
-                        <ion-item [routerLink]="['/verification-codes']" routerLinkActive="selected" detail="false"
+                        <ion-item [routerLink]="['/verification-codes']" routerLinkActive="selected" routerDirection="root" detail="false"
                           *ngIf="permissions.isAccessManager()" button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="key-outline"></ion-icon>
                           <ion-label>Códigos de acceso</ion-label>
@@ -355,19 +355,24 @@
             </div>
             <ion-buttons slot="end">
               <!-- Organización en el encabezado (2026-12-04): al editar solo se muestra -->
-              <label class="dg-org" [class.locked]="!dashboardGroupData.isNew"
-                [title]="dashboardGroupData.isNew ? 'Organización' : 'La organización no se puede cambiar'">
-                <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
-                <ion-select interface="popover" aria-label="Organización" [disabled]="!dashboardGroupData.isNew"
-                  [(ngModel)]="dashboardGroupData.organization_id">
-                  <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
-                </ion-select>
-              </label>
-              <ion-button (click)="setOpen(false)">Cerrar</ion-button>
+              <span class="dg-org-top"><ng-container *ngTemplateOutlet="dgOrg"></ng-container></span>
+              <ion-button (click)="setOpen(false)" class="dg-close-txt">Cerrar</ion-button>
+              <ion-button (click)="setOpen(false)" class="dg-close-ico" aria-label="Cerrar"><ion-icon slot="icon-only" name="close-outline"></ion-icon></ion-button>
             </ion-buttons>
           </ion-toolbar>
         </ion-header>
+        <ng-template #dgOrg>
+          <label class="dg-org" [class.locked]="!dashboardGroupData.isNew"
+            [title]="dashboardGroupData.isNew ? 'Organización' : 'La organización no se puede cambiar'">
+            <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+            <ion-select interface="popover" aria-label="Organización" [disabled]="!dashboardGroupData.isNew"
+              [(ngModel)]="dashboardGroupData.organization_id">
+              <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
+            </ion-select>
+          </label>
+        </ng-template>
         <ion-content class="dg-content">
+          <div class="dg-org-row"><ng-container *ngTemplateOutlet="dgOrg"></ng-container></div>
           <div class="dg-grid" [class.dg-two]="dashboardGroupData.isNew">
             <div class="dg-col" *ngIf="dashboardGroupData.isNew">
               <section class="dg-card">
