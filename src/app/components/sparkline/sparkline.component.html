@@ -32,7 +32,7 @@
     </svg>
     <ion-item lines="none" style="align-self: stretch" class="ion-text-center">
       <ion-label color="medium">
-        Última actualización: {{ lastDate | date: 'hh:mm a dd/MM/yyyy' }}
+        {{ live?.paused ? 'En pausa · último dato' : 'Última actualización' }}: {{ lastDate | date: 'hh:mm a dd/MM/yyyy' }}
       </ion-label>
     </ion-item>
   </ion-card-content>

@@ -15,13 +15,9 @@
     <div *ngIf="hasCoordinates" [id]="mapId" class="map-container"></div>
     <div class="empty-state" *ngIf="!hasCoordinates">
       <ion-icon name="location-outline"></ion-icon>
-      <ion-label color="medium">Esta organización no tiene ubicación configurada.<br>Ve a Ajustes &gt;
-        Organizaciones para capturarla.</ion-label>
+      <ion-label color="medium">{{ emptyText }}</ion-label>
     </div>
-    <ion-label color="medium" class="map-caption" *ngIf="hasCoordinates">
-      Ubicación de planta (los pines de máquina son referenciales alrededor del punto registrado, no GPS
-      individual)
-    </ion-label>
+<ion-label color="medium" class="map-caption" *ngIf="hasCoordinates && referential">Los dispositivos sin ubicación propia se dibujan alrededor de la planta.</ion-label>
   </ion-card-content>
 </ion-card>
 

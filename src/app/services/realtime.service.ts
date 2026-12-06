@@ -1,4 +1,5 @@
-import { DestroyRef, Injectable } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
+import { WIDGET_LIVE, WidgetLive } from '../widgets/widget-live';
 import { WebSocketService } from './web-socket.service';
 import { DashboardDataService } from './dashboard-data.service';
 
@@ -61,7 +62,10 @@ export class RealtimeService {
 
   /** Crea un grupo de suscripciones que se libera solo al destruirse el componente. */
   scope(destroyRef: DestroyRef): RealtimeScope {
-    const scope = new RealtimeScope(this);
+    // Se llama al crear el widget (contexto de inyección): toma la pausa propia del widget, si la hay
+    let live: WidgetLive | null = null;
+    try { live = inject(WIDGET_LIVE, { optional: true }); } catch { live = null; }
+    const scope = new RealtimeScope(this, live);
     destroyRef.onDestroy(() => scope.clear());
     return scope;
   }
@@ -259,10 +263,13 @@ export class RealtimeService {
 export class RealtimeScope {
   private unsubs: Array<() => void> = [];
 
-  constructor(private realtime: RealtimeService) { }
+  constructor(private realtime: RealtimeService, private live: WidgetLive | null = null) { }
 
   sensor(sensorId: any, handler: SensorMessageHandler): void {
-    this.unsubs.push(this.realtime.subscribeSensor(sensorId, handler));
+    const live = this.live;
+    // Widget en pausa: el mensaje llega pero no se entrega
+    const guarded: SensorMessageHandler = live ? ((...a: any[]) => { if (!live.paused) (handler as any)(...a); }) as any : handler;
+    this.unsubs.push(this.realtime.subscribeSensor(sensorId, guarded));
   }
 
   clear(): void {

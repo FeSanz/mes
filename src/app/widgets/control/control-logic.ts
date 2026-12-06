@@ -4,8 +4,11 @@
  * enviar algo que de todos modos sería rechazado y deciden qué mostrar.
  */
 
-export type ControlType = 'switch' | 'button' | 'slider';
-export const CONTROL_TYPES: ControlType[] = ['switch', 'button', 'slider'];
+/** `input` (2026-12-05) = «Entrada de valor»: el operador escribe un número (consigna, conteo, parámetro) y lo envía. */
+export type ControlType = 'switch' | 'button' | 'slider' | 'input';
+export const CONTROL_TYPES: ControlType[] = ['switch', 'button', 'slider', 'input'];
+/** Sin límites escritos, la entrada acepta cualquier número razonable. */
+export const INPUT_LIMIT = 1e12;
 
 /** Segundos que se espera a que el equipo confirme (publicando su nuevo estado como lectura). */
 export const CONFIRM_TIMEOUT_MS = 10000;
@@ -29,8 +32,8 @@ export interface ControlConfig {
 
 export function readControl(p: Record<string, any>): ControlConfig {
   const type = (CONTROL_TYPES.includes(p?.['widgetType']) ? p['widgetType'] : 'switch') as ControlType;
-  const min = num(p?.['min'], 0);
-  const max = num(p?.['max'], 100);
+  const min = num(p?.['min'], type === 'input' ? -INPUT_LIMIT : 0);
+  const max = num(p?.['max'], type === 'input' ? INPUT_LIMIT : 100);
   return {
     type,
     onValue: num(p?.['onValue'], 1),
@@ -38,9 +41,9 @@ export function readControl(p: Record<string, any>): ControlConfig {
     sendValue: num(p?.['sendValue'], 1),
     min: Math.min(min, max),
     max: Math.max(min, max),
-    step: Math.max(0, num(p?.['step'], 1)),
+    step: Math.max(0, num(p?.['step'], type === 'input' ? 0 : 1)),
     // Interruptor y botón confirman por defecto; el deslizador no
-    confirm: p?.['confirm'] ? p['confirm'] === 'Y' : type !== 'slider',
+    confirm: p?.['confirm'] ? p['confirm'] === 'Y' : type !== 'slider' && type !== 'input',
     operators: p?.['operators'] === 'Y',
   };
 }

@@ -1,5 +1,6 @@
 import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { Component, OnInit, Input, EventEmitter, Output, ChangeDetectorRef, LOCALE_ID, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef } from '@angular/core';
+import { WIDGET_LIVE } from 'src/app/widgets/widget-live';
 import { BehaviorSubject } from 'rxjs';
 import { trigger, style, transition, animate } from '@angular/animations';
 import { CommonModule } from '@angular/common';
@@ -36,6 +37,7 @@ export interface ThermoData {
 })
 export class ThermometerComponent implements OnInit {
   /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  live = inject(WIDGET_LIVE, { optional: true });
   private rt = inject(RealtimeService).scope(inject(DestroyRef));
   /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
   private dataSvc = inject(DashboardDataService);

@@ -54,8 +54,8 @@
       </ion-segment>
 
       <!-- Comunes -->
-      <ng-container *ngIf="tab === 'datos'">
-        <ion-item>
+      <div class="fgrid" *ngIf="tab === 'datos'">
+        <ion-item [class.full]="!def.dateRangeOptions">
           <ion-input label="Nombre" labelPlacement="floating" [(ngModel)]="draft.name" (ionInput)="changed()"></ion-input>
         </ion-item>
         <ion-item *ngIf="def.dateRangeOptions">
@@ -63,7 +63,7 @@
             <ion-select-option *ngFor="let o of def.dateRangeOptions" [value]="o.value">{{ o.label }}</ion-select-option>
           </ion-select>
         </ion-item>
-      </ng-container>
+      </div>
       <ng-container *ngIf="tab === 'apariencia'">
         <!-- Apariencia compacta: botones con dibujo en lugar de listas -->
         <div class="ap">
@@ -120,7 +120,14 @@
       </ng-container>
 
       <!-- Campos del tipo (con editor partido, los de apariencia van junto a la vista previa) -->
-      <ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: def.split && tab === 'apariencia' ? noFields : fieldsFor(tab) }"></ng-container>
+      <div class="fgrid"><ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: def.split && tab === 'apariencia' ? noFields : fieldsFor(tab) }"></ng-container></div>
+
+      <!-- Editor partido (texto): el estilo va bajo los datos, así la vista previa queda sola y no hay scroll -->
+      <div class="split-style" *ngIf="def.split && tab === 'datos'">
+        <div class="preview-title"><ion-icon name="color-palette-outline"></ion-icon> Estilo</div>
+        <ng-container *ngTemplateOutlet="presetsTpl"></ng-container>
+        <div class="fgrid"><ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: fieldsFor('apariencia') }"></ng-container></div>
+      </div>
 
       <p class="field-empty" *ngIf="tab !== 'datos' && tab !== 'apariencia' && fieldsFor(tab).length === 0">Este widget no tiene opciones avanzadas.</p>
       <ion-note color="danger" class="validation" *ngIf="validationError">{{ validationError }}</ion-note>
@@ -131,11 +138,6 @@
       <div class="preview-frame">
         <app-widget-host *ngIf="previewParams" [widget]="previewParams" [interceptEdit]="false" [allowRemove]="false" [preview]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle">
         </app-widget-host>
-      </div>
-      <div class="split-style" *ngIf="def.split">
-        <div class="preview-title"><ion-icon name="color-palette-outline"></ion-icon> Estilo</div>
-        <ng-container *ngTemplateOutlet="presetsTpl"></ng-container>
-        <ng-container *ngTemplateOutlet="fieldsTpl; context: { $implicit: fieldsFor('apariencia') }"></ng-container>
       </div>
     </div>
   </div>
@@ -171,12 +173,12 @@
             <ion-input [label]="f.label" labelPlacement="floating" [(ngModel)]="draft.params[f.key]" (ionInput)="changed()"></ion-input>
           </ion-item>
 
-          <ion-item *ngSwitchCase="'textarea'">
-            <ion-textarea [label]="f.label" labelPlacement="floating" [autoGrow]="true" [rows]="$any(f).rows || 4"
+          <ion-item *ngSwitchCase="'textarea'" class="full ta">
+            <ion-textarea [label]="f.label" labelPlacement="floating" [autoGrow]="false" [rows]="$any(f).rows || 4"
               [placeholder]="$any(f).placeholder || ''" [(ngModel)]="draft.params[f.key]" (ionInput)="changed()"></ion-textarea>
           </ion-item>
 
-          <div *ngSwitchCase="'image'" class="field-block">
+          <div *ngSwitchCase="'image'" class="field-block half">
             <ion-label color="primary">{{ f.label }}</ion-label>
             <div class="image-field">
               <div class="image-thumb" *ngIf="imageUrl(f.key) as src; else noImage"><img [src]="src" alt=""></div>
@@ -236,11 +238,11 @@
             </ion-select>
           </ion-item>
 
-          <div *ngSwitchCase="'range'" class="field-block">
-            <div class="field-row"><ion-label color="primary">{{ f.label }}</ion-label>
-              <ion-badge>{{ draft.params[f.key] }}</ion-badge></div>
-            <ion-range [min]="$any(f).min" [max]="$any(f).max" [pin]="true" [(ngModel)]="draft.params[f.key]"
-              (ionChange)="changed()"></ion-range>
+          <div *ngSwitchCase="'range'" class="field-block half range">
+            <ion-label color="primary">{{ f.label }}</ion-label>
+            <ion-range [min]="$any(f).min" [max]="$any(f).max" [attr.aria-label]="f.label" [(ngModel)]="draft.params[f.key]"
+              (ionInput)="draft.params[f.key] = $any($event).detail.value; changed()" (ionChange)="changed()"></ion-range>
+            <ion-badge>{{ draft.params[f.key] }}</ion-badge>
           </div>
 
           <div *ngSwitchCase="'icon'" class="field-block">
@@ -277,7 +279,7 @@
           </ion-item>
 
           <!-- Sensores -->
-          <div *ngSwitchCase="'sensors'" class="field-block">
+          <div *ngSwitchCase="'sensors'" class="field-block" [class.many]="sensors.length > 3">
             <ion-label color="primary">{{ f.label }}</ion-label>
             <div class="sensor-card" *ngFor="let s of sensors; let i = index; trackBy: trackByIndex">
               <div class="sensor-row sensor-main">
@@ -314,6 +316,26 @@
             <ion-button *ngIf="sensorsCfg?.multiple" fill="outline" size="small" [disabled]="!canAddSensor" (click)="addSensor()">
               <ion-icon slot="start" name="add-outline"></ion-icon> Agregar sensor
             </ion-button>
+          </div>
+
+          <!-- Puntos del mapa (2026-12-05): lista a la izquierda, mapa para ubicarlos a la derecha -->
+          <div *ngSwitchCase="'mappoints'" class="field-block">
+            <div class="field-row"><ion-label color="primary">{{ f.label }}</ion-label>
+              <ion-button fill="outline" size="small" (click)="addMapPoint()" [disabled]="mapPoints.length >= 20"><ion-icon slot="start" name="add-outline"></ion-icon> Punto</ion-button></div>
+            <div class="mp-edit" *ngIf="mapPoints.length">
+              <div class="mp-list">
+                <div class="mp-row" *ngFor="let p of mapPoints; let i = index; trackBy: trackByIndex" [class.on]="mapPointIndex === i" (click)="mapPointIndex = i">
+                  <ngx-colors ngx-colors-trigger [(ngModel)]="p.color" (ngModelChange)="changed()"></ngx-colors>
+                  <ion-input aria-label="Etiqueta" placeholder="Etiqueta" [(ngModel)]="p.label" (ionInput)="changed()" (ionFocus)="mapPointIndex = i"></ion-input>
+                  <ion-button fill="clear" color="danger" size="small" (click)="removeMapPoint(i); $event.stopPropagation()" title="Quitar">
+                    <ion-icon slot="icon-only" name="trash-outline"></ion-icon></ion-button>
+                </div>
+              </div>
+              <div class="mp-map" *ngIf="mapPoints[mapPointIndex] as mp">
+                <app-map-picker [lat]="mp.lat" [lng]="mp.lng" [color]="mp.color" [height]="190" (picked)="moveMapPoint($event.lat, $event.lng)"></app-map-picker>
+                <small>Toca el mapa para ubicar «{{ mp.label || 'Punto' }}»</small>
+              </div>
+            </div>
           </div>
 
           <!-- Diagrama SCADA (2026-12-04) -->

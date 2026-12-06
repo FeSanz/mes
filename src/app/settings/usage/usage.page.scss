@@ -1,0 +1,50 @@
+.us { max-width: 1400px; margin: 0 auto; padding: 14px 16px 28px; }
+.us-state { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 60px 16px; color: var(--ion-color-medium);
+  &.err { color: var(--ion-color-danger); }
+  button { border: 1px solid currentColor; background: none; color: inherit; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+  ion-icon { font-size: 22px; } }
+.us-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.us-kpi { background: var(--ion-card-background, #fff); border: 1px solid rgba(100, 116, 139, .18); border-radius: 14px; padding: 12px 14px;
+  display: flex; flex-direction: column; gap: 2px; min-width: 0;
+  span { font-size: 12px; color: var(--ion-color-medium); text-transform: uppercase; letter-spacing: .04em; }
+  strong { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  small { font-size: 12px; color: var(--ion-color-medium); } }
+.us-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+.us-tabs { display: flex; gap: 6px; flex-wrap: wrap; flex: 1;
+  button { border: 1px solid rgba(100, 116, 139, .25); background: transparent; color: inherit; border-radius: 999px; padding: 6px 12px; font-size: 13px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    i { font-style: normal; font-size: 11px; opacity: .65; }
+    &.on { background: var(--ion-color-primary); border-color: var(--ion-color-primary); color: var(--ion-color-primary-contrast); } } }
+.us-search { display: flex; align-items: center; gap: 6px; border: 1px solid rgba(100, 116, 139, .25); border-radius: 10px; padding: 0 10px; height: 34px;
+  input { border: 0; outline: 0; background: transparent; color: inherit; width: 180px; font-size: 13px; } }
+.us-card { background: var(--ion-card-background, #fff); border: 1px solid rgba(100, 116, 139, .18); border-radius: 14px; overflow: hidden; transition: opacity .2s;
+  &.dim { opacity: .55; } }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; padding: 9px 12px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ion-color-medium);
+  border-bottom: 1px solid rgba(100, 116, 139, .2); cursor: pointer; white-space: nowrap; user-select: none;
+  &.on { color: var(--ion-color-primary); } b { margin-left: 4px; } }
+td { padding: 7px 12px; border-bottom: 1px solid rgba(100, 116, 139, .1); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: rgba(100, 116, 139, .07); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.us-w { position: relative; display: inline-block; width: 150px; height: 20px; text-align: right;
+  i { position: absolute; right: 0; top: 2px; bottom: 2px; border-radius: 4px; background: rgba(var(--ion-color-primary-rgb), .22); }
+  em { position: relative; font-style: normal; font-weight: 600; padding-right: 5px; line-height: 20px; } }
+.us-empty { text-align: center; color: var(--ion-color-medium); padding: 26px; }
+.us-more { display: block; width: 100%; border: 0; border-top: 1px solid rgba(100, 116, 139, .15); background: transparent; color: var(--ion-color-primary);
+  padding: 10px; cursor: pointer; font-size: 13px; }
+.us-note { font-size: 12px; color: var(--ion-color-medium); margin: 10px 2px 0; }
+
+@media (max-width: 760px) {
+  .us-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .us-kpi strong { font-size: 20px; }
+  .us-search { flex: 1; input { width: 100%; } }
+  .us-tabs { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; button { flex: none; } }
+  thead { display: none; }
+  table, tbody, tr, td { display: block; }
+  tr { padding: 8px 12px; border-bottom: 1px solid rgba(100, 116, 139, .15); display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+  td { padding: 2px 0; border: 0; max-width: none; text-align: left !important; white-space: normal;
+    &::before { content: attr(data-l); display: block; font-size: 10.5px; text-transform: uppercase; color: var(--ion-color-medium); }
+    &:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 14px; &::before { display: none; } } }
+  .us-w { width: 100%; text-align: left; i { right: auto; left: 0; } em { padding-left: 5px; } }
+}

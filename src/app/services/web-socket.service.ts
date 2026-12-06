@@ -120,8 +120,10 @@ export class WebSocketService {
    * Suscripción por organización / sensor (`typews`: alerts, events, sensor, workorders-new…).
    * La conexión es persistente: si se cae, se reabre y se vuelve a suscribir. Llamar `unsubscribe()` al salir.
    */
-  SuscribeById(id: any, typews: string, onMessage: (data: any) => void): Promise<WsSubscription> {
-    const socket = new PersistentSocket(() => this.webSocketServer, () => ({ ...id, typews }), onMessage);
+  SuscribeById(id: any, typews: string, onMessage: (data: any) => void, live?: { paused: boolean } | null): Promise<WsSubscription> {
+    // `live`: pausa propia del widget (WIDGET_LIVE); en pausa el mensaje no se entrega
+    const deliver = live ? (data: any) => { if (!live.paused) onMessage(data); } : onMessage;
+    const socket = new PersistentSocket(() => this.webSocketServer, () => ({ ...id, typews }), deliver);
     const sub: WsSubscription = { get ws() { return socket.ws; }, unsubscribe: () => socket.close() } as WsSubscription;
     return Promise.resolve(sub);
   }

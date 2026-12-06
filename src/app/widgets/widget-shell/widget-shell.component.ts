@@ -8,6 +8,7 @@ import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { addIcons } from 'ionicons';
 import { moveOutline, ellipsisVertical, pencilOutline, duplicateOutline, trashOutline, cloudOfflineOutline, imageOutline } from 'ionicons/icons';
 import { requestWidgetPng } from '../widget-png';
+import { WIDGET_LIVE } from '../widget-live';
 
 /** Texto blanco o negro según el fondo (misma regla que los widgets heredados). */
 export function contrastText(color: string | undefined): string {
@@ -58,7 +59,7 @@ let shellSeq = 0;
           <span>{{ emptyText }}</span>
         </div>
         <div class="shell-content" [class.shell-dim]="loading && previewWhileLoading" [hidden]="(loading && !previewWhileLoading) || !!error || empty"><ng-content></ng-content></div>
-        <div class="shell-footer" *ngIf="footer">{{ footer }}</div>
+        <div class="shell-footer" *ngIf="footer" [class.shell-paused]="live?.paused">{{ live?.paused ? pausedFooter : footer }}</div>
       </ion-card-content>
     </ion-card>
     <ion-popover *ngIf="showActions" [trigger]="menuId" [dismissOnSelect]="true" [showBackdrop]="false">
@@ -89,6 +90,7 @@ let shellSeq = 0;
     .shell-state { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--ion-color-medium); text-align: center; }
     .shell-state ion-icon { font-size: 22px; }
     .shell-footer { text-align: center; color: var(--ion-color-medium); font-size: 12px; padding-top: 6px; }
+    .shell-paused { color: #d97706; font-weight: 600; }
     .drag-handle-btn { cursor: move; }
     /* Sin encabezado (Banner, Texto, Imagen...): menú flotante que aparece al pasar el cursor */
     .shell-headerless { position: relative; }
@@ -134,6 +136,10 @@ export class WidgetShellComponent {
   }
 
   get textColor(): string { return contrastText(this.color); }
+
+  /** Pausa propia del widget (la pone el host). */
+  live = inject(WIDGET_LIVE, { optional: true });
+  get pausedFooter(): string { return (this.footer || '').replace('Última actualización', 'En pausa · último dato'); }
 
   private host = inject(ElementRef<HTMLElement>);
   /** Imagen PNG de este widget (la captura la hace el tablero). */

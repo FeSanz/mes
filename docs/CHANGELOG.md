@@ -2,6 +2,16 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Pausa por widget, mapa con puntos, entrada de valor, editor sin scroll y consumo de datos
+
+- **Pausa de tiempo real por widget**: `WidgetHostComponent` provee `WIDGET_LIVE` (`widgets/widget-live.ts`) y dibuja el botón ⏸/▶ (abajo a la izquierda, al pasar el cursor; fijo y ámbar «En pausa · HH:mm» mientras está en pausa). `RealtimeService.scope()` y `WebSocketService.SuscribeById(..., live)` dejan de entregar mensajes a ese widget; al reanudar se vuelve a crear y trae lo último. El pie pasa a «En pausa · último dato: …» (shell y heredados). No aplica a widgets de contenido ni a la vista previa. La recarga periódica del tablero tampoco lo toca en pausa.
+- **Mapa de planta**: planta opcional (`showPlant`), dispositivos en **su propia ubicación** (`latitude`/`longitude`; sin ella, alrededor de la planta), **puntos propios** (hasta 20, con etiqueta y color; campo nuevo `mappoints` con `app-map-picker`), zoom inicial (automático o fijo), estilo (calles, satélite, oscuro), etiquetas fijas y botones de zoom.
+- **Entrada de valor** (control `input`): campo numérico + botón «Enviar» que manda el valor al dispositivo (mismo camino que Interruptor/Deslizador: `POST control/command` → MQTT `comandos/<máquina>/<var>`). Mínimo y máximo opcionales, confirmación y operadores.
+- **Texto · pizarra**: color de la pizarra (6 muestras + color libre).
+- **Editor de widgets sin scroll**: modal más ancho (`min(1320px, 96vw)`), campos en dos columnas (`.fgrid`), el estilo del Texto bajo los datos, rango en un renglón, iconos de equipo más chicos; con más de 3 sensores la lista se desplaza por dentro. Auditado en 1600×900: todos los tipos en 0 px de desborde.
+- **Disponibilidad**: el anillo crece al pasar el cursor, como los demás.
+- **Consumo de datos** (`/settings/usage`, menú solo Super Administrador): peso estimado por planta, dispositivo, sensor, tablero, usuario y tablas; lee `GET admin/usage`.
+
 ## 2026-12-05 — Contraseña por enlace, SCADA ampliado con su estilo y mapa de calor clásico
 
 - **Usuarios**: al crear o editar a otro usuario ya no se escribe contraseña. Nace con la inicial y, al intentar entrar, el login muestra «Debes restablecer tu contraseña» y le llega el enlace a su correo. Botón **«Restablecer contraseña»** en el formulario (manda el enlace; no entra hasta crearla). Etiqueta «Debe crear su contraseña» en la lista. La contraseña inicial solo la ve un Super Administrador (con el ojo); las reales no las ve nadie (van con hash). Requiere el backend del mismo día.
