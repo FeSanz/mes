@@ -17,6 +17,12 @@
         <p class="lg-signup"><a href="#" (click)="$event.preventDefault(); SetMode('login')">Volver a iniciar sesión</a></p>
       </ng-container>
 
+      <div class="lg-must" *ngIf="mode === 'login' && mustReset" role="alert">
+        <b>Debes restablecer tu contraseña</b>
+        <span *ngIf="mustReset.sent">Enviamos un enlace a {{ mustReset.email }}. Vale 60 minutos.</span>
+        <span *ngIf="!mustReset.sent">El correo no salió. Avisa a tu administrador.</span>
+      </div>
+
       <ng-container *ngIf="mode === 'login'">
       <label class="lg-field">
         <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>

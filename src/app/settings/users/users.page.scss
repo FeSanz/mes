@@ -506,3 +506,16 @@ ion-modal.um-modal {
   button.on { border-color: var(--ion-color-primary); color: var(--ion-color-primary); background: color-mix(in srgb, var(--ion-color-primary) 12%, transparent); }
 }
 .um-link { border: 0; background: none; padding: 0 6px 0 0; color: var(--ion-color-primary); font: inherit; cursor: pointer; text-decoration: underline; }
+
+/* Contraseña de otro usuario: no se escribe; se restablece por correo (2026-12-05) */
+.um-pass { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin: .6rem 0 .2rem; padding: .6rem .75rem; border-radius: 10px;
+  background: color-mix(in srgb, var(--ion-color-primary) 8%, transparent); }
+.um-pass > ion-icon { font-size: 1.3rem; color: var(--ion-color-primary); flex-shrink: 0; }
+.um-pass-txt { flex: 1 1 12rem; min-width: 0; display: flex; flex-direction: column; gap: .1rem; font-size: .85rem; }
+.um-pass-txt span { color: var(--ion-color-medium); }
+.um-pass-def { display: inline-flex; align-items: center; gap: .35rem; }
+.um-pass-def code { font-family: ui-monospace, Consolas, monospace; color: var(--ion-text-color); }
+.um-pass-def button { border: 0; background: none; color: inherit; padding: 0 .2rem; cursor: pointer; display: inline-flex; font-size: 1rem; }
+.um-pass ion-button { margin: 0; text-transform: none; }
+.um-must { display: inline-block; margin-top: .15rem; padding: 0 .45em; border-radius: 6px; font-size: .72rem; font-weight: 600; width: fit-content;
+  color: #b45309; background: color-mix(in srgb, #f59e0b 16%, transparent); }

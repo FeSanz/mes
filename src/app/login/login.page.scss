@@ -84,3 +84,7 @@
 @media (max-width: 420px) {
   .lg-card { padding: 26px 18px 22px; border-radius: 18px; }
 }
+
+/* Aviso de contraseña por restablecer (2026-12-05) */
+.lg-must { display: flex; flex-direction: column; gap: .2rem; margin: 0 0 .9rem; padding: .7rem .85rem; border-radius: 10px; font-size: .88rem; text-align: left;
+  color: var(--ion-text-color); background: color-mix(in srgb, #f59e0b 16%, transparent); border: 1px solid color-mix(in srgb, #f59e0b 45%, transparent); }

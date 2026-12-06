@@ -13,7 +13,7 @@ import {
   add, warningOutline,
   addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
-  personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
+  personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
   gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
   codeSlashOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
   cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
@@ -116,7 +116,7 @@ export class UsersPage implements OnInit {
     addIcons({
       addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
-      personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline,
+      personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
       gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
       codeSlashOutline, add, warningOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
       cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
@@ -146,6 +146,7 @@ export class UsersPage implements OnInit {
         this.api.GetRequestRenderQuiet('organizations/' + this.company.CompanyId),
       ]);
       this.users = u?.data?.items || [];
+      this.defaultPassword = u?.data?.defaultPassword || '';
       this.organizations = (o?.data?.items || []).map((x: any) => ({ ...x, OrganizationId: Number(x.OrganizationId) }));
       // Lo secundario no debe dejar la tabla oculta si falla
       if (this.isSuperAdmin) await this.loadAdminOrgs().catch(() => { });
@@ -245,9 +246,14 @@ export class UsersPage implements OnInit {
     this.dashSearch = '';
     this.touched = false;
     this.saving = false;
+    this.showDefault = false;
     this.orgSearch = '';
     this.userModalOpen = true;
   }
+
+  /** Contraseña inicial de los usuarios nuevos: el servidor solo la manda a un Super Administrador. */
+  defaultPassword = '';
+  showDefault = false;
 
   async saveUser() {
     this.touched = true;
@@ -264,8 +270,7 @@ export class UsersPage implements OnInit {
       : await this.api.PutRequestRenderQuiet('users/' + this.form.user_id, body);
     this.saving = false;
     if (r && r.status < 300 && !r.data?.errorsExistFlag) {
-      if (this.isNewUser && r.data?.invited === false) this.alerts.Warning('Usuario creado, pero la invitación no salió');
-      else this.alerts.Success(this.isNewUser ? (r.data?.invited ? 'Invitación enviada' : 'Usuario creado') : 'Usuario actualizado');
+      this.alerts.Success(this.isNewUser ? 'Usuario creado' : 'Usuario actualizado');
       this.userModalOpen = false;
       await this.load();
     } else {
@@ -276,9 +281,9 @@ export class UsersPage implements OnInit {
 
   /** Manda al usuario un enlace para que él mismo cree su contraseña. */
   async sendPasswordLink() {
-    if (!(await this.alerts.ShowAlert('Se enviará un enlace a ' + this.form.email, 'Cambiar contraseña', 'Cancelar', 'Enviar'))) return;
-    const r = await this.api.PostRequestRenderQuiet('users/' + this.form.user_id + '/invite', {});
-    if (r && r.status < 300 && !r.data?.errorsExistFlag) this.alerts.Success('Enlace enviado');
+    if (!(await this.alerts.ShowAlert('Se enviará un enlace a ' + this.form.email + '. No podrá entrar hasta crear su contraseña.', 'Restablecer contraseña', 'Cancelar', 'Enviar'))) return;
+    const r = await this.api.PostRequestRenderQuiet('users/' + this.form.user_id + '/reset-password', {});
+    if (r && r.status < 300 && !r.data?.errorsExistFlag) { this.alerts.Success('Enlace enviado'); this.form = { ...this.form, must_reset: true }; this.load(); }
     else this.alerts.Info(r?.data?.message || 'No se pudo enviar');
   }
 

@@ -37,6 +37,8 @@ export interface UserForm {
   enabled_flag: 'Y' | 'N';
   /** Contraseña escrita en el formulario (vacía al editar = se conserva). */
   newPassword: string;
+  /** Pendiente de crear su contraseña por el enlace (solo lectura). */
+  must_reset?: boolean;
   orgIds: number[];
   /** Rol nuevo (mes_roles); null = según el rol de arriba. */
   role_id?: number | null;
@@ -83,6 +85,7 @@ export function formFromUser(u: any): UserForm {
     type: u.type || 'USER',
     enabled_flag: u.enabled_flag === 'N' ? 'N' : 'Y',
     newPassword: '',
+    must_reset: !!u?.must_reset,
     orgIds: (u.organizations || []).map((o: any) => Number(o.org_id)).filter((n: number) => n > 0),
     role_id: u.role_id ?? null,
     dashboards: Array.isArray(u.dashboards) ? u.dashboards.map(Number) : null,

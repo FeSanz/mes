@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Contraseña por enlace, SCADA ampliado con su estilo y mapa de calor clásico
+
+- **Usuarios**: al crear o editar a otro usuario ya no se escribe contraseña. Nace con la inicial y, al intentar entrar, el login muestra «Debes restablecer tu contraseña» y le llega el enlace a su correo. Botón **«Restablecer contraseña»** en el formulario (manda el enlace; no entra hasta crearla). Etiqueta «Debe crear su contraseña» en la lista. La contraseña inicial solo la ve un Super Administrador (con el ojo); las reales no las ve nadie (van con hash). Requiere el backend del mismo día.
+- **SCADA en pantalla completa**: conserva el fondo y el color de texto que el widget tiene en el tablero (antes tomaba el tema claro/oscuro de la app).
+- **Mapa de calor (clásico)**: clic en una celda deja su globo fijo y la marca; otro clic lo quita. Los globos de ApexCharts (todas las gráficas) ahora tienen fondo opaco fijo: con temas de tarjeta translúcida no se leían.
+- Probado en 1600×900 y 375×812: aviso en el login con un usuario de prueba, formulario de usuario, SCADA ampliado en el tablero 32 (tema oscuro) y 3 globos → 2 en el mapa clásico.
+
 ## 2026-12-05 — Gráfica: la barra de zoom ya no se corta
 
 - `charts.component.scss`: en la cuadrícula, `apx-chart` reserva 10 px arriba para la barra de zoom/desplazar/menú (va con `toolbar.offsetY: -10` y el recorte del widget le cortaba la mitad superior). Probado en 1600×900 y 375×812, tema oscuro.
