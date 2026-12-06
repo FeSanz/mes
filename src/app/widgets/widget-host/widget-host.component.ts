@@ -1,12 +1,13 @@
 import {
   Component, ComponentRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges,
-  ViewChild, ViewContainerRef, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef,
+  ViewChild, ViewContainerRef, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonCard, IonCardContent, IonSkeletonText, IonIcon, IonButton } from '@ionic/angular/standalone';
 import { Subscription } from 'rxjs';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, trashOutline } from 'ionicons/icons';
+import { alertCircleOutline, trashOutline, pause, play } from 'ionicons/icons';
+import { WIDGET_LIVE, WidgetLive } from '../widget-live';
 import { getWidgetDefinition } from '../widget-registry';
 import { WidgetDefinition } from '../widget-types';
 import { EffectiveAppearance, OrgDashboardSettings, resolveAppearance, bgTone } from '../widget-appearance';
@@ -26,6 +27,7 @@ import { withDashboardRange } from '../dashboard-range';
   standalone: true,
   imports: [CommonModule, IonCard, IonCardContent, IonSkeletonText, IonIcon, IonButton],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [{ provide: WIDGET_LIVE, useClass: WidgetLive }],
   template: `
     <!-- Apariencia (tema, redondeo, encabezado, título): clases/variables leídas por global.scss -->
     <div class="wa" [class.wa-dark]="ap.theme === 'dark'" [class.wa-header-none]="ap.headerStyle === 'none'"
@@ -52,6 +54,13 @@ import { withDashboardRange } from '../dashboard-range';
       </ion-card-content>
     </ion-card>
     <ng-container #outlet></ng-container>
+    <!-- Pausa del tiempo real de ESTE widget (aparece al pasar el cursor; fija mientras está en pausa) -->
+    <button *ngIf="pausable && state === 'ready'" type="button" class="wl-btn no-export" [class.wl-on]="live.paused"
+      (click)="togglePause($event)" [title]="live.paused ? 'Reanudar tiempo real' : 'Pausar tiempo real'"
+      [attr.aria-label]="live.paused ? 'Reanudar tiempo real' : 'Pausar tiempo real'">
+      <ion-icon [name]="live.paused ? 'play' : 'pause'"></ion-icon>
+      <span *ngIf="live.paused">En pausa · {{ live.since | date: 'HH:mm' }}</span>
+    </button>
     </div>
   `,
   styles: [`
@@ -105,8 +114,18 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
   private renderedData: Record<string, any> | null = null;
   private initialized = false;
 
-  constructor(private cdr: ChangeDetectorRef) {
-    addIcons({ alertCircleOutline, trashOutline });
+  /** Con datos en vivo y fuera de la vista previa: se puede pausar uno por uno. */
+  get pausable(): boolean { return !this.preview && !!this.def && this.def.category !== 'contenido'; }
+
+  togglePause(ev: Event) {
+    ev.stopPropagation();
+    this.live.set(!this.live.paused);
+    if (!this.live.paused) this.render(); // al reanudar se vuelve a crear: trae lo que faltó
+    this.cdr.markForCheck();
+  }
+
+  constructor(private cdr: ChangeDetectorRef, @Inject(WIDGET_LIVE) public live: WidgetLive) {
+    addIcons({ alertCircleOutline, trashOutline, pause, play });
   }
 
   ngOnInit() {
@@ -118,7 +137,7 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
   ngOnChanges(changes: SimpleChanges) {
     if (changes['widget'] || changes['orgSettings'] || changes['dashboardStyle']) this.applyLook();
     if (!this.initialized) return;
-    if (changes['widget'] || changes['interceptEdit'] || changes['fill'] || (changes['reloadKey'] && !changes['reloadKey'].firstChange)) {
+    if (changes['widget'] || changes['interceptEdit'] || changes['fill'] || (changes['reloadKey'] && !changes['reloadKey'].firstChange && !this.live.paused)) {
       this.render();
     } else if (changes['rangeOverride'] && withDashboardRange(this.widget, this.rangeOverride)['dateRange'] !== this.renderedData?.['dateRange']) {
       this.render(); // el rango cambia lo que se consulta: se recrea el widget

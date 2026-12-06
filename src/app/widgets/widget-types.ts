@@ -41,6 +41,7 @@ export type ConfigField = (
   | { kind: 'annotations'; key: 'annotations'; label: string; tab: EditorTab } // anotaciones eje Y (chart)
   | { kind: 'segment'; key: string; label: string; tab: EditorTab; options: SelectOption[] } // como select, en botones
   | { kind: 'swatches'; key: string; label: string; tab: EditorTab; options: (SelectOption & { css: string })[] } // muestras de color
+  | { kind: 'mappoints'; key: 'points'; label: string; tab: EditorTab }      // puntos del mapa: etiqueta, color y lugar (clic en el mapa)
   | { kind: 'scada'; key: 'scada'; label: string; tab: EditorTab }           // diagrama SCADA (abre el editor visual)
   | { kind: 'colorScale'; key: 'colorStops'; label: string; tab: EditorTab } // escala de color por valor (indicadores)
 ) & {

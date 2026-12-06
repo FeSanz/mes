@@ -1,5 +1,6 @@
 import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA, LOCALE_ID, Output, EventEmitter, ChangeDetectorRef, inject, DestroyRef } from '@angular/core';
+import { WIDGET_LIVE } from 'src/app/widgets/widget-live';
 import { BehaviorSubject, Observable, interval, Subscription } from 'rxjs';
 import { trigger, state, style, transition, animate } from '@angular/animations';
 import {
@@ -46,6 +47,7 @@ export interface ThermoData {
 })
 export class WaterTankComponent implements OnInit {
   /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  live = inject(WIDGET_LIVE, { optional: true });
   private rt = inject(RealtimeService).scope(inject(DestroyRef));
   /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
   private dataSvc = inject(DashboardDataService);

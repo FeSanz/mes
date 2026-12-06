@@ -7,6 +7,7 @@ import {
   IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner, IonModal,
 } from '@ionic/angular/standalone';
 import { NgxColorsModule } from 'ngx-colors';
+import { MapPickerComponent } from 'src/app/components/map-picker/map-picker.component';
 import { addIcons } from 'ionicons';
 import { addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline, pulseOutline, colorPaletteOutline } from 'ionicons/icons';
 import { registerSensorIcons } from 'src/app/models/sensor-icons';
@@ -44,7 +45,7 @@ import { CHART_PALETTES } from '../chart-style';
   imports: [CommonModule, FormsModule, NgxColorsModule, ImageCropComponent, WidgetHostComponent, StyleEditorComponent, EquipArtComponent, PresetThumbComponent,
     IonHeader, IonFooter, IonToolbar, IonTitle, IonButtons, IonButton, IonContent, IonSegment, IonSegmentButton, IonLabel,
     IonItem, IonInput, IonTextarea, IonSelect, IonSelectOption, IonToggle, IonRange, IonIcon, IonSearchbar, IonNote, IonBadge, IonSpinner, IonModal,
-    ScadaEditorComponent],
+    ScadaEditorComponent, MapPickerComponent],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class WidgetEditorComponent implements OnChanges, OnDestroy {
@@ -550,5 +551,32 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   trackByIndex(i: number) { return i; }
   trackByCategory(_: number, g: { category: string }) { return g.category; }
   trackByType(_: number, d: WidgetDefinition) { return d.type; }
-  trackByKey(i: number, f: ConfigField) { return (f as any).key ?? f.kind + i; }
+  // ---------------------------------------------------------------- Puntos del mapa
+  mapPointIndex = 0;
+  get mapPoints(): any[] { return Array.isArray(this.draft?.params['points']) ? this.draft!.params['points'] : []; }
+  addMapPoint() {
+    if (!this.draft) return;
+    const last = this.mapPoints[this.mapPoints.length - 1];
+    const palette = ['#3880ff', '#eb445a', '#2dd36f', '#ffc409', '#8b5cf6', '#06b6d4'];
+    // Junto al anterior (o sin lugar: el mapa abre en su vista general hasta que se toque)
+    const p = { label: 'Punto ' + (this.mapPoints.length + 1), lat: last?.lat != null ? Number(last.lat) + 0.0004 : null, lng: last?.lng != null ? Number(last.lng) + 0.0004 : null,
+      color: palette[this.mapPoints.length % palette.length] };
+    this.draft.params['points'] = [...this.mapPoints, p];
+    this.mapPointIndex = this.mapPoints.length - 1;
+    this.changed();
+  }
+  removeMapPoint(i: number) {
+    if (!this.draft) return;
+    this.draft.params['points'] = this.mapPoints.filter((_, k) => k !== i);
+    this.mapPointIndex = Math.max(0, Math.min(this.mapPointIndex, this.mapPoints.length - 1));
+    this.changed();
+  }
+  moveMapPoint(lat: number, lng: number) {
+    const p = this.mapPoints[this.mapPointIndex];
+    if (!p) return;
+    p.lat = Math.round(lat * 1e6) / 1e6; p.lng = Math.round(lng * 1e6) / 1e6;
+    this.changed();
+  }
+
+  trackByKey(i: number, f: ConfigField) { return f.kind + ':' + ((f as any).key ?? i) + ':' + ((f as any).label ?? ''); }
 }

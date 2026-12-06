@@ -2,6 +2,7 @@ import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output, inject, DestroyRef } from '@angular/core';
+import { WIDGET_LIVE } from 'src/app/widgets/widget-live';
 import { FormsModule } from '@angular/forms';
 import {
   IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader,
@@ -32,6 +33,7 @@ const MAX_POINTS = 60;
 })
 export class SparklineComponent implements OnInit, OnDestroy {
   /** Suscripciones de tiempo real; se liberan solas al destruir el widget. */
+  live = inject(WIDGET_LIVE, { optional: true });
   private rt = inject(RealtimeService).scope(inject(DestroyRef));
   /** Carga de datos en lote (misma forma de respuesta que los endpoints viejos). */
   private dataSvc = inject(DashboardDataService);

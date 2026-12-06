@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, inject } from '@angular/core';
+import { WIDGET_LIVE } from 'src/app/widgets/widget-live';
 import { CommonModule } from '@angular/common';
 import { WidgetShellComponent } from '../widget-shell/widget-shell.component';
 import { ApiService } from 'src/app/services/api.service';
@@ -101,6 +102,7 @@ export class KpiWidgetComponent implements OnInit, OnChanges, OnDestroy {
 
   private api = inject(ApiService);
   private ws = inject(WebSocketService);
+  live = inject(WIDGET_LIVE, { optional: true });
   private cdr = inject(ChangeDetectorRef);
 
   loading = true;
@@ -166,13 +168,13 @@ export class KpiWidgetComponent implements OnInit, OnChanges, OnDestroy {
     this.key = this.configKey();
     this.load();
     if (!this.preview) {
-      this.timer = setInterval(() => this.load(), 60000);
+      this.timer = setInterval(() => { if (!this.live?.paused) this.load(); }, 60000);
       const org = Number(this.data?.['organization_id']);
       if (org) {
         this.ws.SuscribeById({ organization_id: org }, 'alerts', () => {
           clearTimeout(this.reloadTimer);
           this.reloadTimer = setTimeout(() => this.load(), 800);
-        }).then((sub: any) => { this.wsSub = sub; }).catch(() => { /* sin tiempo real: queda el refresco por minuto */ });
+        }, this.live).then((sub: any) => { this.wsSub = sub; }).catch(() => { /* sin tiempo real: queda el refresco por minuto */ });
       }
     }
   }

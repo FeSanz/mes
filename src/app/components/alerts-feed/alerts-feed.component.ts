@@ -1,7 +1,8 @@
 import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output, inject } from '@angular/core';
+import { WIDGET_LIVE } from 'src/app/widgets/widget-live';
 import { FormsModule } from '@angular/forms';
 import {
   IonCard, IonCardTitle, IonCardContent, IonButtons, IonIcon, IonToolbar, IonPopover, IonContent, IonList, IonItem, IonFab, IonFabButton, IonHeader,
@@ -62,6 +63,9 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
   @Output() duplicate = new EventEmitter<number>();
   /** Editor genérico (Fase 2): si alguien escucha, "Editar" se delega en la página. */
   @Output() edit = new EventEmitter<void>();
+
+  /** Pausa propia del widget (la pone el host). */
+  live = inject(WIDGET_LIVE, { optional: true });
 
   constructor(
     private changeDetector: ChangeDetectorRef,
@@ -136,7 +140,7 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
           this.GetAlerts();
         }
       }
-    ).then((sub) => {
+    , this.live).then((sub) => {
       this.wsSub = sub;
     }).catch(err => console.log(err));
   }

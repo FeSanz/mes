@@ -171,6 +171,11 @@ export const routes: Routes = [
     redirectTo: 'settings/user', pathMatch: 'full'
   },
   {
+    path: 'settings/usage', // consumo de datos (solo SuperAdmin; la página y el backend lo validan)
+    loadComponent: () => import('./settings/usage/usage.page').then(m => m.UsagePage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'api-docs',
     loadComponent: () => import('./settings/api-docs/api-docs.page').then(m => m.ApiDocsPage),
     canActivate: [AuthGuard],

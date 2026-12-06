@@ -64,8 +64,13 @@ export class LoginPage {
     this.busy = true;
     this.api.AuthRequestDatabase('login', this.username, this.password).then((response: any) => {//obtener resultado del intento de login
       this.busy = false;
-      if (response.errorsExistFlag) {
-        this.alerts.Info(response.message);
+      if (response?.code === 'PASSWORD_RESET_REQUIRED') {
+        // Contraseña inicial o restablecimiento pedido: no entra; el enlace ya va a su correo
+        this.mustReset = { sent: !!response.mailSent, email: response.email || '' };
+        this.password = '';
+        localStorage.removeItem('pwd');
+      } else if (!response || response.errorsExistFlag) {
+        this.alerts.Info(response?.message || 'Sin conexión con el servidor');
       } else {
         this.app.username = this.username
         localStorage.setItem("isLogged", "true")
@@ -95,7 +100,9 @@ export class LoginPage {
     if (r.data?.errorsExistFlag) { this.alerts.Info(r.data.message); return; }
     this.resetSent = true;
   }
-  SetMode(m: 'login' | 'forgot') { this.mode = m; this.resetSent = false; }
+  /** Aviso «debes restablecer tu contraseña» tras intentar entrar. */
+  mustReset: { sent: boolean; email: string } | null = null;
+  SetMode(m: 'login' | 'forgot') { this.mode = m; this.resetSent = false; this.mustReset = null; }
 
   GetCredentials() {//Retorna el usuario y contraseña
     const credentials = {

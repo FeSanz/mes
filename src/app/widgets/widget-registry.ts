@@ -461,6 +461,22 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     ],
     defaults: () => ({ min: 0, max: 100, step: 1, activeColor: '#f59e0b', confirm: 'N', operators: 'N' }),
   },
+  {
+    type: 'input', category: 'control', label: 'Entrada de valor', icon: 'create-outline', defaultColSize: 4,
+    description: 'Escribe un número y envíalo al equipo (consigna, conteo…).',
+    load: () => import('./control/control-widget.component').then(m => m.ControlWidgetComponent),
+    fields: [
+      sensorsField('Sensor destino', { multiple: false, uom: true }),
+      { kind: 'number', key: 'min', label: 'Mínimo (opcional)', tab: 'datos' },
+      { kind: 'number', key: 'max', label: 'Máximo (opcional)', tab: 'datos' },
+      { kind: 'text', key: 'placeholder', label: 'Texto de ayuda', tab: 'apariencia' },
+      { kind: 'text', key: 'buttonLabel', label: 'Texto del botón', tab: 'apariencia' },
+      { kind: 'color', key: 'activeColor', label: 'Color', tab: 'apariencia' },
+      { kind: 'toggle', key: 'confirm', label: 'Pedir confirmación', tab: 'avanzado' },
+      { kind: 'toggle', key: 'operators', label: 'Permitir a Visualizador y Andon', tab: 'avanzado' },
+    ],
+    defaults: () => ({ buttonLabel: 'Enviar', placeholder: 'Valor', activeColor: '#2563eb', confirm: 'N', operators: 'N' }),
+  },
   // ------------------------------------------------------------ Tablas
   {
     type: 'table', category: 'tablas', label: 'Tabla de sensores', icon: 'list-outline', legacy: true, defaultColSize: 6,
@@ -482,7 +498,19 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     type: 'plantmap', category: 'mapas', label: 'Mapa de planta', icon: 'map-outline', legacy: true, defaultColSize: 6,
     description: 'Estado de la planta.',
     load: () => import('../components/plant-map/plant-map.component').then(m => m.PlantMapComponent),
-    fields: [],
+    fields: [
+      { kind: 'toggle', key: 'showPlant', label: 'Planta', tab: 'datos', defaultOn: true },
+      { kind: 'toggle', key: 'showDevices', label: 'Dispositivos', tab: 'datos', defaultOn: true },
+      { kind: 'mappoints', key: 'points', label: 'Puntos propios', tab: 'datos' },
+      { kind: 'select', key: 'zoom', label: 'Zoom inicial', tab: 'apariencia', options: [
+        { value: '', label: 'Automático' }, { value: 5, label: 'País' }, { value: 9, label: 'Región' }, { value: 12, label: 'Ciudad' },
+        { value: 15, label: 'Zona' }, { value: 17, label: 'Planta' }, { value: 19, label: 'Detalle' }] },
+      { kind: 'select', key: 'mapStyle', label: 'Estilo del mapa', tab: 'apariencia', options: [
+        { value: 'streets', label: 'Calles' }, { value: 'satellite', label: 'Satélite' }, { value: 'dark', label: 'Oscuro' }] },
+      { kind: 'toggle', key: 'showLabels', label: 'Etiquetas siempre visibles', tab: 'apariencia' },
+      { kind: 'toggle', key: 'zoomButtons', label: 'Botones de zoom', tab: 'apariencia', defaultOn: true },
+    ],
+    defaults: () => ({ showPlant: 'Y', showDevices: 'Y', points: [], zoom: '', mapStyle: 'streets', showLabels: 'N', zoomButtons: 'Y' }),
   },
   {
     type: 'scada', category: 'mapas', label: 'SCADA', icon: 'git-network-outline', defaultColSize: 8,
@@ -531,7 +559,11 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'range', key: 'fontSize', label: 'Tamaño de letra', tab: 'apariencia', min: 10, max: 48 },
       { kind: 'select', key: 'align', label: 'Alineación', tab: 'apariencia', options: [...ALIGN, { value: 'justify', label: 'Justificado' }] },
       { kind: 'color', key: 'textColor', label: 'Color del texto', tab: 'apariencia' },
-      { kind: 'color', key: 'accentColor', label: 'Color de la plantilla', tab: 'apariencia', showWhen: { key: 'textStyle', in: ['notice', 'highlight', 'check', 'steps', 'board'] } },
+      { kind: 'color', key: 'accentColor', label: 'Color de la plantilla', tab: 'apariencia', showWhen: { key: 'textStyle', in: ['notice', 'highlight', 'check', 'steps'] } },
+      { kind: 'swatches', key: 'accentColor', label: 'Color de la pizarra', tab: 'apariencia', showWhen: { key: 'textStyle', in: ['board'] }, options: [
+        { value: '#264236', label: 'Verde', css: '#264236' }, { value: '#1f2937', label: 'Negra', css: '#1f2937' }, { value: '#1e3a5f', label: 'Azul', css: '#1e3a5f' },
+        { value: '#4a2c2a', label: 'Vino', css: '#4a2c2a' }, { value: '#f8fafc', label: 'Blanca', css: '#f8fafc' }, { value: '#fef3c7', label: 'Crema', css: '#fef3c7' }] },
+      { kind: 'color', key: 'accentColor', label: 'Otro color de pizarra', tab: 'apariencia', showWhen: { key: 'textStyle', in: ['board'] } },
       { kind: 'color', key: 'frameColor', label: 'Color del marco', tab: 'apariencia', showWhen: { key: 'textStyle', in: ['board'] } },
     ],
     split: true,

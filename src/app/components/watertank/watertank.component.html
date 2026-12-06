@@ -135,7 +135,7 @@
 
             <text x="160" y="340" text-anchor="middle" font-size="16" [attr.fill]="'#92949c'"
               font-family="Arial, sans-serif">
-              Última actualización: {{ lastDate | date: 'hh:mm a dd/MM/yyyy' }}
+              {{ live?.paused ? 'En pausa · último dato' : 'Última actualización' }}: {{ lastDate | date: 'hh:mm a dd/MM/yyyy' }}
             </text>
           </svg>
         </div>

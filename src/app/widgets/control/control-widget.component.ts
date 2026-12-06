@@ -10,8 +10,7 @@ import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
 import {
-  CONFIRM_TIMEOUT_MS, ControlConfig, SendState, canOperate, confirms, isOn, nextSwitchValue, percent, readControl, snap
-} from './control-logic';
+  CONFIRM_TIMEOUT_MS, ControlConfig, SendState, canOperate, confirms, isOn, nextSwitchValue, percent, readControl, snap, INPUT_LIMIT } from './control-logic';
 
 /**
  * Widgets de control: Interruptor (switch), Botón (button) y Deslizador (slider).
@@ -72,6 +71,25 @@ import {
           </div>
         </ng-container>
 
+        <!-- Entrada de valor: se escribe el número y se envía (consigna, conteo, parámetro del equipo) -->
+        <ng-container *ngIf="cfg.type === 'input'">
+          <form class="ctl-input" (submit)="$event.preventDefault(); submitInput()">
+            <div class="ctl-field">
+              <input type="number" inputmode="decimal" [step]="cfg.step || 'any'" [disabled]="busy || !allowed" [value]="typed"
+                (input)="typed = $any($event.target).value" [placeholder]="data['placeholder'] || 'Valor'"
+                [attr.aria-label]="data['name'] || 'Valor a enviar'">
+              <span *ngIf="sensor?.uom">{{ sensor.uom }}</span>
+            </div>
+            <button type="submit" class="ctl-send" [disabled]="busy || !allowed || typed === ''">
+              <ion-icon name="paper-plane-outline"></ion-icon>{{ data['buttonLabel'] || 'Enviar' }}
+            </button>
+          </form>
+          <div class="ctl-reading">
+            <ng-container *ngIf="reading !== null">Actual: <b>{{ reading | number: '1.0-3' }}</b> <span *ngIf="sensor?.uom">{{ sensor.uom }}</span></ng-container>
+            <ng-container *ngIf="hasLimits"> · {{ limitsText }}</ng-container>
+          </div>
+        </ng-container>
+
         <div class="ctl-status" [ngClass]="state" *ngIf="state !== 'idle' || !allowed">
           <ng-container [ngSwitch]="allowed ? state : 'locked'">
             <span *ngSwitchCase="'locked'"><ion-icon name="lock-closed-outline"></ion-icon> Solo lectura</span>
@@ -122,6 +140,18 @@ import {
       background: #fff; border: 3px solid var(--ctl); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
     .ctl-slider input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--ctl); }
     .ctl-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--ion-color-medium); margin-top: 4px; }
+
+    /* Entrada de valor */
+    .ctl-input { display: flex; align-items: stretch; gap: 8px; width: min(100%, 340px); }
+    .ctl-field { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 10px;
+      border: 1.5px solid color-mix(in srgb, currentColor 22%, transparent); background: color-mix(in srgb, currentColor 5%, transparent); }
+    .ctl-field:focus-within { border-color: var(--ctl); }
+    .ctl-field input { flex: 1 1 0; min-width: 0; height: 42px; border: 0; outline: 0; background: transparent; color: inherit;
+      font: inherit; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .ctl-field input:focus-visible { outline: 0; }
+    .ctl-field span { font-size: 13px; color: var(--ion-color-medium); }
+    .ctl-send { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 0; border-radius: 10px; cursor: pointer;
+      background: var(--ctl); color: #fff; font: inherit; font-weight: 700; font-size: 14px; }
 
     button:disabled, input:disabled { cursor: not-allowed; opacity: .55; }
     .ctl.locked button:disabled, .ctl.locked input:disabled { opacity: .7; }
@@ -205,6 +235,20 @@ export class ControlWidgetComponent implements OnInit {
       if (this.state === 'waiting' && this.sent !== null && confirms(this.reading, this.sent)) this.finish('confirmed');
       this.cdr.markForCheck();
     });
+  }
+
+  /** Entrada de valor: lo que el operador lleva escrito. */
+  typed = '';
+  get hasLimits(): boolean { return this.cfg.min > -INPUT_LIMIT || this.cfg.max < INPUT_LIMIT; }
+  get limitsText(): string {
+    const lo = this.cfg.min > -INPUT_LIMIT, hi = this.cfg.max < INPUT_LIMIT;
+    return lo && hi ? `de ${this.cfg.min} a ${this.cfg.max}` : lo ? `mínimo ${this.cfg.min}` : `máximo ${this.cfg.max}`;
+  }
+  async submitInput() {
+    const v = Number(String(this.typed).replace(',', '.'));
+    if (this.typed === '' || !Number.isFinite(v)) { this.message = 'Escribe un número'; this.finish('error'); return; }
+    if (v < this.cfg.min || v > this.cfg.max) { this.message = 'Fuera de rango: ' + this.limitsText; this.finish('error'); return; }
+    if (await this.send(v)) { this.typed = ''; this.cdr.markForCheck(); }
   }
 
   toggle() { this.send(nextSwitchValue(this.reading, this.cfg)); }

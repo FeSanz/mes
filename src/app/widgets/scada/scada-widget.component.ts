@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnChanges, OnInit, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnChanges, OnInit, Output, inject, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonIcon, IonModal } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -47,7 +47,7 @@ import { WidgetTip, WidgetTipDirective } from '../widget-tip.directive';
 
     <ion-modal [isOpen]="full" (didDismiss)="closeFull()" class="scada-full-modal">
       <ng-template>
-        <div class="sc-full">
+        <div class="sc-full" [ngStyle]="fullStyle">
           <div class="sc-full-bar">
             <strong>{{ data['name'] || 'Diagrama' }}</strong>
             <button type="button" (click)="closeFull()" aria-label="Cerrar" title="Cerrar"><ion-icon name="close-outline"></ion-icon></button>
@@ -76,10 +76,10 @@ import { WidgetTip, WidgetTipDirective } from '../widget-tip.directive';
     @media (hover: none) { .sc-expand { opacity: .8; } }
     .sc-full { display: flex; flex-direction: column; height: 100%; background: var(--ion-background-color, #fff); color: var(--ion-text-color, #111); }
     .sc-full-bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 10px 18px;
-      border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .08); }
+      border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .sc-full-bar strong { font-size: 15px; }
     .sc-full-bar button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0;
-      border-radius: 10px; background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .07); color: inherit; font-size: 20px; cursor: pointer; }
+      border-radius: 10px; background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font-size: 20px; cursor: pointer; }
     .sc-full-body { flex: 1; min-height: 0; display: flex; padding: 18px; }
   `],
 })
@@ -184,7 +184,24 @@ export class ScadaWidgetComponent implements OnInit, OnChanges {
   openFull(e: Event) {
     e.stopPropagation();
     if ((e.target as HTMLElement | null)?.closest?.('.dg-edit')) return;
+    this.fullStyle = this.widgetLook();
     this.full = true;
+  }
+  /** Estilo de la vista ampliada: el mismo fondo y color de texto que el widget tiene en el tablero (el modal vive fuera de él). */
+  fullStyle: Record<string, string> = {};
+  private host = inject(ElementRef<HTMLElement>);
+  private widgetLook(): Record<string, string> {
+    const card = this.host.nativeElement.querySelector('ion-card') as HTMLElement | null;
+    if (!card) return {};
+    const cs = getComputedStyle(card);
+    const page = card.closest('ion-content') as HTMLElement | null;
+    const dash = (page ? getComputedStyle(page).getPropertyValue('--background').trim() : '') || 'var(--ion-background-color, #fff)';
+    const layers: string[] = [];
+    if (cs.backgroundImage && cs.backgroundImage !== 'none') layers.push(cs.backgroundImage);
+    if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent') layers.push(`linear-gradient(${cs.backgroundColor}, ${cs.backgroundColor})`);
+    // El fondo del tablero va debajo: las tarjetas translúcidas se ven igual que en la cuadrícula
+    layers.push(/gradient\(|url\(/.test(dash) ? dash : `linear-gradient(${dash}, ${dash})`);
+    return { background: layers.join(', '), color: cs.color };
   }
   closeFull() {
     if (!this.full) return;

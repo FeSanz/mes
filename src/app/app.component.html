@@ -283,6 +283,13 @@
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">
+                        <ion-item [routerLink]="['/settings/usage']" routerLinkActive="selected" detail="false"
+                          *ngIf="permissions.isSuperAdmin()" button lines="none" class="submenu-item">
+                          <ion-icon slot="start" name="server-outline"></ion-icon>
+                          <ion-label>Consumo de datos</ion-label>
+                        </ion-item>
+                      </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false">
                         <ion-item [routerLink]="['/grid-data']" routerLinkActive="selected" detail="false"
                           *ngIf="permissions.isSuperAdmin()" button lines="none" class="submenu-item">
                           <ion-icon slot="start" name="build-outline"></ion-icon>

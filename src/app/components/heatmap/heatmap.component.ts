@@ -1,6 +1,6 @@
 import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, ViewChild, Input, OnChanges, SimpleChanges, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, inject, DestroyRef } from '@angular/core';
+import { Component, OnInit, ViewChild, Input, OnChanges, SimpleChanges, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, inject, DestroyRef, ElementRef } from '@angular/core';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonText, IonCard, IonCardTitle, IonCardContent, IonButtons, IonButton, IonIcon, IonPopover, IonList, IonItem, IonFab, IonFabButton, IonItemOption, IonItemOptions, IonItemSliding,
   IonSelect, IonSelectOption, IonModal, IonInput, IonDatetime, IonDatetimeButton, IonToggle, IonRange
@@ -80,6 +80,13 @@ export class HeatmapComponent implements OnInit {
       chart: {
         height: 350,
         type: "heatmap",
+        events: {
+          // Clic en una celda: su globo queda fijo; otro clic lo quita (igual que el mapa de calor nuevo)
+          click: (e: any, _ctx: any, cfg: any) => this.togglePin(cfg),
+          mounted: () => this.placePinsSoon(),
+          updated: () => this.placePinsSoon(),
+          animationEnd: () => this.placePinsSoon(),
+        },
         toolbar: {
           show: true,
           tools: {
@@ -132,6 +139,56 @@ export class HeatmapComponent implements OnInit {
     };
 
   }
+  // ---------------------------------------------------------------- Globos fijos por celda (2026-12-05)
+  private hmHost = inject(ElementRef<HTMLElement>);
+  private pins = new Map<string, { si: number; di: number; el: HTMLElement }>();
+  private pinRaf = 0;
+  private pinRo: ResizeObserver | null = null;
+  private pinCleanup = inject(DestroyRef).onDestroy(() => { this.pinRo?.disconnect(); cancelAnimationFrame(this.pinRaf); });
+
+  private togglePin(cfg: any) {
+    const si = Number(cfg?.seriesIndex), di = Number(cfg?.dataPointIndex);
+    if (!(si >= 0) || !(di >= 0) || this.widgetData?.noSelect === 'Y') return;
+    const key = si + '|' + di;
+    const had = this.pins.get(key);
+    if (had) { had.el.remove(); this.pins.delete(key); this.placePins(); return; }
+    const serie = cfg?.config?.series?.[si] ?? (this.chartOptions.series as any)?.[si];
+    const p = serie?.data?.[di];
+    const x = p && typeof p === 'object' ? p.x : (this.chartOptions as any).xaxis?.categories?.[di];
+    const y = p && typeof p === 'object' ? p.y : p;
+    const el = document.createElement('span');
+    el.className = 'hm-pin';
+    const small = document.createElement('small');
+    small.textContent = [serie?.name, x].filter(v => v !== undefined && v !== null && v !== '').join(' · ');
+    const b = document.createElement('b');
+    b.textContent = y === null || y === undefined ? 'sin datos' : String(Math.round(Number(y) * 100) / 100);
+    el.append(small, b);
+    this.pins.set(key, { si, di, el });
+    this.placePins();
+  }
+  private placePinsSoon() { cancelAnimationFrame(this.pinRaf); this.pinRaf = requestAnimationFrame(() => this.placePins()); }
+  /** Coloca cada globo sobre su celda (la gráfica se vuelve a dibujar al cambiar de tamaño o de datos). */
+  private placePins() {
+    const box = this.hmHost.nativeElement.querySelector('ion-card-content') as HTMLElement | null;
+    if (!box) return;
+    if (!this.pinRo && typeof ResizeObserver !== 'undefined') { this.pinRo = new ResizeObserver(() => this.placePinsSoon()); this.pinRo.observe(box); }
+    box.querySelectorAll('.apexcharts-heatmap-rect.hm-sel').forEach(r => r.classList.remove('hm-sel'));
+    if (!this.pins.size) return;
+    box.style.position = 'relative';
+    const br = box.getBoundingClientRect();
+    this.pins.forEach(pin => {
+      const rect = box.querySelector(`.apexcharts-heatmap-rect[i="${pin.si}"][j="${pin.di}"]`) as SVGGraphicsElement | null;
+      if (!rect) { pin.el.remove(); return; }
+      rect.classList.add('hm-sel');
+      const r = rect.getBoundingClientRect();
+      if (pin.el.parentElement !== box) box.appendChild(pin.el);
+      const below = r.top - br.top < 46;
+      pin.el.classList.toggle('below', below);
+      pin.el.style.left = Math.max(40, Math.min(br.width - 40, r.left - br.left + r.width / 2)) + 'px';
+      pin.el.style.top = (below ? r.bottom - br.top + 6 : r.top - br.top - 6) + 'px';
+    });
+  }
+
   ngOnInit() {
     if (this.fillHeight && this.chartOptions?.chart) (this.chartOptions.chart as any).height = '100%';
     this.initializeConfig();

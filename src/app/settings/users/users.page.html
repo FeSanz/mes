@@ -105,6 +105,7 @@
                 <div class="um-user-txt">
                   <b>{{ u.name }}</b>
                   <span>{{ u.email }}</span>
+                  <small class="um-must" *ngIf="u.must_reset" title="Al entrar le llega el enlace a su correo">Debe crear su contraseña</small>
                 </div>
               </div>
             </td>
@@ -302,13 +303,27 @@
               [disabled]="isSelf || (!isSuperAdmin && form.role === 'SuperAdmin')">
               <ion-select-option *ngFor="let r of assignable" [value]="r.value">{{ r.label }}</ion-select-option>
             </ion-select>
-            <ion-input [label]="isNewUser ? 'Contraseña' : 'Nueva contraseña'" labelPlacement="stacked" fill="outline"
-              type="password" [(ngModel)]="form.newPassword" [placeholder]="isNewUser ? 'Vacía = invitación por correo' : 'Vacío = no cambia'"
+            <ion-input *ngIf="isSelf" label="Nueva contraseña" labelPlacement="stacked" fill="outline"
+              type="password" [(ngModel)]="form.newPassword" placeholder="Vacío = no cambia"
               [class.ion-invalid]="!!err('password')" [class.ion-touched]="!!err('password')" [errorText]="err('password')">
               <ion-input-password-toggle slot="end"></ion-input-password-toggle>
             </ion-input>
           </div>
-          <button type="button" class="um-link" *ngIf="!isNewUser && !isSelf" (click)="sendPasswordLink()">Enviarle un enlace para cambiarla</button>
+          <!-- A otro usuario nadie le pone contraseña: la elige él con el enlace que llega a su correo -->
+          <div class="um-pass" *ngIf="!isSelf">
+            <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+            <div class="um-pass-txt">
+              <b>{{ isNewUser ? 'Contraseña inicial' : (form.must_reset ? 'Debe crear su contraseña' : 'Contraseña') }}</b>
+              <span *ngIf="isNewUser || form.must_reset">Al entrar le llega un enlace a su correo para crearla.</span>
+              <span *ngIf="!isNewUser && !form.must_reset">Solo él la conoce.</span>
+              <span class="um-pass-def" *ngIf="isSuperAdmin && defaultPassword && (isNewUser || form.must_reset)">Inicial:
+                <code>{{ showDefault ? defaultPassword : '••••••••' }}</code>
+                <button type="button" (click)="showDefault = !showDefault" [attr.aria-label]="showDefault ? 'Ocultar' : 'Ver'">
+                  <ion-icon [name]="showDefault ? 'eye-off-outline' : 'eye-outline'"></ion-icon></button>
+              </span>
+            </div>
+            <ion-button *ngIf="!isNewUser" fill="outline" size="small" (click)="sendPasswordLink()">Restablecer contraseña</ion-button>
+          </div>
           <p class="um-hint">{{ isSelf ? 'Es tu usuario: tu rol y estado no se cambian aquí.' : roleOf(form.role).hint }}</p>
           <div class="um-switch">
             <span>Usuario activo</span>
