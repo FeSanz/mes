@@ -42,7 +42,7 @@ export function zoomAt(view: { s: number; tx: number; ty: number }, ns: number, 
         <img [src]="src" [alt]="alt" draggable="false"
           [style.transform]="'translate(' + view.tx + 'px,' + view.ty + 'px) scale(' + view.s + ')'">
       </div>
-      <div class="iv-hint" *ngIf="view.s === 1">Rueda o doble clic para acercar · arrastra para mover</div>
+      <div class="iv-hint" *ngIf="view.s === 1"><span class="iv-mouse">Rueda o doble clic para acercar · arrastra para mover</span><span class="iv-touch">Pellizca o toca dos veces para acercar</span></div>
     </div>
   `,
   styles: [`
@@ -65,7 +65,9 @@ export function zoomAt(view: { s: number; tx: number; ty: number }, ns: number, 
       transition: transform .12s ease-out; pointer-events: none; }
     .iv-stage.dragging img { transition: none; }
     .iv-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px;
-      background: rgba(0, 0, 0, .55); font-size: 12px; pointer-events: none; }
+      background: rgba(0, 0, 0, .55); font-size: 12px; pointer-events: none; white-space: nowrap; }
+    .iv-touch { display: none; }
+    @media (hover: none) { .iv-mouse { display: none; } .iv-touch { display: inline; } }
   `],
 })
 export class ImageViewerComponent {
@@ -110,7 +112,7 @@ export class ImageViewerComponent {
     this.set(this.view.s > 1 ? { s: 1, tx: 0, ty: 0 } : zoomAt(this.view, 2.5, p.x, p.y));
   }
   onDown(e: PointerEvent) {
-    this.stage.nativeElement.setPointerCapture(e.pointerId);
+    try { this.stage.nativeElement.setPointerCapture(e.pointerId); } catch { }
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pointers.size === 2) this.pinchDist = this.dist();
     this.last = { x: e.clientX, y: e.clientY };

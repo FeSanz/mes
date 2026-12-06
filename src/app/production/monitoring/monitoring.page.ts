@@ -600,6 +600,9 @@ export class MonitoringPage {
 
   // ------------------------------------------------------------ barra oculta + encabezados fijos (2026-12-04)
   /** Sin la barra del tablero, los banners, imágenes y separadores se quedan arriba al desplazarse. */
+  /** Celular: la barra se parte en dos filas (nombre arriba, acciones abajo). */
+  narrow = window.innerWidth <= 576;
+  @HostListener('window:resize') onNarrowResize() { this.narrow = window.innerWidth <= 576; }
   toolbarHidden = localStorage.getItem('dashToolbarHidden') === 'Y';
   /** Encabezado fijo: el banner/imagen/separador y los widgets de su misma fila (mismo arriba y abajo). */
   sticky: { items: { widget: any; left: number; width: number }[]; height: number } | null = null;

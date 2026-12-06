@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-06 — Ajustes para celular
+
+- **Tablero**: en celular la barra va en dos filas (menú, nombre y tema arriba; acciones abajo), así se ven el nombre y el botón de tema.
+- **Tablero vacío**: tarjeta compacta y arriba; ya no hay desplazamiento.
+- **Zoom con dos dedos**: nueva directiva `appPinchZoom` (pellizco, rueda, doble toque, arrastre) en el SCADA ampliado; el visor de imagen ya lo tenía y ahora lo indica en pantallas táctiles.
+- **Editar tablero** (menú): el encabezado ya no se aplasta en celular; la organización baja al contenido y cerrar es un icono.
+- **Menú**: cada opción navega con `routerDirection="root"` (no apila páginas), por el reporte de menú marcando otra página; no se pudo reproducir.
+- **Usuarios**: en celular una sola columna (rol bajo el nombre) y hoja de opciones al mantener presionado o con ⋮: editar, activar/desactivar, restablecer contraseña y eliminar.
+
 ## 2026-12-05 — Icono de la app Android
 
 - El icono de la app (lanzador, redondo y adaptable) usa ahora la pirámide del icono web (`assets/icon/isa_95.png`) sobre fondo blanco.
