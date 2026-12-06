@@ -324,6 +324,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
         options: Object.entries(HEAT_PALETTES).map(([value, p]) => ({ value, label: p.label, css: paletteGradient(value) })) },
       { kind: 'rules', key: 'rules', label: 'Reglas de color', tab: 'datos', showWhen: { key: 'colorMode', in: ['rules'] } },
       { kind: 'toggle', key: 'showValues', label: 'Mostrar valor en cada celda', tab: 'apariencia' },
+      { kind: 'toggle', key: 'noSelect', label: 'Desactivar selección de celdas', tab: 'apariencia' },
       { kind: 'range', key: 'cellRadius', label: 'Redondeo de celda', tab: 'apariencia', min: 0, max: 12 },
       { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'avanzado', min: 0, max: 4 },
       { kind: 'number', key: 'scaleMin', label: 'Escala mínima (opcional)', tab: 'avanzado', showWhen: { key: 'colorMode', in: ['scale', '', null, undefined] } },

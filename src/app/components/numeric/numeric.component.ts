@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnInit, Output, inject, DestroyRef } from '@angular/core';
@@ -112,6 +113,9 @@ export class NumericComponent implements OnInit {
       });
     });
   }
+
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
 
   deleteChart() {
     this.remove.emit(this.widgetData.id);

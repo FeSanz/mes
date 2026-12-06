@@ -2,6 +2,22 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Gráfica: la barra de zoom ya no se corta
+
+- `charts.component.scss`: en la cuadrícula, `apx-chart` reserva 10 px arriba para la barra de zoom/desplazar/menú (va con `toolbar.offsetY: -10` y el recorte del widget le cortaba la mitad superior). Probado en 1600×900 y 375×812, tema oscuro.
+
+## 2026-12-05 — PNG por widget, globos fijos en el mapa de calor y API de ingesta con ESP32
+
+- **Descargar PNG en todos los widgets**: nueva opción en el menú ⋮ de cada widget (los del marco común `WidgetShellComponent` y los 12 heredados). El widget solo avisa (`widgets/widget-png.ts`, evento `widget:png`); `MonitoringPage` hace la captura con la misma rutina de «Descargar un widget». En la vista compartida el menú ⋮ no existe: ahí sigue mandando el permiso «widget» del enlace.
+- **Mapa de calor**: cada celda elegida lleva un **globo fijo** (día · hora y valor) que se quita al deseleccionarla; con más de 8 celdas el globo queda solo con el valor. Ajuste nuevo en Apariencia: **«Desactivar selección de celdas»** (`noSelect`); con él, el clic solo enseña el globo unos segundos.
+- **API para equipos** (`settings/api-docs`): **ESP32 es el ejemplo por defecto** (primera pestaña y primero en la guía .md). Documenta el lote compacto `values`, `ts`, token por cabecera `X-Device-Token`, la respuesta única (`accepted`, `rejected`, `server_time`, `items[].code`) y los códigos 422 / por lectura. Requiere el backend del mismo día.
+- Probado en 1600×900, 2560×1440 y 375×812 (navegador de pruebas): 4 globos → 3 al quitar una; PNG descargado desde el menú de un widget nuevo y desde uno heredado.
+
+## 2026-12-05 — Compartir: lista de enlaces (hasta 5 por tablero)
+
+- Pestaña *Compartir*: cada enlace en su tarjeta con nombre editable (para quién es), interruptor Activo/Pausado, copiar, eliminar y sus permisos como botones que se encienden. «Nuevo enlace» hasta llegar a 5 («3 de 5»).
+- `monitoring.page.ts`: `shares`, `loadShares/addShare/patchShare/renameShare/toggleShareOption/removeShare`; `ShareLink` en `models/share-link.ts`. Rutas `dashboardsGroup/:id/shares[/:token]`.
+
 ## 2026-12-05 — Tablero en `/dashboard/:id`, enlace compartido de solo lectura, tiempo real que se repone, realce y tema
 
 - **Ruta**: el tablero ahora es `dashboard/:groupId`; `monitoring/:groupId` redirige (favoritos y enlaces de TV siguen sirviendo). Menú, alta de tableros y modo TV usan la nueva.

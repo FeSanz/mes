@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { Component, OnInit, OnDestroy, Input, OnChanges, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA, LOCALE_ID, Output, EventEmitter, ChangeDetectorRef, inject, DestroyRef } from '@angular/core';
 import { BehaviorSubject, Observable, interval, Subscription } from 'rxjs';
 import { trigger, state, style, transition, animate } from '@angular/animations';
@@ -194,6 +195,9 @@ export class WaterTankComponent implements OnInit {
     this.waterLevelSubject.next(roundedLevel);
   }
   
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
+
   deleteChart() {
     this.remove.emit(this.widgetData.id);
   }

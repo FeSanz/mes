@@ -656,7 +656,7 @@
             <ion-segment-button value="board"><ion-label>Tablero</ion-label></ion-segment-button>
             <ion-segment-button value="org"><ion-label>Organización</ion-label></ion-segment-button>
             <ion-segment-button value="bulk"><ion-label>Colores masivos</ion-label></ion-segment-button>
-            <ion-segment-button value="share" (click)="loadShare()"><ion-label>Compartir</ion-label></ion-segment-button>
+            <ion-segment-button value="share" (click)="loadShares()"><ion-label>Compartir</ion-label></ion-segment-button>
           </ion-segment>
         </ion-toolbar>
       </ion-header>
@@ -760,31 +760,34 @@
         </div>
 
         <!-- Colores masivos (antes: modal "general"): cambia color/borde de todos los widgets -->
-        <!-- Compartir: enlace de solo lectura para quien no tiene cuenta -->
+        <!-- Compartir: enlaces de solo lectura para quien no tiene cuenta (hasta 5, cada uno con sus permisos) -->
         <div *ngIf="settingsTab === 'share'" class="settings-pane share-pane">
-          <p class="org-warning" *ngIf="share.loaded && !share.available">Aún no disponible en el servidor</p>
-          <div class="share-card">
-          <label class="share-row share-main">
-            <span><b>Enlace de solo lectura</b><small>Cualquiera con el enlace ve el tablero, sin cuenta y sin poder cambiar nada.</small></span>
-            <ion-toggle [checked]="share.enabled" [disabled]="!canEditLayout || !share.loaded || !share.available || share.saving"
-              (ionChange)="saveShare({ enabled: $event.detail.checked })" aria-label="Compartir por enlace"></ion-toggle>
-          </label>
-          <div class="share-link" *ngIf="share.token && share.enabled">
-            <input type="text" readonly [value]="shareLink" aria-label="Enlace del tablero" (focus)="$any($event.target).select()">
-            <ion-button fill="solid" color="primary" shape="round" (click)="copyShareLink()"><ion-icon name="copy-outline" slot="start"></ion-icon>Copiar</ion-button>
-            <ion-button fill="outline" shape="round" [disabled]="!canEditLayout || share.saving" (click)="saveShare({ regenerate: true })" title="El enlace actual deja de funcionar">
-              <ion-icon name="refresh-outline" slot="start"></ion-icon>Nuevo</ion-button>
+          <p class="org-warning" *ngIf="shares.loaded && !shares.available">Aún no disponible en el servidor</p>
+          <div class="share-top">
+            <span><b>Enlaces de solo lectura</b><small>Sin cuenta y sin poder cambiar nada. {{ shares.items.length }} de {{ shares.max }}.</small></span>
+            <ion-button fill="solid" color="primary" shape="round" class="add-widget-btn"
+              [disabled]="!canEditLayout || !shares.loaded || !shares.available || shares.busy || shares.items.length >= shares.max" (click)="addShare()">
+              <ion-icon name="add" slot="start"></ion-icon>Nuevo enlace</ion-button>
           </div>
-          </div>
-          <div class="share-card">
-          <h3>Quien lo abre puede</h3>
-          <div class="share-opts">
-            <label class="share-row" *ngFor="let o of shareLabels">
-              <span>{{ o.label }}</span>
-              <ion-toggle [checked]="share.options[o.key]" [disabled]="!canEditLayout || !share.available || share.saving"
-                (ionChange)="setShareOption(o.key, $event.detail.checked)" [attr.aria-label]="o.label"></ion-toggle>
-            </label>
-          </div>
+          <p class="share-empty" *ngIf="shares.loaded && shares.available && !shares.items.length">Este tablero no está compartido.</p>
+          <div class="share-card" *ngFor="let sh of shares.items; trackBy: trackShare" [class.off]="!sh.enabled">
+            <div class="share-head">
+              <input type="text" class="share-name" [value]="sh.name" maxlength="60" placeholder="Nombre (para quién es)" [disabled]="!canEditLayout"
+                aria-label="Nombre del enlace" (change)="renameShare(sh, $any($event.target).value)">
+              <span class="share-state">{{ sh.enabled ? 'Activo' : 'Pausado' }}</span>
+              <ion-toggle [checked]="sh.enabled" [disabled]="!canEditLayout" (ionChange)="patchShare(sh, { enabled: $event.detail.checked })"
+                [attr.aria-label]="'Activar ' + (sh.name || 'enlace')"></ion-toggle>
+              <button type="button" class="share-del" *ngIf="canEditLayout" (click)="removeShare(sh)" title="Eliminar enlace" aria-label="Eliminar enlace">
+                <ion-icon name="trash-outline"></ion-icon></button>
+            </div>
+            <div class="share-link">
+              <input type="text" readonly [value]="linkOf(sh)" aria-label="Enlace del tablero" (focus)="$any($event.target).select()">
+              <ion-button fill="outline" shape="round" (click)="copyShareLink(sh)"><ion-icon name="copy-outline" slot="start"></ion-icon>Copiar</ion-button>
+            </div>
+            <div class="share-chips" role="group" aria-label="Quien lo abre puede">
+              <button type="button" *ngFor="let o of shareLabels" [class.on]="sh.options[o.key]" [attr.aria-pressed]="sh.options[o.key]"
+                [disabled]="!canEditLayout" (click)="toggleShareOption(sh, o.key)">{{ o.label }}</button>
+            </div>
           </div>
         </div>
 

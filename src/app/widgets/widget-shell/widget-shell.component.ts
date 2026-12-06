@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, Output, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Input, Output, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   IonCard, IonCardContent, IonToolbar, IonButtons, IonButton, IonIcon, IonCardTitle, IonPopover, IonContent,
@@ -6,7 +6,8 @@ import {
 } from '@ionic/angular/standalone';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { addIcons } from 'ionicons';
-import { moveOutline, ellipsisVertical, pencilOutline, duplicateOutline, trashOutline, cloudOfflineOutline } from 'ionicons/icons';
+import { moveOutline, ellipsisVertical, pencilOutline, duplicateOutline, trashOutline, cloudOfflineOutline, imageOutline } from 'ionicons/icons';
+import { requestWidgetPng } from '../widget-png';
 
 /** Texto blanco o negro según el fondo (misma regla que los widgets heredados). */
 export function contrastText(color: string | undefined): string {
@@ -68,6 +69,8 @@ let shellSeq = 0;
               <ion-icon slot="start" name="pencil-outline" color="success"></ion-icon></ion-item>
             <ion-item [button]="true" [detail]="false" (click)="duplicate.emit()">Duplicar
               <ion-icon slot="start" name="duplicate-outline" color="secondary"></ion-icon></ion-item>
+            <ion-item [button]="true" [detail]="false" (click)="png()">Descargar PNG
+              <ion-icon slot="start" name="image-outline" color="medium"></ion-icon></ion-item>
             <ion-item [button]="true" [detail]="false" (click)="remove.emit()">Eliminar
               <ion-icon slot="start" name="trash-outline" color="danger"></ion-icon></ion-item>
           </ion-list>
@@ -127,8 +130,12 @@ export class WidgetShellComponent {
   readonly menuId = 'widget-shell-menu-' + (++shellSeq);
 
   constructor() {
-    addIcons({ moveOutline, ellipsisVertical, pencilOutline, duplicateOutline, trashOutline, cloudOfflineOutline });
+    addIcons({ moveOutline, ellipsisVertical, pencilOutline, duplicateOutline, trashOutline, cloudOfflineOutline, imageOutline });
   }
 
   get textColor(): string { return contrastText(this.color); }
+
+  private host = inject(ElementRef<HTMLElement>);
+  /** Imagen PNG de este widget (la captura la hace el tablero). */
+  png() { requestWidgetPng({ el: this.host.nativeElement }); }
 }

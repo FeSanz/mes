@@ -34,9 +34,9 @@ export class ApiDocsPage {
   machines: any[] = [];
   machineId: string = '';
   showToken = false;
-  lang: Lang = 'curl';
+  lang: Lang = 'esp32';
   copied: string | null = null;
-  readonly langs: { v: Lang; l: string }[] = [{ v: 'curl', l: 'cURL' }, { v: 'js', l: 'JavaScript' }, { v: 'python', l: 'Python' }, { v: 'esp32', l: 'ESP32' }];
+  readonly langs: { v: Lang; l: string }[] = [{ v: 'esp32', l: 'ESP32' }, { v: 'curl', l: 'cURL' }, { v: 'js', l: 'JavaScript' }, { v: 'python', l: 'Python' }];
   readonly sections = [
     { id: 'auth', l: 'Autorización', icon: 'key-outline' }, { id: 'http', l: 'Enviar por HTTP', icon: 'globe-outline' },
     { id: 'mqtt', l: 'Enviar por MQTT', icon: 'radio-outline' }, { id: 'cmd', l: 'Recibir comandos', icon: 'git-pull-request-outline' },
@@ -44,8 +44,9 @@ export class ApiDocsPage {
   ];
   /** k = color de la etiqueta: warn (4xx), bad (5xx / MQTT rechazado). */
   readonly errors = [
-    { c: '400', k: 'warn', t: 'Faltan campos o el valor no es válido' },
+    { c: '400', k: 'warn', t: 'Cuerpo incompleto, valor o fecha no válidos, o más de 200 lecturas' },
     { c: '404', k: 'warn', t: 'Token o variable no existe' },
+    { c: '422', k: 'warn', t: 'Lote sin ninguna lectura válida' },
     { c: '429', k: 'warn', t: 'Demasiado seguido (comandos)' },
     { c: '500', k: 'bad', t: 'Error del servidor' },
     { c: 'MQTT CONNACK 4/5', k: 'bad', t: 'Token inválido' },
@@ -101,22 +102,41 @@ export class ApiDocsPage {
   private bodyN(t: string) {
     return `{\n  "token": "${t}",\n  "items": [\n    { "sensor_var": "${this.var1}", "value": 21.5 },\n    { "sensor_var": "${this.var2}", "value": 3.2 }\n  ]\n}`;
   }
+  private bodyV(t: string) {
+    const pairs = this.var2 === this.var1 ? `"${this.var1}": 21.5` : `"${this.var1}": 21.5, "${this.var2}": 3.2`;
+    return `{\n  "token": "${t}",\n  "values": { ${pairs} }\n}`;
+  }
+  /** Plantilla de respuesta: la misma en /sensorData y /sensorsData. */
+  get response() {
+    return `{\n  "errorsExistFlag": false,\n  "message": "OK",\n  "accepted": 1,\n  "rejected": 0,\n  "server_time": "2026-12-05T18:00:00.000Z",\n  "items": [\n    { "sensor_var": "${this.var1}", "status": "OK", "code": "ok", "value": 21.5, "time": "2026-12-05T18:00:00.000Z" }\n  ]\n}`;
+  }
+  /** Resultado por lectura (`items[].code`). */
+  readonly codes = [
+    { c: 'ok', k: 'ok', t: 'Guardada' },
+    { c: 'created', k: 'ok', t: 'Guardada; el sensor se creó (solo en lote)' },
+    { c: 'invalid_value', k: 'warn', t: 'El valor no es número' },
+    { c: 'invalid_ts', k: 'warn', t: 'Fecha con mal formato o fuera de rango' },
+    { c: 'invalid_var', k: 'warn', t: 'Nombre de variable no válido' },
+    { c: 'sensor_not_found', k: 'warn', t: 'La variable no existe' },
+    { c: 'error', k: 'bad', t: 'No se pudo guardar' },
+  ];
+  get bodyVShown() { return this.bodyV(this.shownToken); }
   get body1Shown() { return this.body1(this.shownToken); }
   get bodyNShown() { return this.bodyN(this.shownToken); }
-  get mqttPayload() { return `{ "value": 21.5, "comment": "opcional" }`; }
-  get mqttBatch() { return `{ "items": [{ "sensor_var": "${this.var1}", "value": 21.5 }, { "sensor_var": "${this.var2}", "value": 3.2 }] }`; }
+  get mqttPayload() { return `{ "value": 21.5 }`; }
+  get mqttBatch() { return this.var2 === this.var1 ? `{ "values": { "${this.var1}": 21.5 } }` : `{ "values": { "${this.var1}": 21.5, "${this.var2}": 3.2 } }`; }
   get cmdPayload() { return `{ "value": 1, "command_id": 12, "sensor_id": 7, "machine_id": ${this.machineIdNum}, "ts": "2026-12-04T18:00:00.000Z" }`; }
 
   /** Ejemplo completo en el lenguaje elegido (`t` = token a mostrar). */
   example(kind: 'http' | 'mqtt', t: string): string {
     const url = `${this.apiBase}/sensorData`;
-    const v = this.var1, mid = this.machineIdNum;
+    const v = this.var1, mid = this.machineIdNum, v2 = this.var2 === this.var1 ? this.var1 + '_2' : this.var2;
     if (kind === 'http') {
       switch (this.lang) {
         case 'curl': return `curl -X POST "${url}" \\\n  -H "Content-Type: application/json" \\\n  -d '{"token":"${t}","sensor_var":"${v}","value":21.5}'`;
         case 'js': return `await fetch("${url}", {\n  method: "POST",\n  headers: { "Content-Type": "application/json" },\n  body: JSON.stringify({ token: "${t}", sensor_var: "${v}", value: 21.5 }),\n});`;
         case 'python': return `import requests\n\nr = requests.post("${url}", json={\n    "token": "${t}", "sensor_var": "${v}", "value": 21.5,\n})\nprint(r.status_code, r.json())`;
-        case 'esp32': return `#include <WiFi.h>\n#include <HTTPClient.h>\n\nvoid enviar(float valor) {\n  HTTPClient http;\n  http.begin("${url}");\n  http.addHeader("Content-Type", "application/json");\n  String body = String("{\\"token\\":\\"${t}\\",\\"sensor_var\\":\\"${v}\\",\\"value\\":") + valor + "}";\n  int code = http.POST(body);   // 201 = guardado\n  http.end();\n}`;
+        case 'esp32': return `#include <WiFi.h>\n#include <HTTPClient.h>\n\nconst char* URL   = "${this.apiBase}/sensorsData";\nconst char* TOKEN = "${t}";\n\n// Manda las lecturas en un solo envío. true = guardadas.\nbool enviar(float a, float b) {\n  if (WiFi.status() != WL_CONNECTED) return false;\n  HTTPClient http;\n  http.begin(URL);\n  http.setTimeout(8000);\n  http.addHeader("Content-Type", "application/json");\n  http.addHeader("X-Device-Token", TOKEN);\n  String body = String("{\\"values\\":{\\"${v}\\":") + a + ",\\"${v2}\\":" + b + "}}";\n  int code = http.POST(body);   // 200 = guardado · 422 = nada válido · 404 = token\n  http.end();\n  return code == 200;\n}\n\nvoid loop() {\n  enviar(21.5, 3.2);\n  delay(5000);\n}`;
       }
     }
     switch (this.lang) {
@@ -141,7 +161,7 @@ export class ApiDocsPage {
   }
   /** Copiar siempre lleva el token real (si hay máquina elegida). */
   copyExample(kind: 'http' | 'mqtt') { this.copy(kind, this.example(kind, this.token)); }
-  copyBody(which: '1' | 'n') { this.copy('b' + which, which === '1' ? this.body1(this.token) : this.bodyN(this.token)); }
+  copyBody(which: '1' | 'n' | 'v') { this.copy('b' + which, which === '1' ? this.body1(this.token) : which === 'n' ? this.bodyN(this.token) : this.bodyV(this.token)); }
 
   // ------------------------------------------------------------ guía en Markdown (para un agente de IA)
   aiWithToken = false;
@@ -171,23 +191,32 @@ export class ApiDocsPage {
       'En `/sensorsData` y en el lote MQTT, una variable nueva crea el sensor.',
       '',
       '## Autorización',
-      '- HTTP: el token va en el cuerpo JSON (`token`). No se usan cabeceras de autorización.',
+      '- HTTP: el token va en el cuerpo JSON (`token`) o en la cabecera `X-Device-Token` (también `Authorization: Bearer <token>`).',
       '- MQTT: el token es el **usuario** al conectar; contraseña vacía.',
       '',
       '## HTTP',
+      '### POST /sensorsData — varios valores (recomendado)',
+      F + 'json', this.bodyV(t), F,
+      'Forma larga, con comentario o fecha por lectura:',
+      F + 'json', this.bodyN(t), F,
+      '- `values` **o** `items` (1 a 200 lecturas). `value`: número, texto numérico o booleano (true = 1).',
+      '- `ts` opcional (en la raíz o por lectura): ISO 8601 o epoch en s/ms; de 30 días atrás a 5 min adelante. Sin `ts` se usa la hora del servidor.',
+      '- 200 si se guardó al menos una · 422 si ninguna · 400 cuerpo mal formado · 404 token no existe.',
+      '',
       '### POST /sensorData — un valor',
       F + 'json', this.body1(t), F,
-      '- `token`, `sensor_var`, `value` (número): obligatorios. `comment`: opcional.',
-      '- 201 `{ "errorsExistFlag": false }` · 400 faltan campos · 404 token o variable no existen.',
+      '- `sensor_var`, `value`: obligatorios. `comment`, `ts`: opcionales. La variable debe existir.',
+      '- 201 guardado · 400 campos o valor · 404 token o variable no existen.',
       '',
-      '### POST /sensorsData — varios valores',
-      F + 'json', this.bodyN(t), F,
-      '- 200 con `items: [{ sensor_var, status }]` · 404 token no existe.',
+      '### Respuesta (igual en los dos)',
+      F + 'json', this.response, F,
+      'Códigos por lectura (`items[].code`):',
+      ...this.codes.map(c => `- \`${c.c}\`: ${c.t}`),
       '',
       '### Ejemplos',
+      F + 'cpp', ex('http', 'esp32'), F,
       F + 'bash', ex('http', 'curl'), F,
       F + 'python', ex('http', 'python'), F,
-      F + 'cpp', ex('http', 'esp32'), F,
       '',
       '## MQTT',
       '| Topic | Cuerpo |',
@@ -195,9 +224,11 @@ export class ApiDocsPage {
       `| \`sensores/<variable>/data\` | \`${this.mqttPayload}\` |`,
       `| \`sensores/batch/<id>\` | \`${this.mqttBatch}\` |`,
       '',
+      'El lote acepta `values` o `items`, y `ts`, igual que HTTP.',
+      '',
+      F + 'c', ex('mqtt', 'esp32'), F,
       F + 'javascript', ex('mqtt', 'js'), F,
       F + 'python', ex('mqtt', 'python'), F,
-      F + 'c', ex('mqtt', 'esp32'), F,
       '',
       '## Recibir comandos',
       `1. Conectar por MQTT con el token.`,
@@ -210,10 +241,11 @@ export class ApiDocsPage {
       '## Errores',
       ...this.errors.map(e => `- **${e.c}**: ${e.t}`),
       '',
-      'Todas las respuestas HTTP traen `errorsExistFlag` y `message`.',
+      'Todas las respuestas HTTP traen `errorsExistFlag`, `message`, `accepted`, `rejected`, `server_time` e `items`.',
       '',
       '## Buenas prácticas',
-      '- Enviar valores numéricos; reintentar con espera creciente si hay 5xx o se cae la red.',
+      '- Enviar valores numéricos; reintentar con espera creciente si hay 5xx o se cae la red (no reintentar 4xx).',
+      '- Si el equipo guarda lecturas sin red, mandarlas después con su `ts`.',
       '- Preferir el lote cuando hay varios sensores; no enviar más seguido de lo necesario (1 s o más).',
       '- En MQTT, reconectar y volver a suscribirse a los comandos.',
       '',

@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, LOCALE_ID, OnInit, Output, inject, DestroyRef } from '@angular/core';
@@ -141,6 +142,9 @@ export class ProgressBarComponent implements OnInit {
 
     return rgbToHex(r, g, b);
   }
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
+
   deleteChart() {
     this.remove.emit(this.widgetData.id);
   }

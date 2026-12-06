@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, ViewChild, Input, OnChanges, SimpleChanges, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, inject, DestroyRef } from '@angular/core';
 import {
@@ -536,6 +537,9 @@ export class HeatmapComponent implements OnInit {
     this.changeDetector.detectChanges()
     this.loadSensorData(new Date(this.customStartDate), new Date(selectedValue))
   }
+
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
 
   deleteChart() {
     this.remove.emit(this.widgetData.id);

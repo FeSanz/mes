@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, OnChanges, SimpleChanges, ViewChild, Input, ChangeDetectorRef, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef, AfterViewInit, ElementRef, NgZone, HostBinding } from '@angular/core';
 import { observeSize } from 'src/app/widgets/size-observer';
@@ -487,6 +488,9 @@ export class ChartsComponent implements OnInit, AfterViewInit {
       }
     })
   }
+
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
 
   deleteChart() {
     this.remove.emit(this.widgetData.id);
