@@ -1,58 +1,21 @@
 <div class="pp">
   <div class="pp-col pp-who">
-  <div class="profile-header">
+  <!-- Cuenta en una sola tarjeta (2026-12-05): sin listas largas, el perfil cabe sin scroll -->
+  <section class="ap-card pp-id">
     <div class="pp-avatar" aria-hidden="true">{{ initials }}</div>
-    <h2 class="profile-name">{{ user.Name || 'Usuario' }}</h2>
-    <ion-badge [color]="roleColor">{{ roleLabel }}</ion-badge>
-  </div>
+    <div class="pp-id-txt">
+      <h2 class="profile-name">{{ user.Name || 'Usuario' }}</h2>
+      <ion-badge [color]="roleColor">{{ roleLabel }}</ion-badge>
+    </div>
+    <dl class="pp-facts">
+      <div><dt><ion-icon name="pricetag-outline"></ion-icon>Tipo de cuenta</dt><dd>{{ user.Type || '—' }}</dd></div>
+      <div *ngIf="user.Company"><dt><ion-icon name="business-outline"></ion-icon>Empresa</dt><dd>{{ user.Company.Name || '—' }}</dd></div>
+    </dl>
+  </section>
 
-  <ion-list class="profile-list" inset="true">
+  <ion-list class="profile-list pp-orgs" inset="true" *ngIf="organizations.length">
     <ion-item-divider>
-      <ion-label>Cuenta</ion-label>
-    </ion-item-divider>
-
-    <ion-item lines="inset">
-      <ion-icon slot="start" name="person-outline" color="medium"></ion-icon>
-      <ion-label>
-        <p>Nombre</p>
-        <h3>{{ user.Name || '—' }}</h3>
-      </ion-label>
-    </ion-item>
-
-    <ion-item lines="inset">
-      <ion-icon slot="start" name="shield-checkmark-outline" color="medium"></ion-icon>
-      <ion-label>
-        <p>Rol</p>
-        <h3>{{ roleLabel }}</h3>
-      </ion-label>
-    </ion-item>
-
-    <ion-item lines="none">
-      <ion-icon slot="start" name="pricetag-outline" color="medium"></ion-icon>
-      <ion-label>
-        <p>Tipo de cuenta</p>
-        <h3>{{ user.Type || '—' }}</h3>
-      </ion-label>
-    </ion-item>
-  </ion-list>
-
-  <ion-list class="profile-list" inset="true" *ngIf="user.Company">
-    <ion-item-divider>
-      <ion-label>Empresa</ion-label>
-    </ion-item-divider>
-
-    <ion-item lines="none">
-      <ion-icon slot="start" name="business-outline" color="medium"></ion-icon>
-      <ion-label>
-        <p>Empresa</p>
-        <h3>{{ user.Company.Name || '—' }}</h3>
-      </ion-label>
-    </ion-item>
-  </ion-list>
-
-  <ion-list class="profile-list" inset="true" *ngIf="organizations.length">
-    <ion-item-divider>
-      <ion-label>Organizaciones a las que tienes acceso</ion-label>
+      <ion-label>Organizaciones</ion-label>
     </ion-item-divider>
 
     <ion-item *ngFor="let org of organizations; let last = last" [lines]="last ? 'none' : 'inset'"

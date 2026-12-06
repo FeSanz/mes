@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Perfil sin scroll
+
+- `profile-panel`: la cuenta (avatar, nombre, rol, tipo y empresa) va en una sola tarjeta compacta; se quitaron las listas "Cuenta" y "Empresa", que repetían el nombre y el rol.
+- Temas en 3 columnas siempre; filas de notificaciones y organizaciones más bajas. Con muchas organizaciones, la lista se desplaza por dentro (máx. 280 px).
+- Modal: 1180×610 en escritorio y pantalla completa en teléfono (<768 px). Medido sin desbordar en 2560×1440, 1366×768 y 375×812.
+
 ## 2026-12-05 — Realce por pieza, globo opaco y selección en el mapa de calor
 
 - **Realce por pieza**: en los indicadores (gauge, termómetro, nivel) cada trazo del dibujo crece por separado al pasar el puntero (marco, líquido, escala, cifra); las agujas se quedan quietas para no perder su giro. En contador, métrica, KPI, On/Off y barra, cada bloque crece por separado. Reglas en `global.scss`.
