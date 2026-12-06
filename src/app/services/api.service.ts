@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { shareTokenFromUrl } from '../models/share-link';
 import { changeHeaders } from 'src/app/models/change-origin';
 import { Capacitor, CapacitorHttp, HttpResponse } from '@capacitor/core';
 import { AlertsService } from "./alerts.service";
@@ -431,6 +432,8 @@ export class ApiService {
     if (statusCode >= 200 && statusCode <= 202) {
       return;
     }
+    // Tablero compartido por enlace: quien lo ve no tiene sesión; un 401 no lo manda al login ni avisa
+    if (shareTokenFromUrl()) return;
     else if (statusCode == 400) {
       this.alerts.Error("Solicitud incorrecta del cliente", "Error 400");
     }
@@ -459,6 +462,7 @@ export class ApiService {
     }
   }
   LogOut() {
+    if (shareTokenFromUrl()) return;
     localStorage.setItem("isLogged", "false")
     this.navCtrl.navigateRoot('/login');
   }

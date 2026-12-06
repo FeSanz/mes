@@ -122,11 +122,20 @@ export class WidgetTipDirective implements OnChanges, OnDestroy {
   }
 
   /** Al soltar el dedo el globo se quita de inmediato (no queda encima del menú). */
-  @HostListener('touchend') @HostListener('touchcancel') release() { this.hide(); }
+  @HostListener('touchend') @HostListener('touchcancel') release() { if (!this.pinned) this.hide(); }
+
+  private pinned = false;
+  /** Fija el globo en un punto unos segundos (clic o toque sobre una pieza: su valor queda a la vista). */
+  pin(x: number, y: number, ms = 3500) {
+    this.pinned = true;
+    this.show(x, y);
+    clearTimeout(this.hideTimer);
+    this.hideTimer = setTimeout(() => this.hide(), ms);
+  }
 
   @HostListener('mousedown') press() { /* se conserva al hacer clic: el valor sigue a la vista */ }
 
-  hide() { this.closeBox(); }
+  hide() { this.pinned = false; this.closeBox(); }
 
   private closeBox() {
     clearTimeout(this.hideTimer);

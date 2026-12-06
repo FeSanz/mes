@@ -502,7 +502,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'text', key: 'title', label: 'Título', tab: 'datos' },
       { kind: 'text', key: 'subtitle', label: 'Subtítulo', tab: 'datos' },
       { kind: 'image', key: 'imageKey', label: 'Imagen (opcional)', tab: 'datos' },
-      { kind: 'text', key: 'link', label: 'Enlace (opcional)', tab: 'datos', placeholder: 'https://… o /monitoring/1' },
+      { kind: 'text', key: 'link', label: 'Enlace (opcional)', tab: 'datos', placeholder: 'https://… o /dashboard/1' },
       { kind: 'select', key: 'bgType', label: 'Fondo', tab: 'apariencia', options: [
         { value: 'color', label: 'Color' }, { value: 'gradient', label: 'Degradado' }] },
       { kind: 'color', key: 'bgColor', label: 'Color 1', tab: 'apariencia' },
@@ -543,7 +543,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     load: () => import('./content/image-widget.component').then(m => m.ImageWidgetComponent),
     fields: [
       { kind: 'image', key: 'imageKey', label: 'Imagen', tab: 'datos' },
-      { kind: 'text', key: 'link', label: 'Enlace (opcional)', tab: 'datos', placeholder: 'https://… o /monitoring/1' },
+      { kind: 'text', key: 'link', label: 'Enlace (opcional)', tab: 'datos', placeholder: 'https://… o /dashboard/1' },
       { kind: 'text', key: 'alt', label: 'Descripción (accesibilidad)', tab: 'avanzado' },
       { kind: 'select', key: 'fit', label: 'Ajuste', tab: 'apariencia', options: [
         { value: 'contain', label: 'Ajustar' }, { value: 'cover', label: 'Cubrir' }, { value: 'fill', label: 'Estirar' }] },

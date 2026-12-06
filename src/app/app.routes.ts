@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './guards/auth.guard';
+import { DashboardGuard } from './guards/dashboard.guard';
 
 export const routes: Routes = [
   {
@@ -38,11 +39,14 @@ export const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
-    path: 'monitoring/:groupId',
+    // Tablero (2026-12-05): /dashboard/7 con sesión; /dashboard/<uuid> = enlace compartido de solo lectura
+    path: 'dashboard/:groupId',
     loadComponent: () => import('./production/monitoring/monitoring.page').then(m => m.MonitoringPage),
-    canActivate: [AuthGuard],
+    canActivate: [DashboardGuard],
     data: { perm: ['dashboards', 'view'], dashboardParam: 'groupId' }
   },
+  // Dirección anterior: los favoritos y enlaces guardados siguen sirviendo
+  { path: 'monitoring/:groupId', redirectTo: 'dashboard/:groupId', pathMatch: 'full' },
   {
     path: 'devices',
     loadComponent: () => import('./production/devices/devices.page').then(m => m.DevicesPage),

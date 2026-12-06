@@ -2,6 +2,19 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Tablero en `/dashboard/:id`, enlace compartido de solo lectura, tiempo real que se repone, realce y tema
+
+- **Ruta**: el tablero ahora es `dashboard/:groupId`; `monitoring/:groupId` redirige (favoritos y enlaces de TV siguen sirviendo). Menú, alta de tableros y modo TV usan la nueva.
+- **Compartir** (Configuración del tablero → pestaña *Compartir*): enlace `…/dashboard/<uuid>` de solo lectura, sin cuenta. Se elige qué puede hacer quien lo abre: pausar en vivo, pantalla completa, tema, rango de fechas, ocultar barra (activos por defecto), modo TV, descargar PNG / PDF / un widget (apagados por defecto). Se puede pausar o generar uno nuevo (el anterior deja de servir).
+  - `models/share-link.ts` (`shareTokenFromUrl`, opciones), `guards/dashboard.guard.ts` (uuid → sin sesión; número → `AuthGuard`).
+  - Vista pública = `MonitoringPage` en modo `shared`: sin menú ni asistente, sin editar/mover/borrar widgets, una sola petición `GET public/dashboards/<uuid>` y los datos por `POST public/dashboards/<uuid>/data`. Con la dirección de un enlace, `ApiService` no manda al login por un 401 y `PermissionsService.can()` responde `false` (aunque haya sesión).
+  - Límite conocido: los widgets que no leen sensores por el lote (KPIs de paros, alertas, disponibilidad, mapa de planta, control) no cargan en la vista pública.
+- **Widgets que decían «Sin datos hace…» y al recargar sí tenían dato**: si el socket se caía, lo publicado en ese hueco no volvía a llegar. `RealtimeService` ahora pide el último valor de los sensores activos al reconectar, al volver a la pestaña, al quitar la pausa y cada 3 min, y entrega solo lo más nuevo; la conexión colgada se suelta de inmediato en vez de esperar su cierre.
+- **Realce al pasar el puntero**: solo reacciona lo principal, por separado: la cifra (`.ix-val`), el cuerpo que la representa (`.ix-body`: arco, tubo, tanque, esfera) y la aguja (`.ix-needle`, crece desde su eje). Escalas, bandas de color, nombres, metas y tendencias ya no se mueven. Igual en barra, contador, métrica, KPI y Número.
+- **Reloj**: la hora (o la carátula) crece al pasar y tiene globo con hora, fecha y zona.
+- **Mapa de calor**: al hacer clic en una celda su globo queda fijo unos segundos (también en táctil) y, con una sola celda elegida, el pie muestra su día, hora y valor (con varias, el resumen de antes). `WidgetTipDirective.pin()`.
+- **Tema**: un tablero con plantilla que sigue el modo de la app (`theme: 'auto'`) o con «Tema general» ya no hereda los fondos fijos de la organización (un fondo claro fijo lo dejaba claro con la app en oscuro). Los fondos que el propio tablero define se respetan.
+
 ## 2026-12-05 — Perfil sin scroll
 
 - `profile-panel`: la cuenta (avatar, nombre, rol, tipo y empresa) va en una sola tarjeta compacta; se quitaron las listas "Cuenta" y "Empresa", que repetían el nombre y el rol.

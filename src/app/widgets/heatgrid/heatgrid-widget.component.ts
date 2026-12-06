@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { WidgetShellComponent } from '../widget-shell/widget-shell.component';
 import { RealtimeService } from 'src/app/services/realtime.service';
@@ -34,7 +34,7 @@ const LIVE_RELOAD_MS = 60_000;
           <ng-container *ngFor="let r of grid.rows; trackBy: trackRow">
             <span class="hg-day" [class.today]="r.key === todayKey" [class.sel]="dayOn(r)" (click)="pickDay(r)" title="Elegir todo el día">{{ r.label }}</span>
             <i *ngFor="let c of r.cells; trackBy: trackCell" class="hg-cell" [class.none]="c.value === null && !c.future"
-              [class.future]="c.future" [class.on]="hover?.cell === c" [class.sel]="picked.has(r.key + '|' + c.hour)" (click)="pick(r, c)"
+              [class.future]="c.future" [class.on]="hover?.cell === c" [class.sel]="picked.has(r.key + '|' + c.hour)" (click)="pick(r, c, $event)"
               [style.background]="c.color" [style.color]="c.color ? text(c.color) : null"
               (mouseenter)="hover = { row: r, cell: c }">{{ c.value !== null && data['showValues'] === 'Y' ? (c.value | number: numberFormat) : '' }}</i>
           </ng-container>
@@ -43,9 +43,15 @@ const LIVE_RELOAD_MS = 60_000;
           <span class="hg-info">
             <ng-container *ngIf="sel as s; else hovering">
               <button type="button" class="hg-clear" (click)="clearPick()" title="Quitar selección" aria-label="Quitar selección">✕</button>
+              <ng-container *ngIf="one as o; else many">
+                {{ o.row.date | date: 'EEE d MMM' }}, {{ o.cell.hour }}:00 ·
+                <b>{{ o.cell.value === null ? 'sin datos' : (o.cell.value | number: numberFormat) }}</b> {{ o.cell.value !== null ? uom : '' }}
+              </ng-container>
+              <ng-template #many>
               <b>{{ s.n }}</b> {{ s.n === 1 ? 'hora' : 'horas' }} · Prom <b>{{ s.avg | number: numberFormat }}</b>
               · Mín <b>{{ s.min | number: numberFormat }}</b> · Máx <b>{{ s.max | number: numberFormat }}</b>
               <ng-container *ngIf="summable"> · Suma <b>{{ s.sum | number: numberFormat }}</b></ng-container> {{ uom }}
+              </ng-template>
             </ng-container>
             <ng-template #hovering>
             <ng-container *ngIf="hover; else summary">
@@ -142,11 +148,18 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
   /** Sumar solo tiene sentido si cada celda es una suma o un conteo. */
   get summable(): boolean { return ['sum', 'count'].includes(this.data?.['aggregation']); }
   private k(r: HeatRow, c: HeatCell) { return r.key + '|' + c.hour; }
-  pick(r: HeatRow, c: HeatCell) {
+  @ViewChild(WidgetTipDirective) private tipDir?: WidgetTipDirective;
+  /** Con una sola celda elegida se muestra su valor (no un promedio de una). */
+  one: { row: HeatRow; cell: HeatCell } | null = null;
+  pick(r: HeatRow, c: HeatCell, ev?: MouseEvent) {
     if (c.future || this.preview) return;
     const key = this.k(r, c);
     this.picked.has(key) ? this.picked.delete(key) : this.picked.add(key);
     this.summarize();
+    // Su globo queda fijo unos segundos: en pantalla táctil no hay «pasar el puntero»
+    this.hover = { row: r, cell: c };
+    this.cdr.detectChanges();
+    if (ev) this.tipDir?.pin(ev.clientX, ev.clientY);
   }
   /** Todo el día: si ya está completo se quita. */
   pickDay(r: HeatRow) { this.toggleMany(r.cells.filter(c => !c.future).map(c => this.k(r, c))); }
@@ -171,6 +184,8 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
       if (c.value !== null) vals.push(c.value);
     }
     this.picked = live;   // se descartan las que ya no están en el periodo
+    this.one = null;
+    if (live.size === 1) for (const r of this.grid.rows) for (const c of r.cells) if (live.has(this.k(r, c))) this.one = { row: r, cell: c };
     const sum = vals.reduce((a, b) => a + b, 0);
     this.sel = live.size ? { n: vals.length, sum, avg: vals.length ? sum / vals.length : 0, min: vals.length ? Math.min(...vals) : 0, max: vals.length ? Math.max(...vals) : 0 } : null;
     this.cdr.markForCheck();

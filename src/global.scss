@@ -271,29 +271,29 @@ ion-modal.widget-editor-modal {
 /* El dibujo se resalta mientras el puntero está encima */
 .wt-host { cursor: default; }
 
-/* Realce al pasar o tocar: no crece el widget, crece la pieza bajo el puntero, cada una por separado
-   (marco, líquido, escala, cifra, tendencia…). En los indicadores cada trazo del dibujo es una pieza;
-   los que ya traen `transform` (agujas) se dejan quietos para no perder su giro.
+/* Realce al pasar o tocar (2026-12-05): solo reacciona lo principal de cada widget, por separado:
+   la cifra y el cuerpo que la representa (arco, aguja, tubo, tanque, barra, anillo, piloto).
+   Escalas, bandas de color, nombres, metas y tendencias se quedan quietos.
    En el SCADA crece el símbolo, no el diagrama. */
-.wt-host :is(.ix-bar-head, .ix-bar-track, .ix-bar-scale, .ix-bar-name, .ct-head, .ct-main, .ct-meta, .ct-goal, .ct-bars,
-    .metric-label, .metric-value, .metric-delta, .metric-trend, .kw-label, .kw-ring, .kw-value, .kw-goal, .kw-trend,
-    .oo-caption, .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .nm-name),
-.wt-host .ix-svg > :not(defs):not([transform]),
+.wt-host :is(.ix-bar-val, .ix-bar-track, .ct-main, .metric-value, .kw-ring, .kw-value,
+    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .ck-time),
+.wt-host .ix-svg :is(.ix-val, .ix-body),
 .scada-svg.wt-host .sc-node > g {
   transition: transform .15s ease, filter .15s ease;
   transform-box: fill-box;
   transform-origin: center;
 }
+/* La aguja crece desde su eje (el origen va en el propio elemento, en unidades del dibujo) */
+.wt-host .ix-svg .ix-needle { transition: transform .15s ease, filter .15s ease; transform-box: view-box; }
 
 @media (hover: hover) {
-  .wt-host :is(.ix-bar-head, .ix-bar-track, .ix-bar-scale, .ix-bar-name, .ct-head, .ct-main, .ct-meta, .ct-goal, .ct-bars,
-    .metric-label, .metric-value, .metric-delta, .metric-trend, .kw-label, .kw-ring, .kw-value, .kw-goal, .kw-trend,
-    .oo-caption, .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .nm-name):hover {
+  .wt-host :is(.ix-bar-val, .ix-bar-track, .ct-main, .metric-value, .kw-ring, .kw-value,
+    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .ck-time):hover {
     transform: scale(1.07);
     filter: brightness(1.07) saturate(1.08) drop-shadow(0 3px 8px rgba(0, 0, 0, .22));
   }
 
-  .wt-host .ix-svg > :not(defs):not([transform]):hover {
+  .wt-host .ix-svg :is(.ix-val, .ix-body, .ix-needle):hover {
     transform: scale(1.06);
     filter: brightness(1.08) drop-shadow(0 2px 5px rgba(0, 0, 0, .25));
   }
@@ -305,10 +305,9 @@ ion-modal.widget-editor-modal {
 }
 
 /* Pantalla táctil: mientras se mantiene el dedo sobre la pieza */
-.wt-host :is(.ix-bar-head, .ix-bar-track, .ix-bar-scale, .ix-bar-name, .ct-head, .ct-main, .ct-meta, .ct-goal, .ct-bars,
-    .metric-label, .metric-value, .metric-delta, .metric-trend, .kw-label, .kw-ring, .kw-value, .kw-goal, .kw-trend,
-    .oo-caption, .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .nm-name):active,
-.wt-host .ix-svg > :not(defs):not([transform]):active { transform: scale(1.06); }
+.wt-host :is(.ix-bar-val, .ix-bar-track, .ct-main, .metric-value, .kw-ring, .kw-value,
+    .oo-icon, .oo-indicator, .oo-pilot, .oo-plate, .oo-real, .oo-pill, .nm-val, .ck-time):active,
+.wt-host .ix-svg :is(.ix-val, .ix-body, .ix-needle):active { transform: scale(1.06); }
 
 .scada-svg.wt-host .sc-node:active > g { transform: scale(1.14); }
 @media (prefers-reduced-motion: reduce) { .wt-host, .widget-tip { transition: none; animation: none; } }
@@ -464,3 +463,6 @@ app-charts .apexcharts-legend-text::after {
   inset: -5px -8px -5px -20px;
 }
 .wt-host .nm-name { display: inline-block; }
+
+/* Tablero compartido por enlace (solo lectura): los widgets no ofrecen editar, mover ni borrar */
+body.dash-shared :is(app-widget-host, app-dashboard-grid) ion-button:is([title="Opciones"], [title="Mover"]) { display: none !important; }

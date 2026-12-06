@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
+import { shareTokenFromUrl } from '../models/share-link';
 
 /**
  * Carga de datos de widgets en lote.
@@ -108,7 +109,7 @@ export class DashboardDataService {
   // ---------------------------------------------------------------- internos
 
   private enqueue(body: any, legacyUrl: string, adapt: (item: any) => any): Promise<any> {
-    if (this.batchUnavailable || localStorage.getItem('dashboardBatch') === 'off') {
+    if (!shareTokenFromUrl() && (this.batchUnavailable || localStorage.getItem('dashboardBatch') === 'off')) {
       return this.api.GetRequestRender(legacyUrl, false);
     }
     return new Promise((resolve, reject) => {
@@ -125,13 +126,15 @@ export class DashboardDataService {
     if (!batch.length) return;
 
     let results: any = null;
-    const response = await this.api.PostRequestRenderQuiet('dashboards/data', { requests: batch.map(p => p.body) });
+    // Enlace compartido: los datos salen del endpoint público, limitado a los sensores de ese tablero
+    const share = shareTokenFromUrl();
+    const response = await this.api.PostRequestRenderQuiet(share ? 'public/dashboards/' + share + '/data' : 'dashboards/data', { requests: batch.map(p => p.body) });
     if (response && response.status === 200 && response.data?.errorsExistFlag === false && response.data.items) {
       results = response.data.items;
     } else {
       console.warn('[DashboardData] batch no disponible, usando endpoints individuales', response?.status);
       // Backend sin el endpoint: no reintentar en esta sesión.
-      if (response?.status === 404) this.batchUnavailable = true;
+      if (response?.status === 404 && !share) this.batchUnavailable = true;
     }
 
     for (const p of batch) {
@@ -139,6 +142,7 @@ export class DashboardDataService {
       if (item && !item.error) {
         try { p.resolve(p.adapt(item)); continue; } catch (e) { console.warn('[DashboardData] adaptación falló', e); }
       }
+      if (share) { p.reject(new Error(item?.error || 'Sin acceso')); continue; }
       // Fallback: exactamente la petición que el widget hacía antes.
       this.api.GetRequestRender(p.legacyUrl, false).then(p.resolve, p.reject);
     }

@@ -1,5 +1,6 @@
 import { DestroyRef, Injectable } from '@angular/core';
 import { WebSocketService } from './web-socket.service';
+import { DashboardDataService } from './dashboard-data.service';
 
 export type SensorMessageHandler = (msg: any) => void;
 
@@ -11,6 +12,8 @@ export type SensorMessageHandler = (msg: any) => void;
  *   y se reparten por `data.sensorId`, así que los callbacks de los widgets no cambian.
  * - Reconexión automática con backoff y re-suscripción de todos los sensores activos.
  * - Conteo de referencias: varios widgets con el mismo sensor comparten la suscripción.
+ * - Reposición (2026-12-05): al reconectar, al volver a la pestaña y cada 3 min se pide el último valor de los
+ *   sensores activos y se entrega lo que no llegó por el socket, para que ningún widget se quede viejo.
  *
  * Interruptor de emergencia: `localStorage.realtimeMode = 'legacy'` vuelve al esquema anterior
  * (un WebSocket por sensor vía WebSocketService.SuscribeById), p.ej. si el backend aún no tiene
@@ -31,20 +34,30 @@ export class RealtimeService {
   /** Pausa: se siguen recibiendo los datos pero no se entregan a los widgets (botón «Pausar» del tablero). */
   paused = false;
   private lastSeen = 0;
+  /** Hora (del servidor) de la última lectura entregada por sensor, y desde cuándo se le sigue (reloj local). */
+  private lastTime = new Map<string, number>();
+  private since = new Map<string, number>();
+  private hiddenAt = 0;
+  private resyncTimer: any = null;
+  private resyncing = false;
 
-  constructor(private legacyWs: WebSocketService) {
+  constructor(private legacyWs: WebSocketService, private dataSvc: DashboardDataService) {
     // Al volver la red o la pestaña, si el socket quedó colgado se reabre de inmediato (sin esperar el reintento)
     const wake = () => {
-      if (document.visibilityState === 'hidden' || !this.listeners.size) return;
+      if (document.visibilityState === 'hidden') { this.hiddenAt = Date.now(); return; }
+      if (!this.listeners.size) return;
+      const away = this.hiddenAt ? Date.now() - this.hiddenAt : 0;
+      this.hiddenAt = 0;
       const s = this.socket;
       if (!s || s.readyState > WebSocket.OPEN) { this.reconnectAttempts = 0; this.ensureConnected(); }
-      else if (s.readyState === WebSocket.OPEN && this.lastSeen && Date.now() - this.lastSeen > 75000) { try { s.close(); } catch { } }
+      else if (s.readyState === WebSocket.OPEN && this.lastSeen && Date.now() - this.lastSeen > 75000) this.drop(s);
+      else if (away > 30000) this.resync();
     };
     window.addEventListener('online', wake);
     document.addEventListener('visibilitychange', wake);
   }
 
-  setPaused(v: boolean) { this.paused = v; }
+  setPaused(v: boolean) { const was = this.paused; this.paused = v; if (was && !v) this.resync(); }
 
   /** Crea un grupo de suscripciones que se libera solo al destruirse el componente. */
   scope(destroyRef: DestroyRef): RealtimeScope {
@@ -63,6 +76,7 @@ export class RealtimeService {
     if (!set) {
       set = new Set();
       this.listeners.set(key, set);
+      this.since.set(key, Date.now());
       this.pendingUnsubscribe.delete(key);
       this.pendingSubscribe.add(key);
       this.scheduleFlush();
@@ -80,6 +94,8 @@ export class RealtimeService {
       current.delete(handler);
       if (current.size === 0) {
         this.listeners.delete(key);
+        this.lastTime.delete(key);
+        this.since.delete(key);
         this.pendingSubscribe.delete(key);
         this.pendingUnsubscribe.add(key);
         this.scheduleFlush();
@@ -116,6 +132,8 @@ export class RealtimeService {
     this.socket = socket;
 
     socket.onopen = () => {
+      const again = this.reconnectAttempts > 0 || this.everOpen;
+      this.everOpen = true;
       this.reconnectAttempts = 0;
       this.lastSeen = Date.now();
       // Al (re)conectar, el servidor no recuerda nada: suscribir todo lo activo.
@@ -127,9 +145,13 @@ export class RealtimeService {
       // Latido: mantiene viva la conexión detrás de proxies; el servidor contesta `pong`.
       // Si no llega nada en 75 s la conexión se da por muerta y se reabre.
       this.pingTimer = setInterval(() => {
-        if (Date.now() - this.lastSeen > 75000) { try { socket.close(); } catch { } return; }
+        if (Date.now() - this.lastSeen > 75000) return this.drop(socket);
         this.send({ typews: 'ping' });
       }, 25000);
+      clearInterval(this.resyncTimer);
+      this.resyncTimer = setInterval(() => { if (document.visibilityState !== 'hidden') this.resync(); }, 180000);
+      // Lo que se haya publicado mientras no había conexión no vuelve a llegar por el socket: se pide
+      if (again) this.resync();
     };
 
     socket.onmessage = (event) => {
@@ -139,6 +161,8 @@ export class RealtimeService {
       if (this.paused) return;
       const sensorId = msg?.data?.sensorId;
       if (sensorId === undefined || sensorId === null) return;
+      const at = new Date(msg.data.time).getTime();
+      if (Number.isFinite(at)) this.lastTime.set(String(sensorId), Math.max(at, this.lastTime.get(String(sensorId)) || 0));
       const handlers = this.listeners.get(String(sensorId));
       if (!handlers) return;
       for (const handler of [...handlers]) {
@@ -149,14 +173,52 @@ export class RealtimeService {
     socket.onerror = () => { /* el cierre que sigue programa el reintento */ };
 
     socket.onclose = () => {
-      clearInterval(this.pingTimer);
       if (this.socket !== socket) return;
+      clearInterval(this.pingTimer);
+      clearInterval(this.resyncTimer);
       this.socket = null;
       if (this.listeners.size > 0) {
         const delay = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempts++));
         this.reconnectTimer = setTimeout(() => this.ensureConnected(), delay);
       }
     };
+  }
+
+  private everOpen = false;
+
+  /** Conexión colgada: no se espera a que cierre (puede tardar minutos); se suelta y se abre otra ya. */
+  private drop(socket: WebSocket) {
+    if (this.socket !== socket) return;
+    clearInterval(this.pingTimer);
+    clearInterval(this.resyncTimer);
+    socket.onclose = null; socket.onmessage = null; socket.onerror = null; socket.onopen = null;
+    try { socket.close(); } catch { }
+    this.socket = null;
+    this.reconnectAttempts = 1;
+    if (this.listeners.size) this.ensureConnected();
+  }
+
+  /** Pide el último valor de los sensores activos y entrega solo lo que es más nuevo que lo ya entregado. */
+  private async resync() {
+    if (this.resyncing || this.paused || !this.listeners.size) return;
+    this.resyncing = true;
+    try {
+      const keys = [...this.listeners.keys()];
+      const res: any = await this.dataSvc.latestMany(keys);
+      for (const row of res?.items || []) {
+        const key = String(row.sensor_id);
+        const handlers = this.listeners.get(key);
+        const at = new Date(row.date_time).getTime();
+        if (!handlers || !Number.isFinite(at) || this.paused) continue;
+        if (at <= (this.lastTime.get(key) ?? this.since.get(key) ?? 0)) continue;
+        this.lastTime.set(key, at);
+        const msg = { data: { sensorId: row.sensor_id, sensor_var: row.sensor_var, value: row.value, time: row.date_time }, resync: true };
+        for (const handler of [...handlers]) {
+          try { handler(msg); } catch (e) { console.error('Error en callback de sensor', key, e); }
+        }
+      }
+    } catch { /* sin red: el siguiente intento lo repone */ }
+    this.resyncing = false;
   }
 
   private scheduleFlush() {
@@ -180,6 +242,7 @@ export class RealtimeService {
         const s = this.socket;
         this.socket = null;
         clearInterval(this.pingTimer);
+        clearInterval(this.resyncTimer);
         s.close();
       }
     }, 10000);

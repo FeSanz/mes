@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { SHARE_DEFAULTS, SHARE_OPTION_LABELS, ShareOptions, isShareToken, shareUrl } from 'src/app/models/share-link';
 import { FormsModule } from '@angular/forms';
 import { CommonModule, Location } from '@angular/common';
 import {
@@ -201,15 +202,17 @@ export class MonitoringPage {
     const state: any = nav?.extras?.state;
 
     this.id = this.route.snapshot.paramMap.get('groupId');
+    // Enlace compartido (/dashboard/<uuid>): solo lectura, sin sesión; el id real llega con el tablero
+    if (isShareToken(this.id)) { this.shared = true; this.shareToken = String(this.id).toLowerCase(); this.id = null; }
     this.readKioskParams();
     this.dashRange = this.initialRange();
     this.watchAppTheme();
     // Preferencia del usuario: tableros con su estilo o con el tema general (Perfil → Apariencia)
     this.themeSub = this.theme.state$.pipe(skip(1)).subscribe(() => this.applyStyleVariant());
-    // Si Angular reutiliza la página al cambiar de tablero (/monitoring/:id), se recarga aquí.
+    // Si Angular reutiliza la página al cambiar de tablero (/dashboard/:id), se recarga aquí.
     this.route.paramMap.subscribe(pm => {
       const gid = pm.get('groupId');
-      if (gid && this.id && gid !== String(this.id)) this.switchDashboard(gid, false);
+      if (!this.shared && gid && this.id && gid !== String(this.id)) this.switchDashboard(gid, false);
     });
     // Tablero recién creado desde el menú con plantilla (?tpl=machine): se abre la plantilla al cargar.
     this.route.queryParamMap.subscribe(q => { const t = q.get('tpl'); if (t) this.pendingTemplate = t; });
@@ -254,6 +257,82 @@ export class MonitoringPage {
   }
   private viewActive = false;
 
+  // ---- Tablero compartido por enlace, solo lectura (2026-12-05) ----
+  /** Se abrió con /dashboard/<uuid>: no se edita nada y solo se ofrece lo que permite el enlace. */
+  shared = false;
+  shareToken: string | null = null;
+  /** Lo que permite el enlace abierto (en un tablero normal todo está permitido). */
+  shareOptions: ShareOptions = { live: true, fullscreen: true, theme: true, range: true, hideBar: true, png: true, pdf: true, widget: true, tv: true };
+  /** El enlace no existe o se dejó de compartir. */
+  shareError = false;
+  allows(k: keyof ShareOptions): boolean { return !this.shared || !!this.shareOptions[k]; }
+  get shareHasMore(): boolean { return (['hideBar', 'tv', 'png', 'pdf', 'widget'] as (keyof ShareOptions)[]).some(k => this.shareOptions[k]); }
+  /** Dirección de este tablero (con el uuid si es un enlace compartido). */
+  private basePath(): string { return '/dashboard/' + (this.shareToken || this.id); }
+
+  private async loadShared() {
+    const res = await this.api.GetRequestRenderQuiet('public/dashboards/' + this.shareToken);
+    if (!this.okRes(res) || !res!.data?.dashboardData) {
+      this.shareError = true;
+      this.changeDetector.detectChanges();
+      return;
+    }
+    const d = res!.data;
+    this.shareError = false;
+    this.shareOptions = { ...SHARE_DEFAULTS, ...(d.options || {}) };
+    this.id = String(d.dashboardData.dashboard_group_id);
+    this.dashboardData = d.dashboardData;
+    this.dashboardSettingsAvailable = false;
+    this.savedDashboardSettings = this.parseGroupSettings(d.settings);
+    this.resetDashboardSettings();
+    this.savedOrgSettings = d.orgSettings || {};
+    this.resetOrgSettingsDraft();
+    this.sectionsAvailable = false;                      // sin edición de secciones
+    this.sections = sortSections(d.sections || []);
+    this.migration = { available: false, version: Number(d.version) || 1, current: 2, backups: [] };
+    if (this.migration.version >= 2) this.useGrid = true;
+    this.widgets = (d.items || []).map((item: any, index: number) => normalizeLegacy(item, index));
+    this.regroup();
+    this.dashboardLoaded = true;
+    if (!this.useGrid) setTimeout(() => this.simulateResizeForAllWidgets(), 100);
+    this.changeDetector.detectChanges();
+  }
+
+  // ---- Compartir (Configuración del tablero → Compartir) ----
+  readonly shareLabels = SHARE_OPTION_LABELS;
+  share: { loaded: boolean; available: boolean; token: string | null; enabled: boolean; options: ShareOptions; saving: boolean } =
+    { loaded: false, available: true, token: null, enabled: false, options: { ...SHARE_DEFAULTS }, saving: false };
+  get shareLink(): string { return this.share.token ? shareUrl(this.share.token) : ''; }
+  async loadShare() {
+    const res = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.id + '/share');
+    const ok = this.okRes(res);
+    const sh = ok ? res!.data.share : null;
+    this.share = { loaded: true, available: ok && res!.data.available !== false, token: sh?.token || null, enabled: !!sh?.enabled,
+      options: { ...SHARE_DEFAULTS, ...(sh?.options || {}) }, saving: false };
+    this.changeDetector.detectChanges();
+  }
+  /** Guarda el enlace: activarlo, pausarlo, cambiar lo que permite o generar uno nuevo. */
+  async saveShare(change: { enabled?: boolean; regenerate?: boolean } = {}) {
+    if (!this.canEditLayout || this.share.saving) return;
+    if (change.regenerate && !(await this.alerts.ShowAlert('El enlace actual dejará de funcionar.', 'Generar enlace nuevo', 'Cancelar', 'Generar'))) return;
+    this.share.saving = true;
+    const enabled = change.enabled ?? this.share.enabled;
+    const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/share', { enabled, options: this.share.options, regenerate: !!change.regenerate });
+    this.share.saving = false;
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo guardar el enlace'); this.changeDetector.detectChanges(); return; }
+    const sh = res!.data.share;
+    this.share = { ...this.share, token: sh.token, enabled: sh.enabled, options: { ...SHARE_DEFAULTS, ...sh.options } };
+    this.changeDetector.detectChanges();
+  }
+  setShareOption(k: keyof ShareOptions, v: boolean) {
+    this.share.options = { ...this.share.options, [k]: v };
+    if (this.share.token) this.saveShare();
+  }
+  async copyShareLink() {
+    try { await navigator.clipboard.writeText(this.shareLink); this.alerts.Success('Enlace copiado'); }
+    catch { this.alerts.Info(this.shareLink, 'Copia el enlace', 8000); }
+  }
+
   // ---- Tiempo real: cambios hechos por otros clientes + pausa de datos (2026-12-04) ----
   /** Otro cliente cambió este tablero mientras aquí se editaba: se ofrece actualizar. */
   remotePending = false;
@@ -292,17 +371,19 @@ export class MonitoringPage {
 
   ionViewDidEnter() {
     this.viewActive = true;
-    this.watchRemoteChanges();
+    document.body.classList.toggle('dash-shared', this.shared);
+    if (!this.shared) this.watchRemoteChanges();
     this.GetDasboards()
     if (this.kioskFromUrl && !this.kiosk) this.enterKiosk(false);
   }
   GetDasboards() {
+    if (this.shared) { this.loadShared(); return; }
     const id = String(this.id);
     // Los ajustes del tablero se piden en paralelo; los widgets se muestran cuando ya hay estilo (sin parpadeo).
     const dashSettings = this.loadDashboardSettings();
     const sections = this.loadSections();
     this.loadMigration();
-    this.api.GetRequestRender('dashboards/group/' + this.id + '?user_id=' + this.user.UserId, false).then(async (response: any) => {
+    this.api.GetRequestRender('dashboards/group/' + this.id + '?user_id=' + this.user?.UserId, false).then(async (response: any) => {
       if (response.errorsExistFlag === true) {
         this.api.LogOut()
         return
@@ -415,7 +496,7 @@ export class MonitoringPage {
   }
   // ---------------------------------------------------------------- Cuadrícula 2D (Fase 3)
   get canEditLayout(): boolean {
-    return this.permissions.can('dashboards', 'edit');
+    return !this.shared && this.permissions.can('dashboards', 'edit');
   }
   toggleEditLayout() {
     this.editLayout = !this.editLayout;
@@ -425,6 +506,7 @@ export class MonitoringPage {
   }
   ionViewWillLeave() {
     this.viewActive = false;
+    document.body.classList.remove('dash-shared');
     this.changesSub?.unsubscribe(); this.changesSub = undefined;
     clearTimeout(this.remoteTimer);
     setChangeScope(null);
@@ -751,14 +833,23 @@ export class MonitoringPage {
   private resizeCellTimer: any = null;
   reloadKey = 0;
   private refreshTimer: any = null;
-  settingsTab: 'general' | 'board' | 'org' | 'bulk' = 'general';
+  settingsTab: 'general' | 'board' | 'org' | 'bulk' | 'share' = 'general';
   /** Nombre del tablero (borrador del modal). */
   dashNameDraft = '';
   /** Ajuste fino del estilo (formas y colores uno por uno): plegado por defecto. */
   styleAdvanced = false;
 
   private recomputeAppearance() {
-    this.pageAppearance = resolveTheme(mergeAppearance(this.orgSettings, this.dashAppearanceDraft), this.styleVariant === 'dark');
+    const merged: Record<string, any> = mergeAppearance(this.orgSettings, this.dashAppearanceDraft);
+    // Tablero que sigue el modo de la app ('auto') o «Tema general»: los fondos fijos heredados de la organización
+    // no aplican (un fondo claro fijo dejaba el tablero claro con la app en oscuro). Los que el tablero define sí.
+    const follow = !!this.theme?.followOnDashboards && !this.isGeneralModalOpen;
+    if (merged['theme'] === 'auto' || follow) {
+      const own: Record<string, any> = this.dashAppearanceDraft || {};
+      for (const k of ['widgetBg', 'dashboardBg']) if (follow || !own[k]) delete merged[k];
+      if (follow) merged['theme'] = 'auto';
+    }
+    this.pageAppearance = resolveTheme(merged, this.styleVariant === 'dark');
   }
 
   /** Sigue el modo claro/oscuro de la app (clase dark del body). */
@@ -793,6 +884,7 @@ export class MonitoringPage {
   }
 
   private applyStyleVariant() {
+    this.recomputeAppearance();
     const own = pickStyle(this.styleDrafts.light, this.styleDrafts.dark, this.styleVariant === 'dark');
     // «Tema general»: solo la forma de los recuadros; colores y fondo de página los da el tema de la app
     const s = this.theme?.followOnDashboards && !this.isGeneralModalOpen ? shapeOnly(own) : own;
@@ -1684,7 +1776,7 @@ export class MonitoringPage {
     this.styleDrafts = { light: {}, dark: {} };
     if (!this.kiosk) this.dashRange = this.initialRange();
     this.GetDasboards();
-    if (updateUrl) this.kiosk ? this.updateKioskUrl() : this.location.replaceState('/monitoring/' + this.id);
+    if (updateUrl) this.kiosk ? this.updateKioskUrl() : this.location.replaceState(this.basePath());
   }
 
   // ---------------------------------------------------------------- Exportar / importar / duplicar (Fase 6)
@@ -1726,7 +1818,7 @@ export class MonitoringPage {
     const pending = this.pendingTemplate;
     const t = this.templates.find(x => x.id === pending);
     this.pendingTemplate = '';
-    this.location.replaceState('/monitoring/' + this.id);
+    this.location.replaceState(this.basePath());
     if ((!t && pending !== 'device') || !this.canEditLayout) return;
     await this.ensureCatalog();
     this.openImport('template');
@@ -1830,7 +1922,7 @@ export class MonitoringPage {
       this.alerts.Success(`${res.data.created} widgets importados`);
       if (st.target === 'new') {
         window.dispatchEvent(new CustomEvent('dashboards:changed'));
-        this.router.navigateByUrl('/monitoring/' + groupId);
+        this.router.navigateByUrl('/dashboard/' + groupId);
       } else {
         this.GetDasboards();
       }
@@ -1856,7 +1948,7 @@ export class MonitoringPage {
     if (res?.status !== 201 || !newId) { this.alerts.Error(res?.data?.message || 'No se pudo duplicar'); return; }
     this.alerts.Success('Tablero duplicado');
     window.dispatchEvent(new CustomEvent('dashboards:changed'));
-    this.router.navigateByUrl('/monitoring/' + newId);
+    this.router.navigateByUrl('/dashboard/' + newId);
   }
 
   // ---------------------------------------------------------------- PNG / PDF (Fase 6)
@@ -1950,7 +2042,7 @@ export class MonitoringPage {
   private kioskTimer: any = null;
   private kioskFullscreen = false;
 
-  /** /monitoring/7?kiosk=1&rotate=60&ids=7,8,9&range=today — se puede guardar como favorito en la TV. */
+  /** /dashboard/7?kiosk=1&rotate=60&ids=7,8,9&range=today — se puede guardar como favorito en la TV. */
   private readKioskParams() {
     const q = this.route.snapshot.queryParamMap;
     this.kioskFromUrl = q.get('kiosk') === '1';
@@ -1963,6 +2055,7 @@ export class MonitoringPage {
   }
 
   async openKioskModal() {
+    if (this.shared) { this.kioskIds = []; this.enterKiosk(true); return; }   // enlace compartido: solo este tablero
     const orgId = this.dashboardData?.organization_id;
     const res: any = await this.api.GetRequestRenderQuiet('dashboardsGroup/byOrganizations?organizations=' + orgId);
     const groups = res?.data?.items || [];
@@ -2000,7 +2093,7 @@ export class MonitoringPage {
     document.body.classList.remove('kiosk-mode');
     if (document.fullscreenElement) this.exitFullScreen();
     this.kioskFullscreen = false;
-    if (updateUrl) this.location.replaceState('/monitoring/' + this.id);
+    if (updateUrl) this.location.replaceState(this.basePath());
     setTimeout(() => this.pulseRefresh(), 300);
   }
 
@@ -2018,7 +2111,7 @@ export class MonitoringPage {
     const q = ['kiosk=1'];
     if (this.kioskIds.length > 1) q.push('rotate=' + this.kioskSeconds, 'ids=' + this.kioskIds.join(','));
     if (this.dashRange) q.push('range=' + this.dashRange);
-    this.location.replaceState('/monitoring/' + this.id, q.join('&'));
+    this.location.replaceState(this.basePath(), q.join('&'));
   }
 
   private updateCellHeight() {
@@ -2098,9 +2191,10 @@ export class MonitoringPage {
   onKeydown(ev: KeyboardEvent) {
     if (!this.viewActive || this.kiosk) return;
     if (ev.key === 'F11') {
+      if (!this.allows('fullscreen')) return;
       ev.preventDefault();
       this.toggleFullscreen();
-    } else if (ev.key === 'F9' && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+    } else if (ev.key === 'F9' && !ev.ctrlKey && !ev.altKey && !ev.metaKey && this.allows('hideBar')) {
       // F9: ocultar/mostrar la barra del tablero (libre en Chrome y Firefox)
       ev.preventDefault();
       this.setToolbarHidden(!this.toolbarHidden);

@@ -1,6 +1,6 @@
 <ion-header [translucent]="true" style="box-shadow: none !important;" *ngIf="!kiosk && !toolbarHidden">
   <ion-toolbar>
-    <ion-buttons slot="start">
+    <ion-buttons slot="start" *ngIf="!shared">
       <ion-menu-button autoHide="false">
         <ion-button size="large" (click)="ToggleMenu()">
           <ion-icon name="menu-outline" slot="icon-only"></ion-icon>
@@ -9,7 +9,7 @@
     </ion-buttons>
     <ion-buttons slot="end">
       <!-- Rango global del tablero (Fase 6): solo si hay widgets que usan rango -->
-      <div class="range-pick" *ngIf="hasRangeWidgets" title="Rango de fechas del tablero">
+      <div class="range-pick" *ngIf="hasRangeWidgets && allows('range')" title="Rango de fechas del tablero">
         <ion-icon name="calendar-outline"></ion-icon>
         <ion-select interface="popover" aria-label="Rango del tablero" [value]="dashRange" (ionChange)="setDashRange($event.detail.value)">
           <ion-select-option *ngFor="let r of dashboardRanges" [value]="r.value">{{ r.label }}</ion-select-option>
@@ -21,7 +21,7 @@
         <ion-icon name="sync-outline" slot="start"></ion-icon><span class="tb-label">Actualizar</span>
       </ion-button>
       <!-- Pausar / reanudar la llegada de datos en vivo -->
-      <ion-button [fill]="livePaused ? 'solid' : 'outline'" [color]="livePaused ? 'warning' : undefined" shape="round" class="tb-btn live-btn"
+      <ion-button *ngIf="allows('live')" [fill]="livePaused ? 'solid' : 'outline'" [color]="livePaused ? 'warning' : undefined" shape="round" class="tb-btn live-btn"
         [title]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" [attr.aria-pressed]="livePaused"
         [attr.aria-label]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" (click)="toggleLive()">
         <ion-icon [name]="livePaused ? 'play-outline' : 'pause-outline'" slot="start"></ion-icon>
@@ -56,21 +56,21 @@
           <span class="tb-label">{{ editLayout ? 'Listo' : 'Organizar' }}</span>
         </ion-button>
       </ng-container>
-      <ion-button size="large" title="Configuración del tablero" aria-label="Configuración del tablero" (click)="openGeneralSettings()">
+      <ion-button *ngIf="!shared" size="large" title="Configuración del tablero" aria-label="Configuración del tablero" (click)="openGeneralSettings()">
         <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button size="large" title="Más opciones" aria-label="Más opciones" (click)="moreEvent = $event; moreOpen = true">
+      <ion-button *ngIf="!shared || shareHasMore" size="large" title="Más opciones" aria-label="Más opciones" (click)="moreEvent = $event; moreOpen = true">
         <ion-icon name="ellipsis-vertical" slot="icon-only"></ion-icon>
       </ion-button>
       <ion-popover [isOpen]="moreOpen" [event]="moreEvent" (didDismiss)="moreOpen = false" [dismissOnSelect]="true" class="dash-more-pop">
         <ng-template>
           <ion-list lines="none">
-            <ion-item button [detail]="false" (click)="setToolbarHidden(true)"><ion-icon name="eye-off-outline" slot="start"></ion-icon>Ocultar barra<span class="kbd" slot="end">F9</span></ion-item>
-            <ion-item button [detail]="false" (click)="openKioskModal()"><ion-icon name="tv-outline" slot="start"></ion-icon>Modo TV</ion-item>
-            <ion-item button [detail]="false" (click)="exportImage('png')" [disabled]="!!busy"><ion-icon name="image-outline" slot="start"></ion-icon>Descargar PNG</ion-item>
-            <ion-item button [detail]="false" (click)="exportImage('pdf')" [disabled]="!!busy"><ion-icon name="document-outline" slot="start"></ion-icon>Descargar PDF</ion-item>
-            <ion-item button [detail]="false" (click)="startPick()" [disabled]="!!busy"><ion-icon name="scan-outline" slot="start"></ion-icon>Descargar un widget</ion-item>
-            <ion-item button [detail]="false" (click)="exportJson()"><ion-icon name="download-outline" slot="start"></ion-icon>Exportar JSON</ion-item>
+            <ion-item button [detail]="false" *ngIf="allows('hideBar')" (click)="setToolbarHidden(true)"><ion-icon name="eye-off-outline" slot="start"></ion-icon>Ocultar barra<span class="kbd" slot="end">F9</span></ion-item>
+            <ion-item button [detail]="false" *ngIf="allows('tv')" (click)="openKioskModal()"><ion-icon name="tv-outline" slot="start"></ion-icon>Modo TV</ion-item>
+             <ion-item button [detail]="false" *ngIf="allows('png')" (click)="exportImage('png')" [disabled]="!!busy"><ion-icon name="image-outline" slot="start"></ion-icon>Descargar PNG</ion-item>
+            <ion-item button [detail]="false" *ngIf="allows('pdf')" (click)="exportImage('pdf')" [disabled]="!!busy"><ion-icon name="document-outline" slot="start"></ion-icon>Descargar PDF</ion-item>
+            <ion-item button [detail]="false" *ngIf="allows('widget')" (click)="startPick()" [disabled]="!!busy"><ion-icon name="scan-outline" slot="start"></ion-icon>Descargar un widget</ion-item>
+            <ion-item button [detail]="false" *ngIf="!shared" (click)="exportJson()"><ion-icon name="download-outline" slot="start"></ion-icon>Exportar JSON</ion-item>
             <ng-container *ngIf="canEditLayout">
               <ion-item button [detail]="false" (click)="openImport()"><ion-icon name="cloud-upload-outline" slot="start"></ion-icon>Importar JSON</ion-item>
               <ion-item button [detail]="false" (click)="openImport('template')"><ion-icon name="albums-outline" slot="start"></ion-icon>Nuevo desde plantilla</ion-item>
@@ -82,14 +82,19 @@
         </ng-template>
       </ion-popover>
     </ion-buttons>
-    <ion-title>{{dashboardData?.group_name}} - {{dashboardData?.organization_name}}</ion-title>
-    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
+    <ion-title [class.shared-title]="shared">{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>
+    <ion-buttons slot="end" class="tb-theme" *ngIf="allows('theme')"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [style.--background]="dashboardBackground" [class.kiosk]="kiosk" [class.picking]="picking"
   [scrollEvents]="toolbarHidden" (ionScroll)="onContentScroll()">
   <!-- Barra oculta: botón para mostrarla y encabezado fijo (banner, imagen o separador que ya pasó por arriba) -->
+  <div class="share-gone" *ngIf="shareError">
+    <ion-icon name="eye-off-outline"></ion-icon>
+    <b>Enlace no disponible</b>
+    <span>Pide uno nuevo a quien te lo compartió.</span>
+  </div>
   <button type="button" class="tb-show no-export" slot="fixed" *ngIf="toolbarHidden && !kiosk" (click)="setToolbarHidden(false)"
     title="Mostrar barra (F9)" aria-label="Mostrar barra"><ion-icon name="chevron-down-outline"></ion-icon></button>
   <div class="sticky-top no-export" slot="fixed" *ngIf="sticky" [style.height.px]="sticky.height">
@@ -229,7 +234,7 @@
     </ion-row>
   </ion-grid>
   <div class="dash-end-space no-export" *ngIf="!kiosk" aria-hidden="true"></div>
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end" *ngIf="!kiosk" class="no-export">
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end" *ngIf="!kiosk && allows('fullscreen') && !shareError" class="no-export">
     <ion-fab-button (click)="toggleFullscreen()">
       <ion-icon [name]="isFullscreen ? 'contract-outline' : 'expand-outline'"></ion-icon>
     </ion-fab-button>
@@ -651,6 +656,7 @@
             <ion-segment-button value="board"><ion-label>Tablero</ion-label></ion-segment-button>
             <ion-segment-button value="org"><ion-label>Organización</ion-label></ion-segment-button>
             <ion-segment-button value="bulk"><ion-label>Colores masivos</ion-label></ion-segment-button>
+            <ion-segment-button value="share" (click)="loadShare()"><ion-label>Compartir</ion-label></ion-segment-button>
           </ion-segment>
         </ion-toolbar>
       </ion-header>
@@ -754,6 +760,34 @@
         </div>
 
         <!-- Colores masivos (antes: modal "general"): cambia color/borde de todos los widgets -->
+        <!-- Compartir: enlace de solo lectura para quien no tiene cuenta -->
+        <div *ngIf="settingsTab === 'share'" class="settings-pane share-pane">
+          <p class="org-warning" *ngIf="share.loaded && !share.available">Aún no disponible en el servidor</p>
+          <div class="share-card">
+          <label class="share-row share-main">
+            <span><b>Enlace de solo lectura</b><small>Cualquiera con el enlace ve el tablero, sin cuenta y sin poder cambiar nada.</small></span>
+            <ion-toggle [checked]="share.enabled" [disabled]="!canEditLayout || !share.loaded || !share.available || share.saving"
+              (ionChange)="saveShare({ enabled: $event.detail.checked })" aria-label="Compartir por enlace"></ion-toggle>
+          </label>
+          <div class="share-link" *ngIf="share.token && share.enabled">
+            <input type="text" readonly [value]="shareLink" aria-label="Enlace del tablero" (focus)="$any($event.target).select()">
+            <ion-button fill="solid" color="primary" shape="round" (click)="copyShareLink()"><ion-icon name="copy-outline" slot="start"></ion-icon>Copiar</ion-button>
+            <ion-button fill="outline" shape="round" [disabled]="!canEditLayout || share.saving" (click)="saveShare({ regenerate: true })" title="El enlace actual deja de funcionar">
+              <ion-icon name="refresh-outline" slot="start"></ion-icon>Nuevo</ion-button>
+          </div>
+          </div>
+          <div class="share-card">
+          <h3>Quien lo abre puede</h3>
+          <div class="share-opts">
+            <label class="share-row" *ngFor="let o of shareLabels">
+              <span>{{ o.label }}</span>
+              <ion-toggle [checked]="share.options[o.key]" [disabled]="!canEditLayout || !share.available || share.saving"
+                (ionChange)="setShareOption(o.key, $event.detail.checked)" [attr.aria-label]="o.label"></ion-toggle>
+            </label>
+          </div>
+          </div>
+        </div>
+
         <div *ngIf="settingsTab === 'bulk'" class="settings-pane">
           <p class="imp-hint">Cambia el color de todos los widgets de este tablero.</p>
           <ion-item>

@@ -75,10 +75,10 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
           <g [attr.transform]="'translate(2.5 3.5) rotate(' + angle + ' 100 100)'" fill="#000" fill-opacity=".22">
             <path d="M97 112 L99 26 L101 26 L103 112 Z"></path>
           </g>
-          <g [attr.transform]="'rotate(' + angle + ' 100 100)'">
+          <g [attr.transform]="'rotate(' + angle + ' 100 100)'"><g class="ix-needle" style="transform-origin: 100px 100px">
             <path d="M96.5 114 L99.2 24 L100.8 24 L103.5 114 Z" fill="#dc2626"></path>
             <path d="M99.2 24 L100 18 L100.8 24 Z" fill="#dc2626"></path>
-          </g>
+          </g></g>
           <circle cx="100" cy="100" r="9" [attr.fill]="url('hub')" stroke="#1f2937" stroke-width=".8"></circle>
           <circle cx="100" cy="100" r="3.5" fill="#1f2937"></circle>
           <path d="M28 82 A73 73 0 0 1 160 46 A86 60 0 0 0 28 82 Z" [attr.fill]="url('glare')" opacity=".55"></path>
@@ -87,12 +87,14 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
         <!-- ===================== Gauge: arco / aguja ===================== -->
         <svg *ngIf="cfg.kind === 'arc' && cfg.gaugeStyle !== 'dial'" class="ix-svg" viewBox="0 0 200 156"
           preserveAspectRatio="xMidYMid meet">
+          <g class="ix-body">
           <path [attr.d]="arc(-120, 120, 70)" fill="none" class="ix-track" stroke-width="14" stroke-linecap="round"></path>
-          <path *ngFor="let z of zones" [attr.d]="arc(ang(z.from), ang(z.to), 56)" [attr.stroke]="z.color" stroke-width="4" fill="none"></path>
           <path [attr.d]="arc(-120, angle, 70)" fill="none" [attr.stroke]="valueColor" stroke-width="24" stroke-opacity=".16" stroke-linecap="round"></path>
           <path [attr.d]="arc(-120, angle, 70)" fill="none" [attr.stroke]="valueColor" stroke-width="14" stroke-linecap="round"></path>
           <path [attr.d]="arc(-120, angle, 70)" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"
             transform="translate(0 -3)"></path>
+          </g>
+          <path *ngFor="let z of zones" [attr.d]="arc(ang(z.from), ang(z.to), 56)" [attr.stroke]="z.color" stroke-width="4" fill="none"></path>
           <g class="ix-ticks">
             <line *ngFor="let t of majorTicks(80, 86)" [attr.x1]="t.x1" [attr.y1]="t.y1" [attr.x2]="t.x2" [attr.y2]="t.y2" stroke-width="1.6"></line>
           </g>
@@ -103,10 +105,10 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
             <line x1="100" y1="12" x2="100" y2="34" class="ix-target" stroke-width="2.5"></line>
           </g>
           <ng-container *ngIf="cfg.gaugeStyle === 'needle'; else arcText">
-            <g [attr.transform]="'rotate(' + angle + ' 100 92)'">
+            <g [attr.transform]="'rotate(' + angle + ' 100 92)'"><g class="ix-needle" style="transform-origin: 100px 92px">
               <path d="M96 96 L99.3 30 L100.7 30 L104 96 Z" [attr.fill]="valueColor"></path>
               <path d="M98 96 L99.6 30 L100 30 L100 96 Z" fill="#fff" fill-opacity=".35"></path>
-            </g>
+            </g></g>
             <circle cx="100" cy="92" r="8" class="ix-hub"></circle>
             <circle cx="100" cy="92" r="3" [attr.fill]="valueColor"></circle>
             <text x="100" y="128" text-anchor="middle" class="ix-val" font-size="22" font-weight="800" [attr.fill]="valueColor">{{ text
@@ -122,8 +124,10 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
 
         <!-- ===================== Termómetro plano (plantilla) ===================== -->
         <svg *ngIf="cfg.kind === 'thermo' && cfg.look === 'flat'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
+          <g class="ix-body">
           <rect x="44" y="18" width="22" height="164" rx="11" class="ix-flat-track"></rect>
           <rect x="44" [attr.y]="flatY(r) - 11" width="22" [attr.height]="182 - flatY(r) + 11" rx="11" [attr.fill]="valueColor"></rect>
+          </g>
           <!-- banda de colores (escala o zonas) -->
           <rect *ngFor="let z of zones" x="36" [attr.y]="flatY(z.to)" width="4" [attr.height]="flatY(z.from) - flatY(z.to) + .3" [attr.fill]="z.color"></rect>
           <g class="ix-ticks">
@@ -152,6 +156,7 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
             </linearGradient>
           </defs>
           <!-- tubo y bulbo de vidrio -->
+          <g class="ix-body">
           <path d="M54 151.03 V26 A14 14 0 0 1 82 26 V151.03 A22 22 0 1 1 54 151.03 Z" [attr.fill]="url('glass')"
             class="ix-glass-stroke" stroke-width="1.5"></path>
           <path [attr.d]="thermoLiquid(22)" class="ix-channel"></path>
@@ -159,6 +164,7 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
           <path [attr.d]="thermoLiquid(thermoY(r))" [attr.fill]="url('liq')"></path>
           <path d="M58 26 V146" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
           <path d="M57 164 A12 12 0 0 1 64 156" stroke="#fff" stroke-opacity=".45" stroke-width="2.4" stroke-linecap="round" fill="none"></path>
+          </g>
           <!-- banda de colores (escala o zonas) -->
           <rect *ngFor="let z of zones" x="46" [attr.y]="thermoY(z.to)" width="4" [attr.height]="thermoY(z.from) - thermoY(z.to) + .3" [attr.fill]="z.color"></rect>
           <!-- escala -->
@@ -182,10 +188,12 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
         <!-- ===================== Nivel plano (plantilla) ===================== -->
         <svg *ngIf="cfg.kind === 'tank' && cfg.look === 'flat'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
           <defs><clipPath [attr.id]="id('box')"><rect x="24" y="18" width="80" height="164" rx="12"></rect></clipPath></defs>
+          <g class="ix-body">
           <rect x="24" y="18" width="80" height="164" rx="12" class="ix-flat-track"></rect>
           <g [attr.clip-path]="url('box')">
             <rect x="24" [attr.y]="flatY(r)" width="80" [attr.height]="182 - flatY(r)" [attr.fill]="valueColor" fill-opacity=".9"></rect>
             <path *ngIf="r > 0" class="ix-wave" [attr.d]="waveAt(flatY(r), 12, 130)" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2"></path>
+          </g>
           </g>
           <g *ngFor="let l of limits">
             <line x1="24" [attr.y1]="flatY(l.r)" x2="104" [attr.y2]="flatY(l.r)" [attr.stroke]="l.color" stroke-width="1.8" stroke-dasharray="5 3"></line>
@@ -200,11 +208,13 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
         <!-- ===================== Nivel circular (plantilla) ===================== -->
         <svg *ngIf="cfg.kind === 'tank' && cfg.look === 'round'" class="ix-svg" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid meet">
           <defs><clipPath [attr.id]="id('ball')"><circle cx="100" cy="92" r="70"></circle></clipPath></defs>
+          <g class="ix-body">
           <circle cx="100" cy="92" r="70" class="ix-flat-track"></circle>
           <g [attr.clip-path]="url('ball')">
             <path [attr.d]="waveAt(roundY(r), 10, 210) + ' V170 H10 Z'" class="ix-wave" [attr.fill]="valueColor" fill-opacity=".9"></path>
           </g>
           <circle cx="100" cy="92" r="76" fill="none" [attr.stroke]="valueColor" stroke-width="3" stroke-opacity=".7"></circle>
+          </g>
           <text x="100" y="94" text-anchor="middle" class="ix-val" [class.ix-on-liquid]="r > .45" [class.ix-off-liquid]="r <= .45" font-size="30" font-weight="800">{{ (r * 100) | number: '1.0-0' }}%</text>
           <text x="100" y="116" text-anchor="middle" [class.ix-on-liquid]="r > .35" [class.ix-off-liquid]="r <= .35" font-size="12" font-weight="700">{{ text }} {{ cfg.uom }}<tspan
             *ngIf="trendGlyph" dx="4">{{ trendGlyph }}</tspan></text>
@@ -227,6 +237,7 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
               <stop offset="0" stop-color="#4b5563"></stop><stop offset=".5" stop-color="#d1d5db"></stop><stop offset="1" stop-color="#374151"></stop>
             </linearGradient>
           </defs>
+          <g class="ix-body">
           <ellipse cx="100" cy="186" rx="52" ry="6" fill="#000" fill-opacity=".28"></ellipse>
           <path d="M76 150 L70 182 H130 L124 150 Z" [attr.fill]="url('sstand')"></path>
           <rect x="64" y="178" width="72" height="8" rx="3" fill="#374151"></rect>
@@ -241,6 +252,7 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
           <circle cx="100" cy="88" r="68" fill="none" class="ix-glass-stroke" stroke-width="2"></circle>
           <ellipse cx="76" cy="56" rx="22" ry="13" fill="#fff" fill-opacity=".28" transform="rotate(-30 76 56)"></ellipse>
           <ellipse cx="128" cy="128" rx="10" ry="5" fill="#fff" fill-opacity=".1" transform="rotate(-30 128 128)"></ellipse>
+          </g>
           <text x="100" y="92" text-anchor="middle" class="ix-val" [class.ix-on-liquid]="r > .45" [class.ix-off-liquid]="r <= .45" font-size="28" font-weight="800">{{ (r * 100) | number: '1.0-0' }}%</text>
           <text x="100" y="112" text-anchor="middle" [class.ix-on-liquid]="r > .32" [class.ix-off-liquid]="r <= .32" font-size="12" font-weight="700">{{ text }} {{ cfg.uom }}<tspan
             *ngIf="trendGlyph" dx="4">{{ trendGlyph }}</tspan></text>
@@ -263,6 +275,7 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
             <clipPath [attr.id]="id('body')"><path d="M26 30 V176 A50 10 0 0 0 126 176 V30 Z"></path></clipPath>
             <clipPath [attr.id]="id('surf')"><ellipse cx="76" [attr.cy]="tankY" rx="50" ry="9"></ellipse></clipPath>
           </defs>
+          <g class="ix-body">
           <ellipse cx="76" cy="190" rx="58" ry="6" fill="#000" fill-opacity=".3"></ellipse>
           <rect x="34" y="180" width="84" height="8" rx="2" fill="#1f2937"></rect>
           <!-- pared trasera -->
@@ -289,6 +302,7 @@ import { WidgetTip, WidgetTipDirective, tipTime } from '../widget-tip.directive'
           <ellipse cx="76" cy="30" rx="50" ry="10" [attr.fill]="url('steel')" stroke="#1f2937" stroke-width=".8"></ellipse>
           <ellipse cx="76" cy="28" rx="40" ry="6.5" fill="#fff" fill-opacity=".2"></ellipse>
           <rect x="68" y="12" width="16" height="12" rx="2" [attr.fill]="url('steel')"></rect>
+          </g>
           <!-- escala -->
           <g class="ix-ticks">
             <line *ngFor="let t of ticks" x1="132" [attr.y1]="tankLevelY(pos(t))" x2="141" [attr.y2]="tankLevelY(pos(t))" stroke-width="1.6"></line>

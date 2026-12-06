@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { shareTokenFromUrl } from '../models/share-link';
 
 /** Áreas y niveles de permiso (fase 1 de roles, 2026-12-04; ver docs/plan-roles.md). */
 export type PermArea = 'dashboards' | 'control' | 'devices' | 'history' | 'events' | 'maintenance' | 'manufacturing' | 'users' | 'api';
@@ -85,6 +86,7 @@ export class PermissionsService {
 
   /** ¿Alcanza el nivel? `can('dashboards', 'edit')`. */
   can(area: PermArea, level: PermLevel = 'view'): boolean {
+    if (shareTokenFromUrl()) return false;   // enlace compartido: solo lectura, aunque haya sesión
     return LEVELS.indexOf(this.permissions[area] || 'none') >= LEVELS.indexOf(level);
   }
 

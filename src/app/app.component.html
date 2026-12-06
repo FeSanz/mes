@@ -87,7 +87,7 @@
                             [title]="dashGroup.group_name"
                             *ngFor="let dashGroup of dashView.items; trackBy: trackByGroup"
                             (click)="GoToDashboards(dashGroup)"
-                            [routerLink]="['/monitoring', dashGroup.dashboard_group_id]">
+                            [routerLink]="['/dashboard', dashGroup.dashboard_group_id]">
                             <ion-icon slot="start" [name]="dashGroup.icon || 'stats-chart-outline'"></ion-icon>
                             <ion-label>
                               <h3>{{ dashGroup.group_name }}</h3>

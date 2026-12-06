@@ -1,6 +1,6 @@
 /** Utilidades comunes de los widgets de contenido. */
 
-/** Solo enlaces http(s) o rutas internas ("/monitoring/3"); cualquier otro esquema (javascript:, data:) se descarta. */
+/** Solo enlaces http(s) o rutas internas ("/dashboard/3"); cualquier otro esquema (javascript:, data:) se descarta. */
 export function safeLink(value: any): string | null {
   const s = String(value ?? '').trim();
   if (!s) return null;

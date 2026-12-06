@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
+import { shareTokenFromUrl } from './models/share-link';
 import { ThemeService } from './services/theme.service';
 import { isLocalDev } from './models/env';
 import { NgZone } from '@angular/core';
@@ -115,10 +116,11 @@ export class AppComponent implements OnInit {
   newDashStyle = 'original'
   /** Icono del tablero en el menú ('' = el de siempre); se guarda en settings.icon. */
   dashIcon = ''
-  /** Tablero abierto (/monitoring/:id) del que se puede copiar el estilo. */
-  get currentDashId(): string | null { return /^\/monitoring\/(\d+)/.exec(this.router.url)?.[1] ?? null }
+  /** Tablero abierto (/dashboard/:id) del que se puede copiar el estilo. */
+  get currentDashId(): string | null { return /^\/dashboard\/(\d+)/.exec(this.router.url)?.[1] ?? null }
   user: any = {}
   showMenu = false;
+  sharedView = false;
   // Interruptor por compañia del asistente IA (mes_settings -> AI_FLAG).
   // Se recalcula al navegar, que es cuando puede haber cambiado la sesion.
   aiHabilitado = false;
@@ -175,7 +177,10 @@ export class AppComponent implements OnInit {
     window.addEventListener('dashboards:changed', () => this.GetDashGroup());
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
-        this.showMenu = !event.url.includes('login') && !event.url.includes('reset-password');
+        // Tablero compartido por enlace (/dashboard/<uuid>): sin menú ni asistente
+        this.sharedView = !!shareTokenFromUrl(event.url);
+        this.showMenu = !event.url.includes('login') && !event.url.includes('reset-password') && !this.sharedView;
+        if (this.sharedView) { this.aiHabilitado = false; return; }
         this.aiHabilitado = this.ai.habilitado();
         // Y se le pregunta al servidor, que es el que sabe: AI_FLAG puede
         // encenderse DESPUES del login, y userData.Company.Settings se queda
@@ -342,7 +347,7 @@ export class AppComponent implements OnInit {
     });
   }
   GoToDashboards(dash: any) {//navega hacia los tableros y manda los parámetros necesarios
-    this.router.navigate(['/monitoring/' + dash.dashboard_group_id], {
+    this.router.navigate(['/dashboard/' + dash.dashboard_group_id], {
       state: {
         dash: dash
       },
@@ -372,7 +377,7 @@ export class AppComponent implements OnInit {
         this.isModalOpen = false
         // Con plantilla: se abre el tablero nuevo y él muestra la plantilla para asignar sensores
         const newId = response?.items?.dashboard_group_id
-        if (newId) this.router.navigate(['/monitoring', newId], this.newDashTemplate ? { queryParams: { tpl: this.newDashTemplate } } : {})
+        if (newId) this.router.navigate(['/dashboard', newId], this.newDashTemplate ? { queryParams: { tpl: this.newDashTemplate } } : {})
         this.newDashTemplate = ''
         this.dashboardGroupData = {
           group_name: "",
@@ -490,7 +495,7 @@ export class AppComponent implements OnInit {
           this.dashboardGroups = this.visibleGroups(response?.items || [])
           const first = this.dashboardGroups[0];
           if (first) {
-            this.router.navigate(['/monitoring/' + first.dashboard_group_id], {
+            this.router.navigate(['/dashboard/' + first.dashboard_group_id], {
               state: {
                 dash: first
               }
