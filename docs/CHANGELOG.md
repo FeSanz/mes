@@ -2,6 +2,10 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Gráfica: la barra de zoom ya no se corta
+
+- `charts.component.scss`: en la cuadrícula, `apx-chart` reserva 10 px arriba para la barra de zoom/desplazar/menú (va con `toolbar.offsetY: -10` y el recorte del widget le cortaba la mitad superior). Probado en 1600×900 y 375×812, tema oscuro.
+
 ## 2026-12-05 — PNG por widget, globos fijos en el mapa de calor y API de ingesta con ESP32
 
 - **Descargar PNG en todos los widgets**: nueva opción en el menú ⋮ de cada widget (los del marco común `WidgetShellComponent` y los 12 heredados). El widget solo avisa (`widgets/widget-png.ts`, evento `widget:png`); `MonitoringPage` hace la captura con la misma rutina de «Descargar un widget». En la vista compartida el menú ⋮ no existe: ahí sigue mandando el permiso «widget» del enlace.

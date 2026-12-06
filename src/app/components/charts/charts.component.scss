@@ -72,4 +72,6 @@ ion-accordion {
     min-height: 0;
     width: 100%;
     overflow: hidden;
+    /* Hueco para la barra de zoom (toolbar.offsetY: -10): con poco relleno del widget se cortaba arriba */
+    padding-top: 10px;
 }
