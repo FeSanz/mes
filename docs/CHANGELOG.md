@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Compartir: lista de enlaces (hasta 5 por tablero)
+
+- Pestaña *Compartir*: cada enlace en su tarjeta con nombre editable (para quién es), interruptor Activo/Pausado, copiar, eliminar y sus permisos como botones que se encienden. «Nuevo enlace» hasta llegar a 5 («3 de 5»).
+- `monitoring.page.ts`: `shares`, `loadShares/addShare/patchShare/renameShare/toggleShareOption/removeShare`; `ShareLink` en `models/share-link.ts`. Rutas `dashboardsGroup/:id/shares[/:token]`.
+
 ## 2026-12-05 — Tablero en `/dashboard/:id`, enlace compartido de solo lectura, tiempo real que se repone, realce y tema
 
 - **Ruta**: el tablero ahora es `dashboard/:groupId`; `monitoring/:groupId` redirige (favoritos y enlaces de TV siguen sirviendo). Menú, alta de tableros y modo TV usan la nueva.

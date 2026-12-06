@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
-import { SHARE_DEFAULTS, SHARE_OPTION_LABELS, ShareOptions, isShareToken, shareUrl } from 'src/app/models/share-link';
+import { SHARE_DEFAULTS, SHARE_OPTION_LABELS, ShareLink, ShareOptions, isShareToken, shareUrl } from 'src/app/models/share-link';
 import { FormsModule } from '@angular/forms';
 import { CommonModule, Location } from '@angular/common';
 import {
@@ -298,39 +298,57 @@ export class MonitoringPage {
     this.changeDetector.detectChanges();
   }
 
-  // ---- Compartir (Configuración del tablero → Compartir) ----
+  // ---- Compartir (Configuración del tablero → Compartir): hasta 5 enlaces, cada uno con sus permisos ----
   readonly shareLabels = SHARE_OPTION_LABELS;
-  share: { loaded: boolean; available: boolean; token: string | null; enabled: boolean; options: ShareOptions; saving: boolean } =
-    { loaded: false, available: true, token: null, enabled: false, options: { ...SHARE_DEFAULTS }, saving: false };
-  get shareLink(): string { return this.share.token ? shareUrl(this.share.token) : ''; }
-  async loadShare() {
-    const res = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.id + '/share');
+  shares: { loaded: boolean; available: boolean; max: number; items: ShareLink[]; busy: boolean } = { loaded: false, available: true, max: 5, items: [], busy: false };
+  linkOf(sh: ShareLink): string { return shareUrl(sh.token); }
+  trackShare = (_: number, sh: ShareLink) => sh.token;
+  private toShare(x: any): ShareLink {
+    return { token: x.token, name: x.name || '', enabled: !!x.enabled, options: { ...SHARE_DEFAULTS, ...(x.options || {}) } };
+  }
+  async loadShares() {
+    const res = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares');
     const ok = this.okRes(res);
-    const sh = ok ? res!.data.share : null;
-    this.share = { loaded: true, available: ok && res!.data.available !== false, token: sh?.token || null, enabled: !!sh?.enabled,
-      options: { ...SHARE_DEFAULTS, ...(sh?.options || {}) }, saving: false };
+    this.shares = { loaded: true, available: ok && res!.data.available !== false, max: Number(res?.data?.max) || 5,
+      items: ok ? (res!.data.items || []).map((x: any) => this.toShare(x)) : [], busy: false };
     this.changeDetector.detectChanges();
   }
-  /** Guarda el enlace: activarlo, pausarlo, cambiar lo que permite o generar uno nuevo. */
-  async saveShare(change: { enabled?: boolean; regenerate?: boolean } = {}) {
-    if (!this.canEditLayout || this.share.saving) return;
-    if (change.regenerate && !(await this.alerts.ShowAlert('El enlace actual dejará de funcionar.', 'Generar enlace nuevo', 'Cancelar', 'Generar'))) return;
-    this.share.saving = true;
-    const enabled = change.enabled ?? this.share.enabled;
-    const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/share', { enabled, options: this.share.options, regenerate: !!change.regenerate });
-    this.share.saving = false;
-    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo guardar el enlace'); this.changeDetector.detectChanges(); return; }
-    const sh = res!.data.share;
-    this.share = { ...this.share, token: sh.token, enabled: sh.enabled, options: { ...SHARE_DEFAULTS, ...sh.options } };
+  async addShare() {
+    if (!this.canEditLayout || this.shares.busy || this.shares.items.length >= this.shares.max) return;
+    this.shares.busy = true;
+    const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares', { name: 'Enlace ' + (this.shares.items.length + 1), options: SHARE_DEFAULTS });
+    this.shares.busy = false;
+    if (!this.okRes(res)) this.alerts.Error(res?.data?.message || 'No se pudo crear el enlace');
+    else this.shares.items = [...this.shares.items, this.toShare(res!.data.share)];
     this.changeDetector.detectChanges();
   }
-  setShareOption(k: keyof ShareOptions, v: boolean) {
-    this.share.options = { ...this.share.options, [k]: v };
-    if (this.share.token) this.saveShare();
+  /** Guarda un cambio de un enlace (nombre, activo o permisos); si falla, se vuelve a leer la lista. */
+  async patchShare(sh: ShareLink, change: Partial<Pick<ShareLink, 'name' | 'enabled' | 'options'>>) {
+    if (!this.canEditLayout) return;
+    Object.assign(sh, change);
+    const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares/' + sh.token, change);
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo guardar el enlace'); await this.loadShares(); }
+    this.changeDetector.detectChanges();
   }
-  async copyShareLink() {
-    try { await navigator.clipboard.writeText(this.shareLink); this.alerts.Success('Enlace copiado'); }
-    catch { this.alerts.Info(this.shareLink, 'Copia el enlace', 8000); }
+  renameShare(sh: ShareLink, name: string) {
+    const v = (name || '').trim().slice(0, 60);
+    if (v !== sh.name) this.patchShare(sh, { name: v });
+  }
+  toggleShareOption(sh: ShareLink, k: keyof ShareOptions) {
+    this.patchShare(sh, { options: { ...sh.options, [k]: !sh.options[k] } });
+  }
+  async removeShare(sh: ShareLink) {
+    if (!this.canEditLayout) return;
+    if (!(await this.alerts.ShowAlert('Quien lo tenga ya no podrá ver el tablero.', 'Eliminar enlace', 'Cancelar', 'Eliminar'))) return;
+    const res = await this.api.DeleteRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares/' + sh.token);
+    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo eliminar el enlace'); return; }
+    this.shares.items = this.shares.items.filter(x => x !== sh);
+    this.changeDetector.detectChanges();
+  }
+  async copyShareLink(sh: ShareLink) {
+    const link = this.linkOf(sh);
+    try { await navigator.clipboard.writeText(link); this.alerts.Success('Enlace copiado'); }
+    catch { this.alerts.Info(link, 'Copia el enlace', 8000); }
   }
 
   // ---- Tiempo real: cambios hechos por otros clientes + pausa de datos (2026-12-04) ----
