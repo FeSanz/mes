@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
@@ -158,6 +159,9 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
     const pad = (n: number) => n.toString().padStart(2, '0');
     return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
   }
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
+
   deleteChart() {
     this.remove.emit(this.widgetData.id);
   }

@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { CdkDragHandle } from '@angular/cdk/drag-drop';
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, EventEmitter, Input, OnDestroy, OnInit, Output } from '@angular/core';
@@ -178,6 +179,9 @@ export class PlantMapComponent implements OnInit, AfterViewInit, OnDestroy {
       this.wsSub = sub;
     }).catch(err => console.log(err));
   }
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
+
   deleteChart() {
     this.remove.emit(this.widgetData.id);
   }

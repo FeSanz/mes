@@ -27,16 +27,18 @@ const LIVE_RELOAD_MS = 60_000;
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
       <div class="hg" [class.hg-values]="data['showValues'] === 'Y'" [style.--hg-r.px]="radius">
-        <div class="hg-grid" [class.picking]="picked.size > 0" [appWidgetTip]="tip" [style.grid-template-rows]="'auto repeat(' + grid.rows.length + ', minmax(0, 1fr))'"
+        <div class="hg-grid" [class.picking]="picked.size > 0" [class.no-pick]="!selectable" [appWidgetTip]="tip" [style.grid-template-rows]="'auto repeat(' + grid.rows.length + ', minmax(0, 1fr))'"
           (mouseleave)="hover = null">
           <span class="hg-corner"></span>
-          <span class="hg-hour" *ngFor="let h of hours" [class.sel]="hourOn(h)" (click)="pickHour(h)" [title]="'Elegir las ' + h + ':00 de todos los días'">{{ h % 3 === 0 ? h : '' }}</span>
+          <span class="hg-hour" *ngFor="let h of hours" [class.sel]="hourOn(h)" (click)="pickHour(h)" [title]="selectable ? 'Elegir las ' + h + ':00 de todos los días' : ''">{{ h % 3 === 0 ? h : '' }}</span>
           <ng-container *ngFor="let r of grid.rows; trackBy: trackRow">
-            <span class="hg-day" [class.today]="r.key === todayKey" [class.sel]="dayOn(r)" (click)="pickDay(r)" title="Elegir todo el día">{{ r.label }}</span>
-            <i *ngFor="let c of r.cells; trackBy: trackCell" class="hg-cell" [class.none]="c.value === null && !c.future"
+            <span class="hg-day" [class.today]="r.key === todayKey" [class.sel]="dayOn(r)" (click)="pickDay(r)" [title]="selectable ? 'Elegir todo el día' : ''">{{ r.label }}</span>
+            <i *ngFor="let c of r.cells; trackBy: trackCell; let ci = index" class="hg-cell" [class.none]="c.value === null && !c.future"
               [class.future]="c.future" [class.on]="hover?.cell === c" [class.sel]="picked.has(r.key + '|' + c.hour)" (click)="pick(r, c, $event)"
               [style.background]="c.color" [style.color]="c.color ? text(c.color) : null"
-              (mouseenter)="hover = { row: r, cell: c }">{{ c.value !== null && data['showValues'] === 'Y' ? (c.value | number: numberFormat) : '' }}</i>
+              (mouseenter)="hover = { row: r, cell: c }">{{ c.value !== null && data['showValues'] === 'Y' ? (c.value | number: numberFormat) : '' }}<span
+                class="hg-pin" *ngIf="picked.has(r.key + '|' + c.hour)" [class.below]="r === grid.rows[0]" [class.left]="ci < 3" [class.right]="ci > 20"
+                [class.mini]="picked.size > 8"><small>{{ r.date | date: 'EEE d' }} · {{ c.hour }}:00</small><b>{{ c.value === null ? 'sin datos' : (c.value | number: numberFormat) }}<em *ngIf="c.value !== null && uom"> {{ uom }}</em></b></span></i>
           </ng-container>
         </div>
         <div class="hg-foot">
@@ -59,7 +61,7 @@ const LIVE_RELOAD_MS = 60_000;
               <b>{{ hover.cell.value === null ? (hover.cell.future ? '—' : 'sin datos') : (hover.cell.value | number: numberFormat) }}</b>
               {{ hover.cell.value !== null ? uom : '' }}
             </ng-container>
-            <ng-template #summary>{{ aggLabel }}{{ sensor?.sensor_name ? ' · ' + sensor.sensor_name : '' }} · toca celdas para comparar</ng-template>
+            <ng-template #summary>{{ aggLabel }}{{ sensor?.sensor_name ? ' · ' + sensor.sensor_name : '' }}{{ selectable ? ' · toca celdas para comparar' : '' }}</ng-template>
             </ng-template>
           </span>
           <span class="hg-rules" *ngIf="rules.length; else scale">
@@ -89,7 +91,22 @@ const LIVE_RELOAD_MS = 60_000;
     .hg-cell.future { background: transparent; outline: 1px dashed color-mix(in srgb, var(--wa-muted, #888) 25%, transparent); outline-offset: -1px; }
     .hg-cell.on { transform: scale(1.18); box-shadow: 0 2px 8px rgba(0,0,0,.25); position: relative; z-index: 1; }
     .hg-cell:not(.future) { cursor: pointer; }
-    .hg-cell.sel { box-shadow: 0 0 0 2px var(--wa-text, var(--ion-text-color, #111)); position: relative; z-index: 1; }
+    .hg-cell.sel { box-shadow: 0 0 0 2px var(--wa-text, var(--ion-text-color, #111)); position: relative; z-index: 1; overflow: visible; }
+    .hg-cell.sel:hover { z-index: 4; }
+    /* Globo fijo de cada celda elegida: se quita al deseleccionarla */
+    .hg-pin { position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); z-index: 3; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 7px; border-radius: 6px; white-space: nowrap;
+      background: #1f2328; color: #fff; outline: 1px solid rgba(255,255,255,.22);
+      font-size: 11px; line-height: 1.15; font-weight: 500; box-shadow: 0 2px 8px rgba(0,0,0,.28); }
+    .hg-pin::after { content: ''; position: absolute; top: 100%; left: 50%; margin-left: -4px; border: 4px solid transparent; border-top-color: #1f2328; }
+    .hg-pin small { font-size: 9.5px; opacity: .75; text-transform: capitalize; }
+    .hg-pin b { font-weight: 700; } .hg-pin em { font-style: normal; font-weight: 500; opacity: .8; }
+    .hg-pin.mini small { display: none; }
+    .hg-pin.below { bottom: auto; top: calc(100% + 5px); }
+    .hg-pin.below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: #1f2328; }
+    .hg-pin.left { left: 0; transform: none; } .hg-pin.left::after { left: 8px; margin-left: 0; }
+    .hg-pin.right { left: auto; right: 0; transform: none; } .hg-pin.right::after { left: auto; right: 8px; }
+    .hg-grid.no-pick .hg-cell, .hg-grid.no-pick .hg-hour, .hg-grid.no-pick .hg-day { cursor: default; }
     .hg-grid.picking .hg-cell:not(.sel):not(.on) { opacity: .45; }
     .hg-hour, .hg-day { cursor: pointer; border-radius: 3px; }
     .hg-hour.sel, .hg-day.sel { color: var(--wa-text, var(--ion-text-color)); font-weight: 800; }
@@ -151,15 +168,23 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
   @ViewChild(WidgetTipDirective) private tipDir?: WidgetTipDirective;
   /** Con una sola celda elegida se muestra su valor (no un promedio de una). */
   one: { row: HeatRow; cell: HeatCell } | null = null;
+  /** «Desactivar selección» en los ajustes del widget: el clic solo enseña el globo de la celda. */
+  get selectable(): boolean { return this.data?.['noSelect'] !== 'Y'; }
   pick(r: HeatRow, c: HeatCell, ev?: MouseEvent) {
     if (c.future || this.preview) return;
+    if (!this.selectable) {
+      // Sin selección: su globo queda unos segundos (en pantalla táctil no hay «pasar el puntero»)
+      this.hover = { row: r, cell: c };
+      this.cdr.detectChanges();
+      if (ev) this.tipDir?.pin(ev.clientX, ev.clientY);
+      return;
+    }
+    // Cada celda elegida lleva su globo fijo (.hg-pin); al quitarla se va con ella
     const key = this.k(r, c);
     this.picked.has(key) ? this.picked.delete(key) : this.picked.add(key);
+    this.hover = null;
+    this.tipDir?.hide();
     this.summarize();
-    // Su globo queda fijo unos segundos: en pantalla táctil no hay «pasar el puntero»
-    this.hover = { row: r, cell: c };
-    this.cdr.detectChanges();
-    if (ev) this.tipDir?.pin(ev.clientX, ev.clientY);
   }
   /** Todo el día: si ya está completo se quita. */
   pickDay(r: HeatRow) { this.toggleMany(r.cells.filter(c => !c.future).map(c => this.k(r, c))); }
@@ -169,7 +194,7 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
   hourOn(h: number) { const rs = this.grid.rows.filter(r => r.cells[h] && !r.cells[h].future); return rs.length > 0 && rs.every(r => this.picked.has(r.key + '|' + h)); }
   clearPick() { this.picked.clear(); this.summarize(); }
   private toggleMany(keys: string[]) {
-    if (this.preview || !keys.length) return;
+    if (this.preview || !keys.length || !this.selectable) return;
     const all = keys.every(x => this.picked.has(x));
     keys.forEach(x => all ? this.picked.delete(x) : this.picked.add(x));
     this.summarize();
@@ -223,6 +248,7 @@ export class HeatgridWidgetComponent implements OnInit, OnChanges {
   ngOnInit() { this.load(); }
 
   ngOnChanges(ch: SimpleChanges) {
+    if (ch['data'] && !this.selectable && this.picked.size) this.clearPick();
     if (ch['data'] && !ch['data'].firstChange) this.load();
   }
 

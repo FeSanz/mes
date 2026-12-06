@@ -55,6 +55,7 @@ import {
   DashboardExport, TransferRef, applyMapping, bottomOf, buildExport, collectRefs, fileSafe, initialMapping, parseExport,
 } from 'src/app/widgets/dashboard-transfer';
 import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
+import { WIDGET_PNG_EVENT, WidgetPngRequest } from 'src/app/widgets/widget-png';
 import {
   DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
 } from 'src/app/widgets/dashboard-settings';
@@ -192,6 +193,7 @@ export class MonitoringPage {
     private theme: ThemeService,
     private wsChanges: WebSocketService,
     private realtime: RealtimeService) {
+    window.addEventListener(WIDGET_PNG_EVENT, this.onWidgetPng);
     addIcons({ pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
       scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
@@ -881,6 +883,7 @@ export class MonitoringPage {
 
   private themeSub?: Subscription;
   ngOnDestroy() {
+    window.removeEventListener(WIDGET_PNG_EVENT, this.onWidgetPng);
     this.themeObserver?.disconnect();
     this.themeSub?.unsubscribe();
   }
@@ -2029,6 +2032,17 @@ export class MonitoringPage {
     this.pickHandler = null;
     if (this.picking) { this.picking = false; this.changeDetector.detectChanges(); }
   }
+
+  /** «Descargar PNG» del menú de un widget (ver widgets/widget-png.ts). */
+  private onWidgetPng = (e: Event) => {
+    const req = (e as CustomEvent<WidgetPngRequest>).detail || {};
+    const grid = this.hostEl.nativeElement.querySelector('.dashboard-grid') as HTMLElement | null;
+    if (!grid || this.busy) return;
+    const item = (req.el?.closest?.('.grid-stack-item') as HTMLElement | null)
+      || (req.id !== null && req.id !== undefined ? grid.querySelector('.grid-stack-item[gs-id="' + String(req.id).replace(/[^\w-]/g, '') + '"]') as HTMLElement | null : null);
+    // Solo el tablero que lo contiene (Ionic puede tener otro oculto en el DOM)
+    if (item && grid.contains(item)) this.captureWidget(item);
+  };
 
   private async captureWidget(item: HTMLElement) {
     const content = item.querySelector('.grid-stack-item-content') as HTMLElement | null;

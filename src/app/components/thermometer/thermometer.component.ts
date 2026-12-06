@@ -1,3 +1,4 @@
+import { requestWidgetPng } from 'src/app/widgets/widget-png';
 import { Component, OnInit, Input, EventEmitter, Output, ChangeDetectorRef, LOCALE_ID, CUSTOM_ELEMENTS_SCHEMA, inject, DestroyRef } from '@angular/core';
 import { BehaviorSubject } from 'rxjs';
 import { trigger, style, transition, animate } from '@angular/animations';
@@ -63,6 +64,9 @@ export class ThermometerComponent implements OnInit {
   }
 
   
+  /** Imagen PNG de este widget. */
+  downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }
+
   deleteChart() {
     this.remove.emit(this.widgetData.id);
   }

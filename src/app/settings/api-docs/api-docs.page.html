@@ -58,7 +58,7 @@
         <div class="ad-tw">
           <table class="ad-table">
             <tr><th>Canal</th><th>Dónde va el token del dispositivo</th></tr>
-            <tr><td>HTTP</td><td>En el cuerpo JSON: <code>"token"</code>. Sin cabeceras de autorización.</td></tr>
+            <tr><td>HTTP</td><td>En el cuerpo JSON: <code>"token"</code>, o en la cabecera <code>X-Device-Token</code>.</td></tr>
             <tr><td>MQTT</td><td>Como <b>usuario</b> al conectar (contraseña vacía).</td></tr>
           </table>
         </div>
@@ -72,6 +72,26 @@
 
         <div class="ad-eps">
           <div class="ad-ep">
+            <div class="ad-ep-head"><b class="m post">POST</b><code>/sensorsData</code><span>Varios valores</span><span class="tag ok">recomendado</span></div>
+            <div class="ad-code">
+              <div class="ad-code-bar"><span>JSON</span>
+                <button type="button" (click)="copyBody('v')" aria-label="Copiar cuerpo">
+                  <ion-icon [name]="copied === 'bv' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'bv' ? 'Copiado' : 'Copiar' }}</button></div>
+              <pre>{{ bodyVShown }}</pre>
+            </div>
+            <div class="ad-tw">
+              <table class="ad-table small">
+                <tr><th>Campo</th><th>Tipo</th><th></th></tr>
+                <tr><td><code>values</code></td><td>objeto</td><td><span class="tag req">Uno de los dos</span> <code>variable: valor</code></td></tr>
+                <tr><td><code>items[]</code></td><td>lista</td><td><code>sensor_var</code>, <code>value</code>, y <code>comment</code> / <code>ts</code> opcionales.</td></tr>
+                <tr><td><code>ts</code></td><td>fecha</td><td><span class="tag opt">Opcional</span> Hora de la lectura: ISO o epoch.</td></tr>
+              </table>
+            </div>
+            <p class="ad-res"><span><span class="st ok">200</span>al menos una guardada</span><span><span class="st warn">422</span>ninguna</span><span><span class="st warn">404</span>token</span></p>
+            <p class="ad-res">Máximo 200 lecturas. Una variable nueva crea el sensor.</p>
+          </div>
+
+          <div class="ad-ep">
             <div class="ad-ep-head"><b class="m post">POST</b><code>/sensorData</code><span>Un valor</span></div>
             <div class="ad-code">
               <div class="ad-code-bar"><span>JSON</span>
@@ -82,34 +102,24 @@
             <div class="ad-tw">
               <table class="ad-table small">
                 <tr><th>Campo</th><th>Tipo</th><th></th></tr>
-                <tr><td><code>token</code></td><td>texto</td><td><span class="tag req">Obligatorio</span></td></tr>
-                <tr><td><code>sensor_var</code></td><td>texto</td><td><span class="tag req">Obligatorio</span> Variable del sensor de esa máquina.</td></tr>
+                <tr><td><code>sensor_var</code></td><td>texto</td><td><span class="tag req">Obligatorio</span> Debe existir en el dispositivo.</td></tr>
                 <tr><td><code>value</code></td><td>número</td><td><span class="tag req">Obligatorio</span></td></tr>
                 <tr><td><code>comment</code></td><td>texto</td><td><span class="tag opt">Opcional</span></td></tr>
+                <tr><td><code>ts</code></td><td>fecha</td><td><span class="tag opt">Opcional</span></td></tr>
               </table>
             </div>
-            <p class="ad-res"><span class="st ok">201</span><code>{{ '{' }} "errorsExistFlag": false {{ '}' }}</code></p>
-            <p class="ad-res"><span><span class="st warn">400</span>faltan campos</span><span><span class="st warn">404</span>token o variable no existen</span></p>
+            <p class="ad-res"><span><span class="st ok">201</span>guardado</span><span><span class="st warn">400</span>campos o valor</span><span><span class="st warn">404</span>token o variable</span></p>
           </div>
+        </div>
 
-          <div class="ad-ep">
-            <div class="ad-ep-head"><b class="m post">POST</b><code>/sensorsData</code><span>Varios valores</span></div>
-            <div class="ad-code">
-              <div class="ad-code-bar"><span>JSON</span>
-                <button type="button" (click)="copyBody('n')" aria-label="Copiar cuerpo">
-                  <ion-icon [name]="copied === 'bn' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'bn' ? 'Copiado' : 'Copiar' }}</button></div>
-              <pre>{{ bodyNShown }}</pre>
-            </div>
-            <div class="ad-tw">
-              <table class="ad-table small">
-                <tr><th>Campo</th><th>Tipo</th><th></th></tr>
-                <tr><td><code>token</code></td><td>texto</td><td><span class="tag req">Obligatorio</span></td></tr>
-                <tr><td><code>items[]</code></td><td>lista</td><td><span class="tag req">Obligatorio</span> <code>sensor_var</code>, <code>value</code> y <code>comment</code> opcional.</td></tr>
-              </table>
-            </div>
-            <p class="ad-res"><span class="st ok">200</span>con <code>items: [{{ '{' }} sensor_var, status {{ '}' }}]</code></p>
-            <p class="ad-res">Una variable nueva crea el sensor.</p>
-            <p class="ad-res"><span class="st warn">404</span>token no existe</p>
+        <h3>Respuesta</h3>
+        <div class="ad-resp">
+          <div class="ad-code"><div class="ad-code-bar"><span>JSON · igual en los dos</span></div><pre>{{ response }}</pre></div>
+          <div class="ad-tw">
+            <table class="ad-table small">
+              <tr><th><code>items[].code</code></th><th></th></tr>
+              <tr *ngFor="let c of codes"><td><span class="st" [ngClass]="c.k">{{ c.c }}</span></td><td>{{ c.t }}</td></tr>
+            </table>
           </div>
         </div>
 
@@ -177,7 +187,7 @@
             <tr *ngFor="let e of errors"><td><span class="st" [ngClass]="e.k">{{ e.c }}</span></td><td>{{ e.t }}</td></tr>
           </table>
         </div>
-        <p class="ad-note"><ion-icon name="information-circle-outline"></ion-icon><span>Todas las respuestas traen <code>errorsExistFlag</code> y <code>message</code>.</span></p>
+        <p class="ad-note"><ion-icon name="information-circle-outline"></ion-icon><span>Todas las respuestas traen <code>errorsExistFlag</code>, <code>message</code> y el detalle por lectura en <code>items</code>.</span></p>
       </section>
     </div>
   </div>
