@@ -2,6 +2,10 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-05 — Icono de la app Android
+
+- El icono de la app (lanzador, redondo y adaptable) usa ahora la pirámide del icono web (`assets/icon/isa_95.png`) sobre fondo blanco.
+
 ## 2026-12-05 — Pausa por widget, mapa con puntos, entrada de valor, editor sin scroll y consumo de datos
 
 - **Pausa de tiempo real por widget**: `WidgetHostComponent` provee `WIDGET_LIVE` (`widgets/widget-live.ts`) y dibuja el botón ⏸/▶ (abajo a la izquierda, al pasar el cursor; fijo y ámbar «En pausa · HH:mm» mientras está en pausa). `RealtimeService.scope()` y `WebSocketService.SuscribeById(..., live)` dejan de entregar mensajes a ese widget; al reanudar se vuelve a crear y trae lo último. El pie pasa a «En pausa · último dato: …» (shell y heredados). No aplica a widgets de contenido ni a la vista previa. La recarga periódica del tablero tampoco lo toca en pausa.
