@@ -60,6 +60,30 @@
   height: 100%;
 }
 
+/* Su cuerpo tenía alto mínimo de 140 px (vista de lista): en celdas bajas el contenido se salía por abajo
+   en lugar de reducirse con el ajuste automático. (2026-12-07) */
+.dashboard-grid .grid-stack-item-content ion-card.shell > .shell-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Celdas bajas: sin el pie «Última actualización», así el valor no se encoge de más para hacerle lugar. */
+.dashboard-grid .grid-stack-item-content ion-card.shell {
+  container: wshell / size;
+}
+@container wshell (max-height: 170px) {
+  .dashboard-grid ion-card.shell .shell-footer { display: none; }
+}
+/* Sparkline (formato anterior, sin zoom): en celdas bajas sin pie ni nombre repetido; la línea se encoge. */
+.dashboard-grid .grid-stack-item-content > app-widget-host > .wa > app-sparkline > ion-card {
+  container: wspark / size;
+}
+@container wspark (max-height: 170px) {
+  .dashboard-grid .sparkline-content > ion-item,
+  .dashboard-grid .sparkline-content > .sensor-name { display: none; }
+  .dashboard-grid .sparkline-content .spark-svg { min-height: 12px; }
+}
+
 /* Tarjetas de estado del host (cargando / error) */
 .dashboard-grid .host-state {
   margin: 0;

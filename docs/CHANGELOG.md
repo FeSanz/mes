@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Vista previa del editor igual al tablero y widgets bajos sin cortes
+
+- **Causa del contador cortado:** dentro de la cuadrícula, el cuerpo de los widgets con encabezado (WidgetShell) conservaba un alto mínimo de 140 px de la vista de lista; en celdas bajas el valor se salía por abajo y el ajuste automático no lo veía. Ahora el cuerpo no tiene alto mínimo y recorta. `dashboard-grid.component.scss`.
+- **Celdas bajas (≤ 170 px):** se oculta el pie «Última actualización» de los widgets con encabezado y, en la sparkline, el pie y el nombre repetido; así el valor no se encoge de más.
+- **Vista previa a tamaño real:** el editor recibe las medidas de la cuadrícula (`PreviewBox`) y dibuja el widget con su tamaño en el tablero (al editar) o el tamaño con que nace (al crear), con las mismas reglas, zoom y ajuste automático; si no cabe a lo ancho se reduce y lo indica. `widget-editor.component.*`, `monitoring.page.ts`.
+- `defaultWidth()` en `widget-layout.ts` (antes una tabla dentro de la página).
+- La caché del ajuste automático cambia de clave (`dashFit2`) para que no se reutilicen los valores calculados con el alto mínimo anterior.
+- Probado en el arnés (tableros 30 y 32, tema oscuro): contador y sparkline completos; auditoría sin textos fuera de su caja salvo la métrica de 3 filas, que sigue viéndose pequeña (su contenido no cabe ni al zoom mínimo).
+
 ## 2026-12-07 — Exportar a PNG/PDF: SVG con sus estilos y gráficas con leyenda
 
 - **Causa 1 (SCADA y demás SVG):** `html-to-image` copia cada `<svg>` sin los estilos calculados de su interior; lo que venía de hojas de estilo (color y alineación de textos, `fill: none` de tuberías) se perdía: textos sin contraste y manchas negras. `captureElement` ahora fija esos estilos en línea antes de capturar y los quita después. `widgets/dashboard-snapshot.ts`.

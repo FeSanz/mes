@@ -135,10 +135,22 @@
 
     <div class="editor-preview">
       <div class="preview-title"><ion-icon name="eye-outline"></ion-icon> Vista previa</div>
-      <div class="preview-frame">
-        <app-widget-host *ngIf="previewParams" [widget]="previewParams" [interceptEdit]="false" [allowRemove]="false" [preview]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle">
-        </app-widget-host>
+      <div class="preview-frame" #pvFrame [class.pv-real]="pvBox">
+        <ng-container *ngIf="previewParams">
+          <!-- Mismo tamaño (y mismas reglas) que en el tablero; se reduce si no cabe a lo ancho -->
+          <div *ngIf="pvBox; else freePreview" class="pv-stage" [style.width.px]="pvBox.w * pvScale" [style.height.px]="pvBox.h * pvScale">
+            <div class="dashboard-grid pv-sim" [style.width.px]="pvBox.w" [style.height.px]="pvBox.h" [style.transform]="'scale(' + pvScale + ')'">
+              <div class="grid-stack-item-content" [style.--wz]="pvZoom">
+                <app-widget-host [widget]="previewParams" [interceptEdit]="false" [allowRemove]="false" [preview]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle"></app-widget-host>
+              </div>
+            </div>
+          </div>
+          <ng-template #freePreview>
+            <app-widget-host [widget]="previewParams" [interceptEdit]="false" [allowRemove]="false" [preview]="true" [orgSettings]="orgSettings" [dashboardStyle]="dashboardStyle"></app-widget-host>
+          </ng-template>
+        </ng-container>
       </div>
+      <div class="preview-hint" *ngIf="pvBox">{{ mode === 'edit' && previewBox?.type === draft.type ? 'Tamaño actual en el tablero' : 'Tamaño con que se agrega' }}{{ pvScale < 1 ? ' · reducida al ' + (pvScale * 100 | number: '1.0-0') + ' %' : '' }}</div>
     </div>
   </div>
   <ng-template #presetsTpl>

@@ -56,7 +56,8 @@ export interface GridLayoutItem extends GridLayout { dashboard_id: number; }
 import { WidgetStyle } from '../widget-style';
 import { SCALE_STEPS, canFit, canScale, contentZoom, readScale, stepScale } from '../widget-scale';
 
-const FIT_CACHE_KEY = 'dashFit';
+// v2 (2026-12-07): cuerpo sin alto mínimo y pie oculto en celdas bajas; lo guardado antes ya no aplica.
+const FIT_CACHE_KEY = 'dashFit2';
 const FIT_CACHE_MS = 24 * 3600 * 1000;
 
 @Component({
