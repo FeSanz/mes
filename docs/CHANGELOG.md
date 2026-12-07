@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tema claro/oscuro en Tableros y esquinas del menú
+
+- Página «Tableros»: botón de tema (`app-theme-toggle`) a la derecha de «Nuevo», como en las demás pantallas. `production/dashboards/dashboards.page.ts`.
+- Menú: el contenedor interno de Ionic (`ion-menu::part(container)`) es rectangular y su sombra dibujaba esquinas cuadradas detrás del redondeado del panel. Se quita esa sombra, el contenedor toma el mismo redondeado y la sombra pasa al panel. En celular sigue sin redondeo. `app.component.scss`.
+- Probado en el arnés: el botón cambia a oscuro; esquinas superior e inferior derechas limpias.
+
 ## 2026-12-07 — Tableros: lista o cuadrícula, opciones, orden y filtros
 
 - **Vista:** cuadrícula (tarjeta con vista previa) o lista (una fila por tablero con vista previa pequeña; en celular sin vista previa). Se recuerda junto con el orden (`localStorage.dashListPrefs`).

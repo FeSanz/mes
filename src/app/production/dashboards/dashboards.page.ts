@@ -20,6 +20,7 @@ import { ApiService } from 'src/app/services/api.service';
 import { getWidgetDefinition } from 'src/app/widgets/widget-registry';
 import { CATEGORY_LABELS, WidgetCategory } from 'src/app/widgets/widget-types';
 import { DashPreview, DashThumbComponent } from './dash-thumb.component';
+import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
 /** Vistas previas ya pedidas (se muestran al volver y se refrescan en segundo plano). */
 const PREVIEWS = new Map<number, DashPreview>();
@@ -41,7 +42,7 @@ const SORTS: { id: SortKey; label: string }[] = [
 @Component({
   selector: 'app-dashboards',
   standalone: true,
-  imports: [CommonModule, FormsModule, DashThumbComponent, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
+  imports: [CommonModule, FormsModule, DashThumbComponent, ThemeToggleComponent, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
     IonMenuButton, IonPopover, IonSpinner, IonTitle, IonToolbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -49,8 +50,9 @@ const SORTS: { id: SortKey; label: string }[] = [
       <ion-toolbar>
         <ion-buttons slot="start"><ion-menu-button autoHide="false"><ion-button size="large" (click)="ToggleMenu()"><ion-icon name="menu-outline" slot="icon-only"></ion-icon></ion-button></ion-menu-button></ion-buttons>
         <ion-title>Tableros</ion-title>
-        <ion-buttons slot="end" *ngIf="canEdit && items?.length">
-          <ion-button fill="solid" color="primary" shape="round" (click)="create()"><ion-icon name="add-outline" slot="start"></ion-icon>Nuevo</ion-button>
+        <ion-buttons slot="end">
+          <ion-button *ngIf="canEdit && items?.length" fill="solid" color="primary" shape="round" (click)="create()"><ion-icon name="add-outline" slot="start"></ion-icon>Nuevo</ion-button>
+          <app-theme-toggle></app-theme-toggle>
         </ion-buttons>
       </ion-toolbar>
     </ion-header>
