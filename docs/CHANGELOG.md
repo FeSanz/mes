@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Menú: tablero abierto marcado otra vez
+
+- Desde que la dirección usa el id público (`/dashboard/t…`), `routerLinkActive` comparaba contra `/dashboard/<número>` y ningún tablero quedaba marcado. Ahora el elemento se marca con `currentDashId` (id numérico de la dirección actual). También se quitó el `routerLink` numérico, que navegaba dos veces junto con `GoToDashboards`. `app.component.html`.
+- Probado en el arnés: al abrir el tablero 30 se marca «Monitoreo de planta»; al cambiar a otro, se marca el nuevo.
+
 ## 2026-12-07 — Tableros: vista previa en cada tarjeta y «Ver todos» cierra el menú
 
 - **«Ver todos»** (menú → Tableros) cierra el menú y abre `/dashboards`. `app.component.{html,ts}` (`openAllDashboards`).
