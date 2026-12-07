@@ -9,7 +9,8 @@
     </ion-buttons>
     <ion-title>Eventos</ion-title>
     <ion-buttons slot="end">
-      <div class="org-pick">
+      <span class="org-one" *ngIf="userData.Company.Organizations.length === 1"><ion-icon name="business-outline" aria-hidden="true"></ion-icon>{{ organizationSelected?.Name || userData.Company.Organizations[0]?.Name }}</span>
+      <div class="org-pick" *ngIf="userData.Company.Organizations.length > 1">
         <ion-icon name="business-outline"></ion-icon>
         <p-select [(ngModel)]="organizationSelected" inputId="ev_organization" name="evOrg"
           [options]="userData.Company.Organizations" optionLabel="Name" [filter]="true" filterBy="Name"

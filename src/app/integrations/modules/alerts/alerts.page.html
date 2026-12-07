@@ -19,7 +19,8 @@
     <section class="al-card al-bar">
       <label class="al-field">
         <span><ion-icon name="business-outline"></ion-icon>Organización</span>
-        <select [(ngModel)]="orgId" (ngModelChange)="onOrg()">
+        <b class="org-one" *ngIf="organizations.length === 1">{{ organizations[0].Name }}</b>
+        <select *ngIf="organizations.length > 1" [(ngModel)]="orgId" (ngModelChange)="onOrg()">
           <option *ngFor="let o of organizations" [ngValue]="+o.OrganizationId">{{ o.Name }}</option>
         </select>
       </label>

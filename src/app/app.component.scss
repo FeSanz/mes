@@ -4,7 +4,8 @@
 ion-menu {
   // mismo ancho que tenía fijo en el split-pane (28 %, 300–400px); en celular no pasa del 85 %
   --width: min(85vw, clamp(300px, 28vw, 400px));
-  --background: var(--ion-color-back);
+  // sin fondo propio (2026-12-07): solo se ve el panel, pegado a la orilla izquierda
+  --background: transparent;
 }
 
 // ========================================
@@ -12,16 +13,12 @@ ion-menu {
 // ========================================
 .menu-wrapper {
   flex: 1; min-height: 0; display: flex; flex-direction: column;
-  //margin-top: -5px;
-  padding-top: 5px;
-  padding-left: 7px;
-  padding-right: 7px;
-  padding-bottom: 5px;
+  padding: 0;
 }
 
 .menu-panel {
   background: #2c2f3e;
-  border-radius: 16px;
+  border-radius: 0 16px 16px 0;
   overflow: hidden;
   // Columna de alto completo: la lista ocupa lo que sobra y la versión queda siempre abajo
   flex: 1; min-height: 0; display: flex; flex-direction: column;
@@ -397,32 +394,6 @@ ion-icon {
 
 ion-split-pane {
   --border: 0px;
-}
-
-.background-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: -1;
-  box-shadow: none !important;
-  /* detrás de split-pane */
-}
-
-.background-header ion-toolbar {
-  min-height: 68px;
-  position: relative;
-
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 1px;
-    background: linear-gradient(to right, var(--ion-color-primary), var(--ion-color-secondary));
-  }
-  /* asegura que no se expanda */
 }
 
 ion-header ion-toolbar {

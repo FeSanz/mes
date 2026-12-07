@@ -629,6 +629,12 @@ export class AppComponent implements OnInit {
 
   // ---------------------------------------------------------------- Menú al borde izquierdo
   private menuCtrl = inject(MenuController);
+
+  /** «Ver todos» (menú → Tableros): cierra el menú y abre la vista general. */
+  openAllDashboards() {
+    this.menuCtrl.close('main');
+    this.router.navigateByUrl('/dashboards');
+  }
   /** El menú se abrió por pasar el mouse (se cierra al salir de él). */
   hoverOpened = false;
   /** El menú está abierto (o abriéndose): no se muestra el brillo del borde. */

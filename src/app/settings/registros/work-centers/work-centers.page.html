@@ -13,7 +13,8 @@
         <ion-breadcrumb href="/work-centers">Centros de trabajo {{userData.Company.Name}}</ion-breadcrumb>
       </ion-breadcrumbs>
     </ion-title>
-    <div class="card-select flex flex-wrap justify-center items-end gap-4" slot="end">
+    <span class="org-one" slot="end" *ngIf="dbOrganizations?.Company?.Organizations?.length === 1"><ion-icon name="business-outline" aria-hidden="true"></ion-icon>{{ organizationSelected?.Name || dbOrganizations.Company.Organizations[0]?.Name }}</span>
+    <div class="card-select flex flex-wrap justify-center items-end gap-4" slot="end" *ngIf="(dbOrganizations?.Company?.Organizations?.length || 0) > 1">
       <p-floatlabel class="w-full md:w-56" variant="on">
         <p-select [(ngModel)]="organizationSelected" inputId="organization_select"
           [options]="dbOrganizations.Company.Organizations" optionLabel="Name" [filter]="true" filterBy="Name"

@@ -31,6 +31,7 @@ interface Preview { dash: AiDraftDashboard; keep: boolean; rows: number; cells: 
           <ion-select-option *ngFor="let o of organizations" [value]="o.OrganizationId">{{ o.Name }}</ion-select-option>
         </ion-select>
       </label>
+      <p class="org-one dai-org-one" *ngIf="organizations.length === 1"><ion-icon name="business-outline" aria-hidden="true"></ion-icon>{{ organizations[0].Name }}</p>
       <ion-textarea class="dai-prompt" fill="outline" label="Describe el tablero" labelPlacement="stacked" [rows]="4" [counter]="true" maxlength="2000"
         placeholder="Un tablero de la línea 1 con temperatura y presión en indicadores, una gráfica del día y las alertas. Tema oscuro."
         [(ngModel)]="prompt" [disabled]="!!busy"></ion-textarea>

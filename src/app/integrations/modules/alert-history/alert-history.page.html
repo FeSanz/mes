@@ -10,7 +10,8 @@
     </ion-buttons><ion-title>Historial de alertas</ion-title>
 
     <div slot="end" class="card-select flex flex-wrap justify-center items-end gap-4">
-      <p-floatlabel class="w-full md:w-56" variant="on">
+      <span class="org-one" *ngIf="userData.Company.Organizations.length === 1">{{ organizationSelected?.Name || userData.Company.Organizations[0]?.Name }}</span>
+      <p-floatlabel class="w-full md:w-56" variant="on" *ngIf="userData.Company.Organizations.length > 1">
         <p-select [(ngModel)]="organizationSelected" inputId="organization_select"
           [options]="userData.Company.Organizations" optionLabel="Name" [filter]="true" filterBy="Name"
           placeholder="Seleccione una organización" styleClass="w-full" [virtualScroll]="true"
