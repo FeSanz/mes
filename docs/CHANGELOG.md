@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Configurar el asistente desde «Crear con IA»
+
+- SuperAdmin: el modal «Crear con IA» muestra la llave del proveedor (proveedor, llave, modelo) y «Guardar y encender» cuando el asistente está apagado; encendido, se abre con «Configurar». `widgets/dashboard-ai/ai-setup.component.ts`.
+- Antes esa pantalla solo existía en el editor antiguo de widgets (tipo «Asistente IA»), que ya no se abre.
+
 ## 2026-12-07 — Crear tablero con IA
 
 - Menú → Tableros → «Crear con IA» (solo con el asistente encendido y permiso de editar tableros): se describe el tablero, «Generar» muestra una vista previa y «Crear» lo guarda. Puede proponer hasta 5 tableros.

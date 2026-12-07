@@ -1,6 +1,7 @@
 import { SESSION_CHANGED, SessionSyncService } from './services/session-sync.service';
 import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
 import { DashboardAiComponent } from './widgets/dashboard-ai/dashboard-ai.component';
+import { AiSetupComponent } from './widgets/dashboard-ai/ai-setup.component';
 import { sparklesOutline } from 'ionicons/icons';
 import { refreshOutline, shareSocialOutline } from 'ionicons/icons';
 import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
@@ -90,7 +91,7 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardAiComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardAiComponent, AiSetupComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
 })
 export class AppComponent implements OnInit {
   remoteServer = true
@@ -100,6 +101,13 @@ export class AppComponent implements OnInit {
   shareDash: any = null
   /** Modal «Crear con IA». */
   aiDashOpen = false
+  /** Dentro del modal: llave del proveedor y encendido (solo SuperAdmin). */
+  aiSetupOpen = false
+  onAiSetupSaved() {
+    this.aiSetupOpen = false
+    this.aiHabilitado = this.ai.habilitado()
+    this.changeDetector.detectChanges()
+  }
   async onAiDashCreated(ids: number[]) {
     this.aiDashOpen = false
     await this.GetDashGroup()
