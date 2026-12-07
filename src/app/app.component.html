@@ -84,11 +84,12 @@
                       <ion-menu-toggle auto-hide="false">
                         <ion-reorder-group [disabled]="false" (ionItemReorder)="handleReorder($event)"
                           [class.dash-list-scroll]="editDashOrder">
-                          <ion-item routerLinkActive="selected" routerDirection="root" detail="false" button lines="none" class="submenu-item dash-item"
+                          <!-- Activo por id numérico: la dirección usa el id público (t…), así que routerLinkActive ya no coincidía -->
+                          <ion-item detail="false" button lines="none" class="submenu-item dash-item"
                             [title]="dashGroup.group_name"
                             *ngFor="let dashGroup of dashView.items; trackBy: trackByGroup"
-                            (click)="GoToDashboards(dashGroup)"
-                            [routerLink]="['/dashboard', dashGroup.dashboard_group_id]">
+                            [class.selected]="currentDashId === '' + dashGroup.dashboard_group_id"
+                            (click)="GoToDashboards(dashGroup)">
                             <ion-icon slot="start" [name]="dashGroup.icon || 'stats-chart-outline'"></ion-icon>
                             <ion-label>
                               <h3>{{ dashGroup.group_name }}</h3>

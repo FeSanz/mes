@@ -224,6 +224,15 @@ export class AppComponent implements OnInit {
       if (e?.detail?.ai) this.openAiDash()
       this.changeDetector.detectChanges()
     });
+    // Opciones de un tablero desde la vista general (/dashboards): mismas acciones que el ⋮ del menú
+    window.addEventListener('dashboards:action', (e: any) => {
+      const { action, dash } = e?.detail || {}
+      if (!dash) return
+      if (action === 'edit' && this.permissions.can('dashboards', 'edit')) this.editDashGroup(dash)
+      else if (action === 'share' && this.permissions.can('dashboards', 'edit')) this.shareDash = dash
+      else if (action === 'delete' && this.permissions.canDeleteDashboard()) this.deleteDashGroup(dash.dashboard_group_id)
+      this.changeDetector.detectChanges()
+    });
     // Rol, permisos, tableros u organizaciones cambiados por un administrador: se aplican sin volver a entrar
     this.session.start();
     window.addEventListener(SESSION_CHANGED, () => this.onSessionChanged());
