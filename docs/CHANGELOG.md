@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Pausa por widget arriba, junto a los tres puntos
+
+- El botón de pausa de cada widget pasa de la esquina inferior izquierda a la parte de arriba, a la izquierda de los tres puntos (`src/global.scss`).
+- El encabezado le aparta su hueco (más ancho mientras muestra «En pausa · hora»), así no tapa el selector de rango de las gráficas.
+
 ## 2026-12-07 — Cambios de acceso sin volver a entrar
 
 - `services/session-sync.service.ts`: consulta `GET /session/me` cada minuto (con la app a la vista), al navegar y al volver a la pestaña. Si cambió el rol, los permisos, los tableros o las organizaciones del usuario, se guarda en `userData`, se actualizan el menú y la lista de tableros y se avisa «Tu acceso se actualizó». Si ya no puede ver el tablero abierto, sale a su primera pantalla permitida. Cuenta desactivada o borrada → se cierra la sesión.
