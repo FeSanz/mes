@@ -23,7 +23,7 @@ export class DashboardGuard implements CanActivate {
       const r = await this.api.GetRequestRenderQuiet('dashboardsGroup/resolve?keys=' + encodeURIComponent(unknown.join(',')));
       if (r?.status === 200) learnDashIds(r.data?.items);
     }
-    if (isDashPublicId(key) && !dashKnown(key)) return this.router.parseUrl('/login');   // no existe o no es suyo
+    if (isDashPublicId(key) && !dashKnown(key)) return this.router.parseUrl(this.auth.checkAuth() ? '/dashboards' : '/login');   // no existe o no es suyo: a la vista general
     const pub = /^\d+$/.test(key) ? dashPublicId(key) : null;
     if (pub) {
       const tree = this.router.parseUrl(state.url);

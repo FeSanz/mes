@@ -14,6 +14,7 @@ import { WebSocketService } from 'src/app/services/web-socket.service';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { AiService } from 'src/app/services/ai.service';
+import { DashboardRestructureComponent } from 'src/app/widgets/dashboard-ai/dashboard-restructure.component';
 import { ChartsComponent } from 'src/app/components/charts/charts.component';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
@@ -21,7 +22,7 @@ import { linkOutline, addCircleOutline, addOutline, checkmark, contractOutline, 
   calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
   scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
   speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
-  swapVerticalOutline, refreshOutline, layersOutline, resizeOutline, pauseOutline, playOutline, syncOutline } from 'ionicons/icons';
+  swapVerticalOutline, refreshOutline, layersOutline, resizeOutline, pauseOutline, playOutline, syncOutline, sparklesOutline } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { PermissionsService } from 'src/app/services/permissions.service';
@@ -91,7 +92,7 @@ export type ChartOptions = {
   styleUrls: ['./monitoring.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [DashboardShareComponent, ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
+  imports: [DashboardShareComponent, DashboardRestructureComponent, ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
     IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
     IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
     IonPopover, IonList, IonCheckbox, IonSpinner, IonActionSheet]
@@ -197,7 +198,7 @@ export class MonitoringPage {
     private wsChanges: WebSocketService,
     private realtime: RealtimeService) {
     window.addEventListener(WIDGET_PNG_EVENT, this.onWidgetPng);
-    addIcons({ linkOutline, pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
+    addIcons({ sparklesOutline, linkOutline, pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
       scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
       speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
@@ -793,7 +794,7 @@ export class MonitoringPage {
   dashboardStyleDraft: WidgetStyle = {};
   dashboardSettingsAvailable = true;
   savingDashboardSettings = false;
-  private savedDashboardSettings: { appearance: OrgDashboardSettings; style: WidgetStyle; styleDark: WidgetStyle; view: DashboardView } = { appearance: {}, style: {}, styleDark: {}, view: {} };
+  savedDashboardSettings: { appearance: OrgDashboardSettings; style: WidgetStyle; styleDark: WidgetStyle; view: DashboardView } = { appearance: {}, style: {}, styleDark: {}, view: {} };
   /** Borradores de estilo: claro (settings.style) y oscuro (settings.styleDark, vacío = usa el claro). */
   styleDrafts: { light: WidgetStyle; dark: WidgetStyle } = { light: {}, dark: {} };
   /** Variante que se muestra/edita; sigue el modo de la app salvo que se elija otra en Estilo. */
@@ -818,7 +819,7 @@ export class MonitoringPage {
   private resizeCellTimer: any = null;
   reloadKey = 0;
   private refreshTimer: any = null;
-  settingsTab: 'general' | 'board' | 'org' | 'bulk' | 'share' = 'general';
+  settingsTab: 'general' | 'board' | 'org' | 'bulk' | 'share' | 'ai' = 'general';
   /** Nombre del tablero (borrador del modal). */
   dashNameDraft = '';
   /** Ajuste fino del estilo (formas y colores uno por uno): plegado por defecto. */
@@ -861,8 +862,15 @@ export class MonitoringPage {
   }
 
   /** Abre Configuración del tablero (con «Tema general» activo, el editor muestra el estilo propio del tablero). */
-  openGeneralSettings() {
-    this.settingsTab = 'general';
+  /** «Reorganizar con IA»: solo en la cuadrícula nueva, con permiso de edición y el asistente encendido. */
+  get canRestructure(): boolean { return this.useGrid && this.canEditLayout && !this.shared && this.ai.habilitado(); }
+  /** El asistente reorganizó (o deshizo): se vuelve a pedir el tablero, y los ajustes si cambió el tema. */
+  onRestructured(e: { settings: boolean }) {
+    if (e.settings) SETTINGS_CACHE.delete('dash:' + this.id);
+    this.GetDasboards();
+  }
+  openGeneralSettings(tab: 'general' | 'ai' = 'general') {
+    this.settingsTab = tab;
     this.styleAdvanced = false;
     this.dashNameDraft = this.dashboardData?.group_name || '';
     this.isGeneralModalOpen = true;

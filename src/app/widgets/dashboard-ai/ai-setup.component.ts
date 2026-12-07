@@ -27,7 +27,7 @@ import { AlertsService } from 'src/app/services/alerts.service';
       <ion-input fill="outline" label="Llave" labelPlacement="stacked" type="password" autocomplete="off" [(ngModel)]="form.api_key"
         [placeholder]="current ? '(conservar la actual)' : 'Llave del proveedor'"></ion-input>
       <ion-input fill="outline" label="Modelo" labelPlacement="stacked" [(ngModel)]="form.model"
-        [placeholder]="current?.model || 'Obligatorio con llave nueva'"></ion-input>
+        [placeholder]="current?.model || modelHint()"></ion-input>
       <ion-input *ngIf="form.provider === 'ollama'" fill="outline" label="URL base" labelPlacement="stacked" [(ngModel)]="form.base_url"
         [placeholder]="current?.base_url || 'https://… de tu servidor Ollama'"></ion-input>
       <p class="ais-error" *ngIf="error">{{ error }}</p>
@@ -51,6 +51,10 @@ export class AiSetupComponent implements OnInit {
   providers: any[] = [];
   credentials: any[] = [];
   form = { provider: 'groq', api_key: '', model: '', base_url: '' };
+  /** Ejemplo de modelo según el proveedor elegido. */
+  modelHint(): string {
+    return ({ anthropic: 'claude-opus-5-5', ollama: 'El que tengas instalado' } as Record<string, string>)[this.form.provider] || 'Obligatorio con llave nueva';
+  }
   loaded = false;
   busy = false;
   error = '';

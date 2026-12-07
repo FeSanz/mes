@@ -466,4 +466,41 @@ export class AiService {
       return fallo('No se pudo conectar con el asistente.');
     }
   }
+
+  /**
+   * Propuesta para reorganizar un tablero existente (orden, tamaños, títulos nuevos, tema).
+   * No cambia nada: la página la previsualiza y la aplica. Nunca lanza.
+   */
+  async dashboardRestructure(datos: { prompt: string; organization_id: any; widgets: any[]; themes: any[] }):
+    Promise<{ data: { items: any[]; theme: string | null; tint: string | null; summary: string } | null; error: string | null }> {
+    const fallo = (error: string) => ({ data: null, error });
+    const token = localStorage.getItem('tk');
+    if (!token) {
+      this.api.LogOut();
+      return fallo('Tu sesión expiró. Vuelve a iniciar sesión.');
+    }
+    try {
+      const response: HttpResponse = await CapacitorHttp.post({
+        url: `${this.urlRender}/ai/dashboard-restructure`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        data: datos,
+        connectTimeout: 15000,
+        readTimeout: 120000,
+      });
+      let data: any = null;
+      try { data = typeof response.data === 'string' ? JSON.parse(response.data) : response.data; } catch (e) { data = null; }
+      if (response.status === 401 || response.status === 440) {
+        this.api.LogOut();
+        return fallo('Tu sesión expiró. Vuelve a iniciar sesión.');
+      }
+      if (response.status >= 200 && response.status <= 202 && Array.isArray(data?.items?.items)) {
+        const it = data.items;
+        return { data: { items: it.items, theme: it.theme || null, tint: it.tint || null, summary: String(it.summary || '') }, error: null };
+      }
+      return fallo(data?.message || `No se pudo reorganizar (error ${response.status}).`);
+    } catch (error: any) {
+      console.log('Error (IA reorganizar):', error?.message || error);
+      return fallo('No se pudo conectar con el asistente.');
+    }
+  }
 }

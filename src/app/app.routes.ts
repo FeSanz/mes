@@ -46,6 +46,13 @@ export const routes: Routes = [
     canActivate: [DashboardGuard],
     data: { perm: ['dashboards', 'view'], dashboardParam: 'groupId' }
   },
+  {
+    // Vista general: todos los tableros en tarjetas (y a dónde se llega sin tableros). 2026-12-07
+    path: 'dashboards',
+    loadComponent: () => import('./production/dashboards/dashboards.page').then(m => m.DashboardsPage),
+    canActivate: [AuthGuard],
+    data: { perm: ['dashboards', 'view'] }
+  },
   // Dirección anterior: los favoritos y enlaces guardados siguen sirviendo
   { path: 'monitoring/:groupId', redirectTo: 'dashboard/:groupId', pathMatch: 'full' },
   {
