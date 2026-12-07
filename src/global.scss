@@ -514,3 +514,13 @@ body.dash-exporting app-widget-host .wl-btn { display: none; }
   app-widget-host:focus-within ion-button[title="Opciones"],
   .dg-edit app-widget-host ion-button[title="Opciones"] { opacity: 1; }
 }
+
+/* Tarjetas invisibles (2026-12-07): con fondo transparente tampoco se ve el encabezado ni el borde propio del widget */
+.wa.ws-ghost > * > ion-card > ion-toolbar,
+.wa.ws-ghost app-widget-shell > ion-card > ion-toolbar {
+  --background: transparent !important;
+  --border-width: 0 !important;
+  background: transparent !important;
+}
+.wa.ws-ghost > * > ion-card,
+.wa.ws-ghost app-widget-shell > ion-card { border: 0 !important; box-shadow: none !important; }

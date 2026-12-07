@@ -204,6 +204,8 @@ export function styleToCss(style: WidgetStyle): { classes: string[]; vars: Recor
   const vars: Record<string, string> = {};
   const set = (cls: string, entries: Record<string, string>) => { classes.push(cls); Object.assign(vars, entries); };
   if (style['bg'] !== undefined) set('ws-bg', { '--ws-bg': bgValue(style['bg'], style['bg2'], style['bgAngle']) });
+  // Tarjeta invisible («Sin recuadro»): el encabezado también va transparente, aunque el estilo o el widget le den color
+  if (String(style['bg']).toLowerCase() === 'transparent' && style['bg2'] === undefined) classes.push('ws-ghost');
   if (style['textColor'] !== undefined) set('ws-text', { '--ws-text': String(style['textColor']) });
   if (style['mutedColor'] !== undefined) set('ws-muted', { '--ws-muted': String(style['mutedColor']) });
   if (style['headerBg'] !== undefined) set('ws-header-bg', { '--ws-header-bg': String(style['headerBg']) });

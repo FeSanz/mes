@@ -404,6 +404,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
         options: ONOFF_ICONS.map(i => ({ value: i.value, label: i.label, paths: [...i.paths, ...(i.spinPaths || [])] })) },
       { kind: 'text', key: 'onLabel', label: 'Texto encendido', tab: 'apariencia' },
       { kind: 'text', key: 'offLabel', label: 'Texto apagado', tab: 'apariencia' },
+      { kind: 'color', key: 'onColor', label: 'Color encendido', tab: 'apariencia' },
       { kind: 'color', key: 'offColor', label: 'Color apagado', tab: 'apariencia' },
       { kind: 'toggle', key: 'showValue', label: 'Mostrar valor', tab: 'apariencia' },
       { kind: 'color', key: 'equipColor', label: 'Color del equipo', tab: 'apariencia', showWhen: { key: 'variant', in: ['real'] } },
@@ -412,7 +413,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
         showWhen: { key: 'variant', in: ['real', 'icon', 'pill', 'pilot', 'indicator', undefined, null, ''] } },
       { kind: 'toggle', key: 'invert', label: 'Encendido bajo el umbral', tab: 'avanzado' },
     ],
-    defaults: () => ({ variant: 'real', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', offColor: '#9aa0a6', equipColor: '#1f5fa8',
+    defaults: () => ({ variant: 'real', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', onColor: '#22c55e', offColor: '#9aa0a6', equipColor: '#1f5fa8',
       showValue: 'Y', pulse: 'N', invert: 'N', animate: 'Y' }),
   },
   // ------------------------------------------------------------ Control (envían comandos por MQTT; ver widgets/control)

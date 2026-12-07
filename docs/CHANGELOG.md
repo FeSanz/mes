@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tarjetas invisibles sin encabezado y colores del On/Off
+
+- **Tarjetas invisibles**: el encabezado de la tarjeta también queda transparente (clase `ws-ghost` cuando el fondo es transparente; `widget-style.ts`, `global.scss`).
+- **On/Off**: «Color encendido» pasa a Apariencia junto a «Color apagado» (antes estaba en la fila del sensor, en Datos). Por defecto verde encendido y gris apagado. Los widgets existentes conservan su color (se toma del sensor si no hay `onColor`).
+- **Piloto de los equipos (banda, etc.)**: usaba el color del sensor, por eso podía verse rojo estando encendido. Ahora usa «Color encendido»; con un «Color apagado» distinto del gris, el piloto se ilumina en ese color al apagar (`equip-art.component.ts`, `onoff.component.ts`).
+
 ## 2026-12-06 — Eventos: notificación en la app
 
 - Editor de eventos: interruptor «Notificación en la app» (activo por defecto en eventos nuevos). «Repetir mientras siga activo» ya no depende del correo: aplica a correo y notificación.
