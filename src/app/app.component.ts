@@ -258,6 +258,11 @@ export class AppComponent implements OnInit {
     PushNotifications.addListener('pushNotificationReceived',
       (notification: PushNotificationSchema) => {
         const data = notification.data;
+        // Con la app abierta: los eventos solo avisan (no sacan al usuario de lo que hace); las alertas de paro sí abren su pantalla
+        if (data?.route === '/events') {
+          this.alerts.Info([notification.title, notification.body].filter(Boolean).join(' — '));
+          return;
+        }
         if (data?.route) {
           this.router.navigateByUrl(data.route);
         }

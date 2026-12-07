@@ -90,9 +90,14 @@
           </header>
           <p class="ev-when"><b>Si</b> {{ describeConditions(rule) }}</p>
           <footer class="ev-card-foot">
-            <span class="ev-tag" [class.mute]="!rule.actions.sendEmail">
-              <ion-icon [name]="rule.actions.sendEmail ? 'mail-outline' : 'time-outline'"></ion-icon>
-              {{ rule.actions.sendEmail ? 'Correo' : 'Solo registro' }}
+            <span class="ev-tag" *ngIf="rule.actions.sendPush">
+              <ion-icon name="notifications-outline"></ion-icon>App
+            </span>
+            <span class="ev-tag" *ngIf="rule.actions.sendEmail">
+              <ion-icon name="mail-outline"></ion-icon>Correo
+            </span>
+            <span class="ev-tag mute" *ngIf="!rule.actions.sendEmail && !rule.actions.sendPush">
+              <ion-icon name="time-outline"></ion-icon>Solo registro
             </span>
             <span class="ev-tag" *ngIf="rule.actions.repeat?.enabled">
               <ion-icon name="repeat-outline"></ion-icon>{{ rule.actions.repeat.frequency }} {{ rule.actions.repeat.unit === 'hours' ? 'h' : 'min' }}
@@ -227,6 +232,10 @@
       <div class="ed-title"><ion-icon name="mail-outline"></ion-icon>Avisos</div>
       <section class="ed-card" *ngIf="formModel.actions">
         <label class="ed-line">
+          <span>Notificación en la app</span>
+          <ion-toggle [(ngModel)]="formModel.actions.sendPush" [disabled]="!canEdit" aria-label="Notificación en la app"></ion-toggle>
+        </label>
+        <label class="ed-line">
           <span>Correo al dispararse</span>
           <ion-toggle [(ngModel)]="formModel.actions.sendEmail" [disabled]="!canEdit" aria-label="Correo al dispararse"></ion-toggle>
         </label>
@@ -236,6 +245,8 @@
           <ion-input label="Asunto" labelPlacement="stacked" fill="outline" [(ngModel)]="formModel.actions.emailSubject" [disabled]="!canEdit"></ion-input>
           <ion-textarea label="Mensaje" labelPlacement="stacked" fill="outline" [autoGrow]="true" rows="2"
             [(ngModel)]="formModel.actions.emailBody" [disabled]="!canEdit"></ion-textarea>
+        </ng-container>
+        <ng-container *ngIf="formModel.actions.sendEmail || formModel.actions.sendPush">
           <label class="ed-line" *ngIf="formModel.actions.repeat">
             <span>Repetir mientras siga activo</span>
             <ion-toggle [(ngModel)]="formModel.actions.repeat.enabled" [disabled]="!canEdit" aria-label="Repetir"></ion-toggle>

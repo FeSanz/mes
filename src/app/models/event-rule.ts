@@ -22,6 +22,8 @@ export interface RepeatConfig {
 }
 
 export interface EventRuleActions {
+  /** Notificación en la app (push) al dispararse y al resolverse. */
+  sendPush?: boolean;
   sendEmail: boolean;
   emailList: string;
   emailSubject: string;
@@ -94,6 +96,7 @@ export function ruleText(rule: Pick<EventRule, 'conditions' | 'logical_operator'
 
 export function emptyActions(): EventRuleActions {
   return {
+    sendPush: true,
     sendEmail: false,
     emailList: '',
     emailSubject: '',
