@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tableros: lista o cuadrícula, opciones, orden y filtros
+
+- **Vista:** cuadrícula (tarjeta con vista previa) o lista (una fila por tablero con vista previa pequeña; en celular sin vista previa). Se recuerda junto con el orden (`localStorage.dashListPrefs`).
+- **Opciones (⋮)** en cada tablero: Abrir, Abrir en otra pestaña y, según permisos, Editar, Compartir y Eliminar. Las tres últimas reutilizan las del menú: la página manda `dashboards:action` y `AppComponent` abre el mismo modal / confirma igual.
+- **Buscar** por nombre, descripción, organización o tipo de widget (sin acentos, todas las palabras). **Filtros:** organización (solo si hay más de una) y contenido (categorías de widget presentes). **Orden:** del menú, nombre, organización, más recientes, más widgets. «Quitar filtros» y el conteo «N de M».
+- La tarjeta pasa de `<button>` a `div role="button"` (con Enter) para poder llevar el botón de opciones dentro.
+- `production/dashboards/dashboards.page.ts`, `app.component.ts`.
+- Probado en el arnés: buscar «scada», filtrar gráficas, ordenar por nombre y por widgets, opciones → Editar abre el modal; lista en escritorio y celular.
+
 ## 2026-12-07 — Menú: tablero abierto marcado otra vez
 
 - Desde que la dirección usa el id público (`/dashboard/t…`), `routerLinkActive` comparaba contra `/dashboard/<número>` y ningún tablero quedaba marcado. Ahora el elemento se marca con `currentDashId` (id numérico de la dirección actual). También se quitó el `routerLink` numérico, que navegaba dos veces junto con `GoToDashboards`. `app.component.html`.
