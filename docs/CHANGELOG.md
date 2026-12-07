@@ -2,6 +2,10 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Pasos para conseguir la llave
+
+- Pantalla de la llave del asistente: desplegable «Pasos» por proveedor (cuenta, saldo, crear llave, pegarla). `widgets/dashboard-ai/ai-setup.component.ts`.
+
 ## 2026-12-07 — Enlace para conseguir la llave del proveedor
 
 - Pantalla de la llave del asistente: bajo el proveedor sale el enlace a su página de llaves (Claude Console, OpenAI, Groq; Ollama a su descarga) con «Copiar enlace» y «Abrir» (pestaña nueva). `widgets/dashboard-ai/ai-setup.component.ts`.

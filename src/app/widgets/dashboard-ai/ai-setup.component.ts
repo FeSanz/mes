@@ -28,6 +28,10 @@ import { AlertsService } from 'src/app/services/alerts.service';
         <ion-button fill="clear" size="small" (click)="copyLink(k.url)"><ion-icon name="copy-outline" slot="start"></ion-icon>{{ copied ? 'Copiado' : 'Copiar enlace' }}</ion-button>
         <ion-button fill="clear" size="small" [href]="k.url" target="_blank" rel="noopener noreferrer"><ion-icon name="open-outline" slot="start"></ion-icon>Abrir</ion-button>
       </div>
+      <details class="ais-steps" *ngIf="steps.length">
+        <summary>Pasos</summary>
+        <ol><li *ngFor="let st of steps">{{ st }}</li></ol>
+      </details>
       <p class="ais-note" *ngIf="current as c">Llave guardada: ····{{ c.last4 }} · {{ c.model }}. Déjala vacía para conservarla.</p>
       <ion-input fill="outline" label="Llave" labelPlacement="stacked" type="password" autocomplete="off" [(ngModel)]="form.api_key"
         [placeholder]="current ? '(conservar la actual)' : 'Llave del proveedor'"></ion-input>
@@ -49,6 +53,8 @@ import { AlertsService } from 'src/app/services/alerts.service';
     .ais { display: flex; flex-direction: column; gap: 12px; }
     .ais-link { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12.5px; color: var(--ion-color-medium); margin: -4px 0; }
     .ais-link span { margin-right: auto; } .ais-link ion-button { margin: 0; text-transform: none; }
+    .ais-steps { font-size: 13px; border: 1px solid rgba(128, 128, 128, .28); border-radius: 10px; padding: 6px 12px; }
+    .ais-steps summary { cursor: pointer; font-weight: 600; } .ais-steps ol { margin: 6px 0 4px; padding-left: 20px; } .ais-steps li { margin-bottom: 4px; }
     .ais-note { margin: 0; font-size: 12.5px; color: var(--ion-color-medium); }
     .ais-error { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; background: rgba(220, 38, 38, .1); color: var(--ion-color-danger); }
     .ais-foot { display: flex; justify-content: flex-end; }
@@ -68,6 +74,32 @@ export class AiSetupComponent implements OnInit {
     groq: { label: 'Consigue tu llave en Groq', url: 'https://console.groq.com/keys' },
     ollama: { label: 'Ollama no usa llave; instálalo aquí', url: 'https://ollama.com/download' },
   };
+  /** Cómo conseguir la llave, paso a paso. */
+  static readonly STEPS: Record<string, string[]> = {
+    anthropic: [
+      'Abre el enlace e inicia sesión (o crea la cuenta).',
+      'En «¿Cómo usarás la Claude API?» elige Individual. Organización solo si varias personas compartirán la facturación.',
+      'En Billing agrega saldo: la API se cobra aparte de la suscripción de Claude.',
+      'En API keys pulsa «Create key», ponle un nombre y copia la llave (empieza con sk-ant- y solo se muestra una vez).',
+      'Pégala aquí, elige el modelo y pulsa «Guardar y encender».',
+    ],
+    openai: [
+      'Abre el enlace e inicia sesión.',
+      'En Billing agrega saldo: la API se cobra aparte de ChatGPT.',
+      'Pulsa «Create new secret key» y copia la llave (empieza con sk-; solo se muestra una vez).',
+      'Pégala aquí, escribe el modelo y pulsa «Guardar y encender».',
+    ],
+    groq: [
+      'Abre el enlace e inicia sesión.',
+      'Pulsa «Create API Key» y copia la llave (empieza con gsk_; solo se muestra una vez).',
+      'Pégala aquí, escribe el modelo y pulsa «Guardar y encender».',
+    ],
+    ollama: [
+      'Instala Ollama en un servidor que el backend pueda alcanzar y descarga un modelo.',
+      'Escribe aquí el modelo y la URL base de ese servidor, y pulsa «Guardar y encender».',
+    ],
+  };
+  get steps(): string[] { return AiSetupComponent.STEPS[this.form.provider] || []; }
   get keyLink() { return AiSetupComponent.KEY_LINKS[this.form.provider] || null; }
   copied = false;
   async copyLink(url: string) {
