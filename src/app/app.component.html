@@ -4,11 +4,6 @@
   <ion-split-pane contentId="main-content" [when]="false">
     <ion-menu contentId="main-content" type="overlay" menuId="main" *ngIf="showMenu"
       (mouseover)="menuPointer($event)" (mouseleave)="menuHoverOut()" (ionWillOpen)="menuOpen = true" (ionDidClose)="hoverOpened = false; menuOpen = false">
-      <ion-header class="background-header">
-        <ion-toolbar>
-          <ion-title></ion-title>
-        </ion-toolbar>
-      </ion-header>
       <div class="menu-wrapper">
         <!-- Panel completo -->
         <div class="menu-panel">
@@ -409,10 +404,11 @@
           <label class="dg-org" [class.locked]="!dashboardGroupData.isNew"
             [title]="dashboardGroupData.isNew ? 'Organización' : 'La organización no se puede cambiar'">
             <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
-            <ion-select interface="popover" aria-label="Organización" [disabled]="!dashboardGroupData.isNew"
+            <ion-select *ngIf="user.Company.Organizations.length > 1; else dgOrgOne" interface="popover" aria-label="Organización" [disabled]="!dashboardGroupData.isNew"
               [(ngModel)]="dashboardGroupData.organization_id">
               <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
             </ion-select>
+            <ng-template #dgOrgOne><span class="org-one">{{ user.Company.Organizations[0]?.Name }}</span></ng-template>
           </label>
         </ng-template>
         <ion-content class="dg-content">

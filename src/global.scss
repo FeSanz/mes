@@ -532,3 +532,14 @@ body.dash-exporting app-widget-host .wl-btn { display: none; }
 
 // Compartir tablero desde el menú (2026-12-07)
 ion-modal.dash-share-modal { --width: min(820px, 96vw); --height: min(640px, 92vh); --border-radius: 16px; }
+
+// Organización única (2026-12-07): con una sola organización no hay combo, solo su nombre como texto
+.org-one {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 260px;
+  font-weight: 600; font-size: 14px; color: var(--ion-text-color);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  ion-icon { flex: none; color: var(--ion-color-medium); font-size: 16px; }
+}
+ion-toolbar .org-one { margin: 0 10px; }
+.org-one-field { display: flex; flex-direction: column; gap: 4px; padding: 6px 2px;
+  small { font-size: 12px; color: var(--ion-color-medium); } }

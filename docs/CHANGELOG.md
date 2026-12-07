@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Menú sin fondo y organización única como texto
+
+- **Menú:** se quita el fondo propio del menú y el encabezado de color que había detrás; el panel queda pegado a la orilla izquierda, sin margen y solo con las esquinas derechas redondeadas. `app.component.{html,scss}`.
+- **Una sola organización:** si el usuario tiene una organización, no se muestra el combo; aparece su nombre como texto (clase global `.org-one` en `global.scss`). Pantallas: Nuevo tablero, Generar con IA, Eventos, Histórico, KPIs, Alertas, Historial de alertas, Dispositivos (formulario) y Registros (turnos, centros de trabajo, órdenes, máquinas). Con dos o más, el combo sigue igual.
+- Las pantallas de Fusion no se tocaron.
+- Probado en el arnés: menú en tema claro y oscuro; cada pantalla con una organización forzada en el componente.
+
 ## 2026-12-07 — Métrica adaptable al alto de la celda
 
 - En la cuadrícula la métrica elige qué mostrar según el alto: muy baja solo valor; baja + variación; media + tendencia; alta + nombre del sensor. El tamaño del valor sale del alto y del ancho, y la tendencia ocupa el espacio que sobra. Fuera de la cuadrícula (vista anterior) queda igual. `widgets/metric/metric-widget.component.ts`.

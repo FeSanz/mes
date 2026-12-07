@@ -234,7 +234,8 @@
               [(ngModel)]="machine.machine_name" [disabled]="!canEdit"></ion-input>
             <ion-input label="Código" labelPlacement="stacked" fill="outline" placeholder="MCH-101" maxlength="40"
               [(ngModel)]="machine.machine_code" [disabled]="!canEdit"></ion-input>
-            <ion-select label="Organización" labelPlacement="stacked" fill="outline" interface="popover"
+            <div class="org-one-field" *ngIf="user.Company.Organizations.length === 1"><small>Organización</small><span class="org-one">{{ user.Company.Organizations[0]?.Name }}</span></div>
+            <ion-select *ngIf="user.Company.Organizations.length > 1" label="Organización" labelPlacement="stacked" fill="outline" interface="popover"
               [(ngModel)]="machine.organization_id" [disabled]="!canEdit">
               <ion-select-option [value]="org.OrganizationId" *ngFor="let org of user.Company.Organizations">{{ org.Name }}</ion-select-option>
             </ion-select>
