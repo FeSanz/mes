@@ -1,3 +1,4 @@
+import { SESSION_CHANGED, SessionSyncService } from './services/session-sync.service';
 import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
 import { refreshOutline, shareSocialOutline } from 'ionicons/icons';
 import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
@@ -149,6 +150,7 @@ export class AppComponent implements OnInit {
     private changeDetector: ChangeDetectorRef,
     private ai: AiService,
     private theme: ThemeService,
+    private session: SessionSyncService,
   ) {
     addIcons({ shareSocialOutline, refreshOutline,
       serverOutline, ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
@@ -186,6 +188,9 @@ export class AppComponent implements OnInit {
     if (isLogged && this.user?.UserId && this.platform.is('capacitor')) this.initPush(this.user.UserId)
     // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
     window.addEventListener('dashboards:changed', () => this.GetDashGroup());
+    // Rol, permisos, tableros u organizaciones cambiados por un administrador: se aplican sin volver a entrar
+    this.session.start();
+    window.addEventListener(SESSION_CHANGED, () => this.onSessionChanged());
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         // Tablero compartido por enlace (/dashboard/<uuid>): sin menú ni asistente
@@ -438,6 +443,22 @@ export class AppComponent implements OnInit {
     settings = { ...(settings || {}), icon: this.dashIcon }
     const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + newId + '/settings', { settings })
     if (!res || res.status !== 200) this.alerts.Info('El tablero se creó, pero no se pudo aplicar el estilo')
+  }
+  /** La sesión cambió en el servidor (SessionSyncService ya guardó `userData`): menú, tableros y página actual. */
+  private onSessionChanged() {
+    if (localStorage.getItem('isLogged') !== 'true') return
+    this.permissions.reloadUserData()
+    this.user = this.permissions.user
+    this.aiHabilitado = this.ai.habilitado()
+    if (this.permissions.can('dashboards')) this.GetDashGroup()
+    else this.dashboardGroups = []
+    // Si ya no puede ver el tablero abierto (o ningún tablero), sale a su primera pantalla permitida
+    const cur = this.currentDashId
+    if (this.router.url.startsWith('/dashboard/') && (!this.permissions.can('dashboards') || (cur && !this.permissions.canSeeDashboard(cur)))) {
+      this.navCtrl.navigateRoot(this.permissions.homePath())
+    }
+    this.alerts.Info('Tu acceso se actualizó', 'Sesión', 4000)
+    this.changeDetector.detectChanges()
   }
   dashReloading = false
   /** Botón «Volver a cargar» de la sección Tableros del menú. */

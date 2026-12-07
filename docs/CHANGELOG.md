@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Cambios de acceso sin volver a entrar
+
+- `services/session-sync.service.ts`: consulta `GET /session/me` cada minuto (con la app a la vista), al navegar y al volver a la pestaña. Si cambió el rol, los permisos, los tableros o las organizaciones del usuario, se guarda en `userData`, se actualizan el menú y la lista de tableros y se avisa «Tu acceso se actualizó». Si ya no puede ver el tablero abierto, sale a su primera pantalla permitida. Cuenta desactivada o borrada → se cierra la sesión.
+- `AuthGuard` usa ese servicio (antes solo pedía `permissions/me`, sin organizaciones). Con un backend sin `/session/me` se sigue con `permissions/me`.
+
 ## 2026-12-07 — Volver a cargar tableros en el menú
 
 - Sección **Tableros** del menú: botón «Volver a cargar» (gira mientras consulta) que pide de nuevo la lista. Lo ve cualquiera con permiso de ver tableros; «Ordenar» sigue siendo de quien edita. Si la consulta falla se conserva la lista que ya había.
