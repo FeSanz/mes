@@ -3,6 +3,7 @@ import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot, UrlTr
 import { NavController } from '@ionic/angular';
 import { PermArea, PermLevel, PermissionsService } from '../services/permissions.service';
 import { ApiService } from '../services/api.service';
+import { dashNumericId } from '../models/dashboard-ids';
 
 /** Cada cuánto se piden de nuevo los permisos al navegar (un cambio de rol se aplica sin volver a entrar). */
 const REFRESH_MS = 60_000;
@@ -34,7 +35,7 @@ export class AuthGuard implements CanActivate {
     const perm = route.data?.['perm'] as [PermArea, PermLevel?] | undefined;
     if (perm && !this.permissions.can(perm[0], perm[1] || 'view')) return this.deny(state.url);
     const param = route.data?.['dashboardParam'] as string | undefined;
-    if (param && !this.permissions.canSeeDashboard(route.paramMap.get(param))) return this.deny(state.url);
+    if (param && !this.permissions.canSeeDashboard(dashNumericId(route.paramMap.get(param)))) return this.deny(state.url);
     return true;
   }
 

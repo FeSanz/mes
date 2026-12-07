@@ -1,3 +1,4 @@
+import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
 import { shareTokenFromUrl } from './models/share-link';
 import { ThemeService } from './services/theme.service';
@@ -118,7 +119,10 @@ export class AppComponent implements OnInit {
   /** Icono del tablero en el menú ('' = el de siempre); se guarda en settings.icon. */
   dashIcon = ''
   /** Tablero abierto (/dashboard/:id) del que se puede copiar el estilo. */
-  get currentDashId(): string | null { return /^\/dashboard\/(\d+)/.exec(this.router.url)?.[1] ?? null }
+  get currentDashId(): string | null {
+    const id = dashNumericId(/^\/dashboard\/([^/?#]+)/.exec(this.router.url)?.[1]);
+    return id && /^\d+$/.test(id) ? id : null
+  }
   user: any = {}
   showMenu = false;
   sharedView = false;
@@ -359,7 +363,7 @@ export class AppComponent implements OnInit {
     });
   }
   GoToDashboards(dash: any) {//navega hacia los tableros y manda los parámetros necesarios
-    this.router.navigate(['/dashboard/' + dash.dashboard_group_id], {
+    this.router.navigate([dashPath(dash.dashboard_group_id)], {
       state: {
         dash: dash
       },
@@ -507,7 +511,7 @@ export class AppComponent implements OnInit {
           this.dashboardGroups = this.visibleGroups(response?.items || [])
           const first = this.dashboardGroups[0];
           if (first) {
-            this.router.navigate(['/dashboard/' + first.dashboard_group_id], {
+            this.router.navigate([dashPath(first.dashboard_group_id)], {
               state: {
                 dash: first
               }
@@ -522,6 +526,7 @@ export class AppComponent implements OnInit {
 
   /** Solo los tableros del alcance del usuario (el backend ya filtra; esto cubre sesiones viejas). */
   private visibleGroups(items: any[]): any[] {
+    learnDashIds(items);
     return (items || []).filter((g: any) => this.permissions.canSeeDashboard(g?.dashboard_group_id));
   }
 

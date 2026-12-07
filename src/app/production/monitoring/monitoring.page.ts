@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { rememberDashboard } from 'src/app/guards/session-start.guard';
+import { dashNumericId, dashPublicId, learnDashIds } from 'src/app/models/dashboard-ids';
 import { SHARE_DEFAULTS, SHARE_OPTION_LABELS, ShareLink, ShareOptions, isShareToken, shareUrl } from 'src/app/models/share-link';
 import { FormsModule } from '@angular/forms';
 import { CommonModule, Location } from '@angular/common';
@@ -15,7 +16,7 @@ import { AiService } from 'src/app/services/ai.service';
 import { ChartsComponent } from 'src/app/components/charts/charts.component';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
-import { addCircleOutline, addOutline, checkmark, contractOutline, expandOutline, menuOutline, trashOutline, pencilOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
+import { linkOutline, addCircleOutline, addOutline, checkmark, contractOutline, expandOutline, menuOutline, trashOutline, pencilOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
   calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
   scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
   speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
@@ -195,7 +196,7 @@ export class MonitoringPage {
     private wsChanges: WebSocketService,
     private realtime: RealtimeService) {
     window.addEventListener(WIDGET_PNG_EVENT, this.onWidgetPng);
-    addIcons({ pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
+    addIcons({ linkOutline, pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
       scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
       speedometerOutline, flashOutline, thermometerOutline, waterOutline, constructOutline, cubeOutline, statsChartOutline, alertCircleOutline,
@@ -204,7 +205,7 @@ export class MonitoringPage {
     const nav = this.router.getCurrentNavigation();
     const state: any = nav?.extras?.state;
 
-    this.id = this.route.snapshot.paramMap.get('groupId');
+    this.id = dashNumericId(this.route.snapshot.paramMap.get('groupId'));
     // Enlace compartido (/dashboard/<uuid>): solo lectura, sin sesión; el id real llega con el tablero
     if (isShareToken(this.id)) { this.shared = true; this.shareToken = String(this.id).toLowerCase(); this.id = null; }
     this.readKioskParams();
@@ -214,7 +215,7 @@ export class MonitoringPage {
     this.themeSub = this.theme.state$.pipe(skip(1)).subscribe(() => this.applyStyleVariant());
     // Si Angular reutiliza la página al cambiar de tablero (/dashboard/:id), se recarga aquí.
     this.route.paramMap.subscribe(pm => {
-      const gid = pm.get('groupId');
+      const gid = dashNumericId(pm.get('groupId'));
       if (!this.shared && gid && this.id && gid !== String(this.id)) this.switchDashboard(gid, false);
     });
     // Tablero recién creado desde el menú con plantilla (?tpl=machine): se abre la plantilla al cargar.
@@ -271,7 +272,7 @@ export class MonitoringPage {
   allows(k: keyof ShareOptions): boolean { return !this.shared || !!this.shareOptions[k]; }
   get shareHasMore(): boolean { return (['hideBar', 'tv', 'png', 'pdf', 'widget'] as (keyof ShareOptions)[]).some(k => this.shareOptions[k]); }
   /** Dirección de este tablero (con el uuid si es un enlace compartido). */
-  private basePath(): string { return '/dashboard/' + (this.shareToken || this.id); }
+  private basePath(): string { return '/dashboard/' + (this.shareToken || dashPublicId(this.id) || this.id); }
 
   private async loadShared() {
     const res = await this.api.GetRequestRenderQuiet('public/dashboards/' + this.shareToken);
@@ -305,9 +306,12 @@ export class MonitoringPage {
   readonly shareLabels = SHARE_OPTION_LABELS;
   shares: { loaded: boolean; available: boolean; max: number; items: ShareLink[]; busy: boolean } = { loaded: false, available: true, max: 5, items: [], busy: false };
   linkOf(sh: ShareLink): string { return shareUrl(sh.token); }
-  trackShare = (_: number, sh: ShareLink) => sh.token;
+  trackShare = (_: number, sh: ShareLink) => sh.token || 'nuevo';
+  private shareSnap(sh: ShareLink): string { return JSON.stringify([(sh.name || '').trim(), sh.enabled, sh.options]); }
   private toShare(x: any): ShareLink {
-    return { token: x.token, name: x.name || '', enabled: !!x.enabled, options: { ...SHARE_DEFAULTS, ...(x.options || {}) } };
+    const sh: ShareLink = { token: x.token, name: x.name || '', enabled: !!x.enabled, options: { ...SHARE_DEFAULTS, ...(x.options || {}) } };
+    sh.orig = this.shareSnap(sh);
+    return sh;
   }
   async loadShares() {
     const res = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares');
@@ -316,32 +320,48 @@ export class MonitoringPage {
       items: ok ? (res!.data.items || []).map((x: any) => this.toShare(x)) : [], busy: false };
     this.changeDetector.detectChanges();
   }
-  async addShare() {
-    if (!this.canEditLayout || this.shares.busy || this.shares.items.length >= this.shares.max) return;
-    this.shares.busy = true;
-    const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares', { name: 'Enlace ' + (this.shares.items.length + 1), options: SHARE_DEFAULTS });
-    this.shares.busy = false;
-    if (!this.okRes(res)) this.alerts.Error(res?.data?.message || 'No se pudo crear el enlace');
-    else this.shares.items = [...this.shares.items, this.toShare(res!.data.share)];
+  get shareDraftOpen(): boolean { return this.shares.items.some(x => x.isNew); }
+  /** Paso 1: tarjeta nueva sin enlace; se elige qué permite y luego «Generar enlace». */
+  addShare() {
+    if (!this.canEditLayout || this.shareDraftOpen || this.shares.items.length >= this.shares.max) return;
+    this.shares.items = [...this.shares.items, { token: '', name: 'Enlace ' + (this.shares.items.length + 1), enabled: true, options: { ...SHARE_DEFAULTS }, isNew: true }];
     this.changeDetector.detectChanges();
   }
-  /** Guarda un cambio de un enlace (nombre, activo o permisos); si falla, se vuelve a leer la lista. */
-  async patchShare(sh: ShareLink, change: Partial<Pick<ShareLink, 'name' | 'enabled' | 'options'>>) {
+  /** Cambios en pantalla (nombre, activo o permisos): no se guardan hasta dar «Guardar». */
+  editShare(sh: ShareLink, change: Partial<Pick<ShareLink, 'name' | 'enabled' | 'options'>>) {
     if (!this.canEditLayout) return;
     Object.assign(sh, change);
-    const res = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares/' + sh.token, change);
-    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo guardar el enlace'); await this.loadShares(); }
-    this.changeDetector.detectChanges();
-  }
-  renameShare(sh: ShareLink, name: string) {
-    const v = (name || '').trim().slice(0, 60);
-    if (v !== sh.name) this.patchShare(sh, { name: v });
+    sh.dirty = !sh.isNew && this.shareSnap(sh) !== sh.orig;
   }
   toggleShareOption(sh: ShareLink, k: keyof ShareOptions) {
-    this.patchShare(sh, { options: { ...sh.options, [k]: !sh.options[k] } });
+    this.editShare(sh, { options: { ...sh.options, [k]: !sh.options[k] } });
+  }
+  revertShare(sh: ShareLink) {
+    if (!sh.orig) return;
+    const [name, enabled, options] = JSON.parse(sh.orig);
+    Object.assign(sh, { name, enabled, options, dirty: false });
+  }
+  /** Genera el enlace (nuevo) o guarda los cambios de uno que ya existe. */
+  async saveShare(sh: ShareLink) {
+    if (!this.canEditLayout || sh.busy) return;
+    sh.busy = true;
+    const isNew = !!sh.isNew;
+    const body = { name: (sh.name || '').trim().slice(0, 60), enabled: sh.enabled, options: sh.options };
+    const base = 'dashboardsGroup/' + this.id + '/shares';
+    const res = isNew ? await this.api.PostRequestRenderQuiet(base, body) : await this.api.PutRequestRenderQuiet(base + '/' + sh.token, body);
+    sh.busy = false;
+    if (!this.okRes(res) || !res!.data?.share) {
+      this.alerts.Error(res?.data?.message || (isNew ? 'No se pudo generar el enlace' : 'No se pudo guardar el enlace'));
+    } else {
+      const saved = this.toShare(res!.data.share);
+      this.shares.items = this.shares.items.map(x => x === sh ? saved : x);
+      this.alerts.Success(isNew ? 'Enlace generado' : 'Enlace guardado');
+    }
+    this.changeDetector.detectChanges();
   }
   async removeShare(sh: ShareLink) {
     if (!this.canEditLayout) return;
+    if (sh.isNew) { this.shares.items = this.shares.items.filter(x => x !== sh); return; }
     if (!(await this.alerts.ShowAlert('Quien lo tenga ya no podrá ver el tablero.', 'Eliminar enlace', 'Cancelar', 'Eliminar'))) return;
     const res = await this.api.DeleteRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares/' + sh.token);
     if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo eliminar el enlace'); return; }
@@ -411,6 +431,7 @@ export class MonitoringPage {
       }
       if (String(this.id) !== id) return;            // se cambió de tablero mientras cargaba
       this.dashboardData = response.dashboardData
+      learnDashIds([this.dashboardData]);
       await Promise.all([dashSettings, sections, this.loadOrgSettings(this.dashboardData?.organization_id)]);
       if (String(this.id) !== id) return;
       this.widgets = (response?.items || []).map((item: any, index: number) => normalizeLegacy(item, index));
@@ -2102,7 +2123,7 @@ export class MonitoringPage {
     const range = q.get('range');
     this.urlRange = range !== null && isDashboardRange(range) ? range : null;
     if (!this.kioskFromUrl) return;
-    this.kioskIds = (q.get('ids') || '').split(',').filter(v => /^\d+$/.test(v));
+    this.kioskIds = (q.get('ids') || '').split(',').map(v => dashNumericId(v) || '').filter(v => /^\d+$/.test(v));
     const sec = Number(q.get('rotate'));
     this.kioskSeconds = Number.isFinite(sec) && sec >= 10 ? Math.min(sec, 3600) : 60;
   }
@@ -2112,6 +2133,7 @@ export class MonitoringPage {
     const orgId = this.dashboardData?.organization_id;
     const res: any = await this.api.GetRequestRenderQuiet('dashboardsGroup/byOrganizations?organizations=' + orgId);
     const groups = res?.data?.items || [];
+    learnDashIds(groups);
     const selected: Record<string, boolean> = {};
     groups.forEach((g: any) => selected[g.dashboard_group_id] = String(g.dashboard_group_id) === String(this.id));
     this.kioskModal = { open: true, groups, selected, rotate: groups.length > 1, seconds: this.kioskSeconds };
@@ -2162,7 +2184,7 @@ export class MonitoringPage {
 
   private updateKioskUrl() {
     const q = ['kiosk=1'];
-    if (this.kioskIds.length > 1) q.push('rotate=' + this.kioskSeconds, 'ids=' + this.kioskIds.join(','));
+    if (this.kioskIds.length > 1) q.push('rotate=' + this.kioskSeconds, 'ids=' + this.kioskIds.map(id => dashPublicId(id) || id).join(','));
     if (this.dashRange) q.push('range=' + this.dashRange);
     this.location.replaceState(this.basePath(), q.join('&'));
   }

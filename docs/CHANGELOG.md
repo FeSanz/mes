@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Compartir con Generar/Guardar, identificador de tablero y contraste en tarjetas invisibles
+
+- **Compartir**: «Nuevo enlace» abre una tarjeta sin enlace; se elige nombre y permisos y se da **Generar enlace**. En un enlace existente los cambios (nombre, activo, permisos) quedan como «Cambios sin guardar» hasta dar **Guardar** (o «Descartar»); al guardar avisa «Enlace guardado».
+- **Dirección del tablero**: `/dashboard/<public_id>` (p. ej. `t3140989a1`) en lugar del id de la BD. Las direcciones con número siguen abriendo y se cambian solas (`guards/dashboard.guard.ts`, `models/dashboard-ids.ts`). El modo TV usa los mismos identificadores en `ids=`. Tres formas: número = BD, `t…` = tablero, uuid = enlace compartido. Con un backend sin `public_id` todo sigue con el número.
+- **Tarjetas invisibles**: el texto heredado del tema se revisa contra el fondo del tablero (antes quedaba blanco sobre fondo claro) y el título usa ese mismo color (`mergeStyles` en `widget-style.ts`).
+
 ## 2026-12-07 — Un solo aviso al expirar la sesión
 
 - **Sesión expirada**: un tablero lanza varias peticiones a la vez y cada una mostraba su aviso («Error 401» / «Error 440»), hasta 3 o 4 apilados. Ahora solo la primera avisa («Sesión expirada · Inicia sesión de nuevo») y manda al login (`ApiService.SessionLost`).

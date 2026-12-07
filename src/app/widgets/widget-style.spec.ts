@@ -47,6 +47,12 @@ describe('widget-style', () => {
     expect(mergeStyles({}, { bg: '#fff', textColor: '#eee' })['textColor']).toBe('#eee');
     // fondo translúcido: no se adivina
     expect(mergeStyles({}, { bg: '#ffffff40' })['textColor']).toBeUndefined();
+    // Tarjeta invisible: el texto se revisa contra el fondo del tablero
+    const ghost = mergeStyles({ bg: 'transparent', pageBg: '#eef0f6', textColor: '#ffffff', headerText: '#ffffff', headerBg: '#05022e' }, {});
+    expect(ghost['textColor']).toBe('#1f2328');
+    expect(ghost['headerText']).toBe('#1f2328');
+    expect(mergeStyles({ bg: 'transparent', pageBg: '#14161a', textColor: '#ffffff' }, {})['textColor']).toBe('#ffffff');
+    expect(mergeStyles({ bg: 'transparent', textColor: '#ffffff' }, {})['textColor']).toBeUndefined();
   });
 
   it('styleToCss genera clases y variables solo de lo definido', () => {
