@@ -1,3 +1,5 @@
+import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
+import { shareSocialOutline } from 'ionicons/icons';
 import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
 import { shareTokenFromUrl } from './models/share-link';
@@ -85,12 +87,14 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
 })
 export class AppComponent implements OnInit {
   remoteServer = true
   username = "Inicie sesión"
   dashboardGroups: any = []
+  /** Tablero cuyo modal «Compartir» está abierto (menú → tres puntos). */
+  shareDash: any = null
   dashboardGroupData: any = {
     group_name: "",
     description: "",
@@ -146,7 +150,7 @@ export class AppComponent implements OnInit {
     private ai: AiService,
     private theme: ThemeService,
   ) {
-    addIcons({
+    addIcons({ shareSocialOutline,
       serverOutline, ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
       reorderTwoOutline, trashOutline, addOutline, cubeOutline, hardwareChipOutline, hammerOutline, warningOutline, podiumOutline,
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,

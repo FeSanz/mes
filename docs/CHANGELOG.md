@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Compartir desde el menú
+
+- Menú → tres puntos del tablero → **Compartir**: modal solo con los enlaces de ese tablero y sus permisos (crear, guardar, pausar, copiar, eliminar), sin abrir el tablero.
+- El panel de compartir pasó a un componente (`widgets/dashboard-share/dashboard-share.component.ts`) que usan el menú y Configuración del tablero → Compartir.
+- Permiso: sigue siendo el de **editar tableros** (no hay un permiso aparte para compartir).
+
 ## 2026-12-07 — Versión 2.0.0 y redimensionado estable
 
 - **Versión 2.0.0** (antes 0.0.1 en `package.json` y 1.0 en Android/iOS): diseño nuevo de tableros, cuadrícula, roles, compartir, eventos y app móvil. Android `versionCode 2`, iOS compilación 2.

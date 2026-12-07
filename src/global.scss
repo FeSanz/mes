@@ -524,3 +524,6 @@ body.dash-exporting app-widget-host .wl-btn { display: none; }
 }
 .wa.ws-ghost > * > ion-card,
 .wa.ws-ghost app-widget-shell > ion-card { border: 0 !important; box-shadow: none !important; }
+
+// Compartir tablero desde el menú (2026-12-07)
+ion-modal.dash-share-modal { --width: min(820px, 96vw); --height: min(640px, 92vh); --border-radius: 16px; }

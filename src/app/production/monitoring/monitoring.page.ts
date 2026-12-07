@@ -1,7 +1,8 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { rememberDashboard } from 'src/app/guards/session-start.guard';
 import { dashNumericId, dashPublicId, learnDashIds } from 'src/app/models/dashboard-ids';
-import { SHARE_DEFAULTS, SHARE_OPTION_LABELS, ShareLink, ShareOptions, isShareToken, shareUrl } from 'src/app/models/share-link';
+import { SHARE_DEFAULTS, ShareOptions, isShareToken } from 'src/app/models/share-link';
+import { DashboardShareComponent } from 'src/app/widgets/dashboard-share/dashboard-share.component';
 import { FormsModule } from '@angular/forms';
 import { CommonModule, Location } from '@angular/common';
 import {
@@ -90,7 +91,7 @@ export type ChartOptions = {
   styleUrls: ['./monitoring.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
+  imports: [DashboardShareComponent, ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
     IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
     IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
     IonPopover, IonList, IonCheckbox, IonSpinner, IonActionSheet]
@@ -300,78 +301,6 @@ export class MonitoringPage {
     this.dashboardLoaded = true;
     if (!this.useGrid) setTimeout(() => this.simulateResizeForAllWidgets(), 100);
     this.changeDetector.detectChanges();
-  }
-
-  // ---- Compartir (Configuración del tablero → Compartir): hasta 5 enlaces, cada uno con sus permisos ----
-  readonly shareLabels = SHARE_OPTION_LABELS;
-  shares: { loaded: boolean; available: boolean; max: number; items: ShareLink[]; busy: boolean } = { loaded: false, available: true, max: 5, items: [], busy: false };
-  linkOf(sh: ShareLink): string { return shareUrl(sh.token); }
-  trackShare = (_: number, sh: ShareLink) => sh.token || 'nuevo';
-  private shareSnap(sh: ShareLink): string { return JSON.stringify([(sh.name || '').trim(), sh.enabled, sh.options]); }
-  private toShare(x: any): ShareLink {
-    const sh: ShareLink = { token: x.token, name: x.name || '', enabled: !!x.enabled, options: { ...SHARE_DEFAULTS, ...(x.options || {}) } };
-    sh.orig = this.shareSnap(sh);
-    return sh;
-  }
-  async loadShares() {
-    const res = await this.api.GetRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares');
-    const ok = this.okRes(res);
-    this.shares = { loaded: true, available: ok && res!.data.available !== false, max: Number(res?.data?.max) || 5,
-      items: ok ? (res!.data.items || []).map((x: any) => this.toShare(x)) : [], busy: false };
-    this.changeDetector.detectChanges();
-  }
-  get shareDraftOpen(): boolean { return this.shares.items.some(x => x.isNew); }
-  /** Paso 1: tarjeta nueva sin enlace; se elige qué permite y luego «Generar enlace». */
-  addShare() {
-    if (!this.canEditLayout || this.shareDraftOpen || this.shares.items.length >= this.shares.max) return;
-    this.shares.items = [...this.shares.items, { token: '', name: 'Enlace ' + (this.shares.items.length + 1), enabled: true, options: { ...SHARE_DEFAULTS }, isNew: true }];
-    this.changeDetector.detectChanges();
-  }
-  /** Cambios en pantalla (nombre, activo o permisos): no se guardan hasta dar «Guardar». */
-  editShare(sh: ShareLink, change: Partial<Pick<ShareLink, 'name' | 'enabled' | 'options'>>) {
-    if (!this.canEditLayout) return;
-    Object.assign(sh, change);
-    sh.dirty = !sh.isNew && this.shareSnap(sh) !== sh.orig;
-  }
-  toggleShareOption(sh: ShareLink, k: keyof ShareOptions) {
-    this.editShare(sh, { options: { ...sh.options, [k]: !sh.options[k] } });
-  }
-  revertShare(sh: ShareLink) {
-    if (!sh.orig) return;
-    const [name, enabled, options] = JSON.parse(sh.orig);
-    Object.assign(sh, { name, enabled, options, dirty: false });
-  }
-  /** Genera el enlace (nuevo) o guarda los cambios de uno que ya existe. */
-  async saveShare(sh: ShareLink) {
-    if (!this.canEditLayout || sh.busy) return;
-    sh.busy = true;
-    const isNew = !!sh.isNew;
-    const body = { name: (sh.name || '').trim().slice(0, 60), enabled: sh.enabled, options: sh.options };
-    const base = 'dashboardsGroup/' + this.id + '/shares';
-    const res = isNew ? await this.api.PostRequestRenderQuiet(base, body) : await this.api.PutRequestRenderQuiet(base + '/' + sh.token, body);
-    sh.busy = false;
-    if (!this.okRes(res) || !res!.data?.share) {
-      this.alerts.Error(res?.data?.message || (isNew ? 'No se pudo generar el enlace' : 'No se pudo guardar el enlace'));
-    } else {
-      const saved = this.toShare(res!.data.share);
-      this.shares.items = this.shares.items.map(x => x === sh ? saved : x);
-      this.alerts.Success(isNew ? 'Enlace generado' : 'Enlace guardado');
-    }
-    this.changeDetector.detectChanges();
-  }
-  async removeShare(sh: ShareLink) {
-    if (!this.canEditLayout) return;
-    if (sh.isNew) { this.shares.items = this.shares.items.filter(x => x !== sh); return; }
-    if (!(await this.alerts.ShowAlert('Quien lo tenga ya no podrá ver el tablero.', 'Eliminar enlace', 'Cancelar', 'Eliminar'))) return;
-    const res = await this.api.DeleteRequestRenderQuiet('dashboardsGroup/' + this.id + '/shares/' + sh.token);
-    if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo eliminar el enlace'); return; }
-    this.shares.items = this.shares.items.filter(x => x !== sh);
-    this.changeDetector.detectChanges();
-  }
-  async copyShareLink(sh: ShareLink) {
-    const link = this.linkOf(sh);
-    try { await navigator.clipboard.writeText(link); this.alerts.Success('Enlace copiado'); }
-    catch { this.alerts.Info(link, 'Copia el enlace', 8000); }
   }
 
   // ---- Tiempo real: cambios hechos por otros clientes + pausa de datos (2026-12-04) ----

@@ -112,6 +112,10 @@
                                       <ion-icon slot="start" name="pencil-outline" color="primary"></ion-icon>
                                       <ion-label>Editar</ion-label>
                                     </ion-item>
+                                    <ion-item [button]="true" [detail]="false" (click)="shareDash = dashGroup" lines="none">
+                                      <ion-icon slot="start" name="share-social-outline" color="primary"></ion-icon>
+                                      <ion-label>Compartir</ion-label>
+                                    </ion-item>
                                     <ion-item [button]="true" [detail]="false"
                                       (click)="deleteDashGroup(dashGroup.dashboard_group_id)"
                                       *ngIf="permissions.canDeleteDashboard()" lines="none">
@@ -341,6 +345,21 @@
     <ion-router-outlet id="main-content"></ion-router-outlet>
 
     <!-- Modal: nuevo / editar tablero (2026-12-04: plantillas, secciones en tarjetas y botones abajo) -->
+    <!-- Compartir un tablero desde el menú (tres puntos → Compartir): solo sus enlaces y permisos -->
+    <ion-modal class="dash-share-modal" [isOpen]="!!shareDash" (didDismiss)="shareDash = null" [focusTrap]="false">
+      <ng-template>
+        <ion-header>
+          <ion-toolbar>
+            <ion-title>Compartir · {{ shareDash?.group_name }}</ion-title>
+            <ion-buttons slot="end"><ion-button (click)="shareDash = null">Cerrar</ion-button></ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding">
+          <app-dashboard-share [groupId]="shareDash?.dashboard_group_id" [canEdit]="permissions.can('dashboards', 'edit')"></app-dashboard-share>
+        </ion-content>
+      </ng-template>
+    </ion-modal>
+
     <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false"
       class="dashgroup-modal" [class.dg-new]="dashboardGroupData.isNew">
       <ng-template>
