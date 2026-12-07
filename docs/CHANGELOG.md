@@ -2,6 +2,44 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Pasos para conseguir la llave
+
+- Pantalla de la llave del asistente: desplegable «Pasos» por proveedor (cuenta, saldo, crear llave, pegarla). `widgets/dashboard-ai/ai-setup.component.ts`.
+
+## 2026-12-07 — Enlace para conseguir la llave del proveedor
+
+- Pantalla de la llave del asistente: bajo el proveedor sale el enlace a su página de llaves (Claude Console, OpenAI, Groq; Ollama a su descarga) con «Copiar enlace» y «Abrir» (pestaña nueva). `widgets/dashboard-ai/ai-setup.component.ts`.
+
+## 2026-12-07 — Pizarra adaptable, modelo de Claude seleccionable y «Reorganizar con IA» siempre visible
+
+- **Texto · Pizarra**: llena el contenedor a lo ancho y alto; si el texto no cabe se desplaza dentro y el marco inferior siempre se ve (antes se cortaba). `widgets/content/text-widget.component.ts`.
+- **Llave del asistente**: con Anthropic el modelo se elige de una lista (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2); los demás proveedores siguen con texto libre.
+- **Nuevo tablero**: el modal es más alto y «Generar con IA» ocupa un solo renglón; ya no hay scroll interno en escritorio.
+- **Reorganizar con IA**: aparece en ⋮ y en Configuración para quien puede editar tableros, aunque el asistente esté apagado; en ese caso lo dice y al SuperAdmin le muestra la llave del proveedor ahí mismo.
+- Probado en el arnés (tablero 30, solo lectura).
+
+## 2026-12-07 — Vista general de tableros, IA dentro de «Nuevo tablero» y «Reorganizar con IA»
+
+- **Vista general** `/dashboards` (`production/dashboards/dashboards.page.ts`): todos los tableros en tarjetas; sin tableros ofrece «Nuevo tablero» y «Generar con IA». Se llega desde el icono de cuadrícula en el encabezado «Tableros» del menú. La lista viene de `DashboardListService` (la alimenta `app.component`).
+- **Eliminar un tablero abierto**: se sale al primer tablero que quede; si no queda ninguno, a `/dashboards`. `homePath()` y `DashboardGuard` (tablero que no existe o no es tuyo) también llevan ahí en vez de a `/login`.
+- **Se quitó el botón «Crear con IA» del menú.** Ahora es una sección «Generar con IA» dentro de «Nuevo tablero» (usa la organización elegida ahí). Con el asistente apagado, SuperAdmin ve «Configurar asistente».
+- **Reorganizar con IA** (`widgets/dashboard-ai/dashboard-restructure.component.ts`): pestaña en Configuración del tablero y entrada en ⋮. Indicaciones → propuesta con vista previa → «Aplicar». Solo cambia orden y tamaño, puede agregar títulos (separador, encabezado, texto) y tema; no borra ni edita widgets. «Deshacer» devuelve el acomodo anterior (dura hasta recargar la página). Con secciones, solo la principal.
+- Proveedor **Claude (Anthropic)** disponible en la pantalla de la llave (lo lista el servidor); ejemplo de modelo `claude-opus-5-5`.
+- Probado en el arnés con el modelo simulado: vista general, estado vacío, aplicar y deshacer sobre un tablero de prueba (36 y 37, borrados por la app), salida al eliminar. Falta probar con un proveedor real.
+
+## 2026-12-07 — Configurar el asistente desde «Crear con IA»
+
+- SuperAdmin: el modal «Crear con IA» muestra la llave del proveedor (proveedor, llave, modelo) y «Guardar y encender» cuando el asistente está apagado; encendido, se abre con «Configurar». `widgets/dashboard-ai/ai-setup.component.ts`.
+- Antes esa pantalla solo existía en el editor antiguo de widgets (tipo «Asistente IA»), que ya no se abre.
+
+## 2026-12-07 — Crear tablero con IA
+
+- Menú → Tableros → «Crear con IA» (solo con el asistente encendido y permiso de editar tableros): se describe el tablero, «Generar» muestra una vista previa y «Crear» lo guarda. Puede proponer hasta 5 tableros.
+- `widgets/dashboard-ai.ts`: catálogo que se envía al servidor (del registro de widgets), acomodo en 12 columnas y conversión del borrador al formato de importar. `widgets/dashboard-ai/dashboard-ai.component.ts`: la pantalla. `AiService.dashboardDraft()`.
+- Nada se guarda hasta «Crear»; se usa `POST dashboardsGroup` + `/import` + `/settings` (tema), igual que un tablero importado.
+- El asistente no puede usar widgets de control, SCADA, mapa ni imagen.
+- Probado con un modelo simulado (el asistente no está instalado en la base de pruebas).
+
 ## 2026-12-07 — Pausa por widget alineada con los tres puntos y más discreta
 
 - `WidgetHostComponent` mide el botón de los tres puntos y coloca la pausa a su misma altura y pegada a él (`--wl-top`, `--wl-right`); se vuelve a medir al dibujar, al cambiar de tamaño y al pasar el cursor.

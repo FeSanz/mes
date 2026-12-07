@@ -1,5 +1,9 @@
 import { SESSION_CHANGED, SessionSyncService } from './services/session-sync.service';
 import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
+import { DashboardAiComponent } from './widgets/dashboard-ai/dashboard-ai.component';
+import { AiSetupComponent } from './widgets/dashboard-ai/ai-setup.component';
+import { sparklesOutline, appsOutline } from 'ionicons/icons';
+import { DashboardListService } from './services/dashboard-list.service';
 import { refreshOutline, shareSocialOutline } from 'ionicons/icons';
 import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
@@ -88,14 +92,39 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardAiComponent, AiSetupComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
 })
 export class AppComponent implements OnInit {
   remoteServer = true
   username = "Inicie sesión"
-  dashboardGroups: any = []
+  /** Lista del menú; la vista general (/dashboards) la lee de DashboardListService. */
+  private _dashboardGroups: any = []
+  get dashboardGroups(): any { return this._dashboardGroups }
+  set dashboardGroups(v: any) { this._dashboardGroups = v; this.dashList.set(v) }
   /** Tablero cuyo modal «Compartir» está abierto (menú → tres puntos). */
   shareDash: any = null
+  /** Modal «Crear con IA». */
+  aiDashOpen = false
+  /** Organización elegida en «Nuevo tablero», para generar ahí mismo. */
+  aiDashOrg: any = null
+  /** Desde «Nuevo tablero»: cierra ese modal y abre el de generar con IA. */
+  openAiDash() {
+    this.aiDashOrg = this.dashboardGroupData?.organization_id ?? null
+    this.isModalOpen = false
+    this.aiDashOpen = true
+  }
+  /** Dentro del modal: llave del proveedor y encendido (solo SuperAdmin). */
+  aiSetupOpen = false
+  onAiSetupSaved() {
+    this.aiSetupOpen = false
+    this.aiHabilitado = this.ai.habilitado()
+    this.changeDetector.detectChanges()
+  }
+  async onAiDashCreated(ids: number[]) {
+    this.aiDashOpen = false
+    await this.GetDashGroup()
+    if (ids?.[0]) this.router.navigate(['/dashboard', ids[0]])
+  }
   dashboardGroupData: any = {
     group_name: "",
     description: "",
@@ -151,8 +180,9 @@ export class AppComponent implements OnInit {
     private ai: AiService,
     private theme: ThemeService,
     private session: SessionSyncService,
+    private dashList: DashboardListService,
   ) {
-    addIcons({ shareSocialOutline, refreshOutline,
+    addIcons({ shareSocialOutline, refreshOutline, sparklesOutline, appsOutline,
       serverOutline, ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
       reorderTwoOutline, trashOutline, addOutline, cubeOutline, hardwareChipOutline, hammerOutline, warningOutline, podiumOutline,
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
@@ -188,6 +218,12 @@ export class AppComponent implements OnInit {
     if (isLogged && this.user?.UserId && this.platform.is('capacitor')) this.initPush(this.user.UserId)
     // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
     window.addEventListener('dashboards:changed', () => this.GetDashGroup());
+    // La vista general pide abrir «Nuevo tablero» (o directo «Generar con IA»)
+    window.addEventListener('dashboards:new', (e: any) => {
+      this.setOpen(true)
+      if (e?.detail?.ai) this.openAiDash()
+      this.changeDetector.detectChanges()
+    });
     // Rol, permisos, tableros u organizaciones cambiados por un administrador: se aplican sin volver a entrar
     this.session.start();
     window.addEventListener(SESSION_CHANGED, () => this.onSessionChanged());
@@ -496,8 +532,14 @@ export class AppComponent implements OnInit {
       this.api.DeleteRequestRender('dashboardsGroup/' + id).then((response: any) => {
         if (!response.errorsExistFlag) {
           // desde el modal llegaba dashId = 0: la lista no se actualizaba y el modal quedaba abierto
+          const wasOpen = String(this.currentDashId ?? '') === String(id)
           this.dashboardGroups = this.dashboardGroups.filter((dash: any) => dash.dashboard_group_id !== id);
           this.isModalOpen = false
+          // El tablero abierto ya no existe: al primero que quede, o a la vista general
+          if (wasOpen) {
+            const next = this.dashboardGroups[0]
+            this.navCtrl.navigateRoot(next ? dashPath(next.dashboard_group_id) : '/dashboards')
+          }
           this.changeDetector.detectChanges()
           this.alerts.Success("Grupo de dashboards eliminado");
         } else {

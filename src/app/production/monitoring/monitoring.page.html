@@ -85,6 +85,7 @@
               <ng-container *ngIf="useGrid && canEditLayout">
                 <ion-item button [detail]="false" (click)="useNewEditor ? openCreator() : setOpen(true)"><ion-icon name="add" slot="start"></ion-icon>Agregar widget</ion-item>
                 <ion-item button [detail]="false" (click)="toggleEditLayout()"><ion-icon [name]="editLayout ? 'checkmark' : 'move-outline'" slot="start"></ion-icon>{{ editLayout ? 'Terminar de organizar' : 'Organizar' }}</ion-item>
+                <ion-item button [detail]="false" *ngIf="canRestructure" (click)="openGeneralSettings('ai')"><ion-icon name="sparkles-outline" slot="start"></ion-icon>Reorganizar con IA</ion-item>
               </ng-container>
               <ion-item button [detail]="false" *ngIf="!shared" (click)="openGeneralSettings()" class="more-sep"><ion-icon name="settings-outline" slot="start"></ion-icon>Configuración</ion-item>
             </ng-container>
@@ -681,6 +682,7 @@
             <ion-segment-button value="org"><ion-label>Organización</ion-label></ion-segment-button>
             <ion-segment-button value="bulk"><ion-label>Colores masivos</ion-label></ion-segment-button>
             <ion-segment-button value="share"><ion-label>Compartir</ion-label></ion-segment-button>
+            <ion-segment-button value="ai" *ngIf="canRestructure"><ion-label>Reorganizar con IA</ion-label></ion-segment-button>
           </ion-segment>
         </ion-toolbar>
       </ion-header>
@@ -792,6 +794,17 @@
         <!-- Compartir: enlaces de solo lectura para quien no tiene cuenta (hasta 5, cada uno con sus permisos) -->
         <div *ngIf="settingsTab === 'share'" class="settings-pane">
           <app-dashboard-share [groupId]="id" [canEdit]="canEditLayout"></app-dashboard-share>
+        </div>
+
+        <!-- Reorganizar con IA: indicaciones → propuesta → aplicar (solo orden, tamaño y títulos) -->
+        <div *ngIf="settingsTab === 'ai' && canRestructure" class="settings-pane">
+          <ng-container *ngIf="!aiOn">
+            <p class="imp-hint">El asistente está apagado para tu compañía.{{ permissions.isSuperAdmin() ? ' Guarda la llave del proveedor para encenderlo.' : ' Pide a un administrador que lo encienda.' }}</p>
+            <app-ai-setup *ngIf="permissions.isSuperAdmin()" [companyId]="user?.Company?.CompanyId" (saved)="onAiSetupSaved()"></app-ai-setup>
+          </ng-container>
+          <app-dashboard-restructure *ngIf="aiOn" [groupId]="id" [organizationId]="dashboardData?.organization_id" [widgets]="mainWidgets"
+            [hasSections]="sections.length > 0" [savedSettings]="savedDashboardSettings" [canTheme]="dashboardSettingsAvailable"
+            (applied)="onRestructured($event)"></app-dashboard-restructure>
         </div>
 
         <div *ngIf="settingsTab === 'bulk'" class="settings-pane">

@@ -422,7 +422,7 @@ ion-item[button], .dg-edit, .dg-edit *, .apexcharts-canvas, .grid-stack-item.ui-
 
 /* Modal de nuevo/editar tablero (menú) — 2026-12-04 */
 ion-modal.dashgroup-modal { --width: min(560px, 94vw); --height: min(500px, 92vh); --border-radius: 16px; }
-ion-modal.dashgroup-modal.dg-new { --width: min(940px, 96vw); --height: min(640px, 94vh); }
+ion-modal.dashgroup-modal.dg-new { --width: min(980px, 96vw); --height: min(760px, 94vh); }
 
 /* Visor del widget Imagen (2026-12-04) */
 ion-modal.image-viewer-modal { --width: 96vw; --height: 92vh; --border-radius: 16px; --background: #0d0f13; }

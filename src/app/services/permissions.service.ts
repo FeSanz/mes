@@ -119,6 +119,7 @@ export class PermissionsService {
 
   /** Primera pantalla permitida cuando no hay tableros o una ruta se niega. */
   homePath(): string {
+    if (this.can('dashboards')) return '/dashboards';
     if (this.can('events')) return '/alerts';
     if (this.can('devices')) return '/devices';
     if (this.can('history')) return '/historical-details';
