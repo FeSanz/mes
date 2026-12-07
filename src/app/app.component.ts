@@ -1,5 +1,7 @@
 import { SESSION_CHANGED, SessionSyncService } from './services/session-sync.service';
 import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
+import { DashboardAiComponent } from './widgets/dashboard-ai/dashboard-ai.component';
+import { sparklesOutline } from 'ionicons/icons';
 import { refreshOutline, shareSocialOutline } from 'ionicons/icons';
 import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
@@ -88,7 +90,7 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardAiComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
 })
 export class AppComponent implements OnInit {
   remoteServer = true
@@ -96,6 +98,13 @@ export class AppComponent implements OnInit {
   dashboardGroups: any = []
   /** Tablero cuyo modal «Compartir» está abierto (menú → tres puntos). */
   shareDash: any = null
+  /** Modal «Crear con IA». */
+  aiDashOpen = false
+  async onAiDashCreated(ids: number[]) {
+    this.aiDashOpen = false
+    await this.GetDashGroup()
+    if (ids?.[0]) this.router.navigate(['/dashboard', ids[0]])
+  }
   dashboardGroupData: any = {
     group_name: "",
     description: "",
@@ -152,7 +161,7 @@ export class AppComponent implements OnInit {
     private theme: ThemeService,
     private session: SessionSyncService,
   ) {
-    addIcons({ shareSocialOutline, refreshOutline,
+    addIcons({ shareSocialOutline, refreshOutline, sparklesOutline,
       serverOutline, ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
       reorderTwoOutline, trashOutline, addOutline, cubeOutline, hardwareChipOutline, hammerOutline, warningOutline, podiumOutline,
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,

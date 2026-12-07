@@ -430,4 +430,40 @@ export class AiService {
       return soloTexto('No pude conectarme con el asistente. Revisa tu conexion e intenta de nuevo.');
     }
   }
+
+  /**
+   * Pide un borrador de tablero a partir de una descripcion (POST /ai/dashboard-draft).
+   * No crea nada: devuelve la propuesta ya validada por el servidor. Nunca lanza.
+   */
+  async dashboardDraft(datos: { prompt: string; organization_id: any; catalog: any[]; themes: any[] }):
+    Promise<{ dashboards: any[]; dropped: number; error: string | null }> {
+    const fallo = (error: string) => ({ dashboards: [], dropped: 0, error });
+    const token = localStorage.getItem('tk');
+    if (!token) {
+      this.api.LogOut();
+      return fallo('Tu sesión expiró. Vuelve a iniciar sesión.');
+    }
+    try {
+      const response: HttpResponse = await CapacitorHttp.post({
+        url: `${this.urlRender}/ai/dashboard-draft`,
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        data: datos,
+        connectTimeout: 15000,
+        readTimeout: 120000,
+      });
+      let data: any = null;
+      try { data = typeof response.data === 'string' ? JSON.parse(response.data) : response.data; } catch (e) { data = null; }
+      if (response.status === 401 || response.status === 440) {
+        this.api.LogOut();
+        return fallo('Tu sesión expiró. Vuelve a iniciar sesión.');
+      }
+      if (response.status >= 200 && response.status <= 202 && Array.isArray(data?.items?.dashboards)) {
+        return { dashboards: data.items.dashboards, dropped: Number(data.items.dropped) || 0, error: null };
+      }
+      return fallo(data?.message || `No se pudo generar (error ${response.status}).`);
+    } catch (error: any) {
+      console.log('Error (IA tablero):', error?.message || error);
+      return fallo('No se pudo conectar con el asistente.');
+    }
+  }
 }

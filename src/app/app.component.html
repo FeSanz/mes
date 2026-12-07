@@ -150,6 +150,12 @@
                           <span>Nuevo tablero</span>
                         </button>
                       </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false" (click)="aiDashOpen = true" *ngIf="aiHabilitado && permissions.can('dashboards', 'edit')">
+                        <button type="button" class="dash-add-btn dash-ai-btn">
+                          <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+                          <span>Crear con IA</span>
+                        </button>
+                      </ion-menu-toggle>
                     </ion-list>
                   </div>
                 </ion-accordion>
@@ -348,6 +354,21 @@
     <ion-router-outlet id="main-content"></ion-router-outlet>
 
     <!-- Modal: nuevo / editar tablero (2026-12-04: plantillas, secciones en tarjetas y botones abajo) -->
+    <!-- Tablero a partir de una descripción: el asistente propone y el usuario confirma -->
+    <ion-modal class="dash-share-modal" [isOpen]="aiDashOpen" (didDismiss)="aiDashOpen = false" [focusTrap]="false">
+      <ng-template>
+        <ion-header>
+          <ion-toolbar>
+            <ion-title>Crear tablero con IA</ion-title>
+            <ion-buttons slot="end"><ion-button (click)="aiDashOpen = false">Cerrar</ion-button></ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content class="ion-padding">
+          <app-dashboard-ai [organizations]="user?.Company?.Organizations || []" [userId]="user?.UserId" (created)="onAiDashCreated($event)"></app-dashboard-ai>
+        </ion-content>
+      </ng-template>
+    </ion-modal>
+
     <!-- Compartir un tablero desde el menú (tres puntos → Compartir): solo sus enlaces y permisos -->
     <ion-modal class="dash-share-modal" [isOpen]="!!shareDash" (didDismiss)="shareDash = null" [focusTrap]="false">
       <ng-template>

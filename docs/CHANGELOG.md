@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Crear tablero con IA
+
+- Menú → Tableros → «Crear con IA» (solo con el asistente encendido y permiso de editar tableros): se describe el tablero, «Generar» muestra una vista previa y «Crear» lo guarda. Puede proponer hasta 5 tableros.
+- `widgets/dashboard-ai.ts`: catálogo que se envía al servidor (del registro de widgets), acomodo en 12 columnas y conversión del borrador al formato de importar. `widgets/dashboard-ai/dashboard-ai.component.ts`: la pantalla. `AiService.dashboardDraft()`.
+- Nada se guarda hasta «Crear»; se usa `POST dashboardsGroup` + `/import` + `/settings` (tema), igual que un tablero importado.
+- El asistente no puede usar widgets de control, SCADA, mapa ni imagen.
+- Probado con un modelo simulado (el asistente no está instalado en la base de pruebas).
+
 ## 2026-12-07 — Pausa por widget alineada con los tres puntos y más discreta
 
 - `WidgetHostComponent` mide el botón de los tres puntos y coloca la pausa a su misma altura y pegada a él (`--wl-top`, `--wl-right`); se vuelve a medir al dibujar, al cambiar de tamaño y al pasar el cursor.
