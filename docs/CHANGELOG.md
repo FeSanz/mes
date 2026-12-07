@@ -2,6 +2,10 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Sparkline: periodo en la barra
+
+- El selector de periodo («Última hora», «Hoy»…) pasa del cuerpo a la barra del widget, junto al título, como en la gráfica de serie de tiempo; dentro del cuerpo se cortaba en celdas bajas. `components/sparkline/sparkline.component.html`.
+
 ## 2026-12-07 — Vista previa del editor igual al tablero y widgets bajos sin cortes
 
 - **Causa del contador cortado:** dentro de la cuadrícula, el cuerpo de los widgets con encabezado (WidgetShell) conservaba un alto mínimo de 140 px de la vista de lista; en celdas bajas el valor se salía por abajo y el ajuste automático no lo veía. Ahora el cuerpo no tiene alto mínimo y recorta. `dashboard-grid.component.scss`.
