@@ -16,7 +16,7 @@ import { addIcons } from 'ionicons';
 import {
   addOutline, checkmark, closeOutline, trashOutline, menuOutline, copyOutline, timeOutline, flashOutline,
   notificationsOffOutline, businessOutline, searchOutline, mailOutline, alertCircleOutline, warningOutline,
-  informationCircleOutline, checkmarkCircleOutline, repeatOutline, optionsOutline, hardwareChipOutline
+  informationCircleOutline, checkmarkCircleOutline, repeatOutline, optionsOutline, hardwareChipOutline, notificationsOutline
 } from 'ionicons/icons';
 import { ToggleMenu } from 'src/app/models/design';
 import {
@@ -76,7 +76,7 @@ export class EventsPage {
     addIcons({
       menuOutline, timeOutline, checkmark, trashOutline, addOutline, closeOutline, copyOutline, flashOutline,
       notificationsOffOutline, businessOutline, searchOutline, mailOutline, alertCircleOutline, warningOutline,
-      informationCircleOutline, checkmarkCircleOutline, repeatOutline, optionsOutline, hardwareChipOutline
+      informationCircleOutline, checkmarkCircleOutline, repeatOutline, optionsOutline, hardwareChipOutline, notificationsOutline
     });
   }
 

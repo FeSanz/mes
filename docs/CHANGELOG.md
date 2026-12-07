@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-06 — Eventos: notificación en la app
+
+- Editor de eventos: interruptor «Notificación en la app» (activo por defecto en eventos nuevos). «Repetir mientras siga activo» ya no depende del correo: aplica a correo y notificación.
+- Tarjetas de eventos: etiquetas «App» y «Correo» según lo que manda cada uno.
+- App móvil: con la app abierta, la notificación de un evento se muestra como aviso en pantalla y no cambia de página (las alertas de paro siguen abriendo Alertas); al tocarla desde la bandeja abre Eventos.
+
 ## 2026-12-06 — Icono en iOS y prueba de tiempo real
 
 - iOS: `AppIcon` (1024 px, sin transparencia) con la misma pirámide del icono web y de Android.
