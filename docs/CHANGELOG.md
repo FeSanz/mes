@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tableros: vista previa en cada tarjeta y «Ver todos» cierra el menú
+
+- **«Ver todos»** (menú → Tableros) cierra el menú y abre `/dashboards`. `app.component.{html,ts}` (`openAllDashboards`).
+- **Tarjetas a todo el ancho:** se quitó el ancho máximo de 1400 px; las columnas se multiplican en pantallas grandes (4 en 2K) en vez de dejar márgenes. En celular la tarjeta se apila.
+- **Vista previa:** cada tarjeta lleva a un lado la información (nombre, organización, descripción, número de widgets y secciones) y al otro un esquema del tablero: posición y tamaño reales de cada widget, con los colores del tablero y un trazo según el tipo (gráfica, gauge, tabla, banner…). Es un SVG estático: una sola petición para todos (`GET dashboardsGroup/previews`), sin datos de sensores ni widgets montados; se guarda en memoria al volver a la página. `production/dashboards/dash-thumb.component.ts`, `dashboards.page.ts`.
+- Probado en el arnés: 2560×1440 claro y oscuro, 1400×900 y celular; «Ver todos» termina en `/dashboards` con el menú cerrado.
+
 ## 2026-12-07 — Menú sin fondo y organización única como texto
 
 - **Menú:** se quita el fondo propio del menú y el encabezado de color que había detrás; el panel queda pegado a la orilla izquierda, sin margen y solo con las esquinas derechas redondeadas. `app.component.{html,scss}`.

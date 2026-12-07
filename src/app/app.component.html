@@ -58,7 +58,7 @@
                     <ion-icon slot="start" name="pie-chart-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Tableros</ion-label>
                     <ion-buttons slot="end">
-                      <ion-button fill="clear" size="small" *ngIf="!editDashOrder" title="Ver todos" routerLink="/dashboards" routerDirection="root" (click)="$event.stopPropagation()">
+                      <ion-button fill="clear" size="small" *ngIf="!editDashOrder" title="Ver todos" (click)="$event.stopPropagation(); openAllDashboards()">
                         <ion-icon slot="icon-only" name="apps-outline"></ion-icon>
                       </ion-button>
                       <ion-button fill="clear" size="small" *ngIf="!editDashOrder" title="Volver a cargar" [disabled]="dashReloading" (click)="ReloadDashboards($event)">
