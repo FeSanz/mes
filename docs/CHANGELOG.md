@@ -2,6 +2,10 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Enlace para conseguir la llave del proveedor
+
+- Pantalla de la llave del asistente: bajo el proveedor sale el enlace a su página de llaves (Claude Console, OpenAI, Groq; Ollama a su descarga) con «Copiar enlace» y «Abrir» (pestaña nueva). `widgets/dashboard-ai/ai-setup.component.ts`.
+
 ## 2026-12-07 — Pizarra adaptable, modelo de Claude seleccionable y «Reorganizar con IA» siempre visible
 
 - **Texto · Pizarra**: llena el contenedor a lo ancho y alto; si el texto no cabe se desplaza dentro y el marco inferior siempre se ve (antes se cortaba). `widgets/content/text-widget.component.ts`.

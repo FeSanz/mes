@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IonButton, IonIcon, IonInput, IonSelect, IonSelectOption } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
-import { checkmark } from 'ionicons/icons';
+import { checkmark, copyOutline, openOutline } from 'ionicons/icons';
 import { AiService } from 'src/app/services/ai.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 
@@ -23,6 +23,11 @@ import { AlertsService } from 'src/app/services/alerts.service';
       <ion-select fill="outline" label="Proveedor" labelPlacement="stacked" interface="popover" [ngModel]="form.provider" (ionChange)="setProvider($event.detail.value)">
         <ion-select-option *ngFor="let p of providers" [value]="p.provider">{{ p.provider }}</ion-select-option>
       </ion-select>
+      <div class="ais-link" *ngIf="keyLink as k">
+        <span>{{ k.label }}</span>
+        <ion-button fill="clear" size="small" (click)="copyLink(k.url)"><ion-icon name="copy-outline" slot="start"></ion-icon>{{ copied ? 'Copiado' : 'Copiar enlace' }}</ion-button>
+        <ion-button fill="clear" size="small" [href]="k.url" target="_blank" rel="noopener noreferrer"><ion-icon name="open-outline" slot="start"></ion-icon>Abrir</ion-button>
+      </div>
       <p class="ais-note" *ngIf="current as c">Llave guardada: ····{{ c.last4 }} · {{ c.model }}. Déjala vacía para conservarla.</p>
       <ion-input fill="outline" label="Llave" labelPlacement="stacked" type="password" autocomplete="off" [(ngModel)]="form.api_key"
         [placeholder]="current ? '(conservar la actual)' : 'Llave del proveedor'"></ion-input>
@@ -42,6 +47,8 @@ import { AlertsService } from 'src/app/services/alerts.service';
   `,
   styles: [`
     .ais { display: flex; flex-direction: column; gap: 12px; }
+    .ais-link { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12.5px; color: var(--ion-color-medium); margin: -4px 0; }
+    .ais-link span { margin-right: auto; } .ais-link ion-button { margin: 0; text-transform: none; }
     .ais-note { margin: 0; font-size: 12.5px; color: var(--ion-color-medium); }
     .ais-error { margin: 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; background: rgba(220, 38, 38, .1); color: var(--ion-color-danger); }
     .ais-foot { display: flex; justify-content: flex-end; }
@@ -54,6 +61,21 @@ export class AiSetupComponent implements OnInit {
   providers: any[] = [];
   credentials: any[] = [];
   form = { provider: 'groq', api_key: '', model: '', base_url: '' };
+  /** Página de cada proveedor donde se crea la llave. */
+  static readonly KEY_LINKS: Record<string, { label: string; url: string }> = {
+    anthropic: { label: 'Consigue tu llave en Claude Console', url: 'https://console.anthropic.com/settings/keys' },
+    openai: { label: 'Consigue tu llave en OpenAI', url: 'https://platform.openai.com/api-keys' },
+    groq: { label: 'Consigue tu llave en Groq', url: 'https://console.groq.com/keys' },
+    ollama: { label: 'Ollama no usa llave; instálalo aquí', url: 'https://ollama.com/download' },
+  };
+  get keyLink() { return AiSetupComponent.KEY_LINKS[this.form.provider] || null; }
+  copied = false;
+  async copyLink(url: string) {
+    try { await navigator.clipboard.writeText(url); } catch { this.alerts.Info(url); return; }
+    this.copied = true;
+    this.cdr.markForCheck();
+    setTimeout(() => { this.copied = false; this.cdr.markForCheck(); }, 1800);
+  }
   /** Proveedores con lista cerrada de modelos: se elige, no se escribe. */
   static readonly MODELS: Record<string, { id: string; label: string }[]> = {
     anthropic: [
@@ -82,7 +104,7 @@ export class AiSetupComponent implements OnInit {
   error = '';
 
   constructor(private ai: AiService, private alerts: AlertsService, private cdr: ChangeDetectorRef) {
-    addIcons({ checkmark });
+    addIcons({ checkmark, copyOutline, openOutline });
   }
 
   get current(): any { return this.credentials.find(c => c.provider === this.form.provider); }
