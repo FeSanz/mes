@@ -268,7 +268,7 @@
   <ion-modal [isOpen]="editor.open" (ionModalDidDismiss)="closeEditor()" class="widget-editor-modal" [focusTrap]="false">
     <ng-template>
       <app-widget-editor [mode]="editor.mode" [initialDraft]="editor.draft" [machines]="machines"
-        [existingCount]="widgets.length" [organizationId]="dashboardData?.organization_id" [saving]="editor.saving" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle"
+        [existingCount]="widgets.length" [organizationId]="dashboardData?.organization_id" [saving]="editor.saving" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [previewBox]="editorBox"
         (save)="saveEditor($event)" (cancel)="closeEditor()">
       </app-widget-editor>
     </ng-template>

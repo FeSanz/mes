@@ -36,7 +36,7 @@ import {
   WidgetDraft, normalizeLegacy, draftFromWidget, buildCreateBody, buildUpdateBody, applyDraftToJsonParams,
 } from 'src/app/widgets/widget-config';
 import { DashboardGridComponent, GridLayoutItem } from 'src/app/widgets/dashboard-grid/dashboard-grid.component';
-import { nextFreeLayout, readLayout, sameLayout } from 'src/app/widgets/widget-layout';
+import { GRID_COLUMNS, PreviewBox, defaultWidth, nextFreeLayout, readLayout, sameLayout } from 'src/app/widgets/widget-layout';
 
 /**
  * Ajustes de organización y de tablero ya consultados (memoria de la sesión): al volver a un tablero se
@@ -46,7 +46,6 @@ import { nextFreeLayout, readLayout, sameLayout } from 'src/app/widgets/widget-l
 const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; settings?: any }>();
 
 /** Ancho inicial (de 12) de los widgets de contenido al crearlos. */
-const CONTENT_WIDTH: Record<string, number> = { banner: 12, separator: 12, clock: 3 };
 import { OrgDashboardSettings, resolveTheme, withOrgDefaults } from 'src/app/widgets/widget-appearance';
 import { ThemeService } from 'src/app/services/theme.service';
 import { RealtimeService } from 'src/app/services/realtime.service';
@@ -407,13 +406,28 @@ export class MonitoringPage {
     });
   }
   // ---------------------------------------------------------------- Editor genérico (Fase 2)
+  /** Medidas de la cuadrícula (y del widget, si se edita) para que la vista previa tenga su tamaño real. */
+  editorBox: PreviewBox | null = null;
+  private measureBox(widget?: any): PreviewBox | null {
+    const grid = this.hostEl.nativeElement.querySelector('.dashboard-grid') as HTMLElement | null;
+    if (!this.useGrid || !grid?.clientWidth) return null;
+    const cols = grid.clientWidth < 768 ? 1 : GRID_COLUMNS;   // mismo corte que la cuadrícula
+    const box: PreviewBox = { colW: grid.clientWidth / cols, cell: this.gridCellHeight, margin: this.gridMargin };
+    if (widget) {
+      const el = this.hostEl.nativeElement.querySelector('.grid-stack-item[gs-id="' + String(widget.id).replace(/[^\w-]/g, '') + '"] > .grid-stack-item-content') as HTMLElement | null;
+      if (el?.offsetWidth) { box.type = widget.jsonParams?.widgetType || null; box.w = el.offsetWidth; box.h = el.offsetHeight; }
+    }
+    return box;
+  }
   async openCreator() {
     await this.ensureCatalog();
+    this.editorBox = this.measureBox();
     this.editor = { open: true, mode: 'create', draft: null, widget: null, saving: false };
     this.changeDetector.detectChanges();
   }
   async openEditor(widget: any) {
     await this.ensureCatalog();
+    this.editorBox = this.measureBox(widget);
     this.editor = { open: true, mode: 'edit', draft: draftFromWidget(widget.jsonParams), widget, saving: false };
     this.changeDetector.detectChanges();
   }
@@ -435,7 +449,7 @@ export class MonitoringPage {
         if (this.useGrid) {
           // El widget nuevo nace con su lugar en la cuadrícula (debajo de todo).
           const existing = (this.gridCmp?.snapshot() || []).map(({ x, y, w, h }) => ({ x, y, w, h }));
-          draft = { ...draft, params: { ...draft.params, layout: nextFreeLayout(existing, draft.type, draft.type === 'chart' || draft.type === 'heatmap' || draft.type === 'heatgrid' ? 6 : (CONTENT_WIDTH[draft.type] ?? 4)) } };
+          draft = { ...draft, params: { ...draft.params, layout: nextFreeLayout(existing, draft.type, defaultWidth(draft.type)) } };
         }
         const body = buildCreateBody(draft, { groupId: this.id, userId: this.user.UserId, index: Number(this.widgets.length) + 1 });
         const response: any = await this.api.PostRequestRender('dashboards', body);

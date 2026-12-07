@@ -1,5 +1,13 @@
 <ion-card [ngStyle]="widgetData.borderFlag == 'Y' ? {'border': '.2px solid ' + widgetData.color} : {}">
   <ion-toolbar [ngStyle]="{'--background': widgetData.color}">
+    <!-- Periodo en la barra (2026-12-07): dentro del cuerpo se cortaba en celdas bajas -->
+    <ion-select slot="end" class="range-select" aria-label="Periodo" [(ngModel)]="widgetData.dateRange" interface="popover" (ionChange)="changeDateRange($event)"
+      [ngStyle]="{ 'color': widgetTextColor, 'font-weight': 'bold' }">
+      <ion-select-option value="last1h">Última hora</ion-select-option>
+      <ion-select-option value="today">Hoy</ion-select-option>
+      <ion-select-option value="last24h">Últimas 24h</ion-select-option>
+      <ion-select-option value="last7days">Últimos 7 días</ion-select-option>
+    </ion-select>
     <ion-buttons slot="end">
       <ion-button title="Mover" cdkDragHandle class="drag-handle">
         <ion-icon slot="icon-only" name="move-outline" [ngStyle]="{'color': widgetTextColor}"></ion-icon>
@@ -12,12 +20,6 @@
   </ion-toolbar>
 
   <ion-card-content class="sparkline-content">
-    <ion-select class="range-select" [(ngModel)]="widgetData.dateRange" interface="popover" (ionChange)="changeDateRange($event)">
-      <ion-select-option value="last1h">Última hora</ion-select-option>
-      <ion-select-option value="today">Hoy</ion-select-option>
-      <ion-select-option value="last24h">Últimas 24h</ion-select-option>
-      <ion-select-option value="last7days">Últimos 7 días</ion-select-option>
-    </ion-select>
     <div class="value-row">
       <div class="value-display" [style.color]="widgetData.sensors[0].color">
         {{ currentValue | number:'1.0-2' }} <span class="uom">{{ widgetData.sensors[0].uom || '' }}</span>

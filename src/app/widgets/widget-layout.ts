@@ -21,6 +21,20 @@ const MAX_H = 48;
 // igual que en la fila anterior. Los nuevos son más compactos.
 const DEFAULT_H: Record<string, number> = { metric: 5, indicator: 6, banner: 4, text: 6, image: 6, clock: 4, separator: 2 };
 export const defaultHeight = (type: string | undefined) => DEFAULT_H[type || ''] ?? 9;
+const DEFAULT_W: Record<string, number> = { banner: 12, separator: 12, clock: 3, chart: 6, heatmap: 6, heatgrid: 6 };
+/** Columnas con que nace un widget nuevo. */
+export const defaultWidth = (type: string | undefined) => DEFAULT_W[type || ''] ?? 4;
+
+/** Tamaño real (px) de un widget en el tablero, para que la vista previa del editor sea igual. */
+export interface PreviewBox {
+  /** Tipo del widget medido; si el borrador cambia de tipo se usa el tamaño por defecto del nuevo. */
+  type?: string | null;
+  w?: number | null;
+  h?: number | null;
+  colW: number;
+  cell: number;
+  margin: number;
+}
 
 const isInt = (v: any) => typeof v === 'number' && Number.isFinite(v);
 

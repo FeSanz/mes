@@ -1,4 +1,7 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output, SimpleChanges, CUSTOM_ELEMENTS_SCHEMA, ViewChild } from '@angular/core';
+import { PreviewBox, defaultHeight, defaultWidth } from '../widget-layout';
+import { canFit, contentZoom } from '../widget-scale';
+import { observeSize } from '../size-observer';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { EquipArtComponent } from '../onoff-art/equip-art.component';
@@ -61,6 +64,19 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   @Input() orgSettings: OrgDashboardSettings | null = null;
   /** Estilo del tablero (vista previa con lo que el widget hereda). */
   @Input() dashboardStyle: WidgetStyle | null = null;
+  /** Medidas del tablero: la vista previa toma el tamaño real del widget (null = vista libre). */
+  @Input() previewBox: PreviewBox | null = null;
+
+  pvBox: { w: number; h: number } | null = null;
+  pvScale = 1;
+  pvZoom = 1;
+  private pvFit = 1;
+  private pvFitTimers: any[] = [];
+  private stopPvObserve: () => void = () => { };
+  @ViewChild('pvFrame') set pvFrameRef(ref: ElementRef<HTMLElement> | undefined) {
+    this.stopPvObserve();
+    this.stopPvObserve = ref ? observeSize(ref.nativeElement, this.zone, () => this.zone.run(() => this.updatePvScale())) : () => { };
+  }
 
   @Output() save = new EventEmitter<WidgetDraft>();
   @Output() cancel = new EventEmitter<void>();
@@ -77,7 +93,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   previewParams: Record<string, any> | null = null;
   private previewTimer: any = null;
 
-  constructor(private cdr: ChangeDetectorRef, private assets: AssetsService) {
+  constructor(private cdr: ChangeDetectorRef, private assets: AssetsService, private zone: NgZone, private host: ElementRef<HTMLElement>) {
     addIcons({ addOutline, trashOutline, arrowBackOutline, checkmark, closeOutline, eyeOutline, cloudUploadOutline, downloadOutline, createOutline, gitNetworkOutline, pulseOutline, colorPaletteOutline });
     registerSensorIcons();
   }
@@ -95,7 +111,50 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     }
   }
 
-  ngOnDestroy() { clearTimeout(this.previewTimer); }
+  ngOnDestroy() { clearTimeout(this.previewTimer); this.pvFitTimers.forEach(clearTimeout); this.stopPvObserve(); }
+
+  // ------------------------------------------------------------- vista previa a tamaño real (2026-12-07)
+  /** Tamaño del widget en el tablero: el medido si se edita sin cambiar de tipo; si no, el de un widget nuevo. */
+  private computePvBox(): { w: number; h: number } | null {
+    const b = this.previewBox, d = this.draft;
+    if (!b || !d) return null;
+    if (b.w && b.h && b.type === d.type) return { w: b.w, h: b.h };
+    const cols = b.colW * 12 < 768 ? 1 : defaultWidth(d.type);
+    return { w: Math.max(120, Math.round(cols * b.colW - b.margin)), h: Math.max(60, Math.round(defaultHeight(d.type) * b.cell - b.margin)) };
+  }
+  private updatePvScale() {
+    const frame = this.host.nativeElement.querySelector('.preview-frame') as HTMLElement | null;
+    if (!this.pvBox || !frame) return;
+    const avail = frame.clientWidth - 20;                    // padding del marco
+    const scale = avail > 0 ? Math.min(1, Math.floor(avail / this.pvBox.w * 100) / 100) : 1;
+    if (scale !== this.pvScale) { this.pvScale = scale; this.cdr.markForCheck(); }
+  }
+  /** Igual que la cuadrícula: si el contenido no cabe, se reduce (hasta 50 %). */
+  private schedulePvFit() {
+    this.pvFitTimers.forEach(clearTimeout);
+    this.pvFit = 1;
+    this.applyPvZoom();
+    this.pvFitTimers = [250, 700, 1500, 3000].map(ms => setTimeout(() => this.runPvFit(), ms));
+  }
+  private applyPvZoom() {
+    const z = contentZoom(this.draft?.type, this.draft?.params?.['contentScale'], this.previewBox?.cell || 0) * this.pvFit;
+    this.pvZoom = Math.round(z * 100) / 100;
+    this.cdr.markForCheck();
+  }
+  private runPvFit(round = 0) {
+    if (!this.pvBox || !canFit(this.draft?.type)) return;
+    const content = this.host.nativeElement.querySelector('.pv-sim > .grid-stack-item-content');
+    const body = content?.querySelector<HTMLElement>('ion-card.shell > .shell-body')
+      || content?.querySelector<HTMLElement>(':scope > app-widget-host > .wa > * > ion-card > :not(ion-toolbar):not(ion-modal):not(ion-popover)');
+    if (!body?.clientHeight || !body.clientWidth) return;
+    if (body.scrollHeight <= body.clientHeight + 1 && body.scrollWidth <= body.clientWidth + 1) return;
+    const ratio = Math.min(body.clientHeight / body.scrollHeight, body.clientWidth / body.scrollWidth);
+    const next = Math.max(0.5, Math.floor(this.pvFit * ratio * 100) / 100);
+    if (next >= this.pvFit) return;
+    this.pvFit = next;
+    this.applyPvZoom();
+    if (round < 4) setTimeout(() => this.runPvFit(round + 1), 150);
+  }
 
   // ------------------------------------------------------------- SCADA (2026-12-04)
   scadaOpen = false;
@@ -505,7 +564,9 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
       this.previewParams = applyDraftToJsonParams(
         { dashboard_id: -1, organization_id: this.organizationId },
         { ...this.draft, dateRange });
+      this.pvBox = this.computePvBox();
       this.cdr.markForCheck();
+      if (this.pvBox) { setTimeout(() => this.updatePvScale()); this.schedulePvFit(); }
     }, delay);
   }
 

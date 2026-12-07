@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, EventEmitter, Input, NgZone, OnDestroy, OnInit, Output, inject } from '@angular/core';
+import { observeSize } from '../size-observer';
 import { CommonModule } from '@angular/common';
 import { IonIcon } from '@ionic/angular/standalone';
 import { addIcons } from 'ionicons';
@@ -27,17 +28,17 @@ const TREND_POINTS = 60;
       [footer]="lastTime ? 'Última actualización: ' + (lastTime | date: 'hh:mm a dd/MM/yyyy') : null"
       [showActions]="!preview" (edit)="edit.emit()" (duplicate)="duplicate.emit(data['dashboard_id'])"
       (remove)="remove.emit(data['dashboard_id'])">
-      <div class="metric" [appWidgetTip]="tip">
-        <div class="metric-label">{{ sensor?.sensor_name }}</div>
-        <div class="metric-value" [style.color]="sensor?.color">
+      <div [class]="'metric m-' + size + (inGrid ? ' m-grid' : '')" [appWidgetTip]="tip">
+        <div class="metric-label" *ngIf="size === 'lg'">{{ sensor?.sensor_name }}</div>
+        <div class="metric-value" [style.color]="sensor?.color" [style.font-size.px]="fontPx">
           {{ value | number: numberFormat }}<span class="metric-uom" *ngIf="sensor?.uom"> {{ sensor.uom }}</span>
         </div>
-        <div class="metric-delta" *ngIf="data['showDelta'] !== 'N' && delta !== null" [class.up]="delta > 0" [class.down]="delta < 0">
+        <div class="metric-delta" *ngIf="size !== 'xs' && data['showDelta'] !== 'N' && delta !== null" [class.up]="delta > 0" [class.down]="delta < 0">
           <ion-icon [name]="delta > 0 ? 'arrow-up-outline' : delta < 0 ? 'arrow-down-outline' : 'remove-outline'"></ion-icon>
           {{ delta | number: numberFormat }}<span *ngIf="deltaPct !== null"> ({{ deltaPct | number: '1.0-1' }}%)</span>
-          <span class="metric-window">{{ windowLabel }}</span>
+          <span class="metric-window" *ngIf="size !== 'sm'">{{ windowLabel }}</span>
         </div>
-        <svg *ngIf="data['showTrend'] !== 'N' && trendPath" class="metric-trend" viewBox="0 0 100 30" preserveAspectRatio="none">
+        <svg *ngIf="(size === 'md' || size === 'lg') && data['showTrend'] !== 'N' && trendPath" class="metric-trend" viewBox="0 0 100 30" preserveAspectRatio="none">
           <path [attr.d]="trendArea" [attr.fill]="sensor?.color || '#198bfd'" fill-opacity="0.12"></path>
           <path [attr.d]="trendPath" fill="none" [attr.stroke]="sensor?.color || '#198bfd'" stroke-width="1.5"
             vector-effect="non-scaling-stroke"></path>
@@ -47,7 +48,9 @@ const TREND_POINTS = 60;
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .metric { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 100%; }
+    .metric { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%;
+      flex: 1 1 auto; min-height: 0; }
+    .metric-value { white-space: nowrap; }
     .metric-label { color: var(--ion-color-medium); font-size: 13px; font-weight: 600; }
     .metric-value { font-size: clamp(28px, 6vw, 48px); font-weight: 700; line-height: 1.1; }
     .metric-uom { font-size: 0.45em; font-weight: 600; color: var(--ion-color-medium); }
@@ -55,10 +58,14 @@ const TREND_POINTS = 60;
     .metric-delta.up { color: var(--ion-color-success); }
     .metric-delta.down { color: var(--ion-color-danger); }
     .metric-window { color: var(--ion-color-medium); margin-left: 4px; }
-    .metric-trend { width: 100%; height: 48px; margin-top: 6px; }
+    .metric-trend { width: 100%; height: 48px; margin-top: 6px; flex: 0 0 auto; }
+    /* Adaptable (2026-12-07): en la cuadrícula la tendencia ocupa lo que sobra; en celdas bajas se quitan partes. */
+    .m-grid .metric-trend { flex: 1 1 0; height: auto; min-height: 14px; max-height: 72px; margin-top: 2px; }
+    .m-sm, .m-xs { gap: 2px; }
+    .m-xs .metric-value { line-height: 1; }
   `],
 })
-export class MetricWidgetComponent implements OnInit {
+export class MetricWidgetComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() data: Record<string, any> = {};
   /** Modo vista previa (editor): sin menú. */
   @Input() preview = false;
@@ -69,6 +76,15 @@ export class MetricWidgetComponent implements OnInit {
   private rt = inject(RealtimeService).scope(inject(DestroyRef));
   private dataSvc = inject(DashboardDataService);
   private cdr = inject(ChangeDetectorRef);
+  private zone = inject(NgZone);
+  private host = inject(ElementRef<HTMLElement>);
+  private stopObserving: () => void = () => { };
+
+  /** Qué se muestra según el alto: xs solo valor · sm + variación · md + tendencia · lg + nombre del sensor. */
+  size: 'xs' | 'sm' | 'md' | 'lg' = 'lg';
+  inGrid = false;
+  fontPx: number | null = null;
+  private box = { w: 0, h: 0 };
 
   loading = true;
   error: string | null = null;
@@ -114,6 +130,26 @@ export class MetricWidgetComponent implements OnInit {
   get trendArea(): string | null { return this.buildPath(true); }
 
   ngOnInit() { this.load(); }
+  ngAfterViewInit() { this.stopObserving = observeSize(this.host.nativeElement, this.zone, (w, h) => this.resize(w, h)); }
+  ngOnDestroy() { this.stopObserving(); }
+
+  /** Fuera de la cuadrícula (lista anterior) se queda como siempre; dentro, se ajusta a la celda. */
+  private resize(w: number, h: number) {
+    if (!this.host.nativeElement.closest('.dashboard-grid')) return;
+    this.box = { w, h };
+    const body = h - 52;                                   // encabezado + márgenes del cuerpo
+    const size = body < 58 ? 'xs' : body < 96 ? 'sm' : body < 150 ? 'md' : 'lg';
+    this.zone.run(() => { this.inGrid = true; this.size = size; this.layoutText(); this.cdr.markForCheck(); });
+  }
+  private layoutText() {
+    const { w, h } = this.box;
+    if (!w || !h) { this.fontPx = null; return; }
+    const body = h - 52;
+    const share = this.size === 'xs' ? 0.8 : this.size === 'sm' ? 0.5 : this.size === 'md' ? 0.34 : 0.28;
+    const text = (this.value === null ? '0' : String(Math.round(this.value * 100) / 100)) + (this.sensor?.uom ? '   ' : '');
+    const byWidth = (w - 28) / (0.62 * Math.max(text.length, 1) + (this.sensor?.uom ? 0.45 * String(this.sensor.uom).length * 0.6 : 0));
+    this.fontPx = Math.round(Math.max(16, Math.min(64, body * share, byWidth)));
+  }
 
   private async load() {
     const sensorId = this.sensor?.sensor_id;
@@ -129,7 +165,7 @@ export class MetricWidgetComponent implements OnInit {
         this.dataSvc.series([sensorId], start.toISOString(), end.toISOString(), { maxPoints: TREND_POINTS }),
       ]);
       const row = latest?.items?.data?.[0];
-      if (row) { this.value = Number(row.value); this.lastTime = row.time; }
+      if (row) { this.value = Number(row.value); this.lastTime = row.time; this.layoutText(); }
       const pts = (series?.items?.[0]?.data || []).map((p: any) => Number(p.value)).reverse(); // viene DESC
       this.points = pts.slice(-TREND_POINTS);
       this.baseline = this.points.length ? this.points[0] : null;
