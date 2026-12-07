@@ -413,7 +413,7 @@ export class MonitoringPage {
       this.dashboardData = response.dashboardData
       await Promise.all([dashSettings, sections, this.loadOrgSettings(this.dashboardData?.organization_id)]);
       if (String(this.id) !== id) return;
-      this.widgets = response.items.map((item: any, index: number) => normalizeLegacy(item, index));
+      this.widgets = (response?.items || []).map((item: any, index: number) => normalizeLegacy(item, index));
       this.dashboardLoaded = true;
       if (this.pendingTemplate) this.openPendingTemplate();
       // La cuadrícula 2D no necesita el resize simulado (gridstack calcula los anchos).

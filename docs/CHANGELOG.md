@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Un solo aviso al expirar la sesión
+
+- **Sesión expirada**: un tablero lanza varias peticiones a la vez y cada una mostraba su aviso («Error 401» / «Error 440»), hasta 3 o 4 apilados. Ahora solo la primera avisa («Sesión expirada · Inicia sesión de nuevo») y manda al login (`ApiService.SessionLost`).
+- **Avisos repetidos**: `AlertsService` no vuelve a mostrar un aviso idéntico (tipo, título y texto) dentro de 3 s.
+- `monitoring.page.ts`: ya no falla en consola si la carga del tablero responde sin `items`.
+
 ## 2026-12-07 — Tarjetas invisibles sin encabezado y colores del On/Off
 
 - **Tarjetas invisibles**: el encabezado de la tarjeta también queda transparente (clase `ws-ghost` cuando el fondo es transparente; `widget-style.ts`, `global.scss`).

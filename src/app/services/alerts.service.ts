@@ -117,7 +117,20 @@ export class AlertsService {
     document.head.appendChild(style);
   }
 
+  // Avisos iguales seguidos (mismo tipo, título y texto) se muestran una sola vez: varias
+  // peticiones que fallan a la vez no apilan el mismo mensaje.
+  private recent = new Map<string, number>();
+  private static readonly REPEAT_MS = 3000;
+  private repeated(severity: string, header: string, message: string): boolean {
+    const key = severity + '|' + header + '|' + message, now = Date.now();
+    const last = this.recent.get(key) || 0;
+    this.recent.set(key, now);
+    if (this.recent.size > 50) this.recent.forEach((t, k) => { if (now - t > AlertsService.REPEAT_MS) this.recent.delete(k); });
+    return now - last < AlertsService.REPEAT_MS;
+  }
+
   async Success(message: string, header: string = 'Exitoso', duration: number = 3000, sticky: boolean = false): Promise<void> {
+    if (this.repeated('success', header, message)) return;
     this.messageService.add({
       severity: 'success',
       summary: header,
@@ -128,6 +141,7 @@ export class AlertsService {
   }
 
   async Error(message: string, header: string = 'Error', duration: number = 4000, sticky: boolean = false): Promise<void> {
+    if (this.repeated('error', header, message)) return;
     this.messageService.add({
       severity: 'error',
       summary: header,
@@ -138,6 +152,7 @@ export class AlertsService {
   }
 
   async Warning(message: string, header: string = 'Precaución', duration: number = 3000, sticky: boolean = false): Promise<void> {
+    if (this.repeated('warn', header, message)) return;
     this.messageService.add({
       severity: 'warn',
       summary: header,
@@ -148,6 +163,7 @@ export class AlertsService {
   }
 
   async Info(message: string, header: string = 'Info', duration: number = 10000, sticky: boolean = false): Promise<void> {
+    if (this.repeated('info', header, message)) return;
     this.messageService.add({
       severity: 'info',
       summary: header,
@@ -158,6 +174,7 @@ export class AlertsService {
   }
 
   async Secondary(message: string, header: string = 'Alerta', duration: number = 5000, sticky: boolean = false): Promise<void> {
+    if (this.repeated('secondary', header, message)) return;
     this.messageService.add({
       severity: 'secondary',
       summary: header,
@@ -168,6 +185,7 @@ export class AlertsService {
   }
 
   async Contrast(message: string, header: string = 'Alerta', duration: number = 5000, sticky: boolean = false): Promise<void> {
+    if (this.repeated('contrast', header, message)) return;
     this.messageService.add({
       severity: 'contrast',
       summary: header,
