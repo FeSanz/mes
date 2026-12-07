@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Métrica adaptable al alto de la celda
+
+- En la cuadrícula la métrica elige qué mostrar según el alto: muy baja solo valor; baja + variación; media + tendencia; alta + nombre del sensor. El tamaño del valor sale del alto y del ancho, y la tendencia ocupa el espacio que sobra. Fuera de la cuadrícula (vista anterior) queda igual. `widgets/metric/metric-widget.component.ts`.
+- Antes, en 3 filas el contenido completo no cabía y el ajuste automático la dejaba al ~42 %: se veía diminuta.
+- Probado en el arnés: tableros 30 y 32 y vista previa a 90, 125, 170, 240 y 340 px; cabe sin reducirse de más en todos.
+
 ## 2026-12-07 — Sparkline: periodo en la barra
 
 - El selector de periodo («Última hora», «Hoy»…) pasa del cuerpo a la barra del widget, junto al título, como en la gráfica de serie de tiempo; dentro del cuerpo se cortaba en celdas bajas. `components/sparkline/sparkline.component.html`.
