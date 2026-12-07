@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-06 — Icono en iOS y prueba de tiempo real
+
+- iOS: `AppIcon` (1024 px, sin transparencia) con la misma pirámide del icono web y de Android.
+- `realtime.service.spec.ts`: el servicio recibe ya dos argumentos; la prueba no compilaba. Ahora `tsc -p tsconfig.spec.json` pasa y la suite corre (5 de 5).
+
 ## 2026-12-06 — Entrada directa con sesión, barra única en celular y tarjetas invisibles
 
 - **Sesión**: `/` y `/login` con sesión abierta van directo al último tablero abierto (`guards/session-start.guard.ts`, `localStorage.lastDashboard` por usuario; se borra al cerrar sesión). Sin último tablero se muestra el login como antes. Si el token venció, la primera petición regresa al login. En el celular las notificaciones se registran al arrancar con sesión.

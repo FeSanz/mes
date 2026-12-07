@@ -25,7 +25,8 @@ describe('RealtimeService', () => {
     (window as any).WebSocket = FakeSocket;
     FakeSocket.instances = [];
     localStorage.removeItem('realtimeMode');
-    service = new RealtimeService(legacy);
+    // 2º argumento: servicio de datos (solo se usa al reponer lecturas tras reconectar)
+    service = new RealtimeService(legacy, { latestMany: () => Promise.resolve({}) } as any);
   });
   afterEach(() => { (window as any).WebSocket = originalWs; });
 
