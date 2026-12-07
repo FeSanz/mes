@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Versión 2.0.0 y redimensionado estable
+
+- **Versión 2.0.0** (antes 0.0.1 en `package.json` y 1.0 en Android/iOS): diseño nuevo de tableros, cuadrícula, roles, compartir, eventos y app móvil. Android `versionCode 2`, iOS compilación 2.
+- **Redimensionar widgets**: con las asas laterales (solo ancho) el alto ya no cambia. gridstack sumaba al alto lo que la página se desplazara (rueda o borde de pantalla) con cualquier asa, y el widget crecía o se encogía sin orden. Además, con esas asas la página ya no se desplaza sola ni se abre espacio debajo (`dashboard-grid.component.ts`). La esquina y el asa inferior siguen igual.
+
 ## 2026-12-07 — Compartir con Generar/Guardar, identificador de tablero y contraste en tarjetas invisibles
 
 - **Compartir**: «Nuevo enlace» abre una tarjeta sin enlace; se elige nombre y permisos y se da **Generar enlace**. En un enlace existente los cambios (nombre, activo, permisos) quedan como «Cambios sin guardar» hasta dar **Guardar** (o «Descartar»); al guardar avisa «Enlace guardado».

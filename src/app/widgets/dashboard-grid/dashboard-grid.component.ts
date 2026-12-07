@@ -3,7 +3,7 @@ import {
   SimpleChanges, ViewChild, ViewChildren, ViewEncapsulation, CUSTOM_ELEMENTS_SCHEMA,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { GridStack, GridItemHTMLElement, GridStackNode, Utils } from 'gridstack';
+import { DDResizable, GridStack, GridItemHTMLElement, GridStackNode, Utils } from 'gridstack';
 
 /**
  * Al redimensionar, gridstack suma lo desplazado a la altura buscando el contenedor con scroll
@@ -20,6 +20,21 @@ GsUtils.getScrollElement = (el?: HTMLElement) => {
   }
   return baseScrollElement(el);
 };
+/**
+ * Asas laterales (solo ancho): gridstack suma al alto lo que la página se haya desplazado, con cualquier asa.
+ * Al cambiar el ancho, si la página se movía (rueda, borde de la pantalla), el widget crecía o se encogía a lo alto
+ * sin orden. Con las asas «e» y «w» el alto se queda como estaba. (2026-12-07)
+ */
+const ResizableProto = DDResizable.prototype as any; // _getChange es @internal
+const baseGetChange = ResizableProto._getChange;
+if (typeof baseGetChange === 'function' && !ResizableProto.__mesWidthOnly) {
+  ResizableProto.__mesWidthOnly = true;
+  ResizableProto._getChange = function (event: MouseEvent, dir: string) {
+    const rect = baseGetChange.call(this, event, dir);
+    if ((dir === 'e' || dir === 'w') && rect && this.originalRect) rect.height = this.originalRect.height;
+    return rect;
+  };
+}
 import { Subscription } from 'rxjs';
 import { WidgetHostComponent } from '../widget-host/widget-host.component';
 import { EdgeAutoScroll } from './edge-autoscroll';
@@ -118,6 +133,8 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   private grid: GridStack | null = null;
   /** Desplaza la página al arrastrar/redimensionar cerca del borde superior o inferior. */
   private autoScroll = new EdgeAutoScroll();
+  /** Lo último que se tomó fue un asa lateral (este/oeste). */
+  private sideHandle = false;
   private layouts = new Map<number, GridLayout>();
   private syncing = false;
   private itemsSub?: Subscription;
@@ -166,7 +183,13 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       grid.on('change', () => this.onGridChange());
       grid.on('resizestop', () => { this.onResized(); this.scheduleFit(true); });
       // Al arrastrar/redimensionar: espacio libre debajo para poder crecer o bajar el último widget.
-      grid.on('dragstart resizestart', () => { this.gridEl.nativeElement.classList.add('dg-growing'); this.autoScroll.start(this.gridEl.nativeElement); });
+      // Con un asa lateral solo cambia el ancho: la página no se desplaza sola ni se abre espacio debajo.
+      const noteHandle = (e: Event) => { this.sideHandle = !!(e.target as HTMLElement | null)?.closest?.('.ui-resizable-e, .ui-resizable-w'); };
+      for (const t of ['mousedown', 'touchstart', 'pointerdown']) this.gridEl.nativeElement.addEventListener(t, noteHandle, { capture: true, passive: true });
+      grid.on('dragstart resizestart', (ev: Event) => {
+        if (ev?.type === 'resizestart' && this.sideHandle) return;
+        this.gridEl.nativeElement.classList.add('dg-growing'); this.autoScroll.start(this.gridEl.nativeElement);
+      });
       grid.on('dragstop resizestop', () => { this.autoScroll.stop(); this.gridEl.nativeElement.classList.remove('dg-growing'); });
       this.lastColumn = grid.getColumn();
       setTimeout(() => this.checkColumn());
