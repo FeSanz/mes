@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Pausa por widget alineada con los tres puntos y más discreta
+
+- `WidgetHostComponent` mide el botón de los tres puntos y coloca la pausa a su misma altura y pegada a él (`--wl-top`, `--wl-right`); se vuelve a medir al dibujar, al cambiar de tamaño y al pasar el cursor.
+- Botón más pequeño (20 px), sin sombra y gris tenue; conserva el ámbar con «En pausa · hora» (`src/global.scss`).
+
 ## 2026-12-07 — Pausa por widget arriba, junto a los tres puntos
 
 - El botón de pausa de cada widget pasa de la esquina inferior izquierda a la parte de arriba, a la izquierda de los tres puntos (`src/global.scss`).

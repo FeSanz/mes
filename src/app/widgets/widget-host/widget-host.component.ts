@@ -1,6 +1,6 @@
 import {
   Component, ComponentRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges,
-  ViewChild, ViewContainerRef, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Inject,
+  ViewChild, ViewContainerRef, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Inject, ElementRef, NgZone,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IonCard, IonCardContent, IonSkeletonText, IonIcon, IonButton } from '@ionic/angular/standalone';
@@ -122,16 +122,54 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
     this.live.set(!this.live.paused);
     if (!this.live.paused) this.render(); // al reanudar se vuelve a crear: trae lo que faltó
     this.cdr.markForCheck();
+    this.queueAlign();
   }
 
-  constructor(private cdr: ChangeDetectorRef, @Inject(WIDGET_LIVE) public live: WidgetLive) {
+  constructor(private cdr: ChangeDetectorRef, @Inject(WIDGET_LIVE) public live: WidgetLive,
+    private el: ElementRef<HTMLElement>, private zone: NgZone) {
     addIcons({ alertCircleOutline, trashOutline, pause, play });
+  }
+
+  private alignObs: ResizeObserver | null = null;
+  private alignTimers: any[] = [];
+  private onEnter = () => this.alignPause();
+
+  /** Pone la pausa a la altura exacta de los tres puntos y pegada a ellos (cada widget los trae en otro sitio). */
+  private alignPause() {
+    const host = this.el.nativeElement;
+    const btn = host.querySelector<HTMLElement>('.wa > .wl-btn');
+    const box = btn?.offsetParent as HTMLElement | null;
+    if (!btn || !box) return;
+    const dots = host.querySelector<HTMLElement>('ion-button[title="Opciones"]');
+    const d = dots?.getBoundingClientRect();
+    if (!d || !d.width) { btn.style.removeProperty('--wl-top'); btn.style.removeProperty('--wl-right'); return; }
+    const b = box.getBoundingClientRect();
+    const k = box.offsetWidth ? b.width / box.offsetWidth : 1; // por si el tablero está escalado
+    const floating = dots!.classList.contains('shell-float-menu');
+    // En el encabezado los puntos van centrados en un botón ancho: la pausa entra en su margen vacío.
+    const edge = floating ? d.left - 4 * k : d.left + d.width / 2 - 11 * k;
+    btn.style.setProperty('--wl-top', `${Math.round((d.top + d.height / 2 - b.top) / k - btn.offsetHeight / 2)}px`);
+    btn.style.setProperty('--wl-right', `${Math.round((b.right - edge) / k)}px`);
+  }
+
+  /** El encabezado puede tardar en aparecer: se mide ahora y un poco después. */
+  private queueAlign() {
+    this.alignTimers.forEach(clearTimeout);
+    this.alignTimers = [0, 300, 1500].map(ms => setTimeout(() => this.alignPause(), ms));
   }
 
   ngOnInit() {
     this.applyLook();
     this.initialized = true;
     this.render();
+    this.zone.runOutsideAngular(() => {
+      const host = this.el.nativeElement;
+      host.parentElement?.addEventListener('pointerenter', this.onEnter);
+      if (typeof ResizeObserver !== 'undefined') {
+        this.alignObs = new ResizeObserver(() => this.alignPause());
+        this.alignObs.observe(host);
+      }
+    });
   }
 
   ngOnChanges(changes: SimpleChanges) {
@@ -156,6 +194,9 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.alignTimers.forEach(clearTimeout);
+    this.alignObs?.disconnect();
+    this.el.nativeElement.parentElement?.removeEventListener('pointerenter', this.onEnter);
     this.renderToken++;
     this.destroyWidget();
   }
@@ -195,6 +236,7 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
     this.ref = ref;
     this.state = 'ready';
     this.cdr.markForCheck();
+    this.queueAlign();
   }
 
   private destroyWidget() {
