@@ -761,3 +761,7 @@ ion-accordion .accordion-content:has(.dash-add-btn)::before { bottom: 64px; }
   .dg-toolbar { --min-height: 56px; }
   .dg-head { padding: 0 8px 0 12px; gap: 10px; }
 }
+
+/* Botón «Volver a cargar» de Tableros: gira mientras carga */
+.dash-spin { animation: dash-spin .7s linear infinite; }
+@keyframes dash-spin { to { transform: rotate(360deg); } }

@@ -2,6 +2,10 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Volver a cargar tableros en el menú
+
+- Sección **Tableros** del menú: botón «Volver a cargar» (gira mientras consulta) que pide de nuevo la lista. Lo ve cualquiera con permiso de ver tableros; «Ordenar» sigue siendo de quien edita. Si la consulta falla se conserva la lista que ya había.
+
 ## 2026-12-07 — Compartir desde el menú
 
 - Menú → tres puntos del tablero → **Compartir**: modal solo con los enlaces de ese tablero y sus permisos (crear, guardar, pausar, copiar, eliminar), sin abrir el tablero.

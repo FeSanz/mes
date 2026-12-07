@@ -62,8 +62,11 @@
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="pie-chart-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Tableros</ion-label>
-                    <ion-buttons slot="end" *ngIf="permissions.can('dashboards', 'edit')">
-                      <ion-button fill="clear" size="small" *ngIf="!editDashOrder" (click)="Reorder($event, true)">
+                    <ion-buttons slot="end">
+                      <ion-button fill="clear" size="small" *ngIf="!editDashOrder" title="Volver a cargar" [disabled]="dashReloading" (click)="ReloadDashboards($event)">
+                        <ion-icon slot="icon-only" name="refresh-outline" [class.dash-spin]="dashReloading"></ion-icon>
+                      </ion-button>
+                      <ion-button fill="clear" size="small" *ngIf="!editDashOrder && permissions.can('dashboards', 'edit')" title="Ordenar" (click)="Reorder($event, true)">
                         <ion-icon slot="icon-only" name="layers-outline"></ion-icon>
                       </ion-button>
                       <ion-button fill="clear" size="small" *ngIf="editDashOrder" (click)="Reorder($event, false)">

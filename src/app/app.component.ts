@@ -1,5 +1,5 @@
 import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
-import { shareSocialOutline } from 'ionicons/icons';
+import { refreshOutline, shareSocialOutline } from 'ionicons/icons';
 import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
 import { shareTokenFromUrl } from './models/share-link';
@@ -150,7 +150,7 @@ export class AppComponent implements OnInit {
     private ai: AiService,
     private theme: ThemeService,
   ) {
-    addIcons({ shareSocialOutline,
+    addIcons({ shareSocialOutline, refreshOutline,
       serverOutline, ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
       reorderTwoOutline, trashOutline, addOutline, cubeOutline, hardwareChipOutline, hammerOutline, warningOutline, podiumOutline,
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
@@ -439,11 +439,24 @@ export class AppComponent implements OnInit {
     const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + newId + '/settings', { settings })
     if (!res || res.status !== 200) this.alerts.Info('El tablero se creó, pero no se pudo aplicar el estilo')
   }
-  GetDashGroup() {//extrae todos los grupos de tableros
+  dashReloading = false
+  /** Botón «Volver a cargar» de la sección Tableros del menú. */
+  async ReloadDashboards(ev: Event) {
+    ev.stopPropagation()
+    if (this.dashReloading) return
+    this.dashReloading = true
+    const started = Date.now()
+    try { await this.GetDashGroup() } finally {
+      // el giro se ve al menos un momento, aunque la respuesta sea inmediata
+      setTimeout(() => { this.dashReloading = false; this.changeDetector.detectChanges() }, Math.max(0, 500 - (Date.now() - started)))
+    }
+  }
+  GetDashGroup(): Promise<void> | void {//extrae todos los grupos de tableros
     if (this.user?.Company?.Organizations?.length > 0) {
       const orgsIds = this.user.Company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
-      this.api.GetRequestRender('dashboardsGroup/byOrganizations/?organizations=' + orgsIds, false).then((response: any) => {
-        this.dashboardGroups = this.visibleGroups(response?.items || [])
+      return this.api.GetRequestRender('dashboardsGroup/byOrganizations/?organizations=' + orgsIds, false).then((response: any) => {
+        if (response?.items) this.dashboardGroups = this.visibleGroups(response.items)
+        else if (!this.dashboardGroups?.length) this.dashboardGroups = []
       })
     } else {
       this.alerts.Error("No hay organizaciones relacionadas con el usuario");
