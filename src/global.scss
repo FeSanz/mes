@@ -505,3 +505,12 @@ body.dash-exporting app-widget-host .wl-btn { display: none; }
 /* Etiquetas fijas del mapa de planta */
 .leaflet-tooltip.pm-label { padding: 1px 6px; border: 0; border-radius: 6px; background: rgba(15, 23, 42, .88); color: #fff;
   font-size: 11px; font-weight: 600; box-shadow: 0 1px 4px rgba(15, 23, 42, .3); &::before { display: none; } }
+
+/* Tres puntos del widget (2026-12-06): con mouse solo aparecen al pasar el cursor por el widget, igual que la pausa.
+   En pantallas táctiles siguen siempre visibles. */
+@media (hover: hover) {
+  app-widget-host ion-button[title="Opciones"] { opacity: 0; transition: opacity .15s; }
+  app-widget-host:hover ion-button[title="Opciones"],
+  app-widget-host:focus-within ion-button[title="Opciones"],
+  .dg-edit app-widget-host ion-button[title="Opciones"] { opacity: 1; }
+}

@@ -40,6 +40,7 @@ import {
 
 import { NavController } from '@ionic/angular';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from "@angular/router";
+import { forgetDashboard } from './guards/session-start.guard';
 import { EdgeToEdge } from '@capawesome/capacitor-android-edge-to-edge-support';
 import {
   person, ellipsisVerticalOutline, personOutline, settingsOutline, powerOutline, homeOutline, cubeOutline,
@@ -173,6 +174,8 @@ export class AppComponent implements OnInit {
     this.theme.applyPreferences(this.user?.Preferences);
 
     isLogged && this.GetDashGroup()
+    // Con sesión guardada se entra directo al último tablero (sin login): las notificaciones se registran aquí
+    if (isLogged && this.user?.UserId && this.platform.is('capacitor')) this.initPush(this.user.UserId)
     // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
     window.addEventListener('dashboards:changed', () => this.GetDashGroup());
     this.router.events.subscribe(event => {
@@ -220,7 +223,10 @@ export class AppComponent implements OnInit {
       }
     });
   }
+  private pushReady = false
   initPush(user_id: any) {
+    if (this.pushReady) return; // una sola vez: al entrar con sesión guardada ya no se pasa por el login
+    this.pushReady = true
     // On success, we should be able to receive notifications
     PushNotifications.addListener('registration',
       async (token: Token) => {
@@ -279,6 +285,7 @@ export class AppComponent implements OnInit {
     this.profileOpen = false
     this.username = "Inicie sesión"
     localStorage.setItem("isLogged", "false")
+    forgetDashboard()
     this.navCtrl.navigateRoot('/login');
     this.permissions.reloadUserData()
     this.changeDetector.detectChanges()
