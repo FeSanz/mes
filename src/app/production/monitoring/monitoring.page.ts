@@ -1,11 +1,12 @@
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { rememberDashboard } from 'src/app/guards/session-start.guard';
 import { SHARE_DEFAULTS, SHARE_OPTION_LABELS, ShareLink, ShareOptions, isShareToken, shareUrl } from 'src/app/models/share-link';
 import { FormsModule } from '@angular/forms';
 import { CommonModule, Location } from '@angular/common';
 import {
   IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonItem, IonButton, IonSelectOption, IonAccordion, IonAccordionGroup,
   IonText, IonModal, IonInput, IonSelect, IonLoading, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
-  IonPopover, IonList, IonCheckbox, IonSpinner
+  IonPopover, IonList, IonCheckbox, IonSpinner, IonActionSheet
 } from '@ionic/angular/standalone';
 import { WebSocketService } from 'src/app/services/web-socket.service';
 import { ApiService } from 'src/app/services/api.service';
@@ -91,7 +92,7 @@ export type ChartOptions = {
   imports: [ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
     IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
     IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
-    IonPopover, IonList, IonCheckbox, IonSpinner]
+    IonPopover, IonList, IonCheckbox, IonSpinner, IonActionSheet]
 })
 export class MonitoringPage {
   sensorData: SensorData[] = [];
@@ -392,7 +393,7 @@ export class MonitoringPage {
   ionViewDidEnter() {
     this.viewActive = true;
     document.body.classList.toggle('dash-shared', this.shared);
-    if (!this.shared) this.watchRemoteChanges();
+    if (!this.shared) { this.watchRemoteChanges(); rememberDashboard(this.id); }
     this.GetDasboards()
     if (this.kioskFromUrl && !this.kiosk) this.enterKiosk(false);
   }
@@ -603,6 +604,17 @@ export class MonitoringPage {
   /** Celular: la barra se parte en dos filas (nombre arriba, acciones abajo). */
   narrow = window.innerWidth <= 576;
   @HostListener('window:resize') onNarrowResize() { this.narrow = window.innerWidth <= 576; }
+  /** Celular: el rango de fechas se elige en una hoja (el selector no cabe en la barra). */
+  rangeSheetOpen = false;
+  get dashRangeLabel(): string { return this.dashboardRanges.find((r: any) => r.value === this.dashRange)?.label || ''; }
+  get rangeSheetButtons(): any[] {
+    if (!this.rangeSheetOpen) return this.rangeButtonsCache;
+    return this.rangeButtonsCache = this.rangeButtonsCache.length ? this.rangeButtonsCache : [
+      ...this.dashboardRanges.map((r: any) => ({ text: r.label, handler: () => { this.setDashRange(r.value); } })),
+      { text: 'Cancelar', role: 'cancel' },
+    ];
+  }
+  private rangeButtonsCache: any[] = [];
   toolbarHidden = localStorage.getItem('dashToolbarHidden') === 'Y';
   /** Encabezado fijo: el banner/imagen/separador y los widgets de su misma fila (mismo arriba y abajo). */
   sticky: { items: { widget: any; left: number; width: number }[]; height: number } | null = null;
@@ -976,6 +988,12 @@ export class MonitoringPage {
       theme: this.dashAppearanceDraft.theme || 'auto' });
     this.recomputeAppearance();
     this.applyStyleVariant();
+  }
+
+  /** Oculta o muestra el recuadro de todos los widgets (forma «Sin recuadro» / «Tarjeta suave»). */
+  setInvisibleCards(on: boolean) {
+    const shape = SHAPE_PRESETS.find(s => s.id === (on ? 'sin-recuadro' : 'suave'));
+    if (shape) this.applyShapePreset(shape);
   }
 
   get currentShapeId(): string | null {

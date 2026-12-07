@@ -7,8 +7,8 @@
         </ion-button>
       </ion-menu-button>
     </ion-buttons>
-    <ion-buttons slot="end" *ngIf="!narrow"><ng-container *ngTemplateOutlet="tbActions"></ng-container></ion-buttons>
-    <ng-template #tbActions>
+    <ion-buttons slot="end">
+      <ng-container *ngIf="!narrow">
       <!-- Rango global del tablero (Fase 6): solo si hay widgets que usan rango -->
       <div class="range-pick" *ngIf="hasRangeWidgets && allows('range')" title="Rango de fechas del tablero">
         <ion-icon name="calendar-outline"></ion-icon>
@@ -60,12 +60,34 @@
       <ion-button *ngIf="!shared" size="large" title="Configuración del tablero" aria-label="Configuración del tablero" (click)="openGeneralSettings()">
         <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button *ngIf="!shared || shareHasMore" size="large" title="Más opciones" aria-label="Más opciones" (click)="moreEvent = $event; moreOpen = true">
+      </ng-container>
+      <!-- Celular (2026-12-06): una sola barra; las acciones van en los tres puntos -->
+      <ng-container *ngIf="narrow">
+        <ion-button *ngIf="remotePending" fill="solid" color="warning" shape="round" class="tb-btn" aria-label="Actualizar tablero" (click)="applyRemoteChanges()">
+          <ion-icon name="sync-outline" slot="icon-only"></ion-icon>
+        </ion-button>
+        <ion-button *ngIf="livePaused && allows('live')" fill="solid" color="warning" shape="round" class="tb-btn" aria-label="Reanudar datos en vivo" (click)="toggleLive()">
+          <ion-icon name="play-outline" slot="icon-only"></ion-icon>
+        </ion-button>
+        <ion-button *ngIf="editLayout" fill="solid" color="success" shape="round" class="tb-btn" aria-label="Terminar de organizar" (click)="toggleEditLayout()">
+          <ion-icon name="checkmark" slot="start"></ion-icon>Listo
+        </ion-button>
+      </ng-container>
+      <ion-button *ngIf="narrow || !shared || shareHasMore" size="large" title="Más opciones" aria-label="Más opciones" (click)="moreEvent = $event; moreOpen = true">
         <ion-icon name="ellipsis-vertical" slot="icon-only"></ion-icon>
       </ion-button>
       <ion-popover [isOpen]="moreOpen" [event]="moreEvent" (didDismiss)="moreOpen = false" [dismissOnSelect]="true" class="dash-more-pop">
         <ng-template>
           <ion-list lines="none">
+            <ng-container *ngIf="narrow">
+              <ion-item button [detail]="false" *ngIf="hasRangeWidgets && allows('range')" (click)="rangeSheetOpen = true"><ion-icon name="calendar-outline" slot="start"></ion-icon>Fechas<span class="kbd" slot="end">{{ dashRangeLabel }}</span></ion-item>
+              <ion-item button [detail]="false" *ngIf="allows('live')" (click)="toggleLive()"><ion-icon [name]="livePaused ? 'play-outline' : 'pause-outline'" slot="start"></ion-icon>{{ livePaused ? 'Reanudar datos' : 'Pausar datos' }}</ion-item>
+              <ng-container *ngIf="useGrid && canEditLayout">
+                <ion-item button [detail]="false" (click)="useNewEditor ? openCreator() : setOpen(true)"><ion-icon name="add" slot="start"></ion-icon>Agregar widget</ion-item>
+                <ion-item button [detail]="false" (click)="toggleEditLayout()"><ion-icon [name]="editLayout ? 'checkmark' : 'move-outline'" slot="start"></ion-icon>{{ editLayout ? 'Terminar de organizar' : 'Organizar' }}</ion-item>
+              </ng-container>
+              <ion-item button [detail]="false" *ngIf="!shared" (click)="openGeneralSettings()" class="more-sep"><ion-icon name="settings-outline" slot="start"></ion-icon>Configuración</ion-item>
+            </ng-container>
             <ion-item button [detail]="false" *ngIf="allows('hideBar')" (click)="setToolbarHidden(true)"><ion-icon name="eye-off-outline" slot="start"></ion-icon>Ocultar barra<span class="kbd" slot="end">F9</span></ion-item>
             <ion-item button [detail]="false" *ngIf="allows('tv')" (click)="openKioskModal()"><ion-icon name="tv-outline" slot="start"></ion-icon>Modo TV</ion-item>
              <ion-item button [detail]="false" *ngIf="allows('png')" (click)="exportImage('png')" [disabled]="!!busy"><ion-icon name="image-outline" slot="start"></ion-icon>Descargar PNG</ion-item>
@@ -82,13 +104,10 @@
           </ion-list>
         </ng-template>
       </ion-popover>
-    </ng-template>
+      <ion-action-sheet [isOpen]="rangeSheetOpen" header="Fechas del tablero" [buttons]="rangeSheetButtons" (didDismiss)="rangeSheetOpen = false"></ion-action-sheet>
+    </ion-buttons>
     <ion-title [class.shared-title]="shared" [class.tb-title-narrow]="narrow">{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>
     <ion-buttons slot="end" class="tb-theme" *ngIf="allows('theme')"><app-theme-toggle></app-theme-toggle></ion-buttons>
-  </ion-toolbar>
-  <!-- Celular (2026-12-06): el nombre va arriba y las acciones en una segunda fila -->
-  <ion-toolbar class="tb-row2" *ngIf="narrow">
-    <ion-buttons slot="end"><ng-container *ngTemplateOutlet="tbActions"></ng-container></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -702,6 +721,11 @@
               </label>
             </div>
           </ng-container>
+          <!-- Tarjetas invisibles (2026-12-06): atajo a la forma «Sin recuadro»; el widget conserva su espacio -->
+          <label class="cfg-ghost">
+            <input type="checkbox" [checked]="currentShapeId === 'sin-recuadro'" (change)="setInvisibleCards($any($event.target).checked)">
+            <span><b>Tarjetas invisibles</b><small>Solo se ve el fondo; cada widget conserva su espacio.</small></span>
+          </label>
           <button type="button" class="cfg-more" (click)="styleAdvanced = !styleAdvanced" [attr.aria-expanded]="styleAdvanced">
             <ion-icon [name]="styleAdvanced ? 'chevron-down-outline' : 'chevron-forward-outline'"></ion-icon> Ajuste fino
           </button>

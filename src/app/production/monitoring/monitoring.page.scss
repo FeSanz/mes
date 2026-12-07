@@ -250,10 +250,7 @@ app-dashboard-grid {
 }
 
 .grid-empty { display: flex; justify-content: center; padding: 48px 16px; }
-/* Celular: segunda fila de la barra y nombre visible */
-.tb-row2 { --min-height: 44px; --padding-top: 0; --padding-bottom: 2px; --border-width: 0;
-    ion-button[size=large] { height: 40px; min-height: 40px; font-size: 15px; }
-}
+/* Celular: nombre visible en la única barra */
 .tb-title-narrow { font-size: 16px; font-weight: 600; padding-inline: 4px 8px; text-align: start; }
 .ge-panel {
     display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
@@ -703,3 +700,12 @@ app-dashboard-grid {
   span { color: var(--ion-color-medium); }
 }
 .shared-title { padding-inline-start: 16px; }
+
+.more-sep { border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .1); }
+
+.cfg-ghost { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(var(--ion-text-color-rgb, 0, 0, 0), .12);
+    input { width: 18px; height: 18px; accent-color: var(--ion-color-primary); flex: none; }
+    span { display: flex; flex-direction: column; font-size: 14px; }
+    small { color: var(--ion-color-medium); font-size: 12px; }
+}

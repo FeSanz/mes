@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './guards/auth.guard';
 import { DashboardGuard } from './guards/dashboard.guard';
+import { sessionStartGuard } from './guards/session-start.guard';
 
 export const routes: Routes = [
   {
@@ -66,6 +67,7 @@ export const routes: Routes = [
   },
   {
     path: 'login',
+    canActivate: [sessionStartGuard],
     loadComponent: () => import('./login/login.page').then(m => m.LoginPage)
   },
   {

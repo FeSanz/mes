@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-06 — Entrada directa con sesión, barra única en celular y tarjetas invisibles
+
+- **Sesión**: `/` y `/login` con sesión abierta van directo al último tablero abierto (`guards/session-start.guard.ts`, `localStorage.lastDashboard` por usuario; se borra al cerrar sesión). Sin último tablero se muestra el login como antes. Si el token venció, la primera petición regresa al login. En el celular las notificaciones se registran al arrancar con sesión.
+- **Tablero en celular**: una sola barra (menú, nombre, tres puntos y tema). Fechas, pausar, agregar, organizar y configuración pasan al menú de los tres puntos; en pausa u organizando queda un botón visible para reanudar o terminar. Se quitó la segunda fila.
+- **Tres puntos del widget**: con mouse solo aparecen al pasar el cursor por el widget (como la pausa); en táctil y al organizar siguen visibles.
+- **Tarjetas invisibles**: casilla en Configuración → General que aplica la forma «Sin recuadro» (sin fondo, borde ni sombra) conservando colores y fondo del tablero.
+
 ## 2026-12-06 — Ajustes para celular
 
 - **Tablero**: en celular la barra va en dos filas (menú, nombre y tema arriba; acciones abajo), así se ven el nombre y el botón de tema.
