@@ -71,6 +71,11 @@
   border: 1px dashed var(--we-line);
   pointer-events: none; /* la vista previa no es interactiva */
 }
+/* Diagramas y mapas (SCADA, mapa de planta): la vista previa manda, más ancha y alta para que se lea. */
+@media (min-width: 901px) {
+  .editor.wide-preview { grid-template-columns: minmax(0, .8fr) minmax(0, 1.5fr); }
+  .editor.wide-preview .preview-frame app-widget-host { display: block; height: min(66vh, 620px); }
+}
 .preview-hint { font-size: 12px; color: var(--ion-color-medium); }
 
 /* Campo de imagen (Banner, Imagen) */

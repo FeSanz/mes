@@ -43,7 +43,7 @@
   </div>
 
   <!-- =========================== Paso 2: formulario + vista previa =========================== -->
-  <div *ngIf="step === 'form' && draft && def" class="editor">
+  <div *ngIf="step === 'form' && draft && def" class="editor" [class.wide-preview]="def.category === 'mapas'">
     <div class="editor-form">
       <ng-container *ngIf="!def.split"><ng-container *ngTemplateOutlet="presetsTpl"></ng-container></ng-container>
 

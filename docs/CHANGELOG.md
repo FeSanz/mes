@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Exportar a PNG/PDF: SVG con sus estilos y gráficas con leyenda
+
+- **Causa 1 (SCADA y demás SVG):** `html-to-image` copia cada `<svg>` sin los estilos calculados de su interior; lo que venía de hojas de estilo (color y alineación de textos, `fill: none` de tuberías) se perdía: textos sin contraste y manchas negras. `captureElement` ahora fija esos estilos en línea antes de capturar y los quita después. `widgets/dashboard-snapshot.ts`.
+- **Causa 2 (gráficas con leyenda):** ApexCharts pone `data:collapsed` en la leyenda; ese atributo invalida el XML de la captura y no salía ningún archivo («No se pudo generar»), ni del widget ni del tablero completo que lo contuviera. Se quita durante la captura y se devuelve.
+- **Vista previa del editor** más ancha y alta para SCADA y mapa de planta. `widget-editor.component.{html,scss}`.
+- Probado en el arnés, tema oscuro, tablero 32 (catálogo): los 33 widgets exportan uno por uno (antes fallaban 2) y el tablero completo también (antes fallaba).
+
 ## 2026-12-07 — Pasos para conseguir la llave
 
 - Pantalla de la llave del asistente: desplegable «Pasos» por proveedor (cuenta, saldo, crear llave, pegarla). `widgets/dashboard-ai/ai-setup.component.ts`.
