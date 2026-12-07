@@ -798,7 +798,11 @@
 
         <!-- Reorganizar con IA: indicaciones → propuesta → aplicar (solo orden, tamaño y títulos) -->
         <div *ngIf="settingsTab === 'ai' && canRestructure" class="settings-pane">
-          <app-dashboard-restructure [groupId]="id" [organizationId]="dashboardData?.organization_id" [widgets]="mainWidgets"
+          <ng-container *ngIf="!aiOn">
+            <p class="imp-hint">El asistente está apagado para tu compañía.{{ permissions.isSuperAdmin() ? ' Guarda la llave del proveedor para encenderlo.' : ' Pide a un administrador que lo encienda.' }}</p>
+            <app-ai-setup *ngIf="permissions.isSuperAdmin()" [companyId]="user?.Company?.CompanyId" (saved)="onAiSetupSaved()"></app-ai-setup>
+          </ng-container>
+          <app-dashboard-restructure *ngIf="aiOn" [groupId]="id" [organizationId]="dashboardData?.organization_id" [widgets]="mainWidgets"
             [hasSections]="sections.length > 0" [savedSettings]="savedDashboardSettings" [canTheme]="dashboardSettingsAvailable"
             (applied)="onRestructured($event)"></app-dashboard-restructure>
         </div>

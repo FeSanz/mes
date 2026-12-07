@@ -15,6 +15,7 @@ import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { AiService } from 'src/app/services/ai.service';
 import { DashboardRestructureComponent } from 'src/app/widgets/dashboard-ai/dashboard-restructure.component';
+import { AiSetupComponent } from 'src/app/widgets/dashboard-ai/ai-setup.component';
 import { ChartsComponent } from 'src/app/components/charts/charts.component';
 import { NgxColorsModule } from 'ngx-colors';
 import { addIcons } from 'ionicons';
@@ -92,7 +93,7 @@ export type ChartOptions = {
   styleUrls: ['./monitoring.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [DashboardShareComponent, DashboardRestructureComponent, ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
+  imports: [DashboardShareComponent, DashboardRestructureComponent, AiSetupComponent, ThemeToggleComponent, CommonModule, FormsModule, WidgetHostComponent, WidgetEditorComponent, DashboardGridComponent, NgxColorsModule, StyleEditorComponent, AppearanceFieldsComponent,
     IonContent, IonHeader, IonFooter, IonTitle, IonToolbar, IonButtons, IonMenuButton, IonIcon, IonFab, IonFabButton, IonAccordion, IonAccordionGroup,
     IonItem, IonButton, IonSelectOption, IonText, IonModal, IonInput, IonSelect, IonLoading, DragDropModule, ResizableModule, IonRippleEffect, IonToggle, IonSegment, IonSegmentButton, IonLabel,
     IonPopover, IonList, IonCheckbox, IonSpinner, IonActionSheet]
@@ -863,7 +864,10 @@ export class MonitoringPage {
 
   /** Abre Configuración del tablero (con «Tema general» activo, el editor muestra el estilo propio del tablero). */
   /** «Reorganizar con IA»: solo en la cuadrícula nueva, con permiso de edición y el asistente encendido. */
-  get canRestructure(): boolean { return this.useGrid && this.canEditLayout && !this.shared && this.ai.habilitado(); }
+  get canRestructure(): boolean { return this.useGrid && this.canEditLayout && !this.shared; }
+  /** Asistente encendido para la compañía (si no, la pestaña ofrece configurarlo al SuperAdmin). */
+  get aiOn(): boolean { return this.ai.habilitado(); }
+  onAiSetupSaved() { this.changeDetector.detectChanges(); }
   /** El asistente reorganizó (o deshizo): se vuelve a pedir el tablero, y los ajustes si cambió el tema. */
   onRestructured(e: { settings: boolean }) {
     if (e.settings) SETTINGS_CACHE.delete('dash:' + this.id);

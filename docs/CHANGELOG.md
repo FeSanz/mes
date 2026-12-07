@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Pizarra adaptable, modelo de Claude seleccionable y «Reorganizar con IA» siempre visible
+
+- **Texto · Pizarra**: llena el contenedor a lo ancho y alto; si el texto no cabe se desplaza dentro y el marco inferior siempre se ve (antes se cortaba). `widgets/content/text-widget.component.ts`.
+- **Llave del asistente**: con Anthropic el modelo se elige de una lista (Opus 5.5, Sonnet 5.5, Haiku 5.5, Fable 5.2); los demás proveedores siguen con texto libre.
+- **Nuevo tablero**: el modal es más alto y «Generar con IA» ocupa un solo renglón; ya no hay scroll interno en escritorio.
+- **Reorganizar con IA**: aparece en ⋮ y en Configuración para quien puede editar tableros, aunque el asistente esté apagado; en ese caso lo dice y al SuperAdmin le muestra la llave del proveedor ahí mismo.
+- Probado en el arnés (tablero 30, solo lectura).
+
 ## 2026-12-07 — Vista general de tableros, IA dentro de «Nuevo tablero» y «Reorganizar con IA»
 
 - **Vista general** `/dashboards` (`production/dashboards/dashboards.page.ts`): todos los tableros en tarjetas; sin tableros ofrece «Nuevo tablero» y «Generar con IA». Se llega desde el icono de cuadrícula en el encabezado «Tableros» del menú. La lista viene de `DashboardListService` (la alimenta `app.component`).

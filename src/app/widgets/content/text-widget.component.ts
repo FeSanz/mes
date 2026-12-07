@@ -56,7 +56,10 @@ function luminance(color: string): number {
       background: var(--tx-accent, var(--ion-color-primary)); color: #fff; font-size: .8em; font-weight: 800;
       display: flex; align-items: center; justify-content: center; }
     /* Pizarra: el color elegido es el del tablero; el marco, aparte. El texto se aclara u oscurece solo. */
-    app-text-widget .ts-board { --a: var(--tx-accent, #264236); height: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 6px; border: 6px solid var(--tx-frame, #8b5a2b);
+    /* Adaptable (2026-12-07): llena el contenedor a lo ancho y alto; si el texto no cabe se desplaza dentro y el marco inferior siempre se ve. */
+    app-text-widget:has(.ts-board) .shell-body { min-height: 0; overflow: hidden; }
+    app-text-widget:has(.ts-board) .shell-content { min-height: 0; justify-content: stretch; }
+    app-text-widget .ts-board { --a: var(--tx-accent, #264236); flex: 1 1 auto; min-height: 0; width: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .35) transparent; box-sizing: border-box; padding: 12px 16px; border-radius: 6px; border: 6px solid var(--tx-frame, #8b5a2b);
       background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--a) 86%, #fff), color-mix(in srgb, var(--a) 76%, #000)); color: #f1f5f0;
       font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; box-shadow: inset 0 0 18px rgba(0, 0, 0, .45); }
     app-text-widget .ts-board :is(p, span) { color: inherit !important; }

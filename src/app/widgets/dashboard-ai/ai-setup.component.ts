@@ -20,13 +20,16 @@ import { AlertsService } from 'src/app/services/alerts.service';
   template: `
     <div class="ais">
       <p class="ais-note">Vale para toda la compañía: enciende el chat y «Crear con IA».</p>
-      <ion-select fill="outline" label="Proveedor" labelPlacement="stacked" interface="popover" [(ngModel)]="form.provider">
+      <ion-select fill="outline" label="Proveedor" labelPlacement="stacked" interface="popover" [ngModel]="form.provider" (ionChange)="setProvider($event.detail.value)">
         <ion-select-option *ngFor="let p of providers" [value]="p.provider">{{ p.provider }}</ion-select-option>
       </ion-select>
       <p class="ais-note" *ngIf="current as c">Llave guardada: ····{{ c.last4 }} · {{ c.model }}. Déjala vacía para conservarla.</p>
       <ion-input fill="outline" label="Llave" labelPlacement="stacked" type="password" autocomplete="off" [(ngModel)]="form.api_key"
         [placeholder]="current ? '(conservar la actual)' : 'Llave del proveedor'"></ion-input>
-      <ion-input fill="outline" label="Modelo" labelPlacement="stacked" [(ngModel)]="form.model"
+      <ion-select *ngIf="models.length" fill="outline" label="Modelo" labelPlacement="stacked" interface="popover" [(ngModel)]="form.model">
+        <ion-select-option *ngFor="let m of models" [value]="m.id">{{ m.label }}</ion-select-option>
+      </ion-select>
+      <ion-input *ngIf="!models.length" fill="outline" label="Modelo" labelPlacement="stacked" [(ngModel)]="form.model"
         [placeholder]="current?.model || modelHint()"></ion-input>
       <ion-input *ngIf="form.provider === 'ollama'" fill="outline" label="URL base" labelPlacement="stacked" [(ngModel)]="form.base_url"
         [placeholder]="current?.base_url || 'https://… de tu servidor Ollama'"></ion-input>
@@ -51,6 +54,25 @@ export class AiSetupComponent implements OnInit {
   providers: any[] = [];
   credentials: any[] = [];
   form = { provider: 'groq', api_key: '', model: '', base_url: '' };
+  /** Proveedores con lista cerrada de modelos: se elige, no se escribe. */
+  static readonly MODELS: Record<string, { id: string; label: string }[]> = {
+    anthropic: [
+      { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (recomendado)' },
+      { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 (equilibrado)' },
+      { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 (rápido y económico)' },
+      { id: 'claude-fable-5-2', label: 'Claude Fable 5.2 (el más capaz)' },
+    ],
+  };
+  get models() {
+    const list = AiSetupComponent.MODELS[this.form.provider] || [];
+    const saved = this.current?.model;   // un modelo guardado que ya no está en la lista se conserva
+    return saved && list.length && !list.some(m => m.id === saved) ? [{ id: saved, label: saved }, ...list] : list;
+  }
+  setProvider(p: string) {
+    this.form.provider = p;
+    const list = AiSetupComponent.MODELS[p];
+    this.form.model = list ? (this.current?.model || list[0].id) : '';
+  }
   /** Ejemplo de modelo según el proveedor elegido. */
   modelHint(): string {
     return ({ anthropic: 'claude-opus-5-5', ollama: 'El que tengas instalado' } as Record<string, string>)[this.form.provider] || 'Obligatorio con llave nueva';
@@ -67,7 +89,7 @@ export class AiSetupComponent implements OnInit {
 
   async ngOnInit() {
     [this.providers, this.credentials] = await Promise.all([this.ai.proveedores(), this.ai.credenciales(this.companyId)]);
-    if (this.credentials[0]) this.form.provider = this.credentials[0].provider;
+    if (this.credentials[0]) this.setProvider(this.credentials[0].provider);
     this.loaded = true;
     this.cdr.markForCheck();
   }

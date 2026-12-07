@@ -425,8 +425,7 @@
               </section>
               <section class="dg-card dg-ai" *ngIf="aiHabilitado || permissions.isSuperAdmin()">
                 <div class="section-title"><ion-icon name="sparkles-outline"></ion-icon> Generar con IA</div>
-                <p>{{ aiHabilitado ? 'Describe el tablero y el asistente lo arma. Lo revisas antes de crearlo.' : 'El asistente está apagado para tu compañía.' }}</p>
-                <ion-button fill="outline" color="primary" shape="round" (click)="openAiDash()">
+                <ion-button fill="outline" color="primary" shape="round" size="small" (click)="openAiDash()">
                   <ion-icon name="sparkles-outline" slot="start"></ion-icon>{{ aiHabilitado ? 'Describir tablero' : 'Configurar asistente' }}</ion-button>
               </section>
             </div>
