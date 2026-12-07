@@ -24,7 +24,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
  *    | 'real' (equipo a color; solo cambia la parte que indica encendido; ver `EquipArtComponent`)
  *  - `equipColor`: pintura del equipo en el estilo 'real'.
  *  - `pulse`: 'Y' = el piloto encendido late suavemente.
- *  - `onLabel`, `offLabel`, `offColor`, `invert` ('Y' = encendido bajo el umbral), `showValue`.
+ *  - `onLabel`, `offLabel`, `onColor`, `offColor`, `invert` ('Y' = encendido bajo el umbral), `showValue`.
  * Se adapta al tamaño de la celda (en horizontal cuando es bajo).
  */
 @Component({
@@ -96,7 +96,7 @@ const hex = (v: any, fallback: string) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? 
 
         <!-- Equipo realista: el dibujo no cambia; solo su piloto y las partes en movimiento -->
         <app-equip-art *ngIf="variant === 'real'" class="oo-real" [kind]="icon.value" [on]="isOn && !loading"
-          [light]="onColor" [body]="equipColor" [pulse]="pulse" [animate]="animate"></app-equip-art>
+          [light]="onColor" [offLight]="offLight" [body]="equipColor" [pulse]="pulse" [animate]="animate"></app-equip-art>
 
         <!-- Etiqueta -->
         <div *ngIf="variant === 'pill'" class="oo-pill">
@@ -212,6 +212,8 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
     };
   }
   offColor = '#9aa0a6';
+  /** Piloto del equipo apagado: sin luz con el gris por defecto; con otro color (p. ej. rojo de paro) queda encendido en ese color. */
+  get offLight(): string | null { return this.offColor.toLowerCase() === '#9aa0a6' ? null : this.offColor; }
   showValue = true;
   sensorName = '';
   uom = '';
@@ -232,7 +234,8 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
     this.icon = getOnOffIcon(d['variant'] === 'indicator' ? 'indicator' : d['selectedIcon']);
     if (this.variant === 'real' && !EQUIP_ART_KINDS.includes(this.icon.value)) this.variant = 'icon'; // sin dibujo
     this.equipColor = hex(d['equipColor'], '#1f5fa8');
-    this.onColor = hex(this.sensor?.maxColor, '#22c55e');
+    // Color encendido: el de Apariencia; los widgets anteriores lo guardaban junto al sensor (maxColor)
+    this.onColor = hex(d['onColor'], hex(this.sensor?.maxColor, '#22c55e'));
     this.offColor = hex(d['offColor'], '#9aa0a6');
     this.showValue = d['showValue'] !== 'N';
     this.sensorName = this.sensor?.sensor_name || '';

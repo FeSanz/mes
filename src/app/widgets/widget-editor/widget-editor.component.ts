@@ -170,6 +170,8 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   private setDraft(draft: WidgetDraft) {
     this.draft = draft;
     this.def = getWidgetDefinition(draft.type);
+    // On/Off anteriores guardaban el color encendido junto al sensor: se muestra en Apariencia
+    if (draft.type === 'onoff' && !draft.params['onColor']) draft.params['onColor'] = draft.params['sensors']?.[0]?.maxColor || '#22c55e';
     this.fieldsByTab = {};
     for (const f of this.def?.fields || []) (this.fieldsByTab[f.tab] ||= []).push(f);
     this.validationError = null;

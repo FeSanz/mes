@@ -2,6 +2,54 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Pausa por widget alineada con los tres puntos y más discreta
+
+- `WidgetHostComponent` mide el botón de los tres puntos y coloca la pausa a su misma altura y pegada a él (`--wl-top`, `--wl-right`); se vuelve a medir al dibujar, al cambiar de tamaño y al pasar el cursor.
+- Botón más pequeño (20 px), sin sombra y gris tenue; conserva el ámbar con «En pausa · hora» (`src/global.scss`).
+
+## 2026-12-07 — Pausa por widget arriba, junto a los tres puntos
+
+- El botón de pausa de cada widget pasa de la esquina inferior izquierda a la parte de arriba, a la izquierda de los tres puntos (`src/global.scss`).
+- El encabezado le aparta su hueco (más ancho mientras muestra «En pausa · hora»), así no tapa el selector de rango de las gráficas.
+
+## 2026-12-07 — Cambios de acceso sin volver a entrar
+
+- `services/session-sync.service.ts`: consulta `GET /session/me` cada minuto (con la app a la vista), al navegar y al volver a la pestaña. Si cambió el rol, los permisos, los tableros o las organizaciones del usuario, se guarda en `userData`, se actualizan el menú y la lista de tableros y se avisa «Tu acceso se actualizó». Si ya no puede ver el tablero abierto, sale a su primera pantalla permitida. Cuenta desactivada o borrada → se cierra la sesión.
+- `AuthGuard` usa ese servicio (antes solo pedía `permissions/me`, sin organizaciones). Con un backend sin `/session/me` se sigue con `permissions/me`.
+
+## 2026-12-07 — Volver a cargar tableros en el menú
+
+- Sección **Tableros** del menú: botón «Volver a cargar» (gira mientras consulta) que pide de nuevo la lista. Lo ve cualquiera con permiso de ver tableros; «Ordenar» sigue siendo de quien edita. Si la consulta falla se conserva la lista que ya había.
+
+## 2026-12-07 — Compartir desde el menú
+
+- Menú → tres puntos del tablero → **Compartir**: modal solo con los enlaces de ese tablero y sus permisos (crear, guardar, pausar, copiar, eliminar), sin abrir el tablero.
+- El panel de compartir pasó a un componente (`widgets/dashboard-share/dashboard-share.component.ts`) que usan el menú y Configuración del tablero → Compartir.
+- Permiso: sigue siendo el de **editar tableros** (no hay un permiso aparte para compartir).
+
+## 2026-12-07 — Versión 2.0.0 y redimensionado estable
+
+- **Versión 2.0.0** (antes 0.0.1 en `package.json` y 1.0 en Android/iOS): diseño nuevo de tableros, cuadrícula, roles, compartir, eventos y app móvil. Android `versionCode 2`, iOS compilación 2.
+- **Redimensionar widgets**: con las asas laterales (solo ancho) el alto ya no cambia. gridstack sumaba al alto lo que la página se desplazara (rueda o borde de pantalla) con cualquier asa, y el widget crecía o se encogía sin orden. Además, con esas asas la página ya no se desplaza sola ni se abre espacio debajo (`dashboard-grid.component.ts`). La esquina y el asa inferior siguen igual.
+
+## 2026-12-07 — Compartir con Generar/Guardar, identificador de tablero y contraste en tarjetas invisibles
+
+- **Compartir**: «Nuevo enlace» abre una tarjeta sin enlace; se elige nombre y permisos y se da **Generar enlace**. En un enlace existente los cambios (nombre, activo, permisos) quedan como «Cambios sin guardar» hasta dar **Guardar** (o «Descartar»); al guardar avisa «Enlace guardado».
+- **Dirección del tablero**: `/dashboard/<public_id>` (p. ej. `t3140989a1`) en lugar del id de la BD. Las direcciones con número siguen abriendo y se cambian solas (`guards/dashboard.guard.ts`, `models/dashboard-ids.ts`). El modo TV usa los mismos identificadores en `ids=`. Tres formas: número = BD, `t…` = tablero, uuid = enlace compartido. Con un backend sin `public_id` todo sigue con el número.
+- **Tarjetas invisibles**: el texto heredado del tema se revisa contra el fondo del tablero (antes quedaba blanco sobre fondo claro) y el título usa ese mismo color (`mergeStyles` en `widget-style.ts`).
+
+## 2026-12-07 — Un solo aviso al expirar la sesión
+
+- **Sesión expirada**: un tablero lanza varias peticiones a la vez y cada una mostraba su aviso («Error 401» / «Error 440»), hasta 3 o 4 apilados. Ahora solo la primera avisa («Sesión expirada · Inicia sesión de nuevo») y manda al login (`ApiService.SessionLost`).
+- **Avisos repetidos**: `AlertsService` no vuelve a mostrar un aviso idéntico (tipo, título y texto) dentro de 3 s.
+- `monitoring.page.ts`: ya no falla en consola si la carga del tablero responde sin `items`.
+
+## 2026-12-07 — Tarjetas invisibles sin encabezado y colores del On/Off
+
+- **Tarjetas invisibles**: el encabezado de la tarjeta también queda transparente (clase `ws-ghost` cuando el fondo es transparente; `widget-style.ts`, `global.scss`).
+- **On/Off**: «Color encendido» pasa a Apariencia junto a «Color apagado» (antes estaba en la fila del sensor, en Datos). Por defecto verde encendido y gris apagado. Los widgets existentes conservan su color (se toma del sensor si no hay `onColor`).
+- **Piloto de los equipos (banda, etc.)**: usaba el color del sensor, por eso podía verse rojo estando encendido. Ahora usa «Color encendido»; con un «Color apagado» distinto del gris, el piloto se ilumina en ese color al apagar (`equip-art.component.ts`, `onoff.component.ts`).
+
 ## 2026-12-06 — Eventos: notificación en la app
 
 - Editor de eventos: interruptor «Notificación en la app» (activo por defecto en eventos nuevos). «Repetir mientras siga activo» ya no depende del correo: aplica a correo y notificación.

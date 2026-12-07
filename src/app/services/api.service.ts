@@ -438,8 +438,7 @@ export class ApiService {
       this.alerts.Error("Solicitud incorrecta del cliente", "Error 400");
     }
     else if (statusCode == 401) {
-      this.LogOut()
-      this.alerts.Error("No autorizado", "Error 401");
+      this.SessionLost()
     }
     else if (statusCode == 403) {
       this.alerts.Warning("Autorizado pero sin acceso a datos", "Error 403");
@@ -451,8 +450,7 @@ export class ApiService {
       this.alerts.Error("Método de la solicitud no admitido", "Error 405");
     }
     else if (statusCode == 440) {
-      this.LogOut()
-      this.alerts.Error("Sesión expirada", "Error 440");
+      this.SessionLost()
     }
     else if (statusCode == 500) {
       this.alerts.Error("Error interno del servidor", "Error 500");
@@ -460,6 +458,13 @@ export class ApiService {
     else {
       this.alerts.Error(`Error al procesar la solicitud (${statusCode})`, "Error");
     }
+  }
+  /** Sesión vencida o sin permiso (401/440). Un tablero lanza muchas peticiones a la vez y todas
+   *  fallan juntas: solo la primera avisa y manda al login; el resto no hace nada. */
+  private SessionLost() {
+    if (localStorage.getItem('isLogged') !== 'true') return;
+    this.LogOut();
+    this.alerts.Warning('Inicia sesión de nuevo', 'Sesión expirada', 5000);
   }
   LogOut() {
     if (shareTokenFromUrl()) return;

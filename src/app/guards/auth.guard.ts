@@ -3,10 +3,8 @@ import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot, UrlTr
 import { NavController } from '@ionic/angular';
 import { PermArea, PermLevel, PermissionsService } from '../services/permissions.service';
 import { ApiService } from '../services/api.service';
-
-/** Cada cuánto se piden de nuevo los permisos al navegar (un cambio de rol se aplica sin volver a entrar). */
-const REFRESH_MS = 60_000;
-let lastRefresh = 0;
+import { SessionSyncService } from '../services/session-sync.service';
+import { dashNumericId } from '../models/dashboard-ids';
 
 /**
  * Sesión + permiso de la ruta (roles fase 2, 2026-12-04).
@@ -22,6 +20,7 @@ export class AuthGuard implements CanActivate {
     private router: Router,
     private permissions: PermissionsService,
     private api: ApiService,
+    private session: SessionSyncService,
   ) { }
 
   async canActivate(
@@ -34,19 +33,13 @@ export class AuthGuard implements CanActivate {
     const perm = route.data?.['perm'] as [PermArea, PermLevel?] | undefined;
     if (perm && !this.permissions.can(perm[0], perm[1] || 'view')) return this.deny(state.url);
     const param = route.data?.['dashboardParam'] as string | undefined;
-    if (param && !this.permissions.canSeeDashboard(route.paramMap.get(param))) return this.deny(state.url);
+    if (param && !this.permissions.canSeeDashboard(dashNumericId(route.paramMap.get(param)))) return this.deny(state.url);
     return true;
   }
 
-  /** Pide los permisos vigentes (máx. 1 vez por minuto; si tarda o falla, sigue con los guardados). */
+  /** Sesión al día (rol, permisos, tableros, organizaciones); si tarda o falla, sigue con lo guardado. */
   private async refreshAccess() {
-    if (Date.now() - lastRefresh < REFRESH_MS || !localStorage.getItem('tk')) return;
-    lastRefresh = Date.now();
-    const r: any = await Promise.race([
-      this.api.GetRequestRenderQuiet('permissions/me'),
-      new Promise(res => setTimeout(() => res(null), 2500)),
-    ]);
-    if (r?.status === 200 && !r.data?.errorsExistFlag) this.permissions.applyAccess(r.data?.items);
+    await Promise.race([this.session.refresh(), new Promise(res => setTimeout(() => res(null), 2500))]);
   }
 
   checkAuth(): boolean {

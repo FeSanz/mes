@@ -491,6 +491,8 @@ export class EquipArtComponent {
   @Input() on = false;
   /** Color de la luz (el "color encendido" del widget). */
   @Input() light = '#22c55e';
+  /** Color del piloto con el equipo apagado; null = piloto sin luz (el gris de siempre). */
+  @Input() offLight: string | null = null;
   /** Pintura del equipo. */
   @Input() body = '#1f5fa8';
   @Input() pulse = false;
@@ -509,7 +511,11 @@ export class EquipArtComponent {
   readonly coils = [38, 53, 68].map(y => `M64 ${y}q4-6 8 0` + 't8 0'.repeat(8));
   readonly hazard = Array.from({ length: 10 }, (_, i) => 44 + i * 12);
 
-  get led(): PilotColors { return pilotColors(this.light, this.on); }
+  get led(): PilotColors {
+    // Apagado con color propio (p. ej. rojo de paro): el piloto queda encendido en ese color, sin resplandor
+    if (!this.on && this.offLight) return { ...pilotColors(this.offLight, true), glow: null };
+    return pilotColors(this.light, this.on);
+  }
   /** Torre de señalización: rojo y ámbar fijos (apagados); el tercero es la luz del widget y se enciende. */
   get segs(): PilotColors[] {
     return ['#ef4444', '#f59e0b', this.light].map((c, i) => pilotColors(c, this.on && i === 2));

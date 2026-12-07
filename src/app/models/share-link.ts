@@ -10,7 +10,13 @@ export interface ShareOptions {
   png: boolean; pdf: boolean; widget: boolean; tv: boolean;
 }
 /** Un enlace del tablero (hasta 5), con su nombre y lo que permite. */
-export interface ShareLink { token: string; name: string; enabled: boolean; options: ShareOptions; }
+export interface ShareLink {
+  token: string; name: string; enabled: boolean; options: ShareOptions;
+  /** Aún sin generar (no tiene enlace). */ isNew?: boolean;
+  /** Con cambios sin guardar. */ dirty?: boolean;
+  busy?: boolean;
+  /** Lo último guardado, para saber si cambió y poder descartar. */ orig?: string;
+}
 export const SHARE_DEFAULTS: ShareOptions = { live: true, fullscreen: true, theme: true, range: true, hideBar: true, png: false, pdf: false, widget: false, tv: false };
 export const SHARE_OPTION_LABELS: { key: keyof ShareOptions; label: string }[] = [
   { key: 'live', label: 'Pausar en vivo' },

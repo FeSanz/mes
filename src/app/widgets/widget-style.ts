@@ -170,15 +170,30 @@ const SHADOWS: Record<string, string> = {
 export function mergeStyles(dashboard: any, widget: any): WidgetStyle {
   const w = sanitizeStyle(widget, 'widget').style;
   const out: WidgetStyle = { ...sanitizeStyle(dashboard, 'widget').style, ...w };
-  const light = isLightBg(out['bg']);
+  // Tarjeta invisible (2026-12-07): lo que hay detrás del texto es el fondo del tablero, y el encabezado tampoco tiene
+  // fondo propio. Los colores de texto heredados del tema (pensados para su tarjeta) se revisan contra ese fondo;
+  // si el tablero no define fondo, se quitan y manda el tema de la app.
+  const ghost = String(out['bg']).toLowerCase() === 'transparent' && out['bg2'] === undefined;
+  let backdrop: any = out['bg'];
+  if (ghost) {
+    backdrop = sanitizeStyle(dashboard, 'dashboard').style['pageBg'];
+    if (w['headerText'] === undefined) delete out['headerText'];
+    if (backdrop === undefined) {
+      if (w['textColor'] === undefined) delete out['textColor'];
+      if (w['mutedColor'] === undefined) delete out['mutedColor'];
+      return out;
+    }
+  }
+  const light = isLightBg(backdrop);
   if (light === null) return out;
-  const fits = (fg: any, min: number) => { const r = contrastRatio(String(fg), String(out['bg'])); return r === null || r >= min; };
+  const fits = (fg: any, min: number) => { const r = contrastRatio(String(fg), String(backdrop)); return r === null || r >= min; };
   if (out['textColor'] === undefined || (w['textColor'] === undefined && !fits(out['textColor'], 3))) {
     out['textColor'] = light ? '#1f2328' : '#f3f4f6';
     if (w['mutedColor'] === undefined) out['mutedColor'] = light ? '#5f6672' : '#a3aac0';
   } else if (out['mutedColor'] !== undefined && w['mutedColor'] === undefined && !fits(out['mutedColor'], 2)) {
     out['mutedColor'] = light ? '#5f6672' : '#a3aac0';
   }
+  if (ghost && w['headerText'] === undefined) out['headerText'] = out['textColor'];
   return out;
 }
 
@@ -204,6 +219,8 @@ export function styleToCss(style: WidgetStyle): { classes: string[]; vars: Recor
   const vars: Record<string, string> = {};
   const set = (cls: string, entries: Record<string, string>) => { classes.push(cls); Object.assign(vars, entries); };
   if (style['bg'] !== undefined) set('ws-bg', { '--ws-bg': bgValue(style['bg'], style['bg2'], style['bgAngle']) });
+  // Tarjeta invisible («Sin recuadro»): el encabezado también va transparente, aunque el estilo o el widget le den color
+  if (String(style['bg']).toLowerCase() === 'transparent' && style['bg2'] === undefined) classes.push('ws-ghost');
   if (style['textColor'] !== undefined) set('ws-text', { '--ws-text': String(style['textColor']) });
   if (style['mutedColor'] !== undefined) set('ws-muted', { '--ws-muted': String(style['mutedColor']) });
   if (style['headerBg'] !== undefined) set('ws-header-bg', { '--ws-header-bg': String(style['headerBg']) });

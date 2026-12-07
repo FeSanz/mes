@@ -306,8 +306,6 @@
               </div>
               <div class="sensor-row" *ngIf="sensorsCfg?.onOff">
                 <ion-input type="number" label="Apagado menor a" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
-                <div class="color-field"><span>Color encendido</span>
-                  <ngx-colors ngx-colors-trigger [(ngModel)]="s.maxColor" (ngModelChange)="changed()"></ngx-colors></div>
               </div>
               <div class="sensor-row" *ngIf="sensorsCfg?.target">
                 <ion-input type="number" label="Meta (opcional)" labelPlacement="floating" [(ngModel)]="s.target" (ionInput)="changed()"></ion-input>

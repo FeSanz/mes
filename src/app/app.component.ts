@@ -1,3 +1,7 @@
+import { SESSION_CHANGED, SessionSyncService } from './services/session-sync.service';
+import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
+import { refreshOutline, shareSocialOutline } from 'ionicons/icons';
+import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
 import { shareTokenFromUrl } from './models/share-link';
 import { ThemeService } from './services/theme.service';
@@ -84,12 +88,14 @@ addDgIcons({ colorPaletteOutline });
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [IonApp, RouterLink, IonMenu, IonToolbar, IonHeader, IonTitle, IonItem, IonIcon, IonLabel,
     IonButtons, IonButton, IonPopover, IonContent, IonList, IonMenuToggle, IonAccordionGroup, IonSplitPane, IonReorder, IonReorderGroup,
-    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
+    IonAccordion, IonFooter, IonNote, RouterLinkActive, IonRouterOutlet, FormsModule, CommonModule, IonModal, IonInput, IonTextarea, IonText, IonSelect, IonSelectOption, IonRouterLink, Toast, ConfirmDialog, DashboardShareComponent, DashboardTemplatePickerComponent, DashboardStylePickerComponent, DashboardIconPickerComponent, ProfilePanelComponent, AiChatComponent]
 })
 export class AppComponent implements OnInit {
   remoteServer = true
   username = "Inicie sesión"
   dashboardGroups: any = []
+  /** Tablero cuyo modal «Compartir» está abierto (menú → tres puntos). */
+  shareDash: any = null
   dashboardGroupData: any = {
     group_name: "",
     description: "",
@@ -118,7 +124,10 @@ export class AppComponent implements OnInit {
   /** Icono del tablero en el menú ('' = el de siempre); se guarda en settings.icon. */
   dashIcon = ''
   /** Tablero abierto (/dashboard/:id) del que se puede copiar el estilo. */
-  get currentDashId(): string | null { return /^\/dashboard\/(\d+)/.exec(this.router.url)?.[1] ?? null }
+  get currentDashId(): string | null {
+    const id = dashNumericId(/^\/dashboard\/([^/?#]+)/.exec(this.router.url)?.[1]);
+    return id && /^\d+$/.test(id) ? id : null
+  }
   user: any = {}
   showMenu = false;
   sharedView = false;
@@ -141,8 +150,9 @@ export class AppComponent implements OnInit {
     private changeDetector: ChangeDetectorRef,
     private ai: AiService,
     private theme: ThemeService,
+    private session: SessionSyncService,
   ) {
-    addIcons({
+    addIcons({ shareSocialOutline, refreshOutline,
       serverOutline, ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
       reorderTwoOutline, trashOutline, addOutline, cubeOutline, hardwareChipOutline, hammerOutline, warningOutline, podiumOutline,
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
@@ -178,6 +188,9 @@ export class AppComponent implements OnInit {
     if (isLogged && this.user?.UserId && this.platform.is('capacitor')) this.initPush(this.user.UserId)
     // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
     window.addEventListener('dashboards:changed', () => this.GetDashGroup());
+    // Rol, permisos, tableros u organizaciones cambiados por un administrador: se aplican sin volver a entrar
+    this.session.start();
+    window.addEventListener(SESSION_CHANGED, () => this.onSessionChanged());
     this.router.events.subscribe(event => {
       if (event instanceof NavigationEnd) {
         // Tablero compartido por enlace (/dashboard/<uuid>): sin menú ni asistente
@@ -359,7 +372,7 @@ export class AppComponent implements OnInit {
     });
   }
   GoToDashboards(dash: any) {//navega hacia los tableros y manda los parámetros necesarios
-    this.router.navigate(['/dashboard/' + dash.dashboard_group_id], {
+    this.router.navigate([dashPath(dash.dashboard_group_id)], {
       state: {
         dash: dash
       },
@@ -431,11 +444,40 @@ export class AppComponent implements OnInit {
     const res: any = await this.api.PutRequestRenderQuiet('dashboardsGroup/' + newId + '/settings', { settings })
     if (!res || res.status !== 200) this.alerts.Info('El tablero se creó, pero no se pudo aplicar el estilo')
   }
-  GetDashGroup() {//extrae todos los grupos de tableros
+  /** La sesión cambió en el servidor (SessionSyncService ya guardó `userData`): menú, tableros y página actual. */
+  private onSessionChanged() {
+    if (localStorage.getItem('isLogged') !== 'true') return
+    this.permissions.reloadUserData()
+    this.user = this.permissions.user
+    this.aiHabilitado = this.ai.habilitado()
+    if (this.permissions.can('dashboards')) this.GetDashGroup()
+    else this.dashboardGroups = []
+    // Si ya no puede ver el tablero abierto (o ningún tablero), sale a su primera pantalla permitida
+    const cur = this.currentDashId
+    if (this.router.url.startsWith('/dashboard/') && (!this.permissions.can('dashboards') || (cur && !this.permissions.canSeeDashboard(cur)))) {
+      this.navCtrl.navigateRoot(this.permissions.homePath())
+    }
+    this.alerts.Info('Tu acceso se actualizó', 'Sesión', 4000)
+    this.changeDetector.detectChanges()
+  }
+  dashReloading = false
+  /** Botón «Volver a cargar» de la sección Tableros del menú. */
+  async ReloadDashboards(ev: Event) {
+    ev.stopPropagation()
+    if (this.dashReloading) return
+    this.dashReloading = true
+    const started = Date.now()
+    try { await this.GetDashGroup() } finally {
+      // el giro se ve al menos un momento, aunque la respuesta sea inmediata
+      setTimeout(() => { this.dashReloading = false; this.changeDetector.detectChanges() }, Math.max(0, 500 - (Date.now() - started)))
+    }
+  }
+  GetDashGroup(): Promise<void> | void {//extrae todos los grupos de tableros
     if (this.user?.Company?.Organizations?.length > 0) {
       const orgsIds = this.user.Company.Organizations.map((org: any) => org.OrganizationId).join(',');//IDs separados por coma (,)
-      this.api.GetRequestRender('dashboardsGroup/byOrganizations/?organizations=' + orgsIds, false).then((response: any) => {
-        this.dashboardGroups = this.visibleGroups(response?.items || [])
+      return this.api.GetRequestRender('dashboardsGroup/byOrganizations/?organizations=' + orgsIds, false).then((response: any) => {
+        if (response?.items) this.dashboardGroups = this.visibleGroups(response.items)
+        else if (!this.dashboardGroups?.length) this.dashboardGroups = []
       })
     } else {
       this.alerts.Error("No hay organizaciones relacionadas con el usuario");
@@ -507,7 +549,7 @@ export class AppComponent implements OnInit {
           this.dashboardGroups = this.visibleGroups(response?.items || [])
           const first = this.dashboardGroups[0];
           if (first) {
-            this.router.navigate(['/dashboard/' + first.dashboard_group_id], {
+            this.router.navigate([dashPath(first.dashboard_group_id)], {
               state: {
                 dash: first
               }
@@ -522,6 +564,7 @@ export class AppComponent implements OnInit {
 
   /** Solo los tableros del alcance del usuario (el backend ya filtra; esto cubre sesiones viejas). */
   private visibleGroups(items: any[]): any[] {
+    learnDashIds(items);
     return (items || []).filter((g: any) => this.permissions.canSeeDashboard(g?.dashboard_group_id));
   }
 
