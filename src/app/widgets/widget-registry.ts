@@ -411,7 +411,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'toggle', key: 'pulse', label: 'Pulso al encender', tab: 'apariencia', showWhen: { key: 'variant', in: ['real', 'pilot'] } },
       { kind: 'toggle', key: 'animate', label: 'Animaciones', tab: 'apariencia', defaultOn: true,
         showWhen: { key: 'variant', in: ['real', 'icon', 'pill', 'pilot', 'indicator', undefined, null, ''] } },
-      { kind: 'toggle', key: 'invert', label: 'Encendido bajo el umbral', tab: 'avanzado' },
+      { kind: 'toggle', key: 'invert', label: 'Invertir (0 = encendido)', tab: 'avanzado' },
     ],
     defaults: () => ({ variant: 'real', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', onColor: '#22c55e', offColor: '#9aa0a6', equipColor: '#1f5fa8',
       showValue: 'Y', pulse: 'N', invert: 'N', animate: 'Y' }),

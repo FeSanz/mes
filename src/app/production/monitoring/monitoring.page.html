@@ -597,8 +597,8 @@
             </ion-item-option>
           </ion-item-options>
           <ion-item *ngIf="newWidgetData.widgetType == 'onoff'">
-            <ion-input type="text" placeholder="" [(ngModel)]="sensor.max">
-              <div slot="label"><ion-text color="primary">Apagado menor a:</ion-text></div>
+            <ion-input type="text" placeholder="Vacío = señal 0/1" [(ngModel)]="sensor.max">
+              <div slot="label"><ion-text color="primary">Encendido desde:</ion-text></div>
             </ion-input>
             <div slot="end" style="display: flex; align-items: center; gap: 10px; width: 42%;">
               <ion-label color="primary" style="white-space: nowrap; margin: 0;">Color encendido:</ion-label>

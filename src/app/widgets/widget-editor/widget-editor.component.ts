@@ -413,6 +413,16 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   readonly scalePresets = Object.keys(SCALE_PRESETS).map(id => ({ id, label: SCALE_PRESETS[id].label, css: scalePresetCss(id) }));
   get stops(): { value: number; color: string }[] { return this.draft?.params['colorStops'] || []; }
   get uom(): string { return this.draft?.params['sensors']?.[0]?.uom || ''; }
+  /** ON/OFF: 'bin' = señal 0/1 (encendido con 1); 'thr' = encendido desde un umbral propio. */
+  onOffMode(s: any): 'bin' | 'thr' {
+    const v = s?.max;
+    return v === null || v === undefined || v === '' || Number(v) === 0.5 ? 'bin' : 'thr';
+  }
+  setOnOffMode(s: any, mode: 'bin' | 'thr') {
+    if (mode === this.onOffMode(s)) return;
+    s.max = mode === 'bin' ? null : 1;
+    this.changed();
+  }
   /** Mín. y máx. del sensor (la barra cubre ese rango). */
   get scaleRange(): [number, number] {
     const s = this.draft?.params['sensors']?.[0] || {};
