@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Sesiones abiertas: ver y cerrar
+
+- Perfil: tarjeta «Sesiones abiertas» (navegador/equipo, última actividad, inicio) con «Cerrar» y «Cerrar las demás».
+- Usuarios (Master): la misma lista en «Actividad y tema» con «Cerrar todas»; la tabla muestra sesiones abiertas en lugar de ingresos.
+- Restablecer contraseña: casilla «Cerrar sesión en todos los equipos» (marcada).
+- Salir cierra la sesión también en el servidor.
+- Componente `settings/user/sessions-list.component.ts`.
+
 ## 2026-12-07 — Contador: «Suma 1 por cada dato»
 
 - «Cómo cuenta»: suma el valor de cada dato / suma 1 por cada dato (nuevo, `countMode: count`) / el dispositivo manda el total.

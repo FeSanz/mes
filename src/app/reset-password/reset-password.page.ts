@@ -25,6 +25,8 @@ export class ResetPasswordPage {
   email = '';
   minLength = 8;
   password = '';
+  /** Cerrar las sesiones abiertas al guardar (2026-12-07). */
+  logoutAll = true;
   repeat = '';
   error = '';
   busy = false;
@@ -63,7 +65,7 @@ export class ResetPasswordPage {
     this.error = '';
     // igual que el login: la contraseña viaja en base64 y el servidor guarda su hash
     const encoded = btoa(unescape(encodeURIComponent(this.password)));
-    const r = await this.api.PostRequestRenderQuiet('auth/reset-password', { token: this.token, password: encoded });
+    const r = await this.api.PostRequestRenderQuiet('auth/reset-password', { token: this.token, password: encoded, logoutAll: this.logoutAll });
     this.busy = false;
     if (r && r.status === 200 && !r.data?.errorsExistFlag) { this.password = this.repeat = ''; this.state = 'done'; return; }
     if (r && r.status === 404) { this.error = r.data?.message || 'El enlace venció o ya se usó'; this.state = 'invalid'; return; }

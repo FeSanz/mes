@@ -191,7 +191,7 @@
             <td *ngIf="!isSmallScreen && masterView">
               <div class="um-act" [title]="u.last_login_at ? 'Ingreso: ' + fullDate(u.last_login_at) + (u.last_seen_at ? ' · Actividad: ' + fullDate(u.last_seen_at) : '') : 'Nunca ha entrado'">
                 <b><span class="um-dot" *ngIf="isOnline(u)"></span>{{ isOnline(u) ? 'En línea' : (lastSeen(u) ? ago(lastSeen(u)) : 'Nunca') }}</b>
-                <small *ngIf="u.login_count">{{ u.login_count }} ingreso{{ u.login_count === 1 ? '' : 's' }}</small>
+                <small *ngIf="u.sessions_open">{{ u.sessions_open }} sesi{{ u.sessions_open === 1 ? 'ón abierta' : 'ones abiertas' }}</small>
               </div>
             </td>
             <td *ngIf="!isSmallScreen && masterView">
@@ -433,6 +433,8 @@
               <span class="r"><small>{{ d.last ? ago(d.last) : '' }}</small><small *ngIf="d.logins">{{ d.logins }} ingreso{{ d.logins === 1 ? '' : 's' }}</small></span>
             </li>
           </ul>
+          <h5 class="um-sub">Sesiones abiertas</h5>
+          <app-sessions-list [userId]="fu.user_id" (count)="fu.sessions_open = $event"></app-sessions-list>
         </fieldset>
 
         <fieldset *ngIf="canSeeRoles && permRoles.length">

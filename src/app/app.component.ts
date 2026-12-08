@@ -349,6 +349,8 @@ export class AppComponent implements OnInit {
   CloseProfile() { if (!this.profileOpen) return; this.profileOpen = false; this.changeDetector.detectChanges() }
 
   LogOut() {//cierra sesión, resetea la ruta y reasiga el nombre de usuario
+    // La sesión también se cierra en el servidor (2026-12-07): deja de verse en «Sesiones abiertas»
+    if (localStorage.getItem('isLogged') === 'true') this.api.PostRequestRenderQuiet('session/logout', {}).catch(() => { })
     this.profileOpen = false
     this.username = "Inicie sesión"
     localStorage.setItem("isLogged", "false")
