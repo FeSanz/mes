@@ -35,6 +35,7 @@ import {
 type DeviceStatusKey = 'online' | 'nosignal' | 'off';
 
 import { DevicesMapComponent, DeviceMapPoint } from './devices-map.component';
+import { DashboardDataService } from 'src/app/services/dashboard-data.service';
 import { gridOutline, listOutline } from 'ionicons/icons';
 
 @Component({
@@ -117,6 +118,7 @@ export class DevicesPage implements OnInit {
   readonly iconLabel = sensorIconLabel;
 
   user: any = {}
+  private dataSvc = inject(DashboardDataService);
   constructor(
     private api: ApiService,
     private alerts: AlertsService,
@@ -177,6 +179,8 @@ export class DevicesPage implements OnInit {
       ).sort((a: any, b: any) => a.organization_name.localeCompare(b.organization_name));
       this.loaded = true;
       this.applyFilter();
+      // La respuesta puede llegar fuera de la zona de Angular: sin esto, el dispositivo nuevo no se veía hasta recargar
+      this.changeDetector.detectChanges();
     })
   }
   setStatusFilter(v: DeviceStatusKey | 'all') {
@@ -555,7 +559,9 @@ export class DevicesPage implements OnInit {
 
   // ---- guardar
   private validate(): string {
-    if (!String(this.machine.machine_name || '').trim()) return 'Falta el nombre del dispositivo';
+    // Basta el nombre o el código (2026-12-07): sin nombre se usa el código
+    if (!String(this.machine.machine_name || '').trim()) this.machine.machine_name = String(this.machine.machine_code || '').trim();
+    if (!String(this.machine.machine_name || '').trim()) return 'Escribe el nombre o el código del dispositivo';
     for (const s of this.machine.sensors || []) {
       if (!String(s.sensor_name || '').trim()) { s._open = true; return 'Hay un sensor sin nombre'; }
       const e = this.varError(s);
@@ -607,6 +613,8 @@ export class DevicesPage implements OnInit {
     if (r && r.status < 300 && !r.data?.errorsExistFlag && !r.data?.error) {
       this.alerts.Success('Dispositivo guardado');
       this.isModalOpen = false;
+      // Los editores de widgets guardan el catálogo 60 s: el dispositivo nuevo debe aparecer ya
+      this.dataSvc.invalidateCatalog();
       this.getMachines();
     } else {
       this.alerts.Error(r?.data?.message || r?.data?.error || 'No se pudo guardar');

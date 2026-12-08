@@ -1,3 +1,4 @@
+import { NgxColorsModule } from 'ngx-colors';
 import {
   AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, EventEmitter, HostListener, Input, OnInit, Output, ViewChild,
 } from '@angular/core';
@@ -36,7 +37,7 @@ type Drag =
 @Component({
   selector: 'app-scada-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, IonIcon, ScadaDiagramComponent],
+  imports: [CommonModule, FormsModule, IonIcon, ScadaDiagramComponent, NgxColorsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './scada-editor.component.html',
   styleUrls: ['./scada-editor.component.scss'],

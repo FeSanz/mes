@@ -5,7 +5,7 @@ import { IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonMenuButton, I
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
-  keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline,
+  keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline, libraryOutline,
 } from 'ionicons/icons';
 import { Clipboard } from '@capacitor/clipboard';
 import { ToggleMenu } from 'src/app/models/design';
@@ -40,7 +40,15 @@ export class ApiDocsPage {
   readonly sections = [
     { id: 'auth', l: 'Autorización', icon: 'key-outline' }, { id: 'http', l: 'Enviar por HTTP', icon: 'globe-outline' },
     { id: 'mqtt', l: 'Enviar por MQTT', icon: 'radio-outline' }, { id: 'cmd', l: 'Recibir comandos', icon: 'git-pull-request-outline' },
-    { id: 'err', l: 'Errores', icon: 'alert-circle-outline' },
+    { id: 'lib', l: 'Librerías', icon: 'library-outline' }, { id: 'err', l: 'Errores', icon: 'alert-circle-outline' },
+  ];
+  /** Librerías recomendadas por plataforma (2026-12-07). */
+  readonly libs = [
+    { p: 'ESP32 (Arduino)', http: 'HTTPClient + WiFiClientSecure (incluidas)', mqtt: 'mqtt_client.h de ESP-IDF (incluida; soporta WebSocket). PubSubClient solo sirve por TCP 1883' },
+    { p: 'ESP32 (ESP-IDF)', http: 'esp_http_client', mqtt: 'esp_mqtt_client' },
+    { p: 'Python', http: 'requests', mqtt: 'paho-mqtt 2.x (transport="websockets")' },
+    { p: 'JavaScript / Node', http: 'fetch (incluida)', mqtt: 'mqtt (MQTT.js)' },
+    { p: 'Terminal', http: 'curl', mqtt: 'mosquitto_pub / mosquitto_sub (solo TCP)' },
   ];
   /** k = color de la etiqueta: warn (4xx), bad (5xx / MQTT rechazado). */
   readonly errors = [
@@ -48,14 +56,21 @@ export class ApiDocsPage {
     { c: '404', k: 'warn', t: 'Token o variable no existe' },
     { c: '422', k: 'warn', t: 'Lote sin ninguna lectura válida' },
     { c: '429', k: 'warn', t: 'Demasiado seguido (comandos)' },
-    { c: '500', k: 'bad', t: 'Error del servidor' },
-    { c: 'MQTT CONNACK 4/5', k: 'bad', t: 'Token inválido' },
+    { c: '500', k: 'bad', t: 'Error del servidor: reintentar con espera' },
+  ];
+  /** MQTT no contesta cada dato: lo que se ve en el cliente. */
+  readonly mqttErrors = [
+    { c: 'CONNACK 4', k: 'bad', t: 'Token inválido: la conexión se rechaza' },
+    { c: 'CONNACK 5', k: 'bad', t: 'No se pudo validar el token: reintentar' },
+    { c: 'SUBACK 0x80', k: 'warn', t: 'Suscripción negada (comandos de otro dispositivo)' },
+    { c: 'Desconexión', k: 'bad', t: 'Se publicó en comandos/ (solo el servidor puede)' },
+    { c: 'Sin aviso', k: 'warn', t: 'Cuerpo no JSON, variable inexistente o valor no válido: el dato se descarta. Revísalo en Históricos' },
   ];
 
   constructor(private api: ApiService, public permissions: PermissionsService, private cdr: ChangeDetectorRef) {
     addIcons({
       alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
-      keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline,
+      keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline, libraryOutline,
     });
   }
 
@@ -238,10 +253,18 @@ export class ApiDocsPage {
       '',
       'Un dispositivo no puede escuchar comandos de otro ni publicar en `comandos/`.',
       '',
-      '## Errores',
+      '## Librerías',
+      '| Plataforma | HTTP | MQTT |',
+      '|---|---|---|',
+      ...this.libs.map(l => `| ${l.p} | ${l.http} | ${l.mqtt} |`),
+      '',
+      '## Errores HTTP',
       ...this.errors.map(e => `- **${e.c}**: ${e.t}`),
       '',
       'Todas las respuestas HTTP traen `errorsExistFlag`, `message`, `accepted`, `rejected`, `server_time` e `items`.',
+      '',
+      '## Errores MQTT',
+      ...this.mqttErrors.map(e => `- **${e.c}**: ${e.t}`),
       '',
       '## Buenas prácticas',
       '- Enviar valores numéricos; reintentar con espera creciente si hay 5xx o se cae la red (no reintentar 4xx).',

@@ -211,6 +211,8 @@
               <input #file type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" (change)="onImagePicked(f.key, $event)">
             </div>
             <ion-note color="danger" *ngIf="uploadError[f.key]">{{ uploadError[f.key] }}</ion-note>
+            <ion-note color="medium" *ngIf="!uploadError[f.key] && uploadNote[f.key]">{{ uploadNote[f.key] }}</ion-note>
+            <ion-note color="medium" *ngIf="!uploadError[f.key] && !uploadNote[f.key] && !draft?.params?.[f.key]">Se reduce sola a menos de 2 MB</ion-note>
           </div>
 
           <ion-item *ngSwitchCase="'number'">
@@ -316,8 +318,13 @@
                 <ion-input type="number" label="Máximo" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
                 <ngx-colors *ngIf="usesMinMaxColors" ngx-colors-trigger class="sensor-color" title="Color del máximo" [(ngModel)]="s.maxColor" (ngModelChange)="changed()"></ngx-colors>
               </div>
-              <div class="sensor-row" *ngIf="sensorsCfg?.onOff">
-                <ion-input type="number" label="Apagado menor a" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
+              <!-- ON/OFF (2026-12-07): por defecto señal 0/1, sin comparadores; el umbral solo para señales que no son 0/1 -->
+              <div class="sensor-row onoff-mode" *ngIf="sensorsCfg?.onOff">
+                <ion-segment [value]="onOffMode(s)" (ionChange)="setOnOffMode(s, $any($event.detail.value))">
+                  <ion-segment-button value="bin"><ion-label>Señal 0 / 1</ion-label></ion-segment-button>
+                  <ion-segment-button value="thr"><ion-label>Con umbral</ion-label></ion-segment-button>
+                </ion-segment>
+                <ion-input *ngIf="onOffMode(s) === 'thr'" type="number" label="Encendido desde" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
               </div>
               <div class="sensor-row" *ngIf="sensorsCfg?.target">
                 <ion-input type="number" label="Meta (opcional)" labelPlacement="floating" [(ngModel)]="s.target" (ionInput)="changed()"></ion-input>

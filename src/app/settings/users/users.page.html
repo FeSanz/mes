@@ -37,6 +37,20 @@
         <ion-icon name="business-outline"></ion-icon>
         <div><b>{{ organizations.length }}</b><span>Organizaciones</span></div>
       </div>
+      <ng-container *ngIf="masterView">
+        <button type="button" class="um-stat on-line" [class.sel]="activity.seen === 'online'" (click)="activity.seen = activity.seen === 'online' ? '' : 'online'; tab = 'users'">
+          <span class="um-dot" aria-hidden="true"></span>
+          <div><b>{{ onlineCount }}</b><span>En línea</span></div>
+        </button>
+        <button type="button" class="um-stat pend" [class.sel]="activity.pass === 'pending'" (click)="activity.pass = activity.pass === 'pending' ? '' : 'pending'; tab = 'users'">
+          <ion-icon name="key-outline"></ion-icon>
+          <div><b>{{ pendingCount }}</b><span>Sin su contraseña</span></div>
+        </button>
+        <button type="button" class="um-stat app" [class.sel]="activity.app === 'app'" (click)="activity.app = activity.app === 'app' ? '' : 'app'; tab = 'users'">
+          <ion-icon name="phone-portrait-outline"></ion-icon>
+          <div><b>{{ appCount }}</b><span>Con la app</span></div>
+        </button>
+      </ng-container>
     </section>
 
     <nav class="um-tabs" *ngIf="showTabs" role="tablist">
@@ -62,12 +76,41 @@
           <ion-icon name="search-outline"></ion-icon>
           <input type="search" placeholder="Buscar nombre o correo" [(ngModel)]="filter.text" aria-label="Buscar usuario">
         </label>
-        <select class="um-select" [(ngModel)]="filter.status" aria-label="Estado">
+        <select class="um-select" [(ngModel)]="filter.status" (ngModelChange)="onStatusFilter()" aria-label="Estado">
           <option value="Y">Activos</option>
           <option value="N">Inactivos</option>
           <option value="">Todos</option>
         </select>
+        <ng-container *ngIf="masterView">
+          <select class="um-select" [(ngModel)]="activity.pass" aria-label="Contraseña" title="Contraseña">
+            <option value="">Contraseña: todas</option>
+            <option value="done">Ya creó la suya</option>
+            <option value="pending">Debe crearla</option>
+          </select>
+          <select class="um-select" [(ngModel)]="activity.seen" aria-label="Último ingreso" title="Último ingreso">
+            <option value="">Ingreso: cualquiera</option>
+            <option value="online">En línea</option>
+            <option value="7">Últimos 7 días</option>
+            <option value="30">Últimos 30 días</option>
+            <option value="old">Hace más de 30 días</option>
+            <option value="never">Nunca</option>
+          </select>
+          <select class="um-select" [(ngModel)]="activity.app" aria-label="Equipos" title="Equipos">
+            <option value="">Equipos: todos</option>
+            <option value="app">Con la app</option>
+            <option value="web">Solo navegador</option>
+            <option value="none">Sin registro</option>
+          </select>
+          <select class="um-select" [(ngModel)]="activity.theme" aria-label="Tema" title="Tema">
+            <option value="">Tema: todos</option>
+            <option value="default">Por defecto</option>
+            <option *ngFor="let th of themes" [value]="th.id">{{ th.label }}</option>
+          </select>
+        </ng-container>
         <span class="um-spacer"></span>
+        <ion-button *ngIf="masterView" fill="outline" shape="round" class="um-add" (click)="openDefaultTheme()" title="Tema de quien aún no elige uno">
+          <ion-icon slot="start" name="color-palette-outline"></ion-icon> Tema por defecto
+        </ion-button>
         <ion-button *ngIf="canEdit" fill="solid" color="primary" shape="round" class="um-add" (click)="openNewUser()">
           <ion-icon slot="start" name="person-add-outline"></ion-icon> Nuevo usuario
         </ion-button>
@@ -94,8 +137,11 @@
             <th pSortableColumn="role" class="col-role" *ngIf="!isSmallScreen">Rol <p-sortIcon field="role" /></th>
             <th *ngIf="!isSmallScreen && canSeeRoles">Permisos</th>
             <th *ngIf="!isSmallScreen">Organizaciones</th>
-            <th class="c" style="width: 6rem" *ngIf="!isSmallScreen">Activo</th>
-            <th style="width: 3.5rem" *ngIf="canEdit"></th>
+            <th pSortableColumn="last_login_at" *ngIf="!isSmallScreen && masterView">Último ingreso <p-sortIcon field="last_login_at" /></th>
+            <th *ngIf="!isSmallScreen && masterView">Equipos</th>
+            <th *ngIf="!isSmallScreen && masterView">Tema</th>
+            <th class="c col-on" *ngIf="!isSmallScreen">Activo</th>
+            <th class="c col-edit" *ngIf="canEdit">{{ isSmallScreen ? '' : 'Editar' }}</th>
           </tr>
         </ng-template>
         <ng-template #body let-u>
@@ -112,7 +158,10 @@
                     <span class="um-role" [style.--chip]="colorOf(u)">{{ userRoleLabel(u) }}</span>
                     <small class="um-inactive" *ngIf="u.enabled_flag === 'N'">Inactivo</small>
                   </span>
+                  <small class="um-inactive" *ngIf="!isSmallScreen && u.enabled_flag === 'N'">Inactivo</small>
                   <small class="um-must" *ngIf="u.must_reset" title="Al entrar le llega el enlace a su correo">Debe crear su contraseña</small>
+                  <small class="um-seen" *ngIf="masterView && isSmallScreen">
+                    <span class="um-dot" *ngIf="isOnline(u)"></span>{{ lastSeen(u) ? ago(lastSeen(u)) : 'Nunca ha entrado' }}</small>
                 </div>
               </div>
             </td>
@@ -139,14 +188,34 @@
                 <span class="um-org more" *ngIf="u.organizations?.length > 3">+{{ u.organizations.length - 3 }}</span>
               </div>
             </td>
-            <td class="c" *ngIf="!isSmallScreen">
+            <td *ngIf="!isSmallScreen && masterView">
+              <div class="um-act" [title]="u.last_login_at ? 'Ingreso: ' + fullDate(u.last_login_at) + (u.last_seen_at ? ' · Actividad: ' + fullDate(u.last_seen_at) : '') : 'Nunca ha entrado'">
+                <b><span class="um-dot" *ngIf="isOnline(u)"></span>{{ isOnline(u) ? 'En línea' : (lastSeen(u) ? ago(lastSeen(u)) : 'Nunca') }}</b>
+                <small *ngIf="u.sessions_open">{{ u.sessions_open }} sesi{{ u.sessions_open === 1 ? 'ón abierta' : 'ones abiertas' }}</small>
+              </div>
+            </td>
+            <td *ngIf="!isSmallScreen && masterView">
+              <div class="um-devs" [title]="devicesTitle(u)">
+                <span *ngIf="appDevices(u)" class="app"><ion-icon name="phone-portrait-outline"></ion-icon>{{ appDevices(u) }}</span>
+                <span *ngIf="webDevices(u)"><ion-icon name="desktop-outline"></ion-icon>{{ webDevices(u) }}</span>
+                <small *ngIf="!devicesOf(u).length">—</small>
+              </div>
+            </td>
+            <td *ngIf="!isSmallScreen && masterView">
+              <button type="button" class="um-theme" (click)="openUserTheme(u)" [title]="u.preferences ? 'Cambiar tema' : 'Usa el tema por defecto'">
+                <span class="sw" [style.background]="themeSwatch((u.preferences || themeDefault)?.theme, (u.preferences || themeDefault)?.mode)"></span>
+                <span>{{ u.preferences ? themeLabel(u.preferences.theme) : 'Por defecto' }}</span>
+                <ion-icon *ngIf="u.preferences" [name]="u.preferences.mode === 'dark' ? 'moon-outline' : 'sunny-outline'"></ion-icon>
+              </button>
+            </td>
+            <td class="c col-on" *ngIf="!isSmallScreen">
               <ion-toggle [checked]="u.enabled_flag !== 'N'" [disabled]="!canEditUser(u) || isMe(u)" aria-label="Activo"
                 (ionChange)="changeStatus(u, $event.detail.checked)"></ion-toggle>
             </td>
-            <td class="c" *ngIf="canEdit">
-              <ion-button fill="clear" size="small" (click)="openEditUser(u)" aria-label="Editar" *ngIf="canEditUser(u) && !isSmallScreen">
-                <ion-icon slot="icon-only" name="pencil-outline"></ion-icon>
-              </ion-button>
+            <td class="c col-edit" *ngIf="canEdit">
+              <button type="button" class="um-edit" (click)="openEditUser(u)" aria-label="Editar" title="Editar usuario" *ngIf="canEditUser(u) && !isSmallScreen">
+                <ion-icon name="pencil"></ion-icon>
+              </button>
               <ion-button fill="clear" size="small" color="medium" (click)="openUserActions(u)" aria-label="Opciones" *ngIf="canEditUser(u) && isSmallScreen">
                 <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
               </ion-button>
@@ -155,7 +224,7 @@
         </ng-template>
         <ng-template #emptymessage>
           <tr>
-            <td colspan="6" class="um-empty">
+            <td colspan="9" class="um-empty">
               Sin usuarios con esos filtros
               <ion-button fill="clear" size="small" (click)="clearFilters()">Quitar filtros</ion-button>
             </td>
@@ -342,6 +411,35 @@
           </div>
         </fieldset>
 
+        <fieldset *ngIf="masterView && !isNewUser && formUser as fu">
+          <legend><ion-icon name="time-outline"></ion-icon> Actividad y tema</legend>
+          <dl class="um-facts">
+            <div><dt>Último ingreso</dt><dd>{{ fu.last_login_at ? fullDate(fu.last_login_at) : 'Nunca' }}</dd></div>
+            <div><dt>Última actividad</dt><dd><span class="um-dot" *ngIf="isOnline(fu)"></span>{{ fu.last_seen_at ? ago(fu.last_seen_at) : '—' }}</dd></div>
+            <div><dt>Ingresos</dt><dd>{{ fu.login_count || 0 }}</dd></div>
+            <div><dt>Contraseña</dt><dd>{{ fu.must_reset ? 'Debe crearla' : (fu.password_changed_at ? 'Creada ' + ago(fu.password_changed_at) : 'Creada') }}</dd></div>
+            <div><dt>Alta</dt><dd>{{ fu.created_at ? fullDate(fu.created_at) : '—' }}</dd></div>
+            <div><dt>Tema</dt><dd>
+              <button type="button" class="um-theme" (click)="openUserTheme(fu)">
+                <span class="sw" [style.background]="themeSwatch((fu.preferences || themeDefault)?.theme, (fu.preferences || themeDefault)?.mode)"></span>
+                <span>{{ fu.preferences ? themeLabel(fu.preferences.theme) : 'Por defecto' }}</span>
+              </button></dd></div>
+          </dl>
+          <h5 class="um-sub">Equipos <small>{{ devicesOf(fu).length || 'sin registro' }}</small></h5>
+          <ul class="um-devlist" *ngIf="devicesOf(fu).length">
+            <li *ngFor="let d of devicesOf(fu)">
+              <ion-icon [name]="d.icon" [class.app]="d.app"></ion-icon>
+              <span><b>{{ d.name }}</b><small>{{ d.detail }}</small></span>
+              <span class="r"><small>{{ d.last ? ago(d.last) : '' }}</small><small *ngIf="d.logins">{{ d.logins }} ingreso{{ d.logins === 1 ? '' : 's' }}</small></span>
+              <small class="um-here" *ngIf="d.mine && !d.sessions">Este equipo</small>
+              <button type="button" class="um-close" *ngIf="d.sessions" (click)="closeDevice(fu, d)" [title]="d.sessions + ' sesión(es) abierta(s) en este equipo'">
+                <ion-icon name="log-out-outline"></ion-icon>Cerrar sesión</button>
+            </li>
+          </ul>
+          <h5 class="um-sub">Sesiones abiertas <small>{{ fu.sessions_open || 0 }}</small></h5>
+          <app-sessions-list [userId]="fu.user_id" [reloadKey]="sessionsReload" (count)="fu.sessions_open = $event" (changed)="load()"></app-sessions-list>
+        </fieldset>
+
         <fieldset *ngIf="canSeeRoles && permRoles.length">
           <legend><ion-icon name="key-outline"></ion-icon> Permisos</legend>
           <ion-select label="Rol de permisos" labelPlacement="stacked" fill="outline" interface="popover" [(ngModel)]="form.role_id"
@@ -412,6 +510,56 @@
             <ion-button fill="solid" color="primary" (click)="saveUser()" [disabled]="saving || (touched && !isValid)">
               <ion-spinner *ngIf="saving" name="crescent" slot="start"></ion-spinner>
               {{ isNewUser ? 'Crear' : 'Guardar' }}
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-footer>
+    </ng-template>
+  </ion-modal>
+
+  <!-- ============================== Modal: tema (solo Master) ============================== -->
+  <ion-modal class="um-modal um-theme-modal" [isOpen]="themeModalOpen" (ionModalDidDismiss)="themeModalOpen = false" [focusTrap]="false">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ themeFor ? 'Tema de ' + themeFor.name : 'Tema por defecto' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="themeModalOpen = false" aria-label="Cerrar"><ion-icon slot="icon-only" name="close-outline"></ion-icon></ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="um-form">
+        <p class="um-hint">{{ themeFor ? 'Se le aplica en un minuto. Puede cambiarlo después.' : 'Lo ve quien aún no elige uno.' }}</p>
+        <div class="um-switch">
+          <span>{{ themeFor ? 'Usar el tema por defecto' : 'Sin tema por defecto' }}</span>
+          <ion-toggle [checked]="themeF.none" (ionChange)="themeF.none = $event.detail.checked" aria-label="Sin tema propio"></ion-toggle>
+        </div>
+        <ng-container *ngIf="!themeF.none">
+          <div class="um-themes">
+            <button type="button" *ngFor="let th of themes" [class.on]="themeF.theme === th.id" (click)="themeF.theme = th.id">
+              <span class="sw" [style.background]="themeSwatch(th.id, themeF.mode)"></span>{{ th.label }}
+            </button>
+          </div>
+          <div class="rl-seg um-seg">
+            <button type="button" [class.on]="themeF.mode === 'light'" (click)="themeF.mode = 'light'"><ion-icon name="sunny-outline"></ion-icon> Claro</button>
+            <button type="button" [class.on]="themeF.mode === 'dark'" (click)="themeF.mode = 'dark'"><ion-icon name="moon-outline"></ion-icon> Oscuro</button>
+          </div>
+          <div class="rl-seg um-seg">
+            <button type="button" [class.on]="themeF.dashboards === 'own'" (click)="themeF.dashboards = 'own'">Tableros con su estilo</button>
+            <button type="button" [class.on]="themeF.dashboards === 'theme'" (click)="themeF.dashboards = 'theme'">Tableros con el tema</button>
+          </div>
+          <div class="um-switch" *ngIf="!themeFor">
+            <span>Aplicar también a todos ahora</span>
+            <ion-toggle [checked]="themeF.applyAll" (ionChange)="themeF.applyAll = $event.detail.checked" aria-label="Aplicar a todos"></ion-toggle>
+          </div>
+        </ng-container>
+      </ion-content>
+      <ion-footer class="um-footer">
+        <ion-toolbar>
+          <ion-buttons slot="end">
+            <ion-button (click)="themeModalOpen = false">Cancelar</ion-button>
+            <ion-button fill="solid" color="primary" (click)="saveTheme()" [disabled]="saving">
+              <ion-spinner *ngIf="saving" name="crescent" slot="start"></ion-spinner> Guardar
             </ion-button>
           </ion-buttons>
         </ion-toolbar>

@@ -271,7 +271,9 @@ export class OnoffComponent implements OnInit, AfterViewInit, OnDestroy {
   private apply(raw: any, time: any) {
     const v = Number(raw);
     if (!Number.isFinite(v)) return;
-    const threshold = Number(this.sensor?.max);
+    // Sin umbral (señal 0/1): encendido con 1. Number(null) = 0 dejaría todo encendido.
+    const raw0 = this.sensor?.max;
+    const threshold = raw0 === null || raw0 === undefined || raw0 === '' ? NaN : Number(raw0);
     const on = v >= (Number.isFinite(threshold) ? threshold : 0.5);
     this.value = v;
     this.lastTime = time ?? this.lastTime;

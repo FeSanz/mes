@@ -7,12 +7,13 @@ import {
 import { addIcons } from 'ionicons';
 import {
   menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
-  sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline
+  sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline, logInOutline
 } from 'ionicons/icons';
 import { APP_THEMES, AppTheme, ThemeService } from 'src/app/services/theme.service';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
+import { SessionsListComponent } from './sessions-list.component';
 
 const ROLE_LABELS: Record<string, string> = {
   SuperAdmin: 'Super Administrador',
@@ -47,7 +48,7 @@ export function initialsOf(name: string | null | undefined): string {
   templateUrl: './profile-panel.component.html',
   styleUrls: ['./profile-panel.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, IonIcon, IonList, IonItem, IonLabel, IonBadge, IonItemDivider, IonToggle]
+  imports: [CommonModule, FormsModule, IonIcon, IonList, IonItem, IonLabel, IonBadge, IonItemDivider, IonToggle, SessionsListComponent]
 })
 export class ProfilePanelComponent implements OnInit {
 
@@ -61,9 +62,12 @@ export class ProfilePanelComponent implements OnInit {
   /** Notificaciones de la compañía (ALERTS_FLAG, PUSH_FLAG, EMAIL_FLAG). Antes vivían en la pantalla Ajustes. */
   notif: { alerts?: any; push?: any; email?: any } = {};
 
+  /** Cuántas sesiones abiertas tiene (lo avisa la lista). */
+  sessionsCount: number | null = null;
+
   constructor(public theme: ThemeService, private api: ApiService, private alerts: AlertsService, private permissions: PermissionsService) {
     addIcons({ menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
-      sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline });
+      sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline, logInOutline });
     this.LoadUserData();
   }
 

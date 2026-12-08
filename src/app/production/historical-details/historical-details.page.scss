@@ -187,3 +187,5 @@ ion-toolbar { padding-left: .5rem; }
   z-index: 2;
 }
 :host ::ng-deep .hx-table .p-datatable-table-container { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+/* Ya hay 12: los que no caben se ven apagados (se quitan otros primero) */
+.pk-sensor.full { opacity: .45; }

@@ -199,11 +199,13 @@
           </div>
 
           <div class="ed-cond" *ngFor="let condition of group.conditions; let conditionIndex = index">
-            <ion-select class="c-dev" label="Dispositivo" labelPlacement="stacked" fill="outline" interface="popover" placeholder="Elegir"
+            <ion-select class="c-dev" label="Dispositivo" labelPlacement="stacked" fill="outline" interface="popover" placeholder="Elegir equipo"
               [(ngModel)]="condition.machine_id" (ionChange)="onConditionMachineChange(condition)" [disabled]="!canEdit">
               <ion-select-option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }}</ion-select-option>
             </ion-select>
-            <ion-select class="c-sen" label="Sensor" labelPlacement="stacked" fill="outline" interface="popover" placeholder="Elegir"
+            <ion-select class="c-sen" label="Variable" labelPlacement="stacked" fill="outline" interface="popover"
+              [placeholder]="!condition.machine_id ? 'Primero el dispositivo' : getSensorsForMachine(condition.machine_id).length ? 'Elegir variable' : 'Sin variables aún'"
+              [title]="condition.machine_id && !getSensorsForMachine(condition.machine_id).length ? 'Las variables aparecen con el primer dato del dispositivo' : ''"
               [(ngModel)]="condition.sensor_id" [disabled]="!condition.machine_id || !canEdit">
               <ion-select-option *ngFor="let s of getSensorsForMachine(condition.machine_id)" [value]="s.sensor_id">{{ s.sensor_name }}</ion-select-option>
             </ion-select>

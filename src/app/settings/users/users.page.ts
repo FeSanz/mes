@@ -1,3 +1,4 @@
+import { SessionsListComponent } from 'src/app/settings/user/sessions-list.component';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,13 +12,14 @@ import { TableModule } from 'primeng/table';
 import { addIcons } from 'ionicons';
 import {
   add, warningOutline, ellipsisVertical,
-  addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
+  addOutline, trashOutline, pencilOutline, pencil, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
   personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
   gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
   codeSlashOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
   cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
-  schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline
+  schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline,
+  colorPaletteOutline, timeOutline, sunnyOutline, moonOutline, phonePortraitOutline, desktopOutline
 } from 'ionicons/icons';
 import { resizeImageFile } from 'src/app/models/image-resize';
 import { OrgMapComponent, parseCoordinates } from './org-map.component';
@@ -38,6 +40,8 @@ import {
 } from './role-admin';
 import { PermArea, PermLevel } from 'src/app/services/permissions.service';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+import { APP_THEMES } from 'src/app/services/theme.service';
+import { ActivityFilter, DeviceRow, ago, deviceRows, emptyActivityFilter, fullDate, hasApp, isOnline, lastActivity, matchesActivity, themeLabel, themeSwatch } from './user-activity';
 
 interface OrgForm {
   mode: 'new' | 'members' | 'edit';
@@ -56,7 +60,7 @@ interface OrgForm {
   templateUrl: './users.page.html',
   styleUrls: ['./users.page.scss'],
   standalone: true,
-  imports: [ThemeToggleComponent, OrgMapComponent, EmailTemplatesComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
+  imports: [SessionsListComponent, ThemeToggleComponent, OrgMapComponent, EmailTemplatesComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
     IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
 })
 export class UsersPage implements OnInit {
@@ -114,13 +118,14 @@ export class UsersPage implements OnInit {
   constructor(private api: ApiService, private alerts: AlertsService, public permissions: PermissionsService,
     private cd: ChangeDetectorRef, breakpoints: BreakpointObserver, private sheets: ActionSheetController) {
     addIcons({ ellipsisVertical,
-      addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
+      addOutline, trashOutline, pencilOutline, pencil, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
       personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
       gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
       codeSlashOutline, add, warningOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
       cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
-      schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline
+      schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline,
+      colorPaletteOutline, timeOutline, sunnyOutline, moonOutline, phonePortraitOutline, desktopOutline
     });
     try { this.company = JSON.parse(String(localStorage.getItem('userData'))).Company || {}; } catch { this.company = {}; }
     breakpoints.observe([Breakpoints.Handset]).subscribe(r => this.isSmallScreen = r.matches);
@@ -136,9 +141,86 @@ export class UsersPage implements OnInit {
   get canManageRoles(): boolean { return this.permissions.can('users', 'admin'); }
   get showTabs(): boolean { return this.isSuperAdmin || this.canSeeRoles; }
 
+  // ---------------------------------------------------------------- Actividad y temas (solo Master, 2026-12-07)
+  /** El servidor confirmó que soy Master (manda la actividad y el tema de cada usuario). */
+  masterView = false;
+  activity: ActivityFilter = emptyActivityFilter();
+  readonly themes = APP_THEMES;
+  readonly ago = ago;
+  readonly fullDate = fullDate;
+  readonly isOnline = isOnline;
+  readonly themeLabel = themeLabel;
+  readonly themeSwatch = themeSwatch;
+  /** Tema por defecto de la compañía (lo ve quien aún no eligió uno). */
+  themeDefault: any = null;
+  get onlineCount(): number { return this.users.filter(u => isOnline(u)).length; }
+  get pendingCount(): number { return this.users.filter(u => u.must_reset).length; }
+  get activityOn(): boolean { return !!(this.activity.pass || this.activity.seen || this.activity.theme || this.activity.app); }
+  get appCount(): number { return this.users.filter(u => hasApp(u)).length; }
+  /** Equipos por usuario (se arman al cargar, no en cada pasada de la vista). */
+  devicesByUser: Record<number, DeviceRow[]> = {};
+  devicesOf(u: any): DeviceRow[] { return this.devicesByUser[u?.user_id] || []; }
+  /** Sube para que la lista de sesiones del modal se vuelva a leer. */
+  sessionsReload = 0;
+  /** Cierra las sesiones abiertas de un equipo (Master, 2026-12-07). */
+  async closeDevice(u: any, d: DeviceRow) {
+    if (!d.key || !(await this.alerts.ShowAlert(`«${d.name}» tendrá que iniciar sesión de nuevo.`, 'Cerrar sesión', 'Cancelar', 'Cerrar'))) return;
+    const r: any = await this.api.PostRequestRenderQuiet('users/' + u.user_id + '/sessions/revoke', { device_key: d.key });
+    if (r?.status !== 200 || r.data?.errorsExistFlag) { this.alerts.Error(r?.data?.message || 'No se pudo cerrar'); return; }
+    this.alerts.Success(r.data.closed === 1 ? 'Sesión cerrada' : `${r.data.closed || 0} sesiones cerradas`);
+    d.sessions = 0;
+    this.sessionsReload++;
+    this.load();
+  }
+  appDevices(u: any): number { return this.devicesOf(u).filter(d => d.app).length; }
+  webDevices(u: any): number { return this.devicesOf(u).filter(d => !d.app).length; }
+  devicesTitle(u: any): string { return this.devicesOf(u).map(d => d.name + (d.detail ? ' (' + d.detail + ')' : '')).join('\n'); }
+  lastSeen(u: any): number | null { return lastActivity(u); }
+
+  // Modal de tema: de un usuario o el de la compañía
+  themeModalOpen = false;
+  themeFor: any = null;  // null = tema por defecto
+  themeF = { theme: 'clasico', mode: 'light', dashboards: 'own', applyAll: false, none: false };
+  openUserTheme(u: any) {
+    if (!this.masterView) return;
+    const p = u?.preferences || this.themeDefault || {};
+    this.themeFor = u;
+    this.themeF = { theme: p.theme || 'clasico', mode: p.mode || 'light', dashboards: p.dashboards || 'own', applyAll: false, none: !u?.preferences };
+    this.themeModalOpen = true;
+  }
+  openDefaultTheme() {
+    const p = this.themeDefault || {};
+    this.themeFor = null;
+    this.themeF = { theme: p.theme || 'clasico', mode: p.mode || 'light', dashboards: p.dashboards || 'own', applyAll: false, none: !this.themeDefault };
+    this.themeModalOpen = true;
+  }
+  async saveTheme() {
+    if (this.saving) return;
+    const f = this.themeF;
+    const preferences = f.none ? null : { theme: f.theme, mode: f.mode, dashboards: f.dashboards };
+    if (!this.themeFor && f.applyAll && preferences
+      && !(await this.alerts.ShowAlert('Todos los usuarios tendrán este tema. Cada uno puede cambiarlo después.', 'Aplicar a todos', 'Cancelar', 'Aplicar'))) return;
+    this.saving = true;
+    const r = this.themeFor
+      ? await this.api.PutRequestRenderQuiet('users/' + this.themeFor.user_id + '/preferences', { preferences })
+      : await this.api.PutRequestRenderQuiet('users/theme/default', { preferences, applyAll: !!(f.applyAll && preferences) });
+    this.saving = false;
+    if (r?.status === 200 && !r.data?.errorsExistFlag) {
+      this.alerts.Success(this.themeFor ? 'Tema actualizado' : (r.data?.applied ? 'Tema aplicado a ' + r.data.applied + ' usuarios' : 'Tema por defecto guardado'));
+      this.themeModalOpen = false;
+      await this.load();
+    } else {
+      this.alerts.Info(r?.data?.message || 'No se pudo guardar');
+    }
+    this.cd.detectChanges();
+  }
+  /** Usuario del formulario abierto (para ver su actividad). */
+  get formUser(): any { return this.users.find(u => u.user_id === this.form.user_id) || null; }
+
   // ---------------------------------------------------------------- Carga
   async load() {
     if (!this.company?.CompanyId) return;
+    this.justToggled.clear();
     this.loading = true;
     try {
       const [u, o] = await Promise.all([
@@ -147,6 +229,9 @@ export class UsersPage implements OnInit {
       ]);
       this.users = u?.data?.items || [];
       this.defaultPassword = u?.data?.defaultPassword || '';
+      this.masterView = u?.data?.master === true && this.permissions.isMaster();
+      this.themeDefault = this.masterView ? (u?.data?.themeDefault || null) : null;
+      if (!this.masterView) this.activity = emptyActivityFilter();
       this.organizations = (o?.data?.items || []).map((x: any) => ({ ...x, OrganizationId: Number(x.OrganizationId) }));
       // Lo secundario no debe dejar la tabla oculta si falla
       if (this.isSuperAdmin) await this.loadAdminOrgs().catch(() => { });
@@ -176,7 +261,12 @@ export class UsersPage implements OnInit {
 
   // ---------------------------------------------------------------- Resumen y filtros
   get filteredUsers(): any[] {
-    const list = filterUsers(this.users, { ...this.filter, role: '' });
+    // El estado se filtra aparte: quien se acaba de activar o desactivar sigue a la vista (si no, la fila de abajo
+    // ocupaba su lugar y parecía que el switch se había regresado). 2026-12-07
+    const st = this.filter.status;
+    let list = filterUsers(this.users, { ...this.filter, role: '', status: '' })
+      .filter(u => !st || (u.enabled_flag === 'N' ? 'N' : 'Y') === st || this.justToggled.has(u.user_id));
+    if (this.masterView && this.activityOn) { const now = Date.now(); list = list.filter(u => matchesActivity(u, this.activity, now)); }
     return this.filter.role ? list.filter(u => this.roleKey(u) === this.filter.role) : list;
   }
   get activeCount(): number { return this.users.filter(u => u.enabled_flag !== 'N').length; }
@@ -187,7 +277,7 @@ export class UsersPage implements OnInit {
   /** Roles en uso (nuevo o base) para los filtros, cada uno con su color. */
   get rolesInUse() { return this.roleFilters; }
   setRole(role: string) { this.filter = { ...this.filter, role: this.filter.role === role ? '' : role }; }
-  clearFilters() { this.filter = { text: '', role: '', status: 'Y' }; }
+  clearFilters() { this.filter = { text: '', role: '', status: 'Y' }; this.activity = emptyActivityFilter(); }
 
   orgLabel(id: number): string {
     const o = this.organizations.find(x => x.OrganizationId === Number(id)) || this.adminOrgs.find(x => x.OrganizationId === Number(id));
@@ -195,7 +285,11 @@ export class UsersPage implements OnInit {
   }
 
   // ---------------------------------------------------------------- Estado (toggle en la tabla)
+  /** Usuarios con estado recién cambiado: se quedan en la lista hasta cambiar el filtro o recargar. */
+  justToggled = new Set<number>();
+  onStatusFilter() { this.justToggled.clear(); }
   async changeStatus(user: any, on: boolean) {
+    this.justToggled.add(user.user_id);
     const r = await this.api.PutRequestRenderQuiet('users/' + user.user_id + '/status', { enabled_flag: on ? 'Y' : 'N' });
     if (r?.status === 200 && !r.data?.errorsExistFlag) {
       user.enabled_flag = on ? 'Y' : 'N';
@@ -553,6 +647,9 @@ export class UsersPage implements OnInit {
       }));
     }
     this.areasByUser = byUser;
+    const devs: Record<number, DeviceRow[]> = {};
+    for (const u of this.users) devs[u.user_id] = deviceRows(u);
+    this.devicesByUser = devs;
     const seen = new Map<string, { value: string; label: string; color: string }>();
     for (const u of this.users) {
       const k = this.roleKey(u);

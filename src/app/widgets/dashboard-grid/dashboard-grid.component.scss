@@ -5,8 +5,13 @@
 }
 
 /* Mientras se arrastra o redimensiona: lugar para crecer hacia abajo aunque sea el último widget */
-.dashboard-grid.dg-growing {
-  margin-bottom: 60vh;
+/* Al organizar, toda la página es cuadrícula: se puede soltar un widget en cualquier hueco, también debajo del último */
+.dashboard-grid.dg-edit {
+  min-height: 240px;
+  &.dg-main { min-height: 70vh; }
+}
+.dashboard-grid.dg-edit.dg-growing {
+  min-height: calc(var(--dg-base, 0px) + 60vh);
 }
 
 .dashboard-grid > .grid-stack-item > .grid-stack-item-content {

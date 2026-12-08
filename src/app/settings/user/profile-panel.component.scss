@@ -65,3 +65,6 @@
 .ap-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 2px; font-size: .92rem; cursor: pointer;
   & + .ap-row { border-top: 1px solid rgba(127, 127, 127, .18); } }
 @container (min-width: 520px) { .ap-mini { height: 46px; } }
+
+.pp-count { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: .78rem; font-weight: 700; background: rgba(var(--ion-color-primary-rgb, 0, 84, 233), .12); color: var(--ion-color-primary); }

@@ -9,6 +9,7 @@ import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
 import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, HostListener, OnInit, inject } from '@angular/core';
 import { shareTokenFromUrl } from './models/share-link';
 import { ThemeService } from './services/theme.service';
+import { ClientDeviceService } from './services/client-device.service';
 import { isLocalDev } from './models/env';
 import { NgZone } from '@angular/core';
 import { addIcons } from 'ionicons';
@@ -179,6 +180,7 @@ export class AppComponent implements OnInit {
     private changeDetector: ChangeDetectorRef,
     private ai: AiService,
     private theme: ThemeService,
+    private clientDevice: ClientDeviceService,
     private session: SessionSyncService,
     private dashList: DashboardListService,
   ) {
@@ -216,6 +218,8 @@ export class AppComponent implements OnInit {
     isLogged && this.GetDashGroup()
     // Con sesión guardada se entra directo al último tablero (sin login): las notificaciones se registran aquí
     if (isLogged && this.user?.UserId && this.platform.is('capacitor')) this.initPush(this.user.UserId)
+    // Equipo de este usuario (auditoría, 2026-12-07)
+    if (isLogged) this.clientDevice.report(false)
     // Otras páginas avisan cuando crean tableros (duplicar / importar en monitoring.page)
     window.addEventListener('dashboards:changed', () => this.GetDashGroup());
     // La vista general pide abrir «Nuevo tablero» (o directo «Generar con IA»)
@@ -345,6 +349,8 @@ export class AppComponent implements OnInit {
   CloseProfile() { if (!this.profileOpen) return; this.profileOpen = false; this.changeDetector.detectChanges() }
 
   LogOut() {//cierra sesión, resetea la ruta y reasiga el nombre de usuario
+    // La sesión también se cierra en el servidor (2026-12-07): deja de verse en «Sesiones abiertas»
+    if (localStorage.getItem('isLogged') === 'true') this.api.PostRequestRenderQuiet('session/logout', {}).catch(() => { })
     this.profileOpen = false
     this.username = "Inicie sesión"
     localStorage.setItem("isLogged", "false")
@@ -588,6 +594,7 @@ export class AppComponent implements OnInit {
       if (this.platform.is('capacitor')) {
         this.initPush(user.UserId)
       }
+      this.clientDevice.report(true)
       //console.log(response);
       if (!response || response.errorsExistFlag) {
         this.alerts.Info(response?.message || 'Sin conexión con el servidor');

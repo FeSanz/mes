@@ -30,6 +30,16 @@
     </ion-item>
   </ion-list>
 
+  <!-- Sesiones abiertas (2026-12-07): ver y cerrar las de otros equipos -->
+  <section class="ap-card">
+    <header class="ap-head">
+      <ion-icon name="log-in-outline"></ion-icon>
+      <b>Sesiones abiertas</b>
+      <span class="pp-count" *ngIf="sessionsCount !== null">{{ sessionsCount }}</span>
+    </header>
+    <app-sessions-list (count)="sessionsCount = $event"></app-sessions-list>
+  </section>
+
   </div>
   <div class="pp-col pp-prefs">
   <!-- Apariencia: tema general por usuario (2026-12-04) -->

@@ -243,8 +243,10 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     load: () => import('../components/counter/counter.component').then(m => m.CounterComponent),
     fields: [
       sensorsField('Sensor', { multiple: false, uom: true, color: true }),
-      { kind: 'select', key: 'countMode', label: 'El sensor envía', tab: 'datos', options: [
-        { value: 'sum', label: 'Piezas por lectura (se suman)' }, { value: 'cumulative', label: 'Total acumulado (contador del equipo)' }] },
+      { kind: 'select', key: 'countMode', label: 'Cómo cuenta', tab: 'datos', options: [
+        { value: 'sum', label: 'Suma el valor de cada dato' },
+        { value: 'count', label: 'Suma 1 por cada dato' },
+        { value: 'cumulative', label: 'El dispositivo manda el total' }] },
       { kind: 'number', key: 'goal', label: 'Meta (opcional)', tab: 'datos', min: 0 },
       { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 3 },
       { kind: 'toggle', key: 'showRate', label: 'Ritmo por hora', tab: 'apariencia' },
@@ -411,7 +413,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
       { kind: 'toggle', key: 'pulse', label: 'Pulso al encender', tab: 'apariencia', showWhen: { key: 'variant', in: ['real', 'pilot'] } },
       { kind: 'toggle', key: 'animate', label: 'Animaciones', tab: 'apariencia', defaultOn: true,
         showWhen: { key: 'variant', in: ['real', 'icon', 'pill', 'pilot', 'indicator', undefined, null, ''] } },
-      { kind: 'toggle', key: 'invert', label: 'Encendido bajo el umbral', tab: 'avanzado' },
+      { kind: 'toggle', key: 'invert', label: 'Invertir (0 = encendido)', tab: 'avanzado' },
     ],
     defaults: () => ({ variant: 'real', selectedIcon: 'power', onLabel: 'Encendido', offLabel: 'Apagado', onColor: '#22c55e', offColor: '#9aa0a6', equipColor: '#1f5fa8',
       showValue: 'Y', pulse: 'N', invert: 'N', animate: 'Y' }),

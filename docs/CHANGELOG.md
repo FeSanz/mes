@@ -2,6 +2,97 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Sesiones: 48 h sin uso, cerrar por equipo y conteo
+
+- La sesión se cierra tras 48 h sin actividad (antes 8 h desde que se entró).
+- Usuarios (Master): cada equipo con sesiones abiertas tiene «Cerrar sesión»; el de quien consulta dice «Este equipo».
+- Perfil y Usuarios muestran cuántas sesiones abiertas hay.
+- Si la sesión del navegador es anterior al registro, Perfil pide salir y volver a entrar para verla.
+
+## 2026-12-07 — Históricos: explicar «Agrupar»
+
+- «Cada lectura (dato crudo)», hasta 5 000 por sensor; el backend pone tope de 50 000.
+- Al pasar el puntero sobre «Agrupar» se explica la opción; «Automático» dice el lapso que usa.
+
+## 2026-12-07 — API para equipos: librerías y errores por protocolo
+
+- Sección «Librerías» (ESP32 Arduino/IDF, Python, JS, terminal) para HTTP y MQTT.
+- Errores separados: HTTP (códigos) y MQTT (CONNACK, SUBACK, desconexión y datos descartados sin aviso).
+- La guía .md incluye ambas.
+
+## 2026-12-07 — Eventos y dispositivos: textos más claros
+
+- Reglas de Eventos: «Dispositivo» (el equipo) y «Variable» (antes «Sensor»); sin variables dice «Sin variables aún».
+- Dispositivo: basta el nombre o el código (sin nombre se usa el código).
+- Sin variables, el editor avisa que se crean solas con el primer dato.
+
+## 2026-12-07 — Sesiones abiertas: ver y cerrar
+
+- Perfil: tarjeta «Sesiones abiertas» (navegador/equipo, última actividad, inicio) con «Cerrar» y «Cerrar las demás».
+- Usuarios (Master): la misma lista en «Actividad y tema» con «Cerrar todas»; la tabla muestra sesiones abiertas en lugar de ingresos.
+- Restablecer contraseña: casilla «Cerrar sesión en todos los equipos» (marcada).
+- Salir cierra la sesión también en el servidor.
+- Componente `settings/user/sessions-list.component.ts`.
+
+## 2026-12-07 — Contador: «Suma 1 por cada dato»
+
+- «Cómo cuenta»: suma el valor de cada dato / suma 1 por cada dato (nuevo, `countMode: count`) / el dispositivo manda el total.
+- El modo nuevo usa la agregación `count` del backend y en vivo suma 1 por lectura.
+
+## 2026-12-07 — PNG/PDF del tablero sin congelar, con avance
+
+- La captura va widget por widget sobre un lienzo y cede el hilo entre cada uno; el aviso muestra % y barra.
+- Incluye las secciones y sus encabezados (antes solo la cuadrícula principal).
+- Se omiten overlays cerrados (calendario de las gráficas): tablero de prueba de 19 s con trabas de 6.6 s a 6 s y trabas < 1 s.
+- Las fuentes se incrustan una sola vez; el PNG se descarga como Blob.
+
+## 2026-12-07 — Restaurar respaldo toma el último guardado
+
+- Al salir de «Organizar» se crea un respaldo (el servidor no duplica si nada cambió).
+- «Restaurar respaldo» muestra la lista (Guardado / Antes de restaurar / Antes de migrar, con fecha y widgets) para elegir.
+- Restaurar respalda antes el estado actual, se puede deshacer.
+
+## 2026-12-07 — Usuarios: el switch «Activo» ya no parece regresarse
+
+- El estado sí se guardaba. Lo comprobé en la BD y con un clic real en el arnés.
+- La causa: con el filtro «Activos», el usuario desactivado desaparecía de la lista y la fila de abajo, que está activa, ocupaba su lugar. Parecía que el switch se había regresado.
+- Ahora quien cambia de estado se queda a la vista, atenuado y con la etiqueta «Inactivo», hasta que cambies el filtro o recargues (`justToggled`).
+- Botón de editar más visible: borde, fondo de color, ícono relleno, junto al switch. La columna se llama «Editar».
+- `settings/users/users.page.{ts,html,scss}`.
+
+## 2026-12-07 — Organizar widgets: colocación libre
+
+- La cuadrícula pasa del modo `top` (gravedad) a `float`:
+  - Cada widget se queda donde se suelta, con huecos arriba o a los lados.
+  - Si cae sobre otro, ese baja; ya no se intercambian.
+  - Antes no se podía dejar un widget más abajo sin otro encima, y uno del mismo tamaño reemplazaba al existente.
+- Al organizar, la página entera es cuadrícula: alto mínimo de 70vh (240 px en secciones).
+- Al arrastrar, se agregan filas libres (60vh) debajo del último widget. Son parte de la cuadrícula: gridstack toma el `min-height` del CSS como filas.
+- Lo que se arrastra a una zona libre de abajo o a la derecha se queda ahí. Los tableros guardados conservan su acomodo.
+- `widgets/dashboard-grid/dashboard-grid.component.{ts,scss}`.
+- Probado con arrastre real:
+  - Un widget que se baja 5 filas se queda con el hueco.
+  - Al soltar uno sobre otro del mismo tamaño, toma su lugar y el otro baja.
+
+## 2026-12-07 — Usuarios: actividad, equipos y tema (solo Master)
+
+- Solo el rol **Master** ve esto. El servidor lo confirma con `master: true` en `GET /users`. Los demás roles no reciben estos datos ni pueden cambiar temas.
+- **Resumen**: tarjetas «En línea», «Sin su contraseña» y «Con la app». Al tocarlas, filtran la tabla.
+- **Filtros**: contraseña (ya creó la suya o debe crearla), último ingreso (en línea, 7 días, 30 días, más de 30, nunca), equipos (con la app, solo navegador, sin registro) y tema.
+- **Columnas**:
+  - Último ingreso: relativo, con el número de ingresos y la fecha completa al pasar el cursor. Se puede ordenar.
+  - Equipos: celulares y navegadores.
+  - Tema: muestra el tema y lo cambia.
+- **Editar usuario**: bloque «Actividad y tema» con:
+  - Último ingreso, última actividad, ingresos, contraseña (con fecha), alta y tema.
+  - La lista de equipos: modelo, sistema, versión de la app, última vez e ingresos.
+- **Temas**:
+  - El modal de tema define el tema de un usuario o el **tema por defecto** de la compañía, con la opción «aplicar a todos».
+  - El tema asignado se aplica en la app del usuario en ≤ 1 min (`session-sync` + `assigned`). Su propio cambio reciente no se pisa.
+- **Equipos**: `services/client-device.service.ts` reporta el equipo al entrar y al abrir con sesión (`POST /session/device`).
+- Archivos: `settings/users/users.page.*`, `settings/users/user-activity.ts`, `services/session-sync.service.ts`, `services/theme.service.ts`, `services/client-device.service.ts`, `app.component.ts`.
+- Notas de la revisión con Ángel: `docs/revision-angel-2026-12-07.md` (sin corregir aún).
+
 ## 2026-12-07 — Tema claro/oscuro en Tableros y esquinas del menú
 
 - Página «Tableros»: botón de tema (`app-theme-toggle`) a la derecha de «Nuevo», como en las demás pantallas. `production/dashboards/dashboards.page.ts`.

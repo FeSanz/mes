@@ -19,6 +19,7 @@ describe('counter-math', () => {
 
   it('incremento en tiempo real', () => {
     expect(realtimeIncrement('sum', 4, null)).toBe(4);
+    expect(realtimeIncrement('count', 37.5, null)).toBe(1);
     expect(realtimeIncrement('cumulative', 130, 120)).toBe(10);
     expect(realtimeIncrement('cumulative', 3, 120)).toBe(3);   // reinicio
     expect(realtimeIncrement('cumulative', 5, null)).toBe(0);

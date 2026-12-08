@@ -11,7 +11,7 @@ import {
   menuOutline, trashOutline, closeOutline, documentOutline, documentTextOutline, downloadOutline, businessOutline, refreshOutline, searchOutline,
   calendarOutline, layersOutline, checkmark, addOutline, imageOutline, gridOutline, analyticsOutline, reorderFourOutline, pulseOutline,
   trendingUpOutline, barChartOutline, statsChartOutline, hardwareChipOutline, chevronDownOutline, eyeOffOutline, swapVerticalOutline, listOutline,
-  checkboxOutline, squareOutline, timeOutline
+  checkboxOutline, squareOutline, timeOutline, removeCircleOutline
 } from 'ionicons/icons';
 import { TableModule } from 'primeng/table';
 import { Select } from 'primeng/select';
@@ -89,7 +89,7 @@ export class HistoricalDetailsPage implements OnDestroy {
     { value: 'last_month_calendar', label: 'Mes pasado' }, { value: 'last_6_months', label: 'Últimos 6 meses' }, { value: 'custom', label: 'Personalizado' },
   ];
   readonly groupings: { value: Grouping; label: string }[] = [
-    { value: 'auto', label: 'Automático' }, { value: 'raw', label: 'Cada lectura' }, { value: 'minute', label: '1 minuto' }, { value: '5_minutes', label: '5 minutos' },
+    { value: 'auto', label: 'Automático' }, { value: 'raw', label: 'Cada lectura (dato crudo)' }, { value: 'minute', label: '1 minuto' }, { value: '5_minutes', label: '5 minutos' },
     { value: '15_minutes', label: '15 minutos' }, { value: '30_minutes', label: '30 minutos' }, { value: 'hour', label: '1 hora' },
     { value: '5_hours', label: '5 horas' }, { value: 'day', label: '1 día' },
   ];
@@ -128,7 +128,7 @@ export class HistoricalDetailsPage implements OnDestroy {
       menuOutline, trashOutline, closeOutline, documentOutline, documentTextOutline, downloadOutline, businessOutline, refreshOutline, searchOutline,
       calendarOutline, layersOutline, checkmark, addOutline, imageOutline, gridOutline, analyticsOutline, reorderFourOutline, pulseOutline,
       trendingUpOutline, barChartOutline, statsChartOutline, hardwareChipOutline, chevronDownOutline, eyeOffOutline, swapVerticalOutline, listOutline,
-      checkboxOutline, squareOutline, timeOutline
+      checkboxOutline, squareOutline, timeOutline, removeCircleOutline
     });
     this.loadPrefs();
     this.dark = document.body.classList.contains('dark');
@@ -210,10 +210,13 @@ export class HistoricalDetailsPage implements OnDestroy {
     else if (this.picker.ids.size < MAX_SENSORS) this.picker.ids.add(id);
     else this.alerts.Info(`Máximo ${MAX_SENSORS} sensores a la vez`);
   }
-  /** Marca o desmarca todo el dispositivo (hasta el máximo). */
+  /**
+   * Casilla del dispositivo: sin ninguno marcado → marca hasta el máximo; con alguno → los quita todos.
+   * (2026-12-07: antes, con «algunos» volvía a rellenar hasta 12 y no se podía desmarcar.)
+   */
   toggleMachine(m: any, ev?: Event) {
     ev?.stopPropagation();
-    if (this.machineState(m) === 'all') { m.sensors.forEach((s: any) => this.picker.ids.delete(s.sensor_id)); return; }
+    if (this.machineState(m) !== 'none') { m.sensors.forEach((s: any) => this.picker.ids.delete(s.sensor_id)); return; }
     for (const s of m.sensors) {
       if (this.picker.ids.size >= MAX_SENSORS) { this.alerts.Info(`Máximo ${MAX_SENSORS} sensores a la vez`); break; }
       this.picker.ids.add(s.sensor_id);
@@ -302,6 +305,12 @@ export class HistoricalDetailsPage implements OnDestroy {
   get aggregationLabel(): string { return this.aggregations.find(a => a.value === this.aggregation)?.label || ''; }
   /** Con «Cada lectura» no hay cálculo. */
   get usesAggregation(): boolean { return this.grouping !== 'raw'; }
+  /** Qué hace la opción de «Agrupar» elegida (2026-12-07). */
+  get groupingHint(): string {
+    if (this.grouping === 'auto') return `Junta las lecturas en lapsos según el periodo${this.bucketLabel ? ' (ahora ' + this.bucketLabel + ')' : ''}, para que la gráfica sea ligera.`;
+    if (this.grouping === 'raw') return `Cada lectura sin agrupar; hasta ${RAW_LIMIT.toLocaleString('es-MX')} más recientes por sensor.`;
+    return 'Junta las lecturas en lapsos fijos.';
+  }
 
   // ================================================================ datos
   private loadSeq = 0;

@@ -107,6 +107,9 @@ export class ThemeService {
   readonly themes = APP_THEMES;
   readonly state$ = new BehaviorSubject<ThemeState>(this.readLocal());
   private saveTimer: any = null;
+  /** Último cambio hecho en este equipo (un tema asignado por un Master no lo pisa mientras se guarda). */
+  private changedAt = 0;
+  recentlyChanged(): boolean { return Date.now() - this.changedAt < 10_000; }
 
   constructor(private api: ApiService) { }
 
@@ -148,7 +151,7 @@ export class ThemeService {
     localStorage.setItem('dashTheme', s.dashboards);
     this.apply(s);
     this.state$.next(s);
-    if (save) this.saveSoon(s);
+    if (save) { this.changedAt = Date.now(); this.saveSoon(s); }
   }
 
   private apply(s: ThemeState) {

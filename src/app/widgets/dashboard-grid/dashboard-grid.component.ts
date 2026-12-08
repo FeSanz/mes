@@ -67,7 +67,7 @@ const FIT_CACHE_MS = 24 * 3600 * 1000;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   template: `
-    <div class="grid-stack dashboard-grid" [class.dg-edit]="editMode" #gridEl>
+    <div class="grid-stack dashboard-grid" [class.dg-edit]="editMode" [class.dg-main]="sectionId === null" #gridEl>
       <div class="grid-stack-item" *ngFor="let w of widgets; trackBy: trackById" #item
         [attr.gs-id]="w.id" [attr.gs-x]="layoutOf(w).x" [attr.gs-y]="layoutOf(w).y"
         [attr.gs-w]="layoutOf(w).w" [attr.gs-h]="layoutOf(w).h" [attr.gs-min-w]="minW" [attr.gs-min-h]="minH"
@@ -151,7 +151,11 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['widgets']) this.computeLayouts();
-    if (changes['editMode'] && this.grid) { this.grid.setStatic(!this.editMode); this.grid.setAnimation(this.editMode); }
+    if (changes['editMode'] && this.grid) {
+      this.grid.setStatic(!this.editMode); this.grid.setAnimation(this.editMode);
+      // El espacio libre de «organizar» (CSS) entra o sale de la cuadrícula cuando Angular ya cambió la clase
+      setTimeout(() => (this.grid as any)?._updateContainerHeight?.());
+    }
     if (changes['cellHeight'] && this.grid && !changes['cellHeight'].firstChange) {
       const h = this.cell;
       this.zone.runOutsideAngular(() => this.grid?.cellHeight(h));
@@ -173,7 +177,9 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
         column: GRID_COLUMNS,
         cellHeight: this.cellHeight,
         margin: this.margin,
-        mode: 'top',
+        // Colocación libre (2026-12-07): cada widget se queda donde se suelta (con huecos arriba o a los lados);
+        // si cae sobre otro, ese baja en lugar de intercambiarse. Antes ('top') todo subía al primer hueco.
+        mode: 'float',
         staticGrid: !this.editMode,
         animate: this.editMode,   // solo al organizar: al cargar, los widgets aparecen ya en su sitio y tamaño
         columnOpts: { breakpoints: [{ w: 768, c: 1 }], layout: 'list' },
@@ -189,9 +195,20 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
       for (const t of ['mousedown', 'touchstart', 'pointerdown']) this.gridEl.nativeElement.addEventListener(t, noteHandle, { capture: true, passive: true });
       grid.on('dragstart resizestart', (ev: Event) => {
         if (ev?.type === 'resizestart' && this.sideHandle) return;
-        this.gridEl.nativeElement.classList.add('dg-growing'); this.autoScroll.start(this.gridEl.nativeElement);
+        const el = this.gridEl.nativeElement;
+        // Espacio libre real debajo del último widget: filas de la cuadrícula (se puede soltar ahí).
+        // gridstack toma el min-height del CSS como filas mínimas (el inline lo borra él).
+        el.style.setProperty('--dg-base', el.offsetHeight + 'px');
+        el.classList.add('dg-growing');
+        (grid as any)._updateContainerHeight?.();
+        this.autoScroll.start(el);
       });
-      grid.on('dragstop resizestop', () => { this.autoScroll.stop(); this.gridEl.nativeElement.classList.remove('dg-growing'); });
+      grid.on('dragstop resizestop', () => {
+        this.autoScroll.stop();
+        const el = this.gridEl.nativeElement;
+        el.classList.remove('dg-growing');
+        (grid as any)._updateContainerHeight?.();
+      });
       this.lastColumn = grid.getColumn();
       setTimeout(() => this.checkColumn());
       // Al volver de 1 columna (móvil) a 12, gridstack no siempre restaura el acomodo exacto → se reaplica.

@@ -58,7 +58,7 @@ import { DASHBOARD_RANGES, isDashboardRange, supportsDashboardRange } from 'src/
 import {
   DashboardExport, TransferRef, applyMapping, bottomOf, buildExport, collectRefs, fileSafe, initialMapping, parseExport,
 } from 'src/app/widgets/dashboard-transfer';
-import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
+import { captureBlocks, captureElement, downloadCanvas, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
 import { WIDGET_PNG_EVENT, WidgetPngRequest } from 'src/app/widgets/widget-png';
 import {
   DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
@@ -487,7 +487,7 @@ export class MonitoringPage {
   }
   toggleEditLayout() {
     this.editLayout = !this.editLayout;
-    if (!this.editLayout) this.flushLayout();
+    if (!this.editLayout) this.flushLayout().then(() => this.saveBackup());
     if (!this.editLayout && this.remotePending) setTimeout(() => { if (!this.isBusyEditing) this.applyRemoteChanges(); }, 1200);
     this.layoutStatus = '';
   }
@@ -783,14 +783,40 @@ export class MonitoringPage {
     this.GetDasboards();
   }
 
+  /** Al salir de edición se respalda lo guardado (el servidor no duplica si nada cambió). */
+  private async saveBackup() {
+    if (!this.id || !this.canEditLayout || !this.migration.available) return;
+    const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/backups', { reason: 'edit' });
+    if (this.okRes(res) && !res!.data.skipped) this.loadMigration();
+  }
+
+  static readonly BACKUP_REASONS: Record<string, string> = { 'edit': 'Guardado', 'before-restore': 'Antes de restaurar', 'migrate-v2': 'Antes de migrar', 'manual': 'Manual' };
+  backupSheetOpen = false;
+  backupSheetButtons: any[] = [];
+
+  /** Lista los respaldos (el más reciente primero) para elegir cuál restaurar. */
   async restoreBackup() {
-    const b = this.migration.backups[0];
-    if (!b) return;
+    await this.loadMigration();
+    if (!this.migration.backups.length) { this.alerts.Info('Sin respaldos', 'Respaldos', 3000); return; }
+    this.backupSheetButtons = [
+      ...this.migration.backups.map((b: any) => ({
+        text: `${MonitoringPage.BACKUP_REASONS[b.reason] || 'Respaldo'} · ${new Date(b.created_date).toLocaleString()} · ${b.widgets ?? 0} widgets`,
+        handler: () => { setTimeout(() => this.confirmRestore(b), 150); },
+      })),
+      { text: 'Cancelar', role: 'cancel' },
+    ];
+    this.backupSheetOpen = true;
+    this.changeDetector.detectChanges();
+  }
+
+  private async confirmRestore(b: any) {
     const when = new Date(b.created_date).toLocaleString();
-    if (!(await this.alerts.ShowAlert(`Regresa la posición y ajustes de los widgets al ${when}.`, 'Restaurar respaldo', 'Cancelar', 'Restaurar'))) return;
+    if (!(await this.alerts.ShowAlert(`Los widgets regresan a como estaban el ${when}. El estado actual queda respaldado.`, 'Restaurar respaldo', 'Cancelar', 'Restaurar'))) return;
+    await this.flushLayout();
     const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/backups/' + b.backup_id + '/restore', {});
     if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo restaurar'); return; }
     this.alerts.Success('Respaldo restaurado');
+    await this.loadMigration();
     this.GetDasboards();
   }
 
@@ -1970,19 +1996,29 @@ export class MonitoringPage {
   }
 
   // ---------------------------------------------------------------- PNG / PDF (Fase 6)
+  /** Avance de la descarga PNG/PDF (0–100). */
+  exportProgress = 0;
+
   async exportImage(kind: 'png' | 'pdf') {
-    // Dentro de esta página: Ionic puede conservar otra página de tablero oculta en el DOM.
-    const el = this.hostEl.nativeElement.querySelector('.dashboard-grid') as HTMLElement | null;
-    if (!el || this.busy) return;
+    if (this.busy) return;
     this.busy = kind;
+    this.exportProgress = 0;
     const wasEditing = this.editLayout;
     this.editLayout = false;
     this.changeDetector.detectChanges();
+    await new Promise(r => setTimeout(r, 300));   // que la cuadrícula salga del modo edición
     try {
-      const snap = await captureElement(el, this.captureBackground());
+      // Dentro de esta página (Ionic puede conservar otro tablero oculto): widgets y encabezados de sección, en orden.
+      const blocks = Array.from(this.hostEl.nativeElement.querySelectorAll(
+        'app-dashboard-grid .grid-stack-item > .grid-stack-item-content, .dash-section > .sec-head')) as HTMLElement[];
+      const snap = await captureBlocks(blocks, this.captureBackground(), (done, total) => {
+        this.exportProgress = Math.round(done / total * (kind === 'pdf' ? 90 : 95));
+        this.changeDetector.detectChanges();
+      });
       const name = `${fileSafe(this.dashboardData?.group_name)}_${new Date().toISOString().slice(0, 10)}`;
-      if (kind === 'png') downloadDataUrl(snap.dataUrl, name + '.png');
+      if (kind === 'png') await downloadCanvas(snap.canvas!, name + '.png');
       else await snapshotToPdf(snap, name + '.pdf', `${this.dashboardData?.group_name} - ${new Date().toLocaleString()}`);
+      this.exportProgress = 100;
     } catch (e) {
       console.error('[export]', e);
       this.alerts.Error('No se pudo generar el archivo');

@@ -55,7 +55,7 @@ export interface SensorFieldConfig {
   uom?: boolean;
   color?: boolean;
   minMax?: boolean;        // min, minColor, max, maxColor
-  onOff?: boolean;         // max ("apagado menor a") + maxColor
+  onOff?: boolean;         // señal 0/1 (max vacío) o umbral «encendido desde» (max) + maxColor
   target?: boolean;
 }
 

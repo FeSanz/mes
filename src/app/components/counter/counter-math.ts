@@ -5,8 +5,9 @@
  *  - 'sum':        cada lectura es un incremento (p.ej. "3 piezas desde el último envío") → total = suma.
  *  - 'cumulative': la lectura es un totalizador que crece (p.ej. contador del PLC) → total = lo que creció,
  *                  contando reinicios (si baja, se asume que volvió a 0).
+ *  - 'count':      cada lectura es un evento (pieza, paro...) → total = número de lecturas, sin importar el valor.
  */
-export type CountMode = 'sum' | 'cumulative';
+export type CountMode = 'sum' | 'cumulative' | 'count';
 
 export interface Bucket { t: number; value: number; }
 
@@ -37,6 +38,7 @@ export const sumBuckets = (buckets: Bucket[]) => buckets.reduce((s, b) => s + b.
 
 /** Cuánto suma una lectura en tiempo real. `lastRaw` = última lectura del totalizador (modo cumulative). */
 export function realtimeIncrement(mode: CountMode, value: number, lastRaw: number | null): number {
+  if (mode === 'count') return 1;
   if (mode === 'sum') return value;
   if (lastRaw === null) return 0;
   return value >= lastRaw ? value - lastRaw : value;
