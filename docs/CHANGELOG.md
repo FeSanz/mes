@@ -2,6 +2,14 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Usuarios: el switch «Activo» ya no parece regresarse
+
+- El estado sí se guardaba. Lo comprobé en la BD y con un clic real en el arnés.
+- La causa: con el filtro «Activos», el usuario desactivado desaparecía de la lista y la fila de abajo, que está activa, ocupaba su lugar. Parecía que el switch se había regresado.
+- Ahora quien cambia de estado se queda a la vista, atenuado y con la etiqueta «Inactivo», hasta que cambies el filtro o recargues (`justToggled`).
+- Botón de editar más visible: borde, fondo de color, ícono relleno, junto al switch. La columna se llama «Editar».
+- `settings/users/users.page.{ts,html,scss}`.
+
 ## 2026-12-07 — Organizar widgets: colocación libre
 
 - La cuadrícula pasa del modo `top` (gravedad) a `float`:

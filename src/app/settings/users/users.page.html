@@ -76,7 +76,7 @@
           <ion-icon name="search-outline"></ion-icon>
           <input type="search" placeholder="Buscar nombre o correo" [(ngModel)]="filter.text" aria-label="Buscar usuario">
         </label>
-        <select class="um-select" [(ngModel)]="filter.status" aria-label="Estado">
+        <select class="um-select" [(ngModel)]="filter.status" (ngModelChange)="onStatusFilter()" aria-label="Estado">
           <option value="Y">Activos</option>
           <option value="N">Inactivos</option>
           <option value="">Todos</option>
@@ -140,8 +140,8 @@
             <th pSortableColumn="last_login_at" *ngIf="!isSmallScreen && masterView">Último ingreso <p-sortIcon field="last_login_at" /></th>
             <th *ngIf="!isSmallScreen && masterView">Equipos</th>
             <th *ngIf="!isSmallScreen && masterView">Tema</th>
-            <th class="c" style="width: 6rem" *ngIf="!isSmallScreen">Activo</th>
-            <th style="width: 3.5rem" *ngIf="canEdit"></th>
+            <th class="c col-on" *ngIf="!isSmallScreen">Activo</th>
+            <th class="c col-edit" *ngIf="canEdit">{{ isSmallScreen ? '' : 'Editar' }}</th>
           </tr>
         </ng-template>
         <ng-template #body let-u>
@@ -158,6 +158,7 @@
                     <span class="um-role" [style.--chip]="colorOf(u)">{{ userRoleLabel(u) }}</span>
                     <small class="um-inactive" *ngIf="u.enabled_flag === 'N'">Inactivo</small>
                   </span>
+                  <small class="um-inactive" *ngIf="!isSmallScreen && u.enabled_flag === 'N'">Inactivo</small>
                   <small class="um-must" *ngIf="u.must_reset" title="Al entrar le llega el enlace a su correo">Debe crear su contraseña</small>
                   <small class="um-seen" *ngIf="masterView && isSmallScreen">
                     <span class="um-dot" *ngIf="isOnline(u)"></span>{{ lastSeen(u) ? ago(lastSeen(u)) : 'Nunca ha entrado' }}</small>
@@ -207,14 +208,14 @@
                 <ion-icon *ngIf="u.preferences" [name]="u.preferences.mode === 'dark' ? 'moon-outline' : 'sunny-outline'"></ion-icon>
               </button>
             </td>
-            <td class="c" *ngIf="!isSmallScreen">
+            <td class="c col-on" *ngIf="!isSmallScreen">
               <ion-toggle [checked]="u.enabled_flag !== 'N'" [disabled]="!canEditUser(u) || isMe(u)" aria-label="Activo"
                 (ionChange)="changeStatus(u, $event.detail.checked)"></ion-toggle>
             </td>
-            <td class="c" *ngIf="canEdit">
-              <ion-button fill="clear" size="small" (click)="openEditUser(u)" aria-label="Editar" *ngIf="canEditUser(u) && !isSmallScreen">
-                <ion-icon slot="icon-only" name="pencil-outline"></ion-icon>
-              </ion-button>
+            <td class="c col-edit" *ngIf="canEdit">
+              <button type="button" class="um-edit" (click)="openEditUser(u)" aria-label="Editar" title="Editar usuario" *ngIf="canEditUser(u) && !isSmallScreen">
+                <ion-icon name="pencil"></ion-icon>
+              </button>
               <ion-button fill="clear" size="small" color="medium" (click)="openUserActions(u)" aria-label="Opciones" *ngIf="canEditUser(u) && isSmallScreen">
                 <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
               </ion-button>

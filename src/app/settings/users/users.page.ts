@@ -11,7 +11,7 @@ import { TableModule } from 'primeng/table';
 import { addIcons } from 'ionicons';
 import {
   add, warningOutline, ellipsisVertical,
-  addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
+  addOutline, trashOutline, pencilOutline, pencil, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
   personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
   gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
@@ -117,7 +117,7 @@ export class UsersPage implements OnInit {
   constructor(private api: ApiService, private alerts: AlertsService, public permissions: PermissionsService,
     private cd: ChangeDetectorRef, breakpoints: BreakpointObserver, private sheets: ActionSheetController) {
     addIcons({ ellipsisVertical,
-      addOutline, trashOutline, pencilOutline, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
+      addOutline, trashOutline, pencilOutline, pencil, menuOutline, peopleOutline, personOutline, mailOutline, lockClosedOutline,
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
       personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
       gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
@@ -207,6 +207,7 @@ export class UsersPage implements OnInit {
   // ---------------------------------------------------------------- Carga
   async load() {
     if (!this.company?.CompanyId) return;
+    this.justToggled.clear();
     this.loading = true;
     try {
       const [u, o] = await Promise.all([
@@ -247,7 +248,11 @@ export class UsersPage implements OnInit {
 
   // ---------------------------------------------------------------- Resumen y filtros
   get filteredUsers(): any[] {
-    let list = filterUsers(this.users, { ...this.filter, role: '' });
+    // El estado se filtra aparte: quien se acaba de activar o desactivar sigue a la vista (si no, la fila de abajo
+    // ocupaba su lugar y parecía que el switch se había regresado). 2026-12-07
+    const st = this.filter.status;
+    let list = filterUsers(this.users, { ...this.filter, role: '', status: '' })
+      .filter(u => !st || (u.enabled_flag === 'N' ? 'N' : 'Y') === st || this.justToggled.has(u.user_id));
     if (this.masterView && this.activityOn) { const now = Date.now(); list = list.filter(u => matchesActivity(u, this.activity, now)); }
     return this.filter.role ? list.filter(u => this.roleKey(u) === this.filter.role) : list;
   }
@@ -267,7 +272,11 @@ export class UsersPage implements OnInit {
   }
 
   // ---------------------------------------------------------------- Estado (toggle en la tabla)
+  /** Usuarios con estado recién cambiado: se quedan en la lista hasta cambiar el filtro o recargar. */
+  justToggled = new Set<number>();
+  onStatusFilter() { this.justToggled.clear(); }
   async changeStatus(user: any, on: boolean) {
+    this.justToggled.add(user.user_id);
     const r = await this.api.PutRequestRenderQuiet('users/' + user.user_id + '/status', { enabled_flag: on ? 'Y' : 'N' });
     if (r?.status === 200 && !r.data?.errorsExistFlag) {
       user.enabled_flag = on ? 'Y' : 'N';

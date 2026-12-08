@@ -583,3 +583,16 @@ ion-modal.um-modal {
   ion-icon { font-size: 18px; color: var(--um-muted); flex: none; &.app { color: var(--ion-color-secondary); } }
   span { display: flex; flex-direction: column; min-width: 0; flex: 1; b { font-size: .86rem; font-weight: 500; } small { font-size: .72rem; color: var(--um-muted); } }
   span.r { flex: none; align-items: flex-end; } }
+
+/* Activo y Editar juntos; botón de editar visible (2026-12-07) */
+.um-table th.col-on, .um-table td.col-on { width: 4.5rem; padding-right: 2px !important; }
+.um-table th.col-edit, .um-table td.col-edit { width: 4rem; padding-left: 2px !important; }
+.um-edit {
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 10px; cursor: pointer;
+  border: 1.5px solid color-mix(in srgb, var(--ion-color-primary) 45%, transparent);
+  background: color-mix(in srgb, var(--ion-color-primary) 10%, transparent); color: var(--ion-color-primary);
+  transition: background .15s, color .15s;
+  ion-icon { font-size: 17px; }
+  &:hover { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); }
+}
+.um-user-txt > .um-inactive { width: fit-content; margin-top: 2px; }

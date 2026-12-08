@@ -1,6 +1,6 @@
 # Revisión con Ángel (2026-12-07)
 
-Puntos de la primera sesión de revisión. **Aún sin corregir**: esperan el visto bueno de Brando.
+Puntos de la primera sesión de revisión. **Visto bueno de Brando (2026-12-07)** a la lista «Corregir». En ON/OFF se conserva la unidad de medida; solo se quitan los comparadores numéricos.
 
 ## Acuerdos
 
@@ -24,7 +24,7 @@ Puntos de la primera sesión de revisión. **Aún sin corregir**: esperan el vis
 | 6 | Selector de color con tonalidades en todos los widgets. | Unificar el componente. |
 | 7 | El dispositivo nuevo no aparece sin recargar. | Error. |
 | 8 | Alertas: distinguir «dispositivo» de «variable» al crear y quitar los widgets de ejemplo. | Textos y limpieza. |
-| 9 | ON/OFF (0/1): sin unidad ni comparadores numéricos. | Simplificar. |
+| 9 | ON/OFF (0/1): sin comparadores numéricos. **La unidad se queda** (Brando). | Simplificar. |
 | 10 | Contador configurable: «el dispositivo manda el total» o «sumar 1 por dato». | Opción nueva. |
 | 11 | Imágenes de widgets: reducirlas solas (hasta 2 MB) o avisar. | Ya existe el reductor de imágenes. |
 | 12 | Documentación de API: errores HTTP y MQTT por separado, qué librerías usar, descarga en Markdown. | Documentación. |
