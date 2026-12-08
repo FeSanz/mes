@@ -2,6 +2,20 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Organizar widgets: colocación libre
+
+- La cuadrícula pasa del modo `top` (gravedad) a `float`:
+  - Cada widget se queda donde se suelta, con huecos arriba o a los lados.
+  - Si cae sobre otro, ese baja; ya no se intercambian.
+  - Antes no se podía dejar un widget más abajo sin otro encima, y uno del mismo tamaño reemplazaba al existente.
+- Al organizar, la página entera es cuadrícula: alto mínimo de 70vh (240 px en secciones).
+- Al arrastrar, se agregan filas libres (60vh) debajo del último widget. Son parte de la cuadrícula: gridstack toma el `min-height` del CSS como filas.
+- Lo que se arrastra a una zona libre de abajo o a la derecha se queda ahí. Los tableros guardados conservan su acomodo.
+- `widgets/dashboard-grid/dashboard-grid.component.{ts,scss}`.
+- Probado con arrastre real:
+  - Un widget que se baja 5 filas se queda con el hueco.
+  - Al soltar uno sobre otro del mismo tamaño, toma su lugar y el otro baja.
+
 ## 2026-12-07 — Usuarios: actividad, equipos y tema (solo Master)
 
 - Solo el rol **Master** ve esto. El servidor lo confirma con `master: true` en `GET /users`. Los demás roles no reciben estos datos ni pueden cambiar temas.
