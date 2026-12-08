@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Eventos y dispositivos: textos más claros
+
+- Reglas de Eventos: «Dispositivo» (el equipo) y «Variable» (antes «Sensor»); sin variables dice «Sin variables aún».
+- Dispositivo: basta el nombre o el código (sin nombre se usa el código).
+- Sin variables, el editor avisa que se crean solas con el primer dato.
+
 ## 2026-12-07 — Sesiones abiertas: ver y cerrar
 
 - Perfil: tarjeta «Sesiones abiertas» (navegador/equipo, última actividad, inicio) con «Cerrar» y «Cerrar las demás».

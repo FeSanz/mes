@@ -312,6 +312,7 @@
           </label>
         </div>
 
+        <p class="ed-note" *ngIf="!machine.sensors?.length">Las variables se crean solas con el primer dato del dispositivo. También puedes agregarlas aquí.</p>
         <div class="ed-sensor" *ngFor="let sensor of editorSensors; trackBy: trackSensor" [class.open]="sensor._open">
           <!-- Fila resumida -->
           <div class="ed-sensor-head" (click)="sensor._open = !sensor._open">

@@ -559,7 +559,9 @@ export class DevicesPage implements OnInit {
 
   // ---- guardar
   private validate(): string {
-    if (!String(this.machine.machine_name || '').trim()) return 'Falta el nombre del dispositivo';
+    // Basta el nombre o el código (2026-12-07): sin nombre se usa el código
+    if (!String(this.machine.machine_name || '').trim()) this.machine.machine_name = String(this.machine.machine_code || '').trim();
+    if (!String(this.machine.machine_name || '').trim()) return 'Escribe el nombre o el código del dispositivo';
     for (const s of this.machine.sensors || []) {
       if (!String(s.sensor_name || '').trim()) { s._open = true; return 'Hay un sensor sin nombre'; }
       const e = this.varError(s);
