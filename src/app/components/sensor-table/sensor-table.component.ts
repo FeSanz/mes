@@ -14,6 +14,7 @@ import { ApiService } from 'src/app/services/api.service';
 import { WebSocketService } from 'src/app/services/web-socket.service';
 import { RealtimeService } from 'src/app/services/realtime.service';
 import { DashboardDataService } from 'src/app/services/dashboard-data.service';
+import { guessScalePreset, stopColor, stopsFromPreset } from 'src/app/widgets/color-scale';
 
 export interface SensorTableData {
   [key: string]: any;
@@ -88,31 +89,14 @@ export class SensorTableComponent implements OnInit {
       });
     });
   }
+  /** Color del valor según la escala que corresponde al sensor (temperatura por defecto), entre su mín. y máx. (2026-12-07). */
   public getRowColor(sensor: any): string {
     const min = Number(sensor.min);
     const max = Number(sensor.max);
-    const colorStart = sensor.minColor;
-    const colorEnd = sensor.maxColor;
-    if (!colorStart || !colorEnd || isNaN(min) || isNaN(max) || max === min) return 'var(--ion-color-medium)';
-    const clamp = (num: number, min: number, max: number) => Math.min(Math.max(num, min), max);
-    const percent = clamp((Number(sensor.value) - min) / (max - min), 0, 1);
-
-    const hexToRgb = (hex: string) => {
-      const bigint = parseInt(hex.replace('#', ''), 16);
-      return { r: (bigint >> 16) & 255, g: (bigint >> 8) & 255, b: bigint & 255 };
-    };
-    const rgbToHex = (r: number, g: number, b: number) =>
-      '#' + [r, g, b].map((x) => {
-        const hex = x.toString(16);
-        return hex.length === 1 ? '0' + hex : hex;
-      }).join('');
-
-    const start = hexToRgb(colorStart);
-    const end = hexToRgb(colorEnd);
-    const r = Math.round(start.r + percent * (end.r - start.r));
-    const g = Math.round(start.g + percent * (end.g - start.g));
-    const b = Math.round(start.b + percent * (end.b - start.b));
-    return rgbToHex(r, g, b);
+    const v = Number(sensor.value);
+    if (sensor.min === '' || sensor.max === '' || isNaN(min) || isNaN(max) || max === min || sensor.value == null || isNaN(v)) return 'var(--ion-color-medium)';
+    const [a, b] = min < max ? [min, max] : [max, min];
+    return stopColor(stopsFromPreset(guessScalePreset(sensor.sensor_name, sensor.uom), a, b), v, 'steps') || 'var(--ion-color-medium)';
   }
   /** Imagen PNG de este widget. */
   downloadPng() { requestWidgetPng({ id: this.data?.['dashboard_id'] }); }

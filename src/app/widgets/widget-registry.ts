@@ -78,10 +78,9 @@ const indicatorFields = (kind: IndicatorFieldsKind): ConfigField[] => {
       { value: 'horizontal', label: 'Horizontal' }, { value: 'vertical', label: 'Vertical' }] });
   }
   f.push(
-    { kind: 'segment', key: 'colorMode', label: 'Color', tab: 'apariencia', options: [
-      { value: 'gradient', label: 'Degradado' }, { value: 'zones', label: 'Por zonas' }, { value: 'scale', label: 'Escala' }] },
-    { kind: 'colorScale', key: 'colorStops', label: 'Escala de color', tab: 'apariencia', showWhen: { key: 'colorMode', in: ['scale'] } },
-    { kind: 'segment', key: 'scaleBlend', label: 'Cambio de color', tab: 'apariencia', showWhen: { key: 'colorMode', in: ['scale'] }, options: [
+    // Siempre escala de color (2026-12-07): sin «Degradado» ni «Por zonas»
+    { kind: 'colorScale', key: 'colorStops', label: 'Escala de color', tab: 'apariencia' },
+    { kind: 'segment', key: 'scaleBlend', label: 'Cambio de color', tab: 'apariencia', options: [
       { value: 'steps', label: 'Por tramos' }, { value: 'smooth', label: 'Suave' }] },
     { kind: 'number', key: 'lowLimit', label: 'Límite bajo', tab: 'datos', placeholder: 'Opcional' },
     { kind: 'number', key: 'highLimit', label: 'Límite alto', tab: 'datos', placeholder: 'Opcional' },
@@ -203,7 +202,7 @@ const CHART_COLORS: WidgetPreset[] = [
   ...Object.keys(CHART_PALETTES).map(id => ({ id, label: CHART_PALETTES[id].label, thumb: 'color', params: { chartPalette: id } })),
 ];
 
-const INDICATOR_DEFAULTS = () => ({ gaugeStyle: 'arc', colorMode: 'gradient', decimals: 1, showTrend: 'Y', showPercent: 'Y', staleMinutes: 30, animate: 'Y' });
+const INDICATOR_DEFAULTS = () => ({ gaugeStyle: 'arc', colorMode: 'scale', scaleBlend: 'steps', decimals: 1, showTrend: 'Y', showPercent: 'Y', staleMinutes: 30, animate: 'Y' });
 const loadIndicator = () => import('./indicator/indicator-widget.component').then(m => m.IndicatorWidgetComponent);
 
 /**

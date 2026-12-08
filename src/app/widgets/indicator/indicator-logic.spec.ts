@@ -6,7 +6,7 @@ describe('indicator-logic', () => {
   it('lee los parámetros de los widgets anteriores', () => {
     const g = readIndicator({ widgetType: 'gauge', sensors: [{ min: '0', max: '100', minColor: '#000000', maxColor: '#ffffff', uom: '%' }] });
     expect(g.kind).toBe('arc');
-    expect(g.colorMode).toBe('gradient');
+    expect(g.colorMode).toBe('scale');
     expect(g.uom).toBe('%');
     expect(readIndicator({ widgetType: 'watertank' }).kind).toBe('tank');
     expect(readIndicator({ widgetType: 'progressbar', sensors: [{ target: '80' }] }).target).toBe(80);
@@ -18,18 +18,22 @@ describe('indicator-logic', () => {
     expect(readIndicator({ animate: 'N' }).animate).toBeFalse();
   });
 
-  it('colores por zonas o degradado', () => {
-    const z = readIndicator({ colorMode: 'zones', lowLimit: 20, highLimit: 80 });
-    expect(colorFor(10, z)).toBe(ZONE_COLORS.low);
-    expect(colorFor(50, z)).toBe(ZONE_COLORS.ok);
-    expect(colorFor(90, z)).toBe(ZONE_COLORS.high);
+  it('siempre escala: la del dato por defecto, la guardada si existe', () => {
+    // modos anteriores (zonas / degradado) pasan a escala de temperatura
+    const z = readIndicator({ colorMode: 'zones', lowLimit: 20, highLimit: 80, sensors: [{ min: 0, max: 100, sensor_name: 'Temperatura horno' }] });
+    expect(z.colorMode).toBe('scale');
+    expect(colorFor(0, z)).toBe('#2563eb');
+    expect(colorFor(100, z)).toBe('#dc2626');
     expect(zoneOf(50, readIndicator({}))).toBeNull();
-    // "zonas" sin límites = degradado
-    expect(readIndicator({ colorMode: 'zones' }).colorMode).toBe('gradient');
-    const g = readIndicator({ sensors: [{ min: 0, max: 100, minColor: '#000000', maxColor: '#ffffff' }] });
-    expect(colorFor(0, g)).toBe('#000000');
-    expect(colorFor(100, g)).toBe('#ffffff');
-    expect(zoneSegments(z).map(s => s.color)).toEqual([ZONE_COLORS.low, ZONE_COLORS.ok, ZONE_COLORS.high]);
+    expect(zoneOf(10, z)).toBe('low');
+    expect(zoneSegments(z).length).toBe(6);
+    // sin dato reconocible: temperatura
+    expect(colorFor(0, readIndicator({ sensors: [{ min: 0, max: 100 }] }))).toBe('#2563eb');
+    // guardada
+    const g = readIndicator({ colorMode: 'scale', colorStops: [{ value: 0, color: '#000000' }, { value: 50, color: '#ffffff' }] });
+    expect(colorFor(10, g)).toBe('#000000');
+    expect(colorFor(90, g)).toBe('#ffffff');
+    expect(ZONE_COLORS.low).toBeTruthy();
   });
 
   it('escala con marcas redondas que incluye mínimo y máximo', () => {

@@ -1,4 +1,4 @@
-import { normStops, stopColor, stopSegments, stopsFromPreset, SCALE_PRESETS } from './color-scale';
+import { guessScalePreset, normStops, stopColor, stopSegments, stopsFromPreset, SCALE_PRESETS } from './color-scale';
 import { colorFor, readIndicator, zoneSegments } from './indicator/indicator-logic';
 
 describe('color-scale', () => {
@@ -40,7 +40,18 @@ describe('color-scale', () => {
     expect(cfg.colorMode).toBe('scale');
     expect(colorFor(25, cfg)).toBe('#00ff00');
     expect(zoneSegments(cfg).length).toBe(3);
-    // sin tramos cae a degradado
-    expect(readIndicator({ colorMode: 'scale', colorStops: [] }).colorMode).toBe('gradient');
+    // sin tramos: la escala que corresponde al dato
+    const empty = readIndicator({ colorMode: 'scale', colorStops: [] });
+    expect(empty.colorMode).toBe('scale');
+    expect(empty.stops.length).toBe(SCALE_PRESETS['temperatura'].colors.length);
+  });
+
+  it('escala por defecto según el dato', () => {
+    expect(guessScalePreset('Temperatura horno', '°C')).toBe('temperatura');
+    expect(guessScalePreset('Nivel tanque', '%')).toBe('frio');
+    expect(guessScalePreset('Presión línea', 'bar')).toBe('violeta');
+    expect(guessScalePreset('Potencia', 'kW')).toBe('calor');
+    expect(guessScalePreset('Velocidad', 'ppm')).toBe('verde');
+    expect(guessScalePreset('Sensor 3', '')).toBe('temperatura');
   });
 });

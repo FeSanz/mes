@@ -314,9 +314,7 @@
               </div>
               <div class="sensor-row" *ngIf="sensorsCfg?.minMax">
                 <ion-input type="number" label="Mínimo" labelPlacement="floating" [(ngModel)]="s.min" (ionInput)="changed()"></ion-input>
-                <ngx-colors *ngIf="usesMinMaxColors" ngx-colors-trigger class="sensor-color" title="Color del mínimo" [(ngModel)]="s.minColor" (ngModelChange)="changed()"></ngx-colors>
                 <ion-input type="number" label="Máximo" labelPlacement="floating" [(ngModel)]="s.max" (ionInput)="changed()"></ion-input>
-                <ngx-colors *ngIf="usesMinMaxColors" ngx-colors-trigger class="sensor-color" title="Color del máximo" [(ngModel)]="s.maxColor" (ngModelChange)="changed()"></ngx-colors>
               </div>
               <!-- ON/OFF (2026-12-07): por defecto señal 0/1, sin comparadores; el umbral solo para señales que no son 0/1 -->
               <div class="sensor-row onoff-mode" *ngIf="sensorsCfg?.onOff">

@@ -20,7 +20,21 @@ export const SCALE_PRESETS: Record<string, ScalePreset> = {
     at: [0, 0.2, 0.35, 0.55, 0.7, 0.85],
   },
 };
-for (const [k, p] of Object.entries(HEAT_PALETTES)) SCALE_PRESETS[k] = { label: p.label, colors: p.stops, at: even(p.stops.length) };
+/**
+ * Mismos nombres que las paletas del mapa de calor, pero sin el tono casi blanco del inicio (2026-12-07):
+ * en los indicadores el color pinta el número y el arco, y sobre fondo claro no se leía.
+ */
+const INDICATOR_TONES: Record<string, string[]> = {
+  calor: ['#eab308', '#f97316', '#dc2626', '#991b1b'],
+  frio: ['#38bdf8', '#0ea5e9', '#2563eb', '#1e3a8a'],
+  verde: ['#84cc16', '#22c55e', '#16a34a', '#166534'],
+  semaforo: ['#16a34a', '#eab308', '#f97316', '#dc2626'],
+  violeta: ['#a78bfa', '#8b5cf6', '#7c3aed', '#4c1d95'],
+};
+for (const [k, p] of Object.entries(HEAT_PALETTES)) {
+  const colors = INDICATOR_TONES[k] || p.stops;
+  SCALE_PRESETS[k] = { label: p.label, colors, at: even(colors.length) };
+}
 
 /** Fondo CSS de la muestra de una plantilla. */
 export const scalePresetCss = (id: string) => {
@@ -32,6 +46,21 @@ export const scalePresetCss = (id: string) => {
 function niceRound(v: number, span: number): number {
   const step = span >= 50 ? 1 : span >= 5 ? 0.5 : span >= 1 ? 0.1 : 0.01;
   return Math.round(v / step) * step;
+}
+
+/**
+ * Escala por defecto según el dato (2026-12-07): temperatura → Temperatura; nivel, agua, humedad → Frío;
+ * presión → Violeta; producción, velocidad, eficiencia → Verde; potencia, energía, corriente → Calor.
+ * Si no se reconoce, Temperatura.
+ */
+export function guessScalePreset(name?: string | null, uom?: string | null): string {
+  const t = ` ${String(name || '')} ${String(uom || '')} `.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
+  if (/temp|°|ºc|grados|termo|horno|sellado/.test(t)) return 'temperatura';
+  if (/nivel|tanque|agua|humedad|\bhr\b|litro|\bl\b|m3|caudal|flujo/.test(t)) return 'frio';
+  if (/presion|\bbar\b|psi|kpa|\bpa\b|vacio/.test(t)) return 'violeta';
+  if (/potencia|energia|\bkwh?\b|\bw\b|corriente|amper|volt|vibraci|mm\/s/.test(t)) return 'calor';
+  if (/velocidad|rpm|ppm|pzs|piezas|produc|eficien|oee|disponib|%/.test(t)) return 'verde';
+  return 'temperatura';
 }
 
 /** Tramos de una plantilla repartidos entre `min` y `max`. */
