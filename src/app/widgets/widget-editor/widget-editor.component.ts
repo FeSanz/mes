@@ -29,7 +29,7 @@ import { INHERIT, OrgDashboardSettings, withOrgDefaults } from '../widget-appear
 import { WidgetStyle } from '../widget-style';
 import { StyleEditorComponent } from '../style-editor/style-editor.component';
 import { PresetThumbComponent } from './preset-thumb.component';
-import { SCALE_PRESETS, normStops, scalePresetCss, stopSegments, stopsFromPreset } from '../color-scale';
+import { SCALE_PRESETS, SINGLE_SCALE, guessScalePreset, normStops, scalePresetCss, stopSegments, stopsFromPreset } from '../color-scale';
 import { contrastText } from '../widget-shell/widget-shell.component';
 import { CHART_PALETTES } from '../chart-style';
 
@@ -233,6 +233,8 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     if (draft.type === 'onoff' && !draft.params['onColor']) draft.params['onColor'] = draft.params['sensors']?.[0]?.maxColor || '#22c55e';
     this.fieldsByTab = {};
     for (const f of this.def?.fields || []) (this.fieldsByTab[f.tab] ||= []).push(f);
+    this.initAutoScale();
+    this.syncScale();
     this.validationError = null;
     this.presetId = matchPreset(draft.params, this.def?.presets);
     this.colorPresetId = matchPreset(draft.params, this.def?.colorPresets);
@@ -266,11 +268,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
       const withRules = this.def?.presets?.find(x => x.params['colorMode'] === 'rules');
       if (withRules) p['rules'] = JSON.parse(JSON.stringify(withRules.params['rules']));
     }
-    // "Escala" sin tramos: arranca con la de temperatura entre el mínimo y el máximo del sensor
-    if (p && p['colorMode'] === 'scale' && this.def?.fields.some(f => f.kind === 'colorScale') && !(p['colorStops'] || []).length) {
-      p['colorStops'] = stopsFromPreset('temperatura', ...this.scaleRange);
-      p['scaleBlend'] ||= 'steps';
-    }
+    this.syncScale();
     this.presetId = matchPreset(p || {}, this.def?.presets);
     this.colorPresetId = matchPreset(p || {}, this.def?.colorPresets);
     this.schedulePreview();
@@ -351,11 +349,6 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     this.draft.params['sensors'] = [...this.sensors, newSensor(this.machines, this.sensors.map(x => x.sensor_id), last?.machine_id)];
     this.changed();
   }
-  /** Los colores de mínimo y máximo solo pintan con «Degradado» (o en widgets sin modo de color). */
-  get usesMinMaxColors(): boolean {
-    const mode = this.draft?.params['colorMode'];
-    return !mode || mode === 'gradient';
-  }
   removeSensor(index: number) {
     if (!this.draft || this.sensors.length <= 1) return;
     this.draft.params['sensors'] = this.sensors.filter((_, i) => i !== index);
@@ -432,6 +425,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     return [a, b === a ? a + 1 : b];
   }
   get scalePresetId(): string | null {
+    if (this.stops.length === 1) return SINGLE_SCALE;
     const cols = this.stops.map(s => String(s.color).toLowerCase()).join();
     return Object.keys(SCALE_PRESETS).find(id => SCALE_PRESETS[id].colors.join().toLowerCase() === cols) || null;
   }
@@ -444,10 +438,55 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     const [a, b] = this.scaleRange;
     return Math.max(0, Math.min(1, (Number(v) - a) / (b - a)));
   }
+  /** Rango con el que se generó la escala automática (para rehacerla si cambian mín./máx. o el sensor). */
+  private autoScale: { id: string; range: string; picked?: boolean } | null = null;
+  private presetStopsEqual(id: string, range: string): boolean {
+    const [a, b] = range.split(',').map(Number);
+    return JSON.stringify(normStops(this.draft?.params['colorStops'])) === JSON.stringify(normStops(stopsFromPreset(id, a, b)));
+  }
+  /**
+   * Widgets con escala de color (2026-12-07): siempre «Escala». Sin tramos (o venía de Degradado / Por zonas)
+   * arranca con la escala que corresponde al dato (temperatura por defecto). Si la escala sigue siendo la
+   * automática, se rehace al cambiar el sensor, el mínimo o el máximo.
+   */
+  private syncScale() {
+    const p = this.draft?.params;
+    if (!p || !this.def?.fields.some(f => f.kind === 'colorScale')) return;
+    const s = this.sensors[0] || {};
+    const guess = guessScalePreset(s.sensor_name, s.uom);
+    const range = this.scaleRange.join();
+    const stops = normStops(p['colorStops']);
+    const legacy = p['colorMode'] !== 'scale';
+    const auto = this.autoScale;
+    // sin tocar a mano: los tramos siguen siendo los de la plantilla en el rango con que se generaron
+    const stillAuto = !!auto && this.presetStopsEqual(auto.id, auto.range);
+    p['colorMode'] = 'scale';
+    p['scaleBlend'] ||= 'steps';
+    if (!stops.length || legacy) {
+      p['colorStops'] = stopsFromPreset(guess, ...this.scaleRange);
+      this.autoScale = { id: guess, range };
+    } else if (stillAuto) {
+      const id = auto!.picked ? auto!.id : guess;
+      if (auto!.range !== range || auto!.id !== id) {
+        p['colorStops'] = stopsFromPreset(id, ...this.scaleRange);
+        this.autoScale = { id, range, picked: auto!.picked };
+      }
+    }
+  }
+  /** Al abrir: si los tramos guardados son una plantilla en el rango actual, se tratan como automáticos. */
+  private initAutoScale() {
+    this.autoScale = null;
+    const id = this.scalePresetId, range = this.scaleRange.join();
+    if (id && this.presetStopsEqual(id, range)) {
+      const s = this.sensors[0] || {};
+      this.autoScale = { id, range, picked: id !== guessScalePreset(s.sensor_name, s.uom) };
+    }
+  }
   pickScale(id: string) {
     if (!this.draft) return;
     this.draft.params['colorStops'] = stopsFromPreset(id, ...this.scaleRange);
     this.draft.params['scaleBlend'] ||= 'steps';
+    this.autoScale = { id, range: this.scaleRange.join(), picked: true };
     this.changed();
   }
   private scaleStep(): number {
@@ -459,12 +498,13 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     const st = [...this.stops].sort((x, y) => x.value - y.value);
     const [a, b] = this.scaleRange;
     const last = st[st.length - 1];
-    const value = last ? Math.min(b, Number(last.value) + (b - a) / 10) : a;
+    // con un solo color, el segundo entra a la mitad del rango
+    const value = !last ? a : st.length === 1 ? a + (b - a) / 2 : Math.min(b, Number(last.value) + (b - a) / 10);
     this.draft.params['colorStops'] = [...st, { value: +value.toFixed(4), color: randomColor() }];
     this.changed();
   }
   removeStop(i: number) {
-    if (!this.draft || this.stops.length <= 2) return;
+    if (!this.draft || this.stops.length <= 1) return;
     this.draft.params['colorStops'] = this.stops.filter((_, k) => k !== i);
     this.changed();
   }

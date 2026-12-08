@@ -2,6 +2,20 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tableros: asa para reordenar; pausa más grande; escala de un color
+
+- Vista Tableros: asa de 3×2 puntos arriba al centro de cada tarjeta, visible al pasar el mouse (en táctil, tenue). Se arrastra para cambiar el orden; guarda con `PUT dashboardsGroup/order` (el mismo de «Ordenar» del menú) y el menú se actualiza. Solo con «Orden del menú», sin filtros y con permiso de edición. Prueba para usarla luego en los widgets.
+- Widgets: botón de pausa de 20 a 28 px (icono 15 px) y con más aire respecto a los tres puntos.
+- Escala «Un color» (`unico`): un solo color en todo el rango, sin degradado; «Agregar color» suma el siguiente a la mitad del rango y la vuelve escala. Ahora se puede quitar tramos hasta dejar uno.
+
+## 2026-12-07 — Widgets: siempre escala de color
+
+- Gauge, termómetro, nivel, barra e indicador: sin «Degradado» ni «Por zonas»; siempre **Escala** (`colorMode: 'scale'`). Los widgets guardados con los modos anteriores se dibujan con escala.
+- Escala por defecto según el dato (`guessScalePreset` en `widgets/color-scale.ts`): temperatura → Temperatura; nivel/agua/humedad/flujo → Frío; presión → Violeta; potencia/energía/corriente/vibración → Calor; velocidad/producción/% → Verde; si no se reconoce, Temperatura.
+- Editor: se quitaron los colores de mínimo y máximo. La escala automática se rehace al cambiar sensor, mínimo o máximo mientras no se edite a mano; si se elige otra escala, se respeta.
+- Escalas Calor, Frío, Verde, Semáforo y Violeta de los indicadores sin el tono casi blanco (el número no se leía). El mapa de calor conserva sus paletas.
+- Tabla de sensores: el punto de cada fila usa la escala del dato; se quitaron sus colores de mín./máx. (también en el modal anterior del tablero).
+
 ## 2026-12-07 — Perfil: cuánto dura la sesión
 
 - «Sesiones abiertas» dice «Se cierra sola tras 30 días sin uso; cada uso renueva el plazo» (plazo del servidor).

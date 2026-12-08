@@ -614,13 +614,11 @@
             *ngIf="newWidgetData.widgetType == 'thermo' || newWidgetData.widgetType == 'gauge' || newWidgetData.widgetType == 'watertank' || newWidgetData.widgetType == 'progressbar' || newWidgetData.widgetType == 'table'">
             <ion-input type="text" placeholder="" [(ngModel)]="sensor.min" style="text-align: right;">
               <div slot="label"><ion-text color="primary">Mínimo:</ion-text></div>
-            </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
-              [(ngModel)]="sensor.minColor" style="margin-left: 10px;"></ngx-colors>
+            </ion-input>
             <ion-input type="text" placeholder="" [(ngModel)]="sensor.max"
               style="text-align: right; margin-left: 10px;">
               <div slot="label"><ion-text color="primary">Máximo:</ion-text></div>
-            </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
-              [(ngModel)]="sensor.maxColor" style="margin-left: 10px;"></ngx-colors>
+            </ion-input>
           </ion-item>
           <ion-item *ngIf="newWidgetData.widgetType == 'progressbar'">
             <ion-input type="number" placeholder="Opcional" [(ngModel)]="sensor.target" style="text-align: right;">

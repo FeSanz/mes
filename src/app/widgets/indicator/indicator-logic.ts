@@ -4,7 +4,7 @@
  * `orientation`) más opcionales nuevos; si faltan, se ve como antes (degradado mínimo → máximo).
  */
 import { interpolateColor } from '../widget-time';
-import { ColorStop, ScaleBlend, normStops, stopColor, stopSegments } from '../color-scale';
+import { ColorStop, ScaleBlend, guessScalePreset, normStops, stopColor, stopSegments, stopsFromPreset } from '../color-scale';
 
 export type IndicatorKind = 'arc' | 'thermo' | 'tank' | 'bar';
 export type GaugeStyle = 'arc' | 'needle' | 'dial';
@@ -68,8 +68,10 @@ export function readIndicator(p: Record<string, any>): IndicatorConfig {
   const [c0, c1] = DEFAULT_COLORS[kind];
   const low = num(p?.['lowLimit']);
   const high = num(p?.['highLimit']);
-  const stops = normStops(p?.['colorStops']);
-  const mode = p?.['colorMode'];
+  // Siempre escala (2026-12-07): sin tramos guardados (o con el modo anterior «Degradado»/«Por zonas») se usa
+  // la plantilla que corresponde al dato (temperatura, nivel, presión…) entre el mínimo y el máximo.
+  const saved = normStops(p?.['colorStops']);
+  const stops = saved.length && p?.['colorMode'] === 'scale' ? saved : stopsFromPreset(guessScalePreset(s.sensor_name, s.uom), min, max);
   return {
     kind,
     gaugeStyle: (['arc', 'needle', 'dial'].includes(p?.['gaugeStyle']) ? p['gaugeStyle'] : 'arc') as GaugeStyle,
@@ -78,7 +80,7 @@ export function readIndicator(p: Record<string, any>): IndicatorConfig {
     decimals: Math.max(0, Math.min(6, Math.round(num(p?.['decimals']) ?? 1))),
     minColor: s.minColor || c0,
     maxColor: s.maxColor || c1,
-    colorMode: mode === 'scale' && stops.length ? 'scale' : mode === 'zones' && (low !== null || high !== null) ? 'zones' : 'gradient',
+    colorMode: 'scale',
     stops,
     blend: p?.['scaleBlend'] === 'smooth' ? 'smooth' : 'steps',
     low, high,

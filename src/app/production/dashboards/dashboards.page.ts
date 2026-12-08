@@ -17,6 +17,8 @@ import { AiService } from 'src/app/services/ai.service';
 import { dashPath } from 'src/app/models/dashboard-ids';
 import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
+import { AlertsService } from 'src/app/services/alerts.service';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { getWidgetDefinition } from 'src/app/widgets/widget-registry';
 import { CATEGORY_LABELS, WidgetCategory } from 'src/app/widgets/widget-types';
 import { DashPreview, DashThumbComponent } from './dash-thumb.component';
@@ -42,7 +44,7 @@ const SORTS: { id: SortKey; label: string }[] = [
 @Component({
   selector: 'app-dashboards',
   standalone: true,
-  imports: [CommonModule, FormsModule, DashThumbComponent, ThemeToggleComponent, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
+  imports: [CommonModule, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, DashThumbComponent, ThemeToggleComponent, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
     IonMenuButton, IonPopover, IonSpinner, IonTitle, IonToolbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -98,9 +100,14 @@ const SORTS: { id: SortKey; label: string }[] = [
         <p class="dl-count" *ngIf="filtered">{{ shown.length }} de {{ items!.length }}
           <button type="button" (click)="clear()">Quitar filtros</button></p>
 
-        <div [class.dl-grid]="view === 'grid'" [class.dl-list]="view === 'list'">
+        <div [class.dl-grid]="view === 'grid'" [class.dl-list]="view === 'list'"
+          cdkDropList [cdkDropListOrientation]="view === 'grid' ? 'mixed' : 'vertical'" [cdkDropListDisabled]="!canReorder" (cdkDropListDropped)="dropped($event)">
           <div class="dl-card" role="button" tabindex="0" *ngFor="let d of shown; trackBy: trackById" (click)="open(d)" (keydown.enter)="open(d)"
-            [attr.aria-label]="'Abrir ' + d.group_name">
+            [attr.aria-label]="'Abrir ' + d.group_name" cdkDrag [cdkDragData]="d">
+            <!-- Asa 3×2 (2026-12-07): aparece al pasar el mouse; arrastra para cambiar el orden -->
+            <span class="dl-grip" *ngIf="canReorder" cdkDragHandle title="Arrastra para reordenar" aria-label="Reordenar"
+              (click)="$event.stopPropagation()"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <div class="dl-card dl-ph" *cdkDragPlaceholder></div>
             <span class="dl-info">
               <span class="dl-head">
                 <span class="dl-icon"><ion-icon [name]="d.icon || 'stats-chart-outline'" aria-hidden="true"></ion-icon></span>
@@ -189,6 +196,19 @@ const SORTS: { id: SortKey; label: string }[] = [
     @keyframes dl-shine { to { background-position: -200% 0; } }
     .dl-more { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; cursor: pointer;
       color: var(--ion-color-medium); font-size: 18px; display: grid; place-items: center; }
+    /* Asa de reordenar: matriz de 3×2 puntos centrada arriba, visible al pasar el mouse */
+    .dl-grip { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); z-index: 2; display: grid; grid-template-columns: repeat(3, 4px);
+      gap: 3px; padding: 5px 9px; border-radius: 8px; cursor: grab; opacity: 0; transition: opacity .15s, background .15s; touch-action: none; }
+    .dl-grip i { width: 4px; height: 4px; border-radius: 50%; background: var(--ion-color-medium); }
+    .dl-card:hover .dl-grip, .dl-grip:focus-visible { opacity: 1; }
+    .dl-grip:hover { background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .07); }
+    .dl-grip:hover i { background: var(--ion-color-primary); }
+    .dl-grip:active { cursor: grabbing; }
+    @media (hover: none) { .dl-grip { opacity: .55; } }
+    .dl-ph { opacity: .5; border: 2px dashed rgba(var(--ion-color-primary-rgb), .6); background: rgba(var(--ion-color-primary-rgb), .06); box-shadow: none; }
+    .cdk-drag-preview.dl-card { box-shadow: 0 14px 34px rgba(15, 23, 42, .25); border-color: rgba(var(--ion-color-primary-rgb), .7); }
+    .cdk-drag-preview .dl-grip { opacity: 1; cursor: grabbing; }
+    .cdk-drop-list-dragging .dl-card:not(.cdk-drag-placeholder) { transition: transform .2s cubic-bezier(0, 0, .2, 1); }
     .dl-more:hover, .dl-more:focus-visible { background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .08); color: var(--ion-text-color); outline: none; }
 
     /* Cuadrícula: ocupa todo el ancho (2K/4K incluidos); crecen las columnas, no el margen */
@@ -254,7 +274,7 @@ export class DashboardsPage implements OnInit, OnDestroy {
   private loadedFor = '';
 
   constructor(private list: DashboardListService, private permissions: PermissionsService, private ai: AiService,
-    private router: Router, private cdr: ChangeDetectorRef, private api: ApiService) {
+    private router: Router, private cdr: ChangeDetectorRef, private api: ApiService, private alerts: AlertsService) {
     addIcons({
       addOutline, sparklesOutline, statsChartOutline, pieChartOutline, menuOutline, gridOutline, layersOutline, listOutline, appsOutline,
       ellipsisVerticalOutline, openOutline, pencilOutline, shareSocialOutline, trashOutline, searchOutline, closeOutline, enterOutline,
@@ -270,6 +290,20 @@ export class DashboardsPage implements OnInit, OnDestroy {
   get canDelete(): boolean { return this.permissions.canDeleteDashboard(); }
   get aiOn(): boolean { return this.ai.habilitado(); }
   get filtered(): boolean { return !!(this.q.trim() || this.org !== '' || this.cat); }
+  /** Reordenar = el orden del menú: con «Orden del menú», sin filtros y con permiso de edición. */
+  get canReorder(): boolean { return this.canEdit && this.sort === 'menu' && !this.filtered && (this.items?.length || 0) > 1; }
+
+  /** Suelta una tarjeta: nuevo orden en la vista y en el menú (mismo guardado que «Ordenar» del menú). */
+  dropped(ev: CdkDragDrop<any>) {
+    if (!this.items || ev.previousIndex === ev.currentIndex) return;
+    const rows = [...this.items];
+    moveItemInArray(rows, ev.previousIndex, ev.currentIndex);
+    const items = rows.map((d, index) => ({ ...d, index }));
+    this.list.set(items);
+    this.api.PutRequestRender('dashboardsGroup/order', { items: items.map(d => ({ dashboard_group_id: d.dashboard_group_id, index: d.index })) }, false)
+      .then((r: any) => { if (r?.errorsExistFlag) this.alerts.Error('No se pudo guardar el orden, intenta más tarde.'); })
+      .finally(() => window.dispatchEvent(new CustomEvent('dashboards:changed')));
+  }
 
   ngOnInit() {
     this.sub = this.list.items$.subscribe(items => {

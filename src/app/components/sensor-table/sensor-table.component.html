@@ -25,7 +25,7 @@
         <tr *ngFor="let sensor of widgetData.sensors">
           <td><span class="status-dot" [style.background]="getRowColor(sensor)"></span></td>
           <td [title]="sensor.sensor_name">{{ sensor.sensor_name }}</td>
-          <td class="value-cell" [style.color]="getRowColor(sensor)">{{ sensor.value | number:'1.0-2' }} {{ sensor.uom || '' }}</td>
+          <td class="value-cell">{{ sensor.value | number:'1.0-2' }} {{ sensor.uom || '' }}</td>
           <td class="date-cell">{{ sensor.date_time | date: 'hh:mm a dd/MM/yyyy' }}</td>
         </tr>
       </tbody>
@@ -98,12 +98,10 @@
         <ion-item>
           <ion-input type="text" placeholder="" [(ngModel)]="sensor.min" style="text-align: right;">
             <div slot="label"><ion-text color="primary">Mínimo:</ion-text></div>
-          </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
-            [(ngModel)]="sensor.minColor" style="margin-left: 10px;"></ngx-colors>
+          </ion-input>
           <ion-input type="text" placeholder="" [(ngModel)]="sensor.max" style="text-align: right; margin-left: 10px;">
             <div slot="label"><ion-text color="primary">Máximo:</ion-text></div>
-          </ion-input><ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar"
-            [(ngModel)]="sensor.maxColor" style="margin-left: 10px;"></ngx-colors>
+          </ion-input>
         </ion-item>
         <ion-item-options side="end">
           <ion-item-option color="danger" (click)="removeSensor(sensor)">
