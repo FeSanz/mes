@@ -10,6 +10,8 @@ export interface ChangeEvent {
   scope: string | null;
   action: 'new' | 'update' | 'delete';
   origin: string | null;
+  /** Aviso sintético al reconectar el canal: pudo perderse algún cambio (conviene comprobar). */
+  resync?: boolean;
 }
 
 export interface WsSubscription { ws: WebSocket; unsubscribe: () => void; }
@@ -149,7 +151,7 @@ export class WebSocketService {
         // Sin alcance en el aviso (o sin alcance propio) se acepta: más vale recargar de más que quedarse viejo
         return !(e.scope && mine !== null && mine !== undefined && mine !== '' && String(mine) !== String(e.scope));
       })).subscribe(observer);
-      const re = this.reconnected.subscribe(() => observer.next({ typews: 'change', area: area || '', scope: null, action: 'update', origin: null }));
+      const re = this.reconnected.subscribe(() => observer.next({ typews: 'change', area: area || '', scope: null, action: 'update', origin: null, resync: true }));
       return () => {
         sub.unsubscribe(); re.unsubscribe();
         if (--this.changesUsers <= 0) { this.changesUsers = 0; this.changesSocket?.close(); this.changesSocket = null; }

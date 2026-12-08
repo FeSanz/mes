@@ -200,6 +200,7 @@ export class MonitoringPage {
     private wsChanges: WebSocketService,
     private realtime: RealtimeService) {
     window.addEventListener(WIDGET_PNG_EVENT, this.onWidgetPng);
+    window.addEventListener('realtime:stale', this.onStale);
     addIcons({ sparklesOutline, linkOutline, pauseOutline, playOutline, syncOutline, menuOutline, pencilOutline, addCircleOutline, trashOutline, checkmark, addOutline, contractOutline, expandOutline, duplicateOutline, gridOutline, moveOutline, add, settingsOutline,
       calendarOutline, ellipsisVertical, tvOutline, imageOutline, documentOutline, downloadOutline, cloudUploadOutline, copyOutline, closeOutline,
       scanOutline, albumsOutline, pulseOutline, calculatorOutline, chevronDownOutline, eyeOffOutline, chevronForwardOutline, colorPaletteOutline, hardwareChipOutline, arrowUpOutline, arrowDownOutline,
@@ -321,7 +322,9 @@ export class MonitoringPage {
   private watchRemoteChanges() {
     this.changesSub?.unsubscribe();
     setChangeScope(this.id);
-    this.changesSub = this.wsChanges.changes$('dashboards', () => this.id).subscribe(() => {
+    this.changesSub = this.wsChanges.changes$('dashboards', () => this.id).subscribe((e) => {
+      // Reconexión del canal (p. ej. al volver de otra pestaña): no se sabe si hubo cambios; se compara antes de rehacer todo
+      if (e.resync) { this.checkRemoteChanges(); return; }
       clearTimeout(this.remoteTimer);
       // Se agrupan los avisos seguidos (mover varios widgets genera varios guardados)
       this.remoteTimer = setTimeout(() => {
@@ -331,6 +334,34 @@ export class MonitoringPage {
       }, 700);
     });
   }
+  /** Huella de los widgets guardados: si no cambia, no hace falta reconstruir el tablero. */
+  private widgetsSig = '';
+  private sigOf(items: any[]): string {
+    return JSON.stringify((items || []).map((i: any) => [i.dashboard_id, i.index, i.col_size, i.section_id, i.name, i.parameters]));
+  }
+  /** Tras reconectar: pide el tablero y solo lo rehace si cambió; si no, basta con refrescar los datos. */
+  private async checkRemoteChanges() {
+    if (!this.viewActive || this.shared || !this.dashboardLoaded) return;
+    const id = String(this.id);
+    const r = await this.api.GetRequestRenderQuiet('dashboards/group/' + this.id + '?user_id=' + this.user?.UserId);
+    if (!this.viewActive || String(this.id) !== id || !r || r.status !== 200 || r.data?.errorsExistFlag) return;
+    if (this.sigOf(r.data?.items) === this.widgetsSig) return;
+    if (this.isBusyEditing) { this.remotePending = true; this.changeDetector.detectChanges(); }
+    else this.applyRemoteChanges();
+  }
+
+  /** Los datos en vivo se quedaron viejos (pestaña oculta mucho tiempo o conexión caída): se refrescan una vez. */
+  private staleTimer: any = null;
+  private onStale = () => {
+    clearTimeout(this.staleTimer);
+    this.staleTimer = setTimeout(() => {
+      if (!this.viewActive || this.livePaused || !this.dashboardLoaded) return;
+      if (this.isBusyEditing) return;                 // al terminar de editar se guarda y recarga por su cuenta
+      this.reloadKey++;
+      this.changeDetector.detectChanges();
+    }, 300);
+  };
+
   /** Recarga el tablero con lo que guardó el otro cliente. */
   applyRemoteChanges() {
     this.remotePending = false;
@@ -368,6 +399,7 @@ export class MonitoringPage {
       await Promise.all([dashSettings, sections, this.loadOrgSettings(this.dashboardData?.organization_id)]);
       if (String(this.id) !== id) return;
       this.widgets = (response?.items || []).map((item: any, index: number) => normalizeLegacy(item, index));
+      this.widgetsSig = this.sigOf(response?.items);
       this.dashboardLoaded = true;
       if (this.pendingTemplate) this.openPendingTemplate();
       // La cuadrícula 2D no necesita el resize simulado (gridstack calcula los anchos).
@@ -894,6 +926,8 @@ export class MonitoringPage {
   private themeSub?: Subscription;
   ngOnDestroy() {
     window.removeEventListener(WIDGET_PNG_EVENT, this.onWidgetPng);
+    window.removeEventListener('realtime:stale', this.onStale);
+    clearTimeout(this.staleTimer);
     this.themeObserver?.disconnect();
     this.themeSub?.unsubscribe();
   }

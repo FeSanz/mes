@@ -99,7 +99,7 @@ export class ClockWidgetComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit() {
     // Fuera de la zona de Angular: un setInterval por reloj no dispara la detección de cambios de toda la página.
-    this.zone.runOutsideAngular(() => { this.timer = setInterval(() => this.tick(), 1000); });
+    this.zone.runOutsideAngular(() => { this.timer = setInterval(() => { if (!document.hidden) this.tick(); }, 1000); });
   }
 
   ngOnDestroy() { clearInterval(this.timer); }

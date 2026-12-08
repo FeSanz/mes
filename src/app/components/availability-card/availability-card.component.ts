@@ -62,6 +62,7 @@ export class AvailabilityCardComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.initializeConfig();
     this.timer = setInterval(() => {
+      if (document.hidden) return;   // oculta: nada que mostrar
       this.compute();
       this.changeDetector.detectChanges();
     }, 1000);

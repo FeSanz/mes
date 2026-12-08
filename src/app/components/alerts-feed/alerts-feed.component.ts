@@ -77,6 +77,7 @@ export class AlertsFeedComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.initializeConfig();
     this.timer = setInterval(() => {
+      if (document.hidden) return;   // oculta: nada que mostrar
       this.now = Date.now();
       this.changeDetector.detectChanges();
     }, 1000);

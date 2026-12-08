@@ -51,6 +51,9 @@ export function compactAxis(v: number): string {
 }
 
 import { chartLook, seriesColor } from 'src/app/widgets/chart-style';
+/** Mínimo entre redibujos con datos en vivo (ms). */
+const LIVE_MIN_GAP = 1000;
+
 @Component({
   selector: 'app-charts',
   templateUrl: './charts.component.html',
@@ -252,6 +255,7 @@ export class ChartsComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit() {
+    this.destroyRef.onDestroy(() => clearTimeout(this.liveTimer));
     if (this.fillHeight && this.chartOptions?.chart) (this.chartOptions.chart as any).height = '100%';
     this.widgetData = this.data
     this.initializeChart();
@@ -406,37 +410,54 @@ export class ChartsComponent implements OnInit, AfterViewInit {
       this.rt.sensor(sensor_id, (data) => {
         if (this.isPaused) return;
         const timestamp = new Date(data.data.time).getTime();
-        const { start } = this.getDateRangeFromOption(this.widgetData.dateRange);
         const serie: any = this.chartOptions.series.find((s: any) => s.zIndex == data.data.sensorId);
-        if (serie) {// Agrega el nuevo dato
+        if (serie) {// Agrega el nuevo dato; el redibujo se agrupa (ver scheduleLiveRender)
           serie.data.unshift({ x: timestamp, y: Number(data.data.value) });
-          //serie.data.unshift({ x: timestamp, y: Number(data.data.value) });
-          serie.data = serie.data.filter((d: any) => d.x >= start.getTime());
-          if (this.chart && this.chart.updateSeries) {
-            this.chart.updateSeries(this.chartOptions.series);
-            this.ajustarYaxis();
-            this.afterDataUpdate();
-          }
+          this.scheduleLiveRender();
         }
       });
     });
   }
+
+  /**
+   * Redibujo agrupado (2026-12-08): antes cada dato redibujaba la gráfica completa (con miles de puntos, ~0.5 s por
+   * dato) y al volver de otra pestaña se trababa. Ahora los datos se guardan al momento y se dibuja como máximo una vez
+   * por LIVE_MIN_GAP ms, o más espaciado si dibujar tarda (8 veces lo que tardó la última vez, hasta 10 s).
+   */
+  private liveTimer: any = null;
+  private lastLiveRender = 0;
+  private lastLiveCost = 0;
+  private scheduleLiveRender() {
+    if (this.liveTimer) return;
+    const gap = Math.min(10000, Math.max(LIVE_MIN_GAP, this.lastLiveCost * 8));
+    const wait = Math.max(0, gap - (Date.now() - this.lastLiveRender));
+    this.liveTimer = setTimeout(() => this.liveRender(), wait);
+  }
+  private liveRender() {
+    this.liveTimer = null;
+    if (this.isPaused || !this.chart?.updateSeries) return;
+    if (document.hidden) { this.liveTimer = setTimeout(() => this.liveRender(), 2000); return; }
+    const t0 = performance.now();
+    const { start } = this.getDateRangeFromOption(this.widgetData.dateRange);
+    const from = start.getTime();
+    for (const serie of this.chartOptions.series as any[]) {
+      if (serie.data?.length && serie.data[serie.data.length - 1]?.x < from) serie.data = serie.data.filter((d: any) => d.x >= from);
+    }
+    // Con muchos puntos no se anima: la animación de miles de puntos es lo más caro
+    this.chart.updateSeries(this.chartOptions.series, this.lastLiveCost < 60);
+    this.afterDataUpdate();
+    this.lastLiveRender = Date.now();
+    this.lastLiveCost = performance.now() - t0;
+  }
   stopSubscriptions() {
+    clearTimeout(this.liveTimer); this.liveTimer = null;
     this.rt.clear();
   }
   UpdateNow() {
     this.nowDate = this.formatLocalISO(new Date())
   }
   ajustarYaxis() {
-    const allYValues: number[] = [];
-    this.chartOptions.series.forEach((serie: any) => {
-      serie.data.forEach((point: any) => {
-        if (typeof point.y === 'number') {
-          allYValues.push(point.y);
-        }
-      });
-    });
-    if (allYValues.length === 0) return;
+    // Desactivado: recorría todos los puntos en cada dato sin usar el resultado.
     /*const min = Math.min(...allYValues);
     const max = Math.max(...allYValues);
     const padding = 2;

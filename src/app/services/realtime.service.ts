@@ -5,6 +5,9 @@ import { DashboardDataService } from './dashboard-data.service';
 
 export type SensorMessageHandler = (msg: any) => void;
 
+const HOLD_MAX = 120;        // mensajes guardados con la pestaña oculta (más que eso: se recarga)
+const HOLD_MS = 20000;       // ausencia a partir de la cual mejor se recargan los datos
+
 /**
  * Tiempo real de sensores con UN solo WebSocket compartido (multiplexado) para toda la app.
  *
@@ -15,6 +18,11 @@ export type SensorMessageHandler = (msg: any) => void;
  * - Conteo de referencias: varios widgets con el mismo sensor comparten la suscripción.
  * - Reposición (2026-12-05): al reconectar, al volver a la pestaña y cada 3 min se pide el último valor de los
  *   sensores activos y se entrega lo que no llegó por el socket, para que ningún widget se quede viejo.
+ *
+ * - Pestaña oculta (2026-12-08): los datos NO se entregan a los widgets (cada uno redibujaba gráficas animadas que el
+ *   navegador acumula en segundo plano y al volver se trababa). Se guardan hasta HOLD_MAX mensajes y al volver se
+ *   entregan de una vez; si fue más de HOLD_MS, se llenó, o la conexión estuvo caída más de HOLD_MS (pestaña
+ *   congelada), se avisa `realtime:stale` y el tablero recarga sus datos una sola vez.
  *
  * Interruptor de emergencia: `localStorage.realtimeMode = 'legacy'` vuelve al esquema anterior
  * (un WebSocket por sensor vía WebSocketService.SuscribeById), p.ej. si el backend aún no tiene
@@ -41,14 +49,19 @@ export class RealtimeService {
   private hiddenAt = 0;
   private resyncTimer: any = null;
   private resyncing = false;
+  /** Mensajes recibidos con la pestaña oculta (se entregan al volver). */
+  private held: any[] = [];
+  private heldOverflow = false;
 
   constructor(private legacyWs: WebSocketService, private dataSvc: DashboardDataService) {
     // Al volver la red o la pestaña, si el socket quedó colgado se reabre de inmediato (sin esperar el reintento)
     const wake = () => {
-      if (document.visibilityState === 'hidden') { this.hiddenAt = Date.now(); return; }
-      if (!this.listeners.size) return;
+      if (document.visibilityState === 'hidden') { if (!this.hiddenAt) this.hiddenAt = Date.now(); return; }
       const away = this.hiddenAt ? Date.now() - this.hiddenAt : 0;
       this.hiddenAt = 0;
+      if (this.staleWaiting) { const w = this.staleWaiting; this.staleWaiting = 0; this.held = []; this.heldOverflow = false; this.markStale(w); }
+      else this.releaseHeld(away);
+      if (!this.listeners.size) return;
       const s = this.socket;
       if (!s || s.readyState > WebSocket.OPEN) { this.reconnectAttempts = 0; this.ensureConnected(); }
       else if (s.readyState === WebSocket.OPEN && this.lastSeen && Date.now() - this.lastSeen > 75000) this.drop(s);
@@ -137,6 +150,7 @@ export class RealtimeService {
 
     socket.onopen = () => {
       const again = this.reconnectAttempts > 0 || this.everOpen;
+      const gap = this.lastSeen ? Date.now() - this.lastSeen : 0;
       this.everOpen = true;
       this.reconnectAttempts = 0;
       this.lastSeen = Date.now();
@@ -154,8 +168,12 @@ export class RealtimeService {
       }, 25000);
       clearInterval(this.resyncTimer);
       this.resyncTimer = setInterval(() => { if (document.visibilityState !== 'hidden') this.resync(); }, 180000);
-      // Lo que se haya publicado mientras no había conexión no vuelve a llegar por el socket: se pide
-      if (again) this.resync();
+      // Lo que se haya publicado mientras no había conexión no vuelve a llegar por el socket: si fue poco se pide
+      // el último valor; si estuvo caída mucho (p. ej. pestaña congelada), mejor recargar los datos del tablero.
+      if (again) {
+        if (gap > HOLD_MS) this.markStale(gap);
+        else this.resync();
+      }
     };
 
     socket.onmessage = (event) => {
@@ -165,27 +183,56 @@ export class RealtimeService {
       if (this.paused) return;
       const sensorId = msg?.data?.sensorId;
       if (sensorId === undefined || sensorId === null) return;
-      const at = new Date(msg.data.time).getTime();
-      if (Number.isFinite(at)) this.lastTime.set(String(sensorId), Math.max(at, this.lastTime.get(String(sensorId)) || 0));
-      const handlers = this.listeners.get(String(sensorId));
-      if (!handlers) return;
-      for (const handler of [...handlers]) {
-        try { handler(msg); } catch (e) { console.error('Error en callback de sensor', sensorId, e); }
+      if (document.visibilityState === 'hidden') {
+        if (this.held.length < HOLD_MAX) this.held.push(msg); else this.heldOverflow = true;
+        return;
       }
+      this.deliver(msg);
     };
 
     socket.onerror = () => { /* el cierre que sigue programa el reintento */ };
+    socket.onclose = () => this.onClosed(socket);
+  }
 
-    socket.onclose = () => {
-      if (this.socket !== socket) return;
-      clearInterval(this.pingTimer);
-      clearInterval(this.resyncTimer);
-      this.socket = null;
-      if (this.listeners.size > 0) {
-        const delay = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempts++));
-        this.reconnectTimer = setTimeout(() => this.ensureConnected(), delay);
-      }
-    };
+  /** Entrega un mensaje de sensor a sus widgets y anota su hora. */
+  private deliver(msg: any) {
+    const sensorId = msg.data.sensorId;
+    const at = new Date(msg.data.time).getTime();
+    if (Number.isFinite(at)) this.lastTime.set(String(sensorId), Math.max(at, this.lastTime.get(String(sensorId)) || 0));
+    const handlers = this.listeners.get(String(sensorId));
+    if (!handlers) return;
+    for (const handler of [...handlers]) {
+      try { handler(msg); } catch (e) { console.error('Error en callback de sensor', sensorId, e); }
+    }
+  }
+
+  /** Al volver a la pestaña: entrega lo guardado o, si fue mucho, pide recargar los datos del tablero. */
+  private releaseHeld(away: number) {
+    const held = this.held, overflow = this.heldOverflow;
+    this.held = [];
+    this.heldOverflow = false;
+    if (!held.length && !overflow) return;
+    if (overflow || away > HOLD_MS) { this.markStale(away); return; }
+    if (this.paused) return;
+    for (const msg of held) this.deliver(msg);
+  }
+
+  /** Avisa que los widgets se quedaron viejos (el tablero recarga sus datos). Si la pestaña está oculta, al volver. */
+  private staleWaiting = 0;
+  private markStale(away: number) {
+    if (document.visibilityState === 'hidden') { this.staleWaiting = Math.max(this.staleWaiting, away || 1); return; }
+    window.dispatchEvent(new CustomEvent('realtime:stale', { detail: { away } }));
+  }
+
+  private onClosed(socket: WebSocket) {
+    if (this.socket !== socket) return;
+    clearInterval(this.pingTimer);
+    clearInterval(this.resyncTimer);
+    this.socket = null;
+    if (this.listeners.size > 0) {
+      const delay = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempts++));
+      this.reconnectTimer = setTimeout(() => this.ensureConnected(), delay);
+    }
   }
 
   private everOpen = false;
@@ -204,7 +251,7 @@ export class RealtimeService {
 
   /** Pide el último valor de los sensores activos y entrega solo lo que es más nuevo que lo ya entregado. */
   private async resync() {
-    if (this.resyncing || this.paused || !this.listeners.size) return;
+    if (this.resyncing || this.paused || !this.listeners.size || document.visibilityState === 'hidden') return;
     this.resyncing = true;
     try {
       const keys = [...this.listeners.keys()];

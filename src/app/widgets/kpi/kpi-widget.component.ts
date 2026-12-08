@@ -168,7 +168,7 @@ export class KpiWidgetComponent implements OnInit, OnChanges, OnDestroy {
     this.key = this.configKey();
     this.load();
     if (!this.preview) {
-      this.timer = setInterval(() => { if (!this.live?.paused) this.load(); }, 60000);
+      this.timer = setInterval(() => { if (!this.live?.paused && !document.hidden) this.load(); }, 60000);
       const org = Number(this.data?.['organization_id']);
       if (org) {
         this.ws.SuscribeById({ organization_id: org }, 'alerts', () => {

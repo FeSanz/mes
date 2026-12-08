@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-08 — Tableros: sin trabarse al volver de otra pestaña
+
+- Causa: con la pestaña en segundo plano, cada dato en vivo redibujaba las gráficas completas (la de «Piezas por lectura» del catálogo, ~0.5 s por dato). El navegador acumula ese trabajo y al volver se ejecutaba todo junto (medido: 110 datos = 9.8 s congelado). Además, al reconectar el canal de cambios se reconstruía el tablero entero aunque no hubiera cambios.
+- `RealtimeService`: con la pestaña oculta los datos no se entregan; se guardan hasta 120 y al volver se entregan de una vez (100 datos = 42 ms). Si fue más de 20 s, se llenó o la conexión estuvo caída (pestaña congelada) se avisa `realtime:stale` y el tablero refresca sus datos una sola vez. La reposición del último valor no corre con la pestaña oculta.
+- Gráficas (`ChartsComponent`): el dato se guarda al momento y se redibuja como máximo una vez por segundo (más espaciado si dibujar tarda: 8× lo que tardó, hasta 10 s); sin animación cuando es pesada. Se quitó un recorrido de todos los puntos por dato que no se usaba.
+- Tablero: al reconectar el canal de cambios compara los widgets guardados con los mostrados y solo reconstruye si cambiaron.
+- Reloj, tiempos de alertas, disponibilidad y KPI no trabajan con la pestaña oculta.
+- Archivos: `services/realtime.service.ts`, `services/web-socket.service.ts`, `components/charts/charts.component.ts`, `production/monitoring/monitoring.page.ts`, `components/alerts-feed`, `components/availability-card`, `widgets/kpi`, `widgets/content/clock-widget`.
+
 ## 2026-12-08 — Solicitudes de acceso (alta de clientes nuevos)
 
 - Login: «¿No tienes cuenta? Solicitar acceso» abre `/solicitar-acceso` (sin sesión): nombre, correo, teléfono, compañía, primera planta y comentarios. El correo no puede existir en usuarios ni en otra solicitud viva.
