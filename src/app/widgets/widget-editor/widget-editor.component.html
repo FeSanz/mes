@@ -211,6 +211,8 @@
               <input #file type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif" (change)="onImagePicked(f.key, $event)">
             </div>
             <ion-note color="danger" *ngIf="uploadError[f.key]">{{ uploadError[f.key] }}</ion-note>
+            <ion-note color="medium" *ngIf="!uploadError[f.key] && uploadNote[f.key]">{{ uploadNote[f.key] }}</ion-note>
+            <ion-note color="medium" *ngIf="!uploadError[f.key] && !uploadNote[f.key] && !draft?.params?.[f.key]">Se reduce sola a menos de 2 MB</ion-note>
           </div>
 
           <ion-item *ngSwitchCase="'number'">

@@ -517,6 +517,8 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
   // imágenes (Banner, Imagen): se suben al elegirlas; en parameters solo queda la clave
   uploadingKey: string | null = null;
   uploadError: Record<string, string> = {};
+  /** Aviso de reducción (2026-12-07): «Reducida de 3,4 MB a 610 KB». */
+  uploadNote: Record<string, string> = {};
   imageUrl(key: string): string | null { return this.assets.url(this.draft?.params[key]); }
 
   /** Imagen elegida: primero el recorte (o "Subir" tal cual); al subir se reduce el peso. */
@@ -527,6 +529,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     input.value = '';
     if (!file || !this.draft) return;
     delete this.uploadError[key];
+    delete this.uploadNote[key];
     // GIF animado sin recortar: se sube tal cual (si pesa ≤ 2 MB)
     if (file.type === 'image/gif') { this.uploadImage(key, file, null); return; }
     this.crop = { key, file };
@@ -544,6 +547,8 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     this.uploadingKey = null;
     if (res.asset && this.draft) {
       this.draft.params[key] = res.asset.key;
+      const size = (b: number) => b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+      if (res.asset.size && file.size > res.asset.size * 1.15) this.uploadNote[key] = `Reducida de ${size(file.size)} a ${size(res.asset.size)}`;
       this.changed();
     } else {
       this.uploadError[key] = res.error || 'No se pudo subir';
