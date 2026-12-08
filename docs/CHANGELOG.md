@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-08 — Mapa de ubicación: pantalla completa
+
+- Botón de maximizar en el mapa de organizaciones y dispositivos (`app-map-picker` con `tools`): el mapa cubre toda la pantalla (se mueve a `<body>` para salir del modal) con buscador, satélite y «mi ubicación».
+- Abajo: coordenadas, «Cancelar» y «Aceptar». Aceptar deja el punto en el formulario (falta Guardar del modal para guardarlo); Cancelar o Esc regresa al punto que había, sin cerrar el modal.
+- El pin y el punto de referencia llevan su estilo en línea para verse igual fuera del componente.
+
 ## 2026-12-08 — Organizaciones y dispositivos: logo y mapa grande; logo en tableros y PDF
 
 - Mapa para fijar puntos (`components/map-picker`): buscador de lugares o coordenadas («19.43, -99.13»), vista Mapa/Satélite (se recuerda), «mi ubicación» y pin arrastrable. Nuevo `app-location-field`: latitud y longitud escritas + mapa de 420–440 px.

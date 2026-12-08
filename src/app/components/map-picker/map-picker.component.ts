@@ -7,14 +7,15 @@ import * as L from 'leaflet';
  * Mapa para elegir un punto (dispositivos, organizaciones): clic o arrastrar el pin.
  *   <app-map-picker [lat]="x.latitude" [lng]="x.longitude" (picked)="x.latitude = $event.lat; x.longitude = $event.lng"></app-map-picker>
  * Con `readonly` solo muestra el punto. Sin punto, se centra en la referencia (`refLat/refLng`, p. ej. la planta) o en México.
- * Con `tools` (2026-12-08): buscador de lugares o coordenadas, vista satélite y «mi ubicación».
+ * Con `tools` (2026-12-08): buscador de lugares o coordenadas, vista satélite, «mi ubicación» y pantalla completa
+ * (el mapa pasa a <body> a toda la pantalla; «Aceptar» deja el punto, «Cancelar» o Esc regresa al que había).
  */
 @Component({
   selector: 'app-map-picker',
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="mp-wrap" [class.fill]="!height" [style.height.px]="height || null">
+    <div #wrap class="mp-wrap" [class.fill]="!height" [class.mp-full]="full" [style.height.px]="height || null">
       <div #host class="mp-host"></div>
       <div class="mp-tools" *ngIf="tools">
         <form class="mp-search" *ngIf="!readonly" (submit)="$event.preventDefault(); search()">
@@ -31,8 +32,21 @@ import * as L from 'leaflet';
           <button type="button" [class.on]="satellite" (click)="setSatellite(true)">Satélite</button>
         </div>
         <button type="button" class="mp-btn" *ngIf="!readonly && canLocate" (click)="locate()" title="Mi ubicación" aria-label="Mi ubicación">◎</button>
+        <button type="button" class="mp-btn mp-max" (click)="full ? closeFull(true) : openFull()" [title]="full ? 'Salir de pantalla completa' : 'Pantalla completa'"
+          [attr.aria-label]="full ? 'Salir de pantalla completa' : 'Pantalla completa'">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path *ngIf="!full" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+            <path *ngIf="full" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
       </div>
       <div class="mp-hint" *ngIf="tools && !readonly && !hasPoint">Toca el mapa para fijar el punto</div>
+      <div class="mp-fullbar" *ngIf="full">
+        <span class="mp-coords">{{ hasPoint ? (lat | number:'1.5-6') + ', ' + (lng | number:'1.5-6') : 'Sin punto' }}</span>
+        <ng-container *ngIf="!readonly; else onlyClose">
+          <button type="button" class="mp-cancel" (click)="closeFull(false)">Cancelar</button>
+          <button type="button" class="mp-ok" (click)="closeFull(true)">Aceptar</button>
+        </ng-container>
+        <ng-template #onlyClose><button type="button" class="mp-ok" (click)="closeFull(true)">Cerrar</button></ng-template>
+      </div>
     </div>`,
   styles: [`
     :host { display: block; }
@@ -53,12 +67,17 @@ import * as L from 'leaflet';
     .mp-seg button { height: 34px; border: 0; background: none; padding: 0 10px; font-size: 13px; color: #333; cursor: pointer; }
     .mp-seg button.on { background: var(--ion-color-primary, #3880ff); color: #fff; }
     .mp-btn { width: 34px; height: 34px; border: 0; border-radius: 8px; background: #fff; color: #333; font-size: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.18); cursor: pointer; }
+    .mp-wrap.mp-full { position: fixed; inset: 0; width: 100vw; height: 100vh !important; border: 0; border-radius: 0; z-index: 99999; background: #ddd; }
+    .mp-max { display: grid; place-items: center; }
+    .mp-full .mp-hint { bottom: 86px; }
+    .mp-fullbar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 600; display: flex; align-items: center; gap: 10px;
+      background: #fff; border-radius: 14px; padding: 8px 8px 8px 16px; box-shadow: 0 6px 24px rgba(0,0,0,.28); max-width: calc(100vw - 24px); }
+    .mp-coords { font-size: 13px; color: #333; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mp-fullbar button { height: 38px; border-radius: 10px; padding: 0 18px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .mp-cancel { border: 1px solid #ccd; background: #fff; color: #333; }
+    .mp-ok { border: 0; background: var(--ion-color-primary, #3880ff); color: #fff; }
     .mp-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 500; background: rgba(0,0,0,.66); color: #fff;
       font-size: 12.5px; padding: 5px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; }
-    :host ::ng-deep .mp-pin { background: none; border: 0; }
-    :host ::ng-deep .mp-pin span { display: block; width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-      border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.45); }
-    :host ::ng-deep .mp-ref { width: 12px; height: 12px; border-radius: 50%; background: #64748b; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
     @media (max-width: 560px) { .mp-tools { flex-wrap: wrap; } .mp-search { flex-basis: 100%; } .mp-grow { display: none; } }
   `],
 })
@@ -76,7 +95,19 @@ export class MapPickerComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() refLng: number | null | undefined = null;
   @Input() refLabel = '';
   @Output() picked = new EventEmitter<{ lat: number; lng: number }>();
+  /** Se emite al cancelar la pantalla completa si antes no había punto. */
+  @Output() cleared = new EventEmitter<void>();
   @ViewChild('host', { static: true }) host!: ElementRef<HTMLDivElement>;
+  @ViewChild('wrap', { static: true }) wrap!: ElementRef<HTMLDivElement>;
+
+  full = false;
+  private before: [number, number] | null = null;
+  private placeholder?: Comment;
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || !this.full) return;
+    e.stopPropagation(); e.preventDefault();          // que no cierre también el modal
+    this.zone.run(() => this.closeFull(false));
+  };
 
   query = '';
   searching = false;
@@ -183,7 +214,7 @@ export class MapPickerComponent implements AfterViewInit, OnChanges, OnDestroy {
       this.marker = L.circleMarker(p, { radius: 9, color: '#fff', weight: 3, fillColor: this.color, fillOpacity: 1 }).addTo(this.map);
       return;
     }
-    const icon = L.divIcon({ className: 'mp-pin', html: `<span style="background:${this.color}"></span>`, iconSize: [26, 26], iconAnchor: [13, 30] });
+    const icon = L.divIcon({ className: 'mp-pin', html: `<span style="display:block;width:26px;height:26px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45);background:${this.color}"></span>`, iconSize: [26, 26], iconAnchor: [13, 30] });
     const mk = L.marker(p, { icon, draggable: !this.readonly, keyboard: false }).addTo(this.map);
     mk.on('dragend', () => this.zone.run(() => { const ll = mk.getLatLng(); this.set(ll.lat, ll.lng); }));
     this.marker = mk;
@@ -193,9 +224,52 @@ export class MapPickerComponent implements AfterViewInit, OnChanges, OnDestroy {
     this.ref?.remove(); this.ref = undefined;
     const r = this.refPoint;
     if (!this.map || !r) return;
-    this.ref = L.marker(r, { icon: L.divIcon({ className: 'mp-ref', iconSize: [12, 12] }), interactive: !!this.refLabel, keyboard: false }).addTo(this.map);
+    this.ref = L.marker(r, { icon: L.divIcon({ className: 'mp-ref', iconSize: [12, 12],
+      html: '<span style="display:block;width:12px;height:12px;box-sizing:border-box;border-radius:50%;background:#64748b;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)"></span>' }), interactive: !!this.refLabel, keyboard: false }).addTo(this.map);
     if (this.refLabel) this.ref.bindTooltip(this.refLabel);
   }
 
-  ngOnDestroy() { this.ro?.disconnect(); this.map?.remove(); }
+  /** Pantalla completa: el mapa se mueve a <body> (dentro de un modal `position: fixed` no cubre toda la pantalla). */
+  openFull() {
+    const el = this.wrap.nativeElement;
+    this.before = this.point;
+    this.placeholder = document.createComment('map-picker');
+    el.parentNode?.insertBefore(this.placeholder, el);
+    document.body.appendChild(el);
+    this.full = true;
+    document.addEventListener('keydown', this.onKey, true);
+    this.cd.detectChanges();
+    setTimeout(() => {
+      this.map?.invalidateSize();
+      const p = this.point;
+      if (p) this.map?.setView(p, Math.max(this.map.getZoom(), 17));
+    }, 50);
+  }
+
+  /** keep = true deja el punto elegido; false regresa al de antes de abrir. */
+  closeFull(keep: boolean) {
+    if (!this.full) return;
+    if (!keep && !this.readonly) {
+      const b = this.before, p = this.point;
+      if (b && (!p || b[0] !== p[0] || b[1] !== p[1])) this.set(b[0], b[1]);
+      else if (!b && p) { this.lat = null; this.lng = null; this.draw(); this.cleared.emit(); }
+    }
+    this.full = false;
+    document.removeEventListener('keydown', this.onKey, true);
+    const el = this.wrap.nativeElement;
+    if (this.placeholder?.parentNode) { this.placeholder.parentNode.insertBefore(el, this.placeholder); this.placeholder.remove(); }
+    this.placeholder = undefined;
+    this.cd.detectChanges();
+    setTimeout(() => {
+      this.map?.invalidateSize();
+      const p = this.point;
+      if (p) this.map?.panTo(p);
+    }, 50);
+  }
+
+  ngOnDestroy() {
+    document.removeEventListener('keydown', this.onKey, true);
+    if (this.full) { this.wrap.nativeElement.remove(); this.placeholder?.remove(); }
+    this.ro?.disconnect(); this.map?.remove();
+  }
 }

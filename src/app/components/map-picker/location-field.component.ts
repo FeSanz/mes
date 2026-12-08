@@ -23,7 +23,7 @@ export type LatLng = { lat: number; lng: number };
       <button type="button" class="lf-clear" *ngIf="value && !readonly" (click)="valueChange.emit(null)">Quitar punto</button>
     </div>
     <app-map-picker [lat]="value?.lat" [lng]="value?.lng" [readonly]="readonly" [height]="height" [tools]="true" [color]="color"
-      [refLat]="ref?.lat" [refLng]="ref?.lng" [refLabel]="refLabel" (picked)="valueChange.emit($event)"></app-map-picker>`,
+      [refLat]="ref?.lat" [refLng]="ref?.lng" [refLabel]="refLabel" (picked)="valueChange.emit($event)" (cleared)="valueChange.emit(null)"></app-map-picker>`,
   styles: [`
     :host { display: block; }
     :host(.fill) { display: flex; flex-direction: column; min-height: 0; }
