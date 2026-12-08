@@ -31,6 +31,12 @@ Puntos de la primera sesión de revisión. **Visto bueno de Brando (2026-12-07)*
 | 13 | Formulario de dispositivo: pedir solo nombre o código y aclarar que las variables nacen con el primer dato. | Ajuste de formulario. |
 | 14 | Históricos: opción de dato crudo con límite y explicar «automático». | Requiere límite en el backend. |
 
+## Estado (2026-12-07, noche)
+
+- Hechos: 1 a 7 y 9 a 14 (ver CHANGELOG).
+- 8: hecho «Dispositivo» / «Variable» en Eventos. **Falta aclarar** qué «widgets de ejemplo» quitar.
+- 4: la exportación en el servidor queda para después.
+
 ## Propuesta: después o no
 
 - **Entrada manual**: es una función nueva (variables sintéticas o bidireccional). Va después de probar la bidireccional.
