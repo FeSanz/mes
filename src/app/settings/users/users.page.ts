@@ -160,6 +160,18 @@ export class UsersPage implements OnInit {
   /** Equipos por usuario (se arman al cargar, no en cada pasada de la vista). */
   devicesByUser: Record<number, DeviceRow[]> = {};
   devicesOf(u: any): DeviceRow[] { return this.devicesByUser[u?.user_id] || []; }
+  /** Sube para que la lista de sesiones del modal se vuelva a leer. */
+  sessionsReload = 0;
+  /** Cierra las sesiones abiertas de un equipo (Master, 2026-12-07). */
+  async closeDevice(u: any, d: DeviceRow) {
+    if (!d.key || !(await this.alerts.ShowAlert(`«${d.name}» tendrá que iniciar sesión de nuevo.`, 'Cerrar sesión', 'Cancelar', 'Cerrar'))) return;
+    const r: any = await this.api.PostRequestRenderQuiet('users/' + u.user_id + '/sessions/revoke', { device_key: d.key });
+    if (r?.status !== 200 || r.data?.errorsExistFlag) { this.alerts.Error(r?.data?.message || 'No se pudo cerrar'); return; }
+    this.alerts.Success(r.data.closed === 1 ? 'Sesión cerrada' : `${r.data.closed || 0} sesiones cerradas`);
+    d.sessions = 0;
+    this.sessionsReload++;
+    this.load();
+  }
   appDevices(u: any): number { return this.devicesOf(u).filter(d => d.app).length; }
   webDevices(u: any): number { return this.devicesOf(u).filter(d => !d.app).length; }
   devicesTitle(u: any): string { return this.devicesOf(u).map(d => d.name + (d.detail ? ' (' + d.detail + ')' : '')).join('\n'); }

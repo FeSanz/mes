@@ -431,10 +431,13 @@
               <ion-icon [name]="d.icon" [class.app]="d.app"></ion-icon>
               <span><b>{{ d.name }}</b><small>{{ d.detail }}</small></span>
               <span class="r"><small>{{ d.last ? ago(d.last) : '' }}</small><small *ngIf="d.logins">{{ d.logins }} ingreso{{ d.logins === 1 ? '' : 's' }}</small></span>
+              <small class="um-here" *ngIf="d.mine && !d.sessions">Este equipo</small>
+              <button type="button" class="um-close" *ngIf="d.sessions" (click)="closeDevice(fu, d)" [title]="d.sessions + ' sesión(es) abierta(s) en este equipo'">
+                <ion-icon name="log-out-outline"></ion-icon>Cerrar sesión</button>
             </li>
           </ul>
-          <h5 class="um-sub">Sesiones abiertas</h5>
-          <app-sessions-list [userId]="fu.user_id" (count)="fu.sessions_open = $event"></app-sessions-list>
+          <h5 class="um-sub">Sesiones abiertas <small>{{ fu.sessions_open || 0 }}</small></h5>
+          <app-sessions-list [userId]="fu.user_id" [reloadKey]="sessionsReload" (count)="fu.sessions_open = $event" (changed)="load()"></app-sessions-list>
         </fieldset>
 
         <fieldset *ngIf="canSeeRoles && permRoles.length">

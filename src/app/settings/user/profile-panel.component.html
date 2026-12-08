@@ -35,8 +35,9 @@
     <header class="ap-head">
       <ion-icon name="log-in-outline"></ion-icon>
       <b>Sesiones abiertas</b>
+      <span class="pp-count" *ngIf="sessionsCount !== null">{{ sessionsCount }}</span>
     </header>
-    <app-sessions-list></app-sessions-list>
+    <app-sessions-list (count)="sessionsCount = $event"></app-sessions-list>
   </section>
 
   </div>

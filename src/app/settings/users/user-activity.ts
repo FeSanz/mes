@@ -19,7 +19,11 @@ export const emptyActivityFilter = (): ActivityFilter => ({ pass: '', seen: '', 
 
 // ---------------------------------------------------------------- Equipos (auditoría)
 /** Equipo para mostrar: los que reporta la app y, si no hay, los que tienen notificaciones. */
-export interface DeviceRow { icon: string; name: string; detail: string; last: any; logins: number; app: boolean; }
+export interface DeviceRow {
+  icon: string; name: string; detail: string; last: any; logins: number; app: boolean;
+  /** Equipo registrado: su clave, sesiones abiertas (sin la de quien consulta) y si es el de quien consulta. */
+  key?: string; sessions?: number; mine?: boolean;
+}
 
 export function hasApp(u: any): boolean {
   return (u?.devices || []).some((d: any) => d.platform && d.platform !== 'web') || (u?.push_devices || []).length > 0;
@@ -32,6 +36,7 @@ export function deviceRows(u: any): DeviceRow[] {
       name: app ? [d.manufacturer, d.model].filter(Boolean).join(' ') || 'Celular' : (d.browser || 'Navegador'),
       detail: [d.os, d.app_version ? 'app ' + d.app_version : ''].filter(Boolean).join(' · '),
       last: d.last_seen, logins: d.login_count || 0,
+      key: d.key, sessions: d.sessions || 0, mine: !!d.mine,
     };
   });
   // Celulares con notificaciones que aún no reportan su equipo (versiones anteriores de la app)

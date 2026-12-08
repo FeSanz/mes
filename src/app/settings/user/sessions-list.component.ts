@@ -19,7 +19,8 @@ import { ago, fullDate } from 'src/app/settings/users/user-activity';
   template: `
     <div class="sl">
       <div class="sl-empty" *ngIf="loading"><ion-spinner name="crescent"></ion-spinner></div>
-      <p class="sl-empty" *ngIf="!loading && !items.length">Sin sesiones abiertas</p>
+      <p class="sl-empty" *ngIf="!loading && !items.length && tracked">Sin sesiones abiertas</p>
+      <p class="sl-empty" *ngIf="!loading && !tracked">Tu sesión actual es anterior a este registro: sal y vuelve a entrar para verla aquí.</p>
       <div class="sl-row" *ngFor="let s of items">
         <ion-icon [name]="s.platform === 'android' || s.platform === 'ios' ? 'phone-portrait-outline' : 'desktop-outline'"></ion-icon>
         <div class="sl-txt">
@@ -53,8 +54,14 @@ import { ago, fullDate } from 'src/app/settings/users/user-activity';
 export class SessionsListComponent implements OnInit, OnChanges {
   /** Usuario de otra persona (Master). Vacío = mis sesiones. */
   @Input() userId: number | null = null;
+  /** Cambiarlo vuelve a leer la lista (p. ej. tras cerrar desde Equipos). */
+  @Input() reloadKey = 0;
   /** Avisa cuántas quedan abiertas (para el conteo de la tabla). */
   @Output() count = new EventEmitter<number>();
+  /** Se cerró alguna sesión desde aquí. */
+  @Output() changed = new EventEmitter<void>();
+  /** false: la sesión de este navegador es anterior al registro de sesiones y no aparece. */
+  tracked = true;
 
   items: any[] = [];
   loading = true;
@@ -65,7 +72,9 @@ export class SessionsListComponent implements OnInit, OnChanges {
   }
 
   ngOnInit() { this.load(); }
-  ngOnChanges(c: SimpleChanges) { if (c['userId'] && !c['userId'].firstChange) this.load(); }
+  ngOnChanges(c: SimpleChanges) {
+    if ((c['userId'] && !c['userId'].firstChange) || (c['reloadKey'] && !c['reloadKey'].firstChange)) this.load();
+  }
 
   get others(): number { return this.items.filter(s => !s.current).length; }
   private get base(): string { return this.userId ? 'users/' + this.userId + '/sessions' : 'session'; }
@@ -83,6 +92,7 @@ export class SessionsListComponent implements OnInit, OnChanges {
     this.cdr.markForCheck();
     const r: any = await this.api.GetRequestRenderQuiet(this.userId ? this.base : 'session/list');
     this.items = r?.status === 200 && !r.data?.errorsExistFlag ? (r.data.items || []) : [];
+    this.tracked = this.userId ? true : r?.data?.tracked !== false;
     this.loading = false;
     this.count.emit(this.items.length);
     this.cdr.markForCheck();
@@ -107,5 +117,6 @@ export class SessionsListComponent implements OnInit, OnChanges {
     if (r?.status === 200 && !r.data?.errorsExistFlag) this.alerts.Success(r.data.closed === 1 ? 'Sesión cerrada' : `${r.data.closed || 0} sesiones cerradas`);
     else this.alerts.Error(r?.data?.message || 'No se pudo cerrar');
     await this.load();
+    this.changed.emit();
   }
 }

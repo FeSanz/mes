@@ -62,6 +62,9 @@ export class ProfilePanelComponent implements OnInit {
   /** Notificaciones de la compañía (ALERTS_FLAG, PUSH_FLAG, EMAIL_FLAG). Antes vivían en la pantalla Ajustes. */
   notif: { alerts?: any; push?: any; email?: any } = {};
 
+  /** Cuántas sesiones abiertas tiene (lo avisa la lista). */
+  sessionsCount: number | null = null;
+
   constructor(public theme: ThemeService, private api: ApiService, private alerts: AlertsService, private permissions: PermissionsService) {
     addIcons({ menuOutline, personOutline, shieldCheckmarkOutline, pricetagOutline, businessOutline, locationOutline, checkmarkCircle,
       sunnyOutline, moonOutline, colorPaletteOutline, gridOutline, notificationsOutline, logInOutline });

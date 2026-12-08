@@ -596,3 +596,10 @@ ion-modal.um-modal {
   &:hover { background: var(--ion-color-primary); color: var(--ion-color-primary-contrast, #fff); }
 }
 .um-user-txt > .um-inactive { width: fit-content; margin-top: 2px; }
+
+/* Cerrar sesión desde la lista de equipos (2026-12-07) */
+.um-devlist .um-close { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px; border-radius: 8px; flex: none; cursor: pointer;
+  font: inherit; font-size: .75rem; font-weight: 600; color: var(--ion-color-danger); background: color-mix(in srgb, var(--ion-color-danger) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ion-color-danger) 40%, transparent);
+  ion-icon { font-size: 14px; color: inherit; } }
+.um-devlist .um-here { flex: none; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--ion-color-success); color: #fff; }

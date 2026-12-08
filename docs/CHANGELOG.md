@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Sesiones: 48 h sin uso, cerrar por equipo y conteo
+
+- La sesión se cierra tras 48 h sin actividad (antes 8 h desde que se entró).
+- Usuarios (Master): cada equipo con sesiones abiertas tiene «Cerrar sesión»; el de quien consulta dice «Este equipo».
+- Perfil y Usuarios muestran cuántas sesiones abiertas hay.
+- Si la sesión del navegador es anterior al registro, Perfil pide salir y volver a entrar para verla.
+
 ## 2026-12-07 — Históricos: explicar «Agrupar»
 
 - «Cada lectura (dato crudo)», hasta 5 000 por sensor; el backend pone tope de 50 000.
