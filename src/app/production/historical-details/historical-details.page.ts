@@ -11,7 +11,7 @@ import {
   menuOutline, trashOutline, closeOutline, documentOutline, documentTextOutline, downloadOutline, businessOutline, refreshOutline, searchOutline,
   calendarOutline, layersOutline, checkmark, addOutline, imageOutline, gridOutline, analyticsOutline, reorderFourOutline, pulseOutline,
   trendingUpOutline, barChartOutline, statsChartOutline, hardwareChipOutline, chevronDownOutline, eyeOffOutline, swapVerticalOutline, listOutline,
-  checkboxOutline, squareOutline, timeOutline
+  checkboxOutline, squareOutline, timeOutline, removeCircleOutline
 } from 'ionicons/icons';
 import { TableModule } from 'primeng/table';
 import { Select } from 'primeng/select';
@@ -128,7 +128,7 @@ export class HistoricalDetailsPage implements OnDestroy {
       menuOutline, trashOutline, closeOutline, documentOutline, documentTextOutline, downloadOutline, businessOutline, refreshOutline, searchOutline,
       calendarOutline, layersOutline, checkmark, addOutline, imageOutline, gridOutline, analyticsOutline, reorderFourOutline, pulseOutline,
       trendingUpOutline, barChartOutline, statsChartOutline, hardwareChipOutline, chevronDownOutline, eyeOffOutline, swapVerticalOutline, listOutline,
-      checkboxOutline, squareOutline, timeOutline
+      checkboxOutline, squareOutline, timeOutline, removeCircleOutline
     });
     this.loadPrefs();
     this.dark = document.body.classList.contains('dark');
@@ -210,10 +210,13 @@ export class HistoricalDetailsPage implements OnDestroy {
     else if (this.picker.ids.size < MAX_SENSORS) this.picker.ids.add(id);
     else this.alerts.Info(`Máximo ${MAX_SENSORS} sensores a la vez`);
   }
-  /** Marca o desmarca todo el dispositivo (hasta el máximo). */
+  /**
+   * Casilla del dispositivo: sin ninguno marcado → marca hasta el máximo; con alguno → los quita todos.
+   * (2026-12-07: antes, con «algunos» volvía a rellenar hasta 12 y no se podía desmarcar.)
+   */
   toggleMachine(m: any, ev?: Event) {
     ev?.stopPropagation();
-    if (this.machineState(m) === 'all') { m.sensors.forEach((s: any) => this.picker.ids.delete(s.sensor_id)); return; }
+    if (this.machineState(m) !== 'none') { m.sensors.forEach((s: any) => this.picker.ids.delete(s.sensor_id)); return; }
     for (const s of m.sensors) {
       if (this.picker.ids.size >= MAX_SENSORS) { this.alerts.Info(`Máximo ${MAX_SENSORS} sensores a la vez`); break; }
       this.picker.ids.add(s.sensor_id);

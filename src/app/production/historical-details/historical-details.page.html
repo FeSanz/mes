@@ -241,8 +241,8 @@
         <div class="pk-machine" *ngFor="let m of pickerMachines; trackBy: trackMachine" [class.open]="isMachineOpen(m)">
           <div class="pk-machine-head" (click)="toggleMachineOpen(m.machine_id)">
             <button type="button" class="pk-check" [ngClass]="machineState(m)" (click)="toggleMachine(m, $event)"
-              [appCustomTooltip]="machineState(m) === 'all' ? 'Quitar todos' : 'Todo el dispositivo'" aria-label="Todo el dispositivo">
-              <ion-icon [name]="machineState(m) === 'none' ? 'square-outline' : 'checkbox-outline'"></ion-icon>
+              [appCustomTooltip]="machineState(m) !== 'none' ? 'Quitar los de este dispositivo' : 'Todo el dispositivo'" aria-label="Todo el dispositivo">
+              <ion-icon [name]="machineState(m) === 'none' ? 'square-outline' : machineState(m) === 'all' ? 'checkbox-outline' : 'remove-circle-outline'"></ion-icon>
             </button>
             <ion-icon class="pk-dev" [name]="m.machine_icon || 'hardware-chip-outline'"></ion-icon>
             <strong>{{ m.machine_name }}</strong>
@@ -251,7 +251,8 @@
             <ion-icon class="pk-chev" name="chevron-down-outline"></ion-icon>
           </div>
           <div class="pk-sensors" *ngIf="isMachineOpen(m)">
-            <button type="button" class="pk-sensor" *ngFor="let s of m.sensors" [class.on]="picker.ids.has(s.sensor_id)" (click)="toggleSensor(s.sensor_id)">
+            <button type="button" class="pk-sensor" *ngFor="let s of m.sensors" [class.on]="picker.ids.has(s.sensor_id)"
+              [class.full]="!picker.ids.has(s.sensor_id) && picker.ids.size >= maxSensors" (click)="toggleSensor(s.sensor_id)">
               <ion-icon [name]="s.sensor_icon || 'pulse-outline'" [style.color]="s.sensor_color || null"></ion-icon>
               <span class="pk-sensor-name">{{ s.sensor_name || s.sensor_var }}</span>
               <span class="pk-sensor-val">{{ fmt(s.last_value) }}</span>
