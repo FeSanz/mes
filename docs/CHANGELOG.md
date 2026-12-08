@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — API para equipos: librerías y errores por protocolo
+
+- Sección «Librerías» (ESP32 Arduino/IDF, Python, JS, terminal) para HTTP y MQTT.
+- Errores separados: HTTP (códigos) y MQTT (CONNACK, SUBACK, desconexión y datos descartados sin aviso).
+- La guía .md incluye ambas.
+
 ## 2026-12-07 — Eventos y dispositivos: textos más claros
 
 - Reglas de Eventos: «Dispositivo» (el equipo) y «Variable» (antes «Sensor»); sin variables dice «Sin variables aún».

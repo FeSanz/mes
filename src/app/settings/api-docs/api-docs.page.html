@@ -178,9 +178,22 @@
         <p class="ad-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>Un dispositivo no puede escuchar comandos de otro ni publicar en <code>comandos/</code>.</span></p>
       </section>
 
+      <!-- Librerías -->
+      <section class="ad-card" id="ad-lib">
+        <h2><span class="ad-ico c-http"><ion-icon name="library-outline"></ion-icon></span>Librerías</h2>
+        <div class="ad-tw">
+          <table class="ad-table small">
+            <tr><th>Plataforma</th><th>HTTP</th><th>MQTT</th></tr>
+            <tr *ngFor="let l of libs"><td><b>{{ l.p }}</b></td><td>{{ l.http }}</td><td>{{ l.mqtt }}</td></tr>
+          </table>
+        </div>
+        <p class="ad-note"><ion-icon name="information-circle-outline"></ion-icon><span>En la nube MQTT va por WebSocket: usa una librería que lo soporte.</span></p>
+      </section>
+
       <!-- Errores -->
       <section class="ad-card" id="ad-err">
         <h2><span class="ad-ico c-err"><ion-icon name="alert-circle-outline"></ion-icon></span>Errores</h2>
+        <h3>HTTP</h3>
         <div class="ad-tw">
           <table class="ad-table small">
             <tr><th>Código</th><th>Significado</th></tr>
@@ -188,6 +201,13 @@
           </table>
         </div>
         <p class="ad-note"><ion-icon name="information-circle-outline"></ion-icon><span>Todas las respuestas traen <code>errorsExistFlag</code>, <code>message</code> y el detalle por lectura en <code>items</code>.</span></p>
+        <h3>MQTT</h3>
+        <div class="ad-tw">
+          <table class="ad-table small">
+            <tr><th>Qué ves</th><th>Significado</th></tr>
+            <tr *ngFor="let e of mqttErrors"><td><span class="st" [ngClass]="e.k">{{ e.c }}</span></td><td>{{ e.t }}</td></tr>
+          </table>
+        </div>
       </section>
     </div>
   </div>
