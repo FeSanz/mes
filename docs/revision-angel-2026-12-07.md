@@ -34,7 +34,7 @@ Puntos de la primera sesión de revisión. **Visto bueno de Brando (2026-12-07)*
 ## Estado (2026-12-07, noche)
 
 - Hechos: 1 a 7 y 9 a 14 (ver CHANGELOG).
-- 8: hecho «Dispositivo» / «Variable» en Eventos. **Falta aclarar** qué «widgets de ejemplo» quitar.
+- 8: hecho «Dispositivo» / «Variable» en Eventos. Quitar «widgets de ejemplo»: omitido por decisión de Brando.
 - 4: la exportación en el servidor queda para después.
 
 ## Propuesta: después o no
