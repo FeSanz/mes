@@ -54,6 +54,17 @@ export class NumericComponent implements OnInit {
     this.tips.set(n, { key, tip });
     return tip;
   }
+  /**
+   * Tamaño del valor (2026-12-07): el menor entre el elegido (Pequeño/Mediano/Grande), lo que cabe a lo ancho
+   * (según los caracteres de todos los valores de la fila) y lo que cabe a lo alto. Unidades del contenedor (cq*).
+   */
+  fontOf(n: any): string {
+    const list: any[] = this.widgetData?.sensors || [];
+    const len = (x: any) => String(x?.value ?? '').length + (x?.uom ? String(x.uom).length * 0.55 + 0.4 : 0);
+    const chars = Math.max(2, list.reduce((s, x) => s + Math.max(2, len(x)), 0));
+    const max = /^\d+(\.\d+)?px$/.test(String(this.widgetData?.size || '')) ? this.widgetData.size : '100px';
+    return `min(${max}, calc(165cqw / ${chars.toFixed(1)}), 52cqh)`;
+  }
   copyWidgetData: any = {}
   isModalOpen = false;
   lastDate: any = ""

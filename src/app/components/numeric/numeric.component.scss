@@ -8,9 +8,13 @@ ion-toolbar {
     position: relative;
 }
 
+:host { display: block; height: 100%; }
+
 ion-card {
-    min-width: 250px;
-    min-height: 400px;
+    height: 100%;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
     --background: var(--ion-color-back-shade, #fff);
     border-radius: 12px;
 
@@ -22,9 +26,23 @@ ion-card {
     }
 }
 
-ion-card-content {
-    min-height: 393px;
+/* Cuerpo: contenedor para medir (cqw/cqh); todo centrado a lo alto y a lo ancho */
+ion-card-content.nm-body {
+    flex: 1;
+    min-height: 0;
+    padding: 6px 10px 10px;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
 }
+.nm-row { display: flex; width: 100%; justify-content: space-around; align-items: center; gap: 8px; }
+.nm-cell { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.nm-val { font-weight: 700; line-height: 1.05; white-space: nowrap; max-width: 100%; letter-spacing: -.01em; }
+.nm-uom { font-weight: 400; font-size: .42em; margin-left: .18em; }
+.nm-name { font-size: clamp(.72rem, 6cqh, .95rem); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.nm-date { font-size: clamp(.62rem, 5cqh, .78rem); color: var(--ion-color-medium); white-space: nowrap; }
 
 ion-card-title {
     font-weight: 600;
