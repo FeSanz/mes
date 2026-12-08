@@ -164,8 +164,8 @@
           (change)="renameSection(s, $any($event.target).value)">
         <span class="sec-count">{{ sectionWidgets.get(s.section_id)?.length || 0 }}</span>
         <span class="sec-tools no-export" *ngIf="editLayout">
-          <input type="color" [value]="s.settings.color || '#2563eb'" title="Color" aria-label="Color de la sección"
-            (change)="updateSection(s, { settings: { color: $any($event.target).value, icon: s.settings.icon } })">
+          <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" format="hex" class="sec-color" title="Color de la sección"
+            [ngModel]="s.settings.color || '#2563eb'" (close)="$event && $event !== s.settings.color && updateSection(s, { settings: { color: $event, icon: s.settings.icon } })"></ngx-colors>
           <select [value]="s.settings.icon || ''" title="Icono" aria-label="Icono de la sección"
             (change)="updateSection(s, { settings: { color: s.settings.color, icon: $any($event.target).value || undefined } })">
             <option value="">Sin icono</option>
@@ -717,10 +717,10 @@
             <div class="tint-row">
               <button type="button" class="tint" *ngFor="let c of tints; let ti = index" [class.on]="currentTintIndex === ti" (click)="applyTint(c)"
                 [style.background]="c.color2 ? 'linear-gradient(135deg, ' + c.color + ', ' + c.color2 + ')' : c.color" [title]="c.label" [attr.aria-label]="c.label"></button>
-              <label class="tint tint-custom" [class.on]="currentTintIndex === -1" title="Otro color">
-                <ion-icon name="color-palette-outline"></ion-icon>
-                <input type="color" [value]="currentTintColor || '#2563eb'" (change)="applyCustomTint($any($event.target).value)" aria-label="Otro color">
-              </label>
+              <span class="tint tint-custom" [class.on]="currentTintIndex === -1" title="Otro color">
+                <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" format="hex"
+                  [ngModel]="currentTintColor || '#2563eb'" (close)="$event && applyCustomTint($event)"></ngx-colors>
+              </span>
             </div>
           </ng-container>
           <!-- Tarjetas invisibles (2026-12-06): atajo a la forma «Sin recuadro»; el widget conserva su espacio -->

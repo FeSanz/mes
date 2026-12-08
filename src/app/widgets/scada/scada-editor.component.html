@@ -95,7 +95,7 @@
           <input type="text" [ngModel]="n.label || ''" (focus)="beginEdit()" (ngModelChange)="setNode('label', $event)" (change)="endEdit()"></label>
         <div class="se-row">
           <label class="se-f"><span>Color</span>
-            <input type="color" [ngModel]="n.color || nodeDef!.color" (ngModelChange)="setNodeNow('color', $event)"></label>
+            <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" format="hex" class="se-color" [ngModel]="n.color || nodeDef!.color" (close)="$event && setNodeNow('color', $event)"></ngx-colors></label>
           <label class="se-f"><span>Giro</span>
             <select [ngModel]="n.rot" (ngModelChange)="setNodeNow('rot', $event)">
               <option [ngValue]="0">0°</option><option [ngValue]="90">90°</option><option [ngValue]="180">180°</option><option [ngValue]="270">270°</option>
@@ -149,7 +149,7 @@
         <div class="se-head"><ion-icon name="git-commit-outline"></ion-icon><strong>Tubería</strong><small>{{ nodeName(l.from[0]) }} → {{ nodeName(l.to[0]) }}</small></div>
         <div class="se-row">
           <label class="se-f"><span>Color</span>
-            <input type="color" [ngModel]="l.color || '#94a3b8'" (ngModelChange)="setLinkNow('color', $event)"></label>
+            <ngx-colors ngx-colors-trigger acceptLabel="Aceptar" cancelLabel="Cancelar" format="hex" class="se-color" [ngModel]="l.color || '#94a3b8'" (close)="$event && setLinkNow('color', $event)"></ngx-colors></label>
           <label class="se-f"><span>Grosor</span>
             <input type="number" min="4" max="30" [ngModel]="l.width || 10" (focus)="beginEdit()" (ngModelChange)="setLink('width', $event)" (change)="endEdit()"></label>
         </div>
