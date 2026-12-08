@@ -160,12 +160,15 @@ export class MetricWidgetComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     const { start, end } = rangeFromOption(this.data?.['windowRange'] || 'last24h');
     try {
-      const [latest, series] = await Promise.all([
-        this.dataSvc.latestOne(sensorId),
-        this.dataSvc.series([sensorId], start.toISOString(), end.toISOString(), { maxPoints: TREND_POINTS }),
-      ]);
+      // El número se muestra en cuanto llega el último valor; la tendencia llega después
+      const seriesP = this.dataSvc.series([sensorId], start.toISOString(), end.toISOString(), { maxPoints: TREND_POINTS });
+      seriesP.catch(() => { });
+      const latest = await this.dataSvc.latestOne(sensorId);
       const row = latest?.items?.data?.[0];
       if (row) { this.value = Number(row.value); this.lastTime = row.time; this.layoutText(); }
+      this.loading = false;
+      this.cdr.markForCheck();
+      const series = await seriesP.catch(() => null);   // sin tendencia no es error: el número ya está
       const pts = (series?.items?.[0]?.data || []).map((p: any) => Number(p.value)).reverse(); // viene DESC
       this.points = pts.slice(-TREND_POINTS);
       this.baseline = this.points.length ? this.points[0] : null;

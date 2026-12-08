@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-08 — Tableros: los números cargan sin esperar a las gráficas
+
+- Causa: todos los widgets pedían sus datos en UNA sola petición (`POST dashboards/data`, 47 consultas en el catálogo) y el contador, la métrica, etc. esperaban a la gráfica más lenta: ~6 s.
+- `DashboardDataService`: los últimos valores van en su propia petición y las series / mapas de calor en grupos de 4, en paralelo. Medido desde el equipo local contra la BD de Render: valores actuales listos en 1.8 s (antes 6.1 s); en Render la conexión a la BD es interna y es más rápido.
+- Métrica: muestra el número en cuanto llega el último valor; la tendencia aparece después (si falla, el número se queda).
+- Archivos: `services/dashboard-data.service.ts`, `widgets/metric/metric-widget.component.ts`.
+
 ## 2026-12-08 — Tableros: sin trabarse al volver de otra pestaña
 
 - Causa: con la pestaña en segundo plano, cada dato en vivo redibujaba las gráficas completas (la de «Piezas por lectura» del catálogo, ~0.5 s por dato). El navegador acumula ese trabajo y al volver se ejecutaba todo junto (medido: 110 datos = 9.8 s congelado). Además, al reconectar el canal de cambios se reconstruía el tablero entero aunque no hubiera cambios.

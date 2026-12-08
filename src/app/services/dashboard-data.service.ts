@@ -10,6 +10,9 @@ import { shareTokenFromUrl } from '../models/share-link';
  * `POST dashboards/data`. Cada método devuelve la MISMA forma de respuesta que el endpoint viejo
  * equivalente, para que el código del widget no cambie.
  *
+ * Carriles (2026-12-08): los últimos valores van en su propia petición y las series / mapas de calor en grupos de
+ * HEAVY_CHUNK. Antes iba todo en una sola y los números (contador, métrica…) esperaban a la gráfica más lenta (~6 s).
+ *
  * Red de seguridad: si la llamada batch falla (backend sin el endpoint, red, error) o un request
  * individual trae error (p.ej. sensor de otra organización), ese request se resuelve con el
  * endpoint viejo exactamente como antes. Interruptor: `localStorage.dashboardBatch = 'off'`.
@@ -19,6 +22,8 @@ import { shareTokenFromUrl } from '../models/share-link';
 export const CHART_MAX_POINTS: number | null = 1000;
 
 const CATALOG_TTL_MS = 60_000;
+/** Series / mapas de calor por petición: cada widget se muestra en cuanto llega su grupo. */
+const HEAVY_CHUNK = 4;
 
 interface PendingRequest {
   key: string;
@@ -119,12 +124,17 @@ export class DashboardDataService {
     });
   }
 
-  private async flush() {
+  private flush() {
     this.flushTimer = null;
-    const batch = this.queue.splice(0, 100); // límite del backend
-    if (this.queue.length) this.flushTimer = setTimeout(() => this.flush(), 0);
-    if (!batch.length) return;
+    const all = this.queue.splice(0);
+    if (!all.length) return;
+    const latest = all.filter(p => p.body.kind === 'latest');
+    const heavy = all.filter(p => p.body.kind !== 'latest');
+    for (let i = 0; i < latest.length; i += 100) this.send(latest.slice(i, i + 100)); // límite del backend
+    for (let i = 0; i < heavy.length; i += HEAVY_CHUNK) this.send(heavy.slice(i, i + HEAVY_CHUNK));
+  }
 
+  private async send(batch: PendingRequest[]) {
     let results: any = null;
     // Enlace compartido: los datos salen del endpoint público, limitado a los sensores de ese tablero
     const share = shareTokenFromUrl();
