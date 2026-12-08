@@ -105,6 +105,7 @@
           </ion-list>
         </ng-template>
       </ion-popover>
+      <ion-action-sheet [isOpen]="backupSheetOpen" header="Restaurar respaldo" [buttons]="backupSheetButtons" (didDismiss)="backupSheetOpen = false"></ion-action-sheet>
       <ion-action-sheet [isOpen]="rangeSheetOpen" header="Fechas del tablero" [buttons]="rangeSheetButtons" (didDismiss)="rangeSheetOpen = false"></ion-action-sheet>
     </ion-buttons>
     <ion-title [class.shared-title]="shared" [class.tb-title-narrow]="narrow">{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>

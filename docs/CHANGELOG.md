@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Restaurar respaldo toma el último guardado
+
+- Al salir de «Organizar» se crea un respaldo (el servidor no duplica si nada cambió).
+- «Restaurar respaldo» muestra la lista (Guardado / Antes de restaurar / Antes de migrar, con fecha y widgets) para elegir.
+- Restaurar respalda antes el estado actual, se puede deshacer.
+
 ## 2026-12-07 — Usuarios: el switch «Activo» ya no parece regresarse
 
 - El estado sí se guardaba. Lo comprobé en la BD y con un clic real en el arnés.

@@ -487,7 +487,7 @@ export class MonitoringPage {
   }
   toggleEditLayout() {
     this.editLayout = !this.editLayout;
-    if (!this.editLayout) this.flushLayout();
+    if (!this.editLayout) this.flushLayout().then(() => this.saveBackup());
     if (!this.editLayout && this.remotePending) setTimeout(() => { if (!this.isBusyEditing) this.applyRemoteChanges(); }, 1200);
     this.layoutStatus = '';
   }
@@ -783,14 +783,40 @@ export class MonitoringPage {
     this.GetDasboards();
   }
 
+  /** Al salir de edición se respalda lo guardado (el servidor no duplica si nada cambió). */
+  private async saveBackup() {
+    if (!this.id || !this.canEditLayout || !this.migration.available) return;
+    const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/backups', { reason: 'edit' });
+    if (this.okRes(res) && !res!.data.skipped) this.loadMigration();
+  }
+
+  static readonly BACKUP_REASONS: Record<string, string> = { 'edit': 'Guardado', 'before-restore': 'Antes de restaurar', 'migrate-v2': 'Antes de migrar', 'manual': 'Manual' };
+  backupSheetOpen = false;
+  backupSheetButtons: any[] = [];
+
+  /** Lista los respaldos (el más reciente primero) para elegir cuál restaurar. */
   async restoreBackup() {
-    const b = this.migration.backups[0];
-    if (!b) return;
+    await this.loadMigration();
+    if (!this.migration.backups.length) { this.alerts.Info('Sin respaldos', 'Respaldos', 3000); return; }
+    this.backupSheetButtons = [
+      ...this.migration.backups.map((b: any) => ({
+        text: `${MonitoringPage.BACKUP_REASONS[b.reason] || 'Respaldo'} · ${new Date(b.created_date).toLocaleString()} · ${b.widgets ?? 0} widgets`,
+        handler: () => { setTimeout(() => this.confirmRestore(b), 150); },
+      })),
+      { text: 'Cancelar', role: 'cancel' },
+    ];
+    this.backupSheetOpen = true;
+    this.changeDetector.detectChanges();
+  }
+
+  private async confirmRestore(b: any) {
     const when = new Date(b.created_date).toLocaleString();
-    if (!(await this.alerts.ShowAlert(`Regresa la posición y ajustes de los widgets al ${when}.`, 'Restaurar respaldo', 'Cancelar', 'Restaurar'))) return;
+    if (!(await this.alerts.ShowAlert(`Los widgets regresan a como estaban el ${when}. El estado actual queda respaldado.`, 'Restaurar respaldo', 'Cancelar', 'Restaurar'))) return;
+    await this.flushLayout();
     const res = await this.api.PostRequestRenderQuiet('dashboardsGroup/' + this.id + '/backups/' + b.backup_id + '/restore', {});
     if (!this.okRes(res)) { this.alerts.Error(res?.data?.message || 'No se pudo restaurar'); return; }
     this.alerts.Success('Respaldo restaurado');
+    await this.loadMigration();
     this.GetDasboards();
   }
 
