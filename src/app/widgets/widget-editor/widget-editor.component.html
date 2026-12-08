@@ -390,7 +390,7 @@
             <ion-label color="primary">{{ f.label }}</ion-label>
             <div class="swatches">
               <button type="button" *ngFor="let o of scalePresets" [class.on]="scalePresetId === o.id" [title]="o.label"
-                (click)="pickScale(o.id)"><b [style.background]="o.css"></b>{{ o.label }}</button>
+                (click)="pickScale(o.id)"><b [style.background]="o.id === 'unico' && stops.length === 1 ? stops[0].color : o.css"></b>{{ o.label }}</button>
             </div>
             <div class="scale-edit">
               <div #scaleBar class="scale-bar" [style.background]="scaleCss">
@@ -402,14 +402,14 @@
             </div>
             <div class="rule-row" *ngFor="let st of stops; let i = index; trackBy: trackByIndex">
               <ngx-colors ngx-colors-trigger [(ngModel)]="st.color" (ngModelChange)="changed()"></ngx-colors>
-              <ng-container *ngIf="i === 0"><span class="rule-sep rule-grow">Menos de {{ stops.length > 1 ? stops[1].value : "" }} {{ uom }}</span></ng-container>
+              <ng-container *ngIf="i === 0"><span class="rule-sep rule-grow">{{ stops.length > 1 ? 'Menos de ' + stops[1].value + ' ' + uom : 'Todo el rango' }}</span></ng-container>
               <ng-container *ngIf="i > 0">
                 <span class="rule-sep">Desde</span>
                 <ion-input class="rule-num" type="number" aria-label="Desde" [(ngModel)]="st.value" [debounce]="600"
                   (ionInput)="changed()" (ionBlur)="sortStops()"></ion-input>
                 <span class="rule-sep rule-grow">{{ uom }}</span>
               </ng-container>
-              <ion-button *ngIf="stops.length > 2" fill="clear" color="danger" size="small" (click)="removeStop(i)" title="Quitar">
+              <ion-button *ngIf="stops.length > 1" fill="clear" color="danger" size="small" (click)="removeStop(i)" title="Quitar">
                 <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
               </ion-button>
             </div>

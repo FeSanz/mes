@@ -29,7 +29,7 @@ import { INHERIT, OrgDashboardSettings, withOrgDefaults } from '../widget-appear
 import { WidgetStyle } from '../widget-style';
 import { StyleEditorComponent } from '../style-editor/style-editor.component';
 import { PresetThumbComponent } from './preset-thumb.component';
-import { SCALE_PRESETS, guessScalePreset, normStops, scalePresetCss, stopSegments, stopsFromPreset } from '../color-scale';
+import { SCALE_PRESETS, SINGLE_SCALE, guessScalePreset, normStops, scalePresetCss, stopSegments, stopsFromPreset } from '../color-scale';
 import { contrastText } from '../widget-shell/widget-shell.component';
 import { CHART_PALETTES } from '../chart-style';
 
@@ -425,6 +425,7 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     return [a, b === a ? a + 1 : b];
   }
   get scalePresetId(): string | null {
+    if (this.stops.length === 1) return SINGLE_SCALE;
     const cols = this.stops.map(s => String(s.color).toLowerCase()).join();
     return Object.keys(SCALE_PRESETS).find(id => SCALE_PRESETS[id].colors.join().toLowerCase() === cols) || null;
   }
@@ -497,12 +498,13 @@ export class WidgetEditorComponent implements OnChanges, OnDestroy {
     const st = [...this.stops].sort((x, y) => x.value - y.value);
     const [a, b] = this.scaleRange;
     const last = st[st.length - 1];
-    const value = last ? Math.min(b, Number(last.value) + (b - a) / 10) : a;
+    // con un solo color, el segundo entra a la mitad del rango
+    const value = !last ? a : st.length === 1 ? a + (b - a) / 2 : Math.min(b, Number(last.value) + (b - a) / 10);
     this.draft.params['colorStops'] = [...st, { value: +value.toFixed(4), color: randomColor() }];
     this.changed();
   }
   removeStop(i: number) {
-    if (!this.draft || this.stops.length <= 2) return;
+    if (!this.draft || this.stops.length <= 1) return;
     this.draft.params['colorStops'] = this.stops.filter((_, k) => k !== i);
     this.changed();
   }

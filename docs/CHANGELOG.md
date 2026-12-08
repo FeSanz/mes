@@ -2,6 +2,12 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tableros: asa para reordenar; pausa más grande; escala de un color
+
+- Vista Tableros: asa de 3×2 puntos arriba al centro de cada tarjeta, visible al pasar el mouse (en táctil, tenue). Se arrastra para cambiar el orden; guarda con `PUT dashboardsGroup/order` (el mismo de «Ordenar» del menú) y el menú se actualiza. Solo con «Orden del menú», sin filtros y con permiso de edición. Prueba para usarla luego en los widgets.
+- Widgets: botón de pausa de 20 a 28 px (icono 15 px) y con más aire respecto a los tres puntos.
+- Escala «Un color» (`unico`): un solo color en todo el rango, sin degradado; «Agregar color» suma el siguiente a la mitad del rango y la vuelve escala. Ahora se puede quitar tramos hasta dejar uno.
+
 ## 2026-12-07 — Widgets: siempre escala de color
 
 - Gauge, termómetro, nivel, barra e indicador: sin «Degradado» ni «Por zonas»; siempre **Escala** (`colorMode: 'scale'`). Los widgets guardados con los modos anteriores se dibujan con escala.

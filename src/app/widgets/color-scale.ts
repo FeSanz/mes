@@ -35,11 +35,14 @@ for (const [k, p] of Object.entries(HEAT_PALETTES)) {
   const colors = INDICATOR_TONES[k] || p.stops;
   SCALE_PRESETS[k] = { label: p.label, colors, at: even(colors.length) };
 }
+/** Un solo color en todo el rango, sin degradado (2026-12-07); con «Agregar color» se vuelve escala. */
+SCALE_PRESETS['unico'] = { label: 'Un color', colors: ['#2563eb'], at: [0] };
+export const SINGLE_SCALE = 'unico';
 
 /** Fondo CSS de la muestra de una plantilla. */
 export const scalePresetCss = (id: string) => {
   const p = SCALE_PRESETS[id];
-  return p ? `linear-gradient(90deg, ${p.colors.join(', ')})` : '';
+  return !p ? '' : p.colors.length === 1 ? p.colors[0] : `linear-gradient(90deg, ${p.colors.join(', ')})`;
 };
 
 /** Redondeo legible según el tamaño del rango. */

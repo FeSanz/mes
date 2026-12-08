@@ -146,8 +146,8 @@ export class WidgetHostComponent implements OnInit, OnChanges, OnDestroy {
     const b = box.getBoundingClientRect();
     const k = box.offsetWidth ? b.width / box.offsetWidth : 1; // por si el tablero está escalado
     const floating = dots!.classList.contains('shell-float-menu');
-    // En el encabezado los puntos van centrados en un botón ancho: la pausa entra en su margen vacío.
-    const edge = floating ? d.left - 4 * k : d.left + d.width / 2 - 11 * k;
+    // En el encabezado los puntos van centrados en un botón ancho: la pausa va a su izquierda con ~10 px de aire (2026-12-07).
+    const edge = floating ? d.left - 10 * k : d.left + d.width / 2 - 20 * k;
     btn.style.setProperty('--wl-top', `${Math.round((d.top + d.height / 2 - b.top) / k - btn.offsetHeight / 2)}px`);
     btn.style.setProperty('--wl-right', `${Math.round((b.right - edge) / k)}px`);
   }
