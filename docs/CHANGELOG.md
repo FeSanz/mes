@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tableros: vista previa de tablero vacío
+
+- «Sin widgets» pasa a un estado vacío: esqueleto punteado de un tablero y, al centro, un «+» con «Aún sin widgets · Ábrelo para agregar el primero».
+- Si el tablero tiene fondo propio, los colores siguen a ese fondo (claro u oscuro); si no, al tema de la app.
+
 ## 2026-12-07 — Tableros: arrastre sin retraso
 
 - La tarjeta completa sigue al cursor: la copia que se arrastra vive dentro de la cuadrícula (`cdkDragPreviewContainer="parent"`) para conservar su diseño, y sin la transición de `transform` que la hacía ir detrás del mouse.

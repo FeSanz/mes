@@ -33,7 +33,20 @@ const COL = 100, ROW = 30, GAP = 7, VW = GRID_COLUMNS * COL, VH = 720;
           class="th-card" [class.th-flat]="s.strong"></rect>
         <path [attr.d]="s.glyph" [attr.stroke]="s.ink" [attr.fill]="'none'" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".85"></path>
       </g>
-      <text *ngIf="!shapes.length" [attr.x]="vw / 2" [attr.y]="vh / 2" text-anchor="middle" class="th-empty">Sin widgets</text>
+      <!-- Tablero vacío (2026-12-07): esqueleto punteado de un tablero, con un «+» y el aviso al centro -->
+      <g *ngIf="!shapes.length" class="th-empty" [class.th-on-light]="emptyTone === 'light'" [class.th-on-dark]="emptyTone === 'dark'">
+        <rect x="40" y="36" width="1120" height="84" rx="16" class="th-ghost"></rect>
+        <rect x="40" y="148" width="350" height="190" rx="16" class="th-ghost"></rect>
+        <rect x="425" y="148" width="350" height="190" rx="16" class="th-ghost"></rect>
+        <rect x="810" y="148" width="350" height="190" rx="16" class="th-ghost"></rect>
+        <rect x="40" y="366" width="735" height="300" rx="16" class="th-ghost"></rect>
+        <rect x="810" y="366" width="350" height="300" rx="16" class="th-ghost"></rect>
+        <rect x="330" y="250" width="540" height="300" rx="36" class="th-plate"></rect>
+        <circle cx="600" cy="340" r="54" class="th-plus-bg"></circle>
+        <path d="M600 314 V366 M574 340 H626" class="th-plus"></path>
+        <text x="600" y="452" text-anchor="middle" class="th-title">Aún sin widgets</text>
+        <text x="600" y="504" text-anchor="middle" class="th-sub">Ábrelo para agregar el primero</text>
+      </g>
     </svg>
   `,
   styles: [`
@@ -41,7 +54,19 @@ const COL = 100, ROW = 30, GAP = 7, VW = GRID_COLUMNS * COL, VH = 720;
     svg { display: block; width: 100%; height: 100%; }
     .th-card { stroke: rgba(128, 128, 128, .18); stroke-width: 2; }
     .th-flat { stroke: none; }
-    .th-empty { font: 600 44px system-ui, sans-serif; fill: var(--ion-color-medium); }
+    .th-ghost { fill: rgba(128, 128, 128, .05); stroke: rgba(128, 128, 128, .32); stroke-width: 3; stroke-dasharray: 14 12; }
+    .th-plate { fill: var(--ion-background-color, #fff); stroke: rgba(128, 128, 128, .22); stroke-width: 2; filter: drop-shadow(0 6px 14px rgba(15, 23, 42, .12)); }
+    /* Tablero con fondo propio: los colores siguen a ese fondo, no al tema de la app */
+    .th-on-light .th-plate { fill: #ffffff; }
+    .th-on-light .th-title { fill: #1f2937; }
+    .th-on-light .th-sub { fill: #64748b; }
+    .th-on-dark .th-plate { fill: #1e293b; stroke: rgba(255, 255, 255, .14); }
+    .th-on-dark .th-title { fill: #f1f5f9; }
+    .th-on-dark .th-sub { fill: #94a3b8; }
+    .th-plus-bg { fill: rgba(var(--ion-color-primary-rgb, 37, 99, 235), .12); }
+    .th-plus { stroke: var(--ion-color-primary, #2563eb); stroke-width: 9; stroke-linecap: round; fill: none; }
+    .th-title { font: 700 40px system-ui, sans-serif; fill: var(--ion-text-color, #1f2937); }
+    .th-sub { font: 500 28px system-ui, sans-serif; fill: var(--ion-color-medium, #64748b); }
   `],
 })
 export class DashThumbComponent {
@@ -50,12 +75,16 @@ export class DashThumbComponent {
   shapes: Shape[] = [];
   page = 'var(--dl-page)';
   radius = 10;
+  emptyTone: 'light' | 'dark' | '' = '';
 
   @Input() set preview(p: DashPreview | null | undefined) { this.build(p); }
 
   private build(p: DashPreview | null | undefined) {
     const st = p?.style || {};
     this.page = st.pageBg || 'var(--dl-page)';
+    // vacío: claro u oscuro según el fondo propio del tablero; sin fondo propio, el tema de la app
+    const tone = st.pageBg ? inkFor(st.pageBg) : '';
+    this.emptyTone = tone === '#3b5bdb' ? 'light' : tone.startsWith('rgba(255') ? 'dark' : '';
     this.radius = Math.max(2, Math.min(24, Number(st.radius ?? 12) * 0.8));
     const list = (p?.widgets || []).map((w, n) => ({
       id: n, index: w.i ?? n, colSize: w.c,
