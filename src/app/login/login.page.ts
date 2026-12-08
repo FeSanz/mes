@@ -3,6 +3,7 @@ import { ThemeService } from '../services/theme.service';
 import { isLocalDev } from '../models/env';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   IonContent,
   IonButton,
@@ -26,7 +27,7 @@ import { WebSocketService } from '../services/web-socket.service';
   templateUrl: './login.page.html',
   styleUrls: ['./login.page.scss'],
   standalone: true,
-  imports: [IonContent, CommonModule, FormsModule, IonButton, IonCheckbox,
+  imports: [RouterLink, IonContent, CommonModule, FormsModule, IonButton, IonCheckbox,
     IonInput, IonIcon, IonInputPasswordToggle, IonToggle]
 })
 export class LoginPage {

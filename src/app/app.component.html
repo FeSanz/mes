@@ -281,6 +281,14 @@
                           <ion-label>Usuarios</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false" *ngIf="accessPending !== null">
+                        <ion-item [routerLink]="['/settings/access-requests']" routerLinkActive="selected" routerDirection="root" detail="false" button
+                          lines="none" class="submenu-item">
+                          <ion-icon slot="start" name="person-add-outline"></ion-icon>
+                          <ion-label>Solicitudes de acceso</ion-label>
+                          <span class="menu-pending" slot="end" *ngIf="accessPending">{{ accessPending }}</span>
+                        </ion-item>
+                      </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('api')">
                         <ion-item [routerLink]="['/api-docs']" routerLinkActive="selected" routerDirection="root" detail="false" button
                           lines="none" class="submenu-item">

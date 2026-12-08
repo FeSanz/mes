@@ -1,0 +1,78 @@
+<ion-content [fullscreen]="true" class="lg-content">
+  <div class="lg-wrap">
+    <!-- Formulario -->
+    <form class="lg-card ra-card" *ngIf="state === 'form'" autocomplete="on" (submit)="$event.preventDefault(); send()">
+      <div class="lg-avatar"><ion-icon name="person-add-outline" aria-hidden="true"></ion-icon></div>
+      <h1>Solicitar acceso</h1>
+      <p class="lg-sub">Revisamos tu solicitud y te avisamos por correo</p>
+
+      <label class="lg-field" [class.ra-bad]="err('name')">
+        <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+        <ion-input placeholder="Nombre completo" aria-label="Nombre completo" [(ngModel)]="f.name" name="name" autocomplete="name" maxlength="120"></ion-input>
+      </label>
+      <small class="ra-err" *ngIf="err('name')">{{ err('name') }}</small>
+
+      <label class="lg-field" [class.ra-bad]="err('email')">
+        <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
+        <ion-input placeholder="Correo" type="email" aria-label="Correo" [(ngModel)]="f.email" name="email" autocomplete="email" inputmode="email" maxlength="254"></ion-input>
+      </label>
+      <small class="ra-err" *ngIf="err('email')">{{ err('email') }}</small>
+
+      <label class="lg-field">
+        <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+        <ion-input placeholder="Teléfono (opcional)" type="tel" aria-label="Teléfono" [(ngModel)]="f.phone" name="phone" autocomplete="tel" inputmode="tel" maxlength="40"></ion-input>
+      </label>
+
+      <label class="lg-field" [class.ra-bad]="err('company')">
+        <ion-icon name="business-outline" aria-hidden="true"></ion-icon>
+        <ion-input placeholder="Empresa" aria-label="Empresa" [(ngModel)]="f.company" name="company" autocomplete="organization" maxlength="120"></ion-input>
+      </label>
+      <small class="ra-err" *ngIf="err('company')">{{ err('company') }}</small>
+
+      <label class="lg-field">
+        <ion-icon name="home-outline" aria-hidden="true"></ion-icon>
+        <ion-input placeholder="Nombre de tu planta (opcional)" aria-label="Nombre de tu planta" [(ngModel)]="f.organization" name="organization" maxlength="120"></ion-input>
+      </label>
+
+      <label class="lg-field ra-notes">
+        <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>
+        <ion-textarea placeholder="¿Qué quieres monitorear? (opcional)" aria-label="Comentario" [(ngModel)]="f.notes" name="notes" [autoGrow]="true" rows="2" maxlength="1000"></ion-textarea>
+      </label>
+
+      <!-- Campo trampa para bots: oculto a las personas -->
+      <input class="ra-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" [(ngModel)]="f.website">
+
+      <p class="ra-error" *ngIf="error" role="alert">{{ error }}</p>
+      <ion-button expand="block" class="lg-btn" type="submit" [disabled]="busy">{{ busy ? 'Enviando…' : 'Enviar solicitud' }}</ion-button>
+      <p class="lg-signup">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+    </form>
+
+    <!-- Estados -->
+    <div class="lg-card ra-card ra-state" *ngIf="state !== 'form'">
+      <ng-container [ngSwitch]="state">
+        <ng-container *ngSwitchCase="'sent'">
+          <div class="lg-avatar ok"><ion-icon name="mail-unread-outline"></ion-icon></div>
+          <h1>Revisa tu correo</h1>
+          <p class="lg-sub" *ngIf="!mailFailed">Te mandamos un enlace a <b>{{ f.email }}</b> para confirmar tu solicitud. Vale 48 horas.</p>
+          <p class="ra-error" *ngIf="mailFailed">Recibimos tu solicitud, pero el correo de confirmación no salió. Intenta de nuevo más tarde.</p>
+        </ng-container>
+        <ng-container *ngSwitchCase="'confirming'">
+          <div class="lg-avatar"><ion-icon name="mail-outline"></ion-icon></div>
+          <h1>Confirmando…</h1>
+        </ng-container>
+        <ng-container *ngSwitchCase="'confirmed'">
+          <div class="lg-avatar ok"><ion-icon name="checkmark-circle-outline"></ion-icon></div>
+          <h1>Solicitud enviada</h1>
+          <p class="lg-sub">Confirmamos tu correo. Cuando aprobemos tu acceso te llegará un correo para crear tu contraseña.</p>
+        </ng-container>
+        <ng-container *ngSwitchCase="'invalid'">
+          <div class="lg-avatar bad"><ion-icon name="alert-circle-outline"></ion-icon></div>
+          <h1>Enlace no válido</h1>
+          <p class="lg-sub">{{ invalidMsg }}</p>
+          <p class="lg-signup"><a routerLink="/solicitar-acceso">Solicitar de nuevo</a></p>
+        </ng-container>
+      </ng-container>
+      <p class="lg-signup"><a routerLink="/login">Volver a iniciar sesión</a></p>
+    </div>
+  </div>
+</ion-content>

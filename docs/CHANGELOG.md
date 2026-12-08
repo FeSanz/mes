@@ -2,6 +2,15 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-08 — Solicitudes de acceso (alta de clientes nuevos)
+
+- Login: «¿No tienes cuenta? Solicitar acceso» abre `/solicitar-acceso` (sin sesión): nombre, correo, teléfono, compañía, primera planta y comentarios. El correo no puede existir en usuarios ni en otra solicitud viva.
+- Llega un correo para confirmar; el enlace `/solicitar-acceso/:token` confirma y avisa a la plataforma.
+- Nuevo «Solicitudes de acceso» en el menú (bajo Usuarios, con contador), solo para el equipo de la plataforma: pestañas Pendientes / Aprobadas / Rechazadas / Sin confirmar; Aprobar o Rechazar (con motivo). Revisa nuevas al navegar y cada 2 min, con aviso.
+- Al aprobar se elige: **Unir a una organización** (compañía existente, una o varias de sus organizaciones y el rol; útil para compañeros sin usuario) o **Compañía propia** (crea compañía, planta y lo deja como Super Administrador con rol administrador; solo ve lo suyo). Si la empresa que escribió coincide con una existente, se propone unirlo. En ambos casos recibe la invitación para fijar contraseña. Las aprobadas muestran en qué compañía y organización quedaron.
+- Consumo: la tarjeta «Base de datos» solo aparece si la API la envía (plataforma).
+- Archivos: `request-access/*`, `settings/access-requests/*`, `app.routes.ts`, `app.component.*`, `login/login.page.*`, `settings/usage/usage.page.html`.
+
 ## 2026-12-08 — Mapa de ubicación: pantalla completa
 
 - Botón de maximizar en el mapa de organizaciones y dispositivos (`app-map-picker` con `tools`): el mapa cubre toda la pantalla (se mueve a `<body>` para salir del modal) con buscador, satélite y «mi ubicación».

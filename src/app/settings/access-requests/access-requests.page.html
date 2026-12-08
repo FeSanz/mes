@@ -1,0 +1,113 @@
+<ion-header [translucent]="true" style="box-shadow: none !important;">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button autoHide="false">
+        <ion-button size="large" (click)="ToggleMenu()"><ion-icon name="menu-outline" slot="icon-only"></ion-icon></ion-button>
+      </ion-menu-button>
+    </ion-buttons>
+    <ion-title>Solicitudes de acceso</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="load()" title="Actualizar" aria-label="Actualizar"><ion-icon slot="icon-only" name="refresh-outline"></ion-icon></ion-button>
+    </ion-buttons>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="ar">
+    <div class="ar-tabs" role="tablist">
+      <button type="button" role="tab" *ngFor="let t of tabs" [class.on]="tab === t.key" [attr.aria-selected]="tab === t.key" (click)="setTab(t.key)">
+        {{ t.label }}<span class="ar-count" *ngIf="tab === t.key && !loading">{{ items.length }}</span>
+      </button>
+    </div>
+
+    <div class="ar-empty" *ngIf="denied">
+      <ion-icon name="close-outline"></ion-icon><b>Solo el equipo de la plataforma</b>
+    </div>
+    <div class="ar-empty" *ngIf="!denied && !loading && !items.length">
+      <ion-icon name="person-add-outline"></ion-icon>
+      <b>{{ tab === 'pending' ? 'Sin solicitudes pendientes' : 'Nada por aquí' }}</b>
+    </div>
+    <div class="ar-empty" *ngIf="loading && !items.length"><ion-spinner name="crescent"></ion-spinner></div>
+
+    <div class="ar-list">
+      <article class="ar-card" *ngFor="let it of items">
+        <header>
+          <span class="ar-avatar">{{ initials(it.name) }}</span>
+          <div class="ar-who">
+            <b>{{ it.name }}</b>
+            <a [href]="'mailto:' + it.email">{{ it.email }}</a>
+          </div>
+          <span class="ar-badge" [ngClass]="it.expired ? 'expired' : it.status">
+            {{ it.expired ? 'Vencida' : it.status === 'pending' ? 'Pendiente' : it.status === 'approved' ? 'Aprobada' : it.status === 'rejected' ? 'Rechazada' : 'Sin confirmar' }}
+          </span>
+        </header>
+        <dl>
+          <div><dt><ion-icon name="business-outline"></ion-icon>Empresa</dt><dd>{{ it.company_name }}</dd></div>
+          <div><dt><ion-icon name="home-outline"></ion-icon>Organización</dt><dd>{{ it.organization_name }}</dd></div>
+          <div *ngIf="it.phone"><dt><ion-icon name="call-outline"></ion-icon>Teléfono</dt><dd>{{ it.phone }}</dd></div>
+          <div><dt><ion-icon name="time-outline"></ion-icon>{{ it.confirmed_at ? 'Confirmada' : 'Enviada' }}</dt><dd>{{ (it.confirmed_at || it.created_at) | date:'dd/MM/yy HH:mm' }}</dd></div>
+        </dl>
+        <p class="ar-notes" *ngIf="it.notes"><ion-icon name="chatbubble-outline"></ion-icon>{{ it.notes }}</p>
+        <p class="ar-review" *ngIf="it.reviewed_at">
+          {{ it.status === 'approved' ? 'Aprobó' : 'Rechazó' }} {{ it.reviewed_by_name || '—' }} · {{ it.reviewed_at | date:'dd/MM/yy HH:mm' }}
+          <ng-container *ngIf="it.review_note"> · «{{ it.review_note }}»</ng-container>
+          <ng-container *ngIf="it.status === 'approved' && it.granted_company"><br>En {{ it.granted_company }} · {{ it.granted_organization }}</ng-container>
+        </p>
+        <footer *ngIf="it.status === 'pending' || (it.status === 'unconfirmed')">
+          <ion-button fill="clear" color="danger" size="small" (click)="reject(it)" [disabled]="busyId === it.request_id">
+            <ion-icon slot="start" name="close-outline"></ion-icon>Rechazar</ion-button>
+          <ion-button *ngIf="it.status === 'pending'" color="success" size="small" (click)="approve(it)" [disabled]="busyId === it.request_id">
+            <ion-spinner *ngIf="busyId === it.request_id" name="crescent" slot="start"></ion-spinner>
+            <ion-icon *ngIf="busyId !== it.request_id" slot="start" name="checkmark-outline"></ion-icon>Aprobar</ion-button>
+        </footer>
+      </article>
+    </div>
+  </div>
+  <ion-modal [isOpen]="!!appr" (didDismiss)="appr = null" class="ar-modal">
+    <ng-template>
+      <div class="ap" *ngIf="appr">
+        <h2>Aprobar a {{ appr.name }}</h2>
+        <p class="ap-sub">{{ appr.email }} · pidió «{{ appr.company_name }}»</p>
+
+        <div class="ap-modes" role="radiogroup">
+          <button type="button" role="radio" [attr.aria-checked]="apprMode === 'join'" [class.on]="apprMode === 'join'" (click)="apprMode = 'join'">
+            <ion-icon name="people-outline"></ion-icon><b>Unir a una organización</b><small>Entra a una compañía que ya existe</small>
+          </button>
+          <button type="button" role="radio" [attr.aria-checked]="apprMode === 'new'" [class.on]="apprMode === 'new'" (click)="apprMode = 'new'">
+            <ion-icon name="business-outline"></ion-icon><b>Compañía propia</b><small>Crea «{{ appr.company_name }}» y es su administrador</small>
+          </button>
+        </div>
+
+        <ng-container *ngIf="apprMode === 'join'">
+          <label class="ap-field">Compañía
+            <select [ngModel]="companyId" (ngModelChange)="pickCompany($event)">
+              <option [ngValue]="null">Elige…</option>
+              <option *ngFor="let c of companies" [ngValue]="c.company_id">{{ c.name }}</option>
+            </select>
+          </label>
+          <div class="ap-field" *ngIf="company">Organizaciones
+            <div class="ap-orgs">
+              <label *ngFor="let o of company.organizations">
+                <input type="checkbox" [checked]="hasOrg(o.organization_id)" (change)="toggleOrg(o.organization_id, $any($event.target).checked)">
+                <span>{{ o.name }}</span><small>{{ o.code }}</small>
+              </label>
+            </div>
+          </div>
+          <label class="ap-field" *ngIf="company">Rol
+            <select [(ngModel)]="roleId">
+              <option *ngFor="let r of roleChoices" [ngValue]="r.role_id">{{ r.name }}</option>
+            </select>
+          </label>
+        </ng-container>
+        <p class="ap-note" *ngIf="apprMode === 'new'">Nueva compañía con la organización «{{ appr.organization_name }}». Solo verá lo suyo.</p>
+
+        <footer>
+          <ion-button fill="clear" (click)="closeApprove()" [disabled]="apprSaving">Cancelar</ion-button>
+          <ion-button color="success" (click)="confirmApprove()" [disabled]="!apprValid || apprSaving">
+            <ion-spinner *ngIf="apprSaving" name="crescent" slot="start"></ion-spinner>Aprobar</ion-button>
+        </footer>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

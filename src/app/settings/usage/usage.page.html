@@ -21,10 +21,10 @@
 
     <ng-container *ngIf="data">
       <div class="us-kpis">
-        <div class="us-kpi"><span>Base de datos</span><strong>{{ fmt(data.database.bytes) }}</strong><small>{{ fmt(data.database.readings_bytes) }} son lecturas</small></div>
+        <div class="us-kpi" *ngIf="data.database?.bytes != null"><span>Base de datos</span><strong>{{ fmt(data.database.bytes) }}</strong><small>{{ fmt(data.database.readings_bytes) }} son lecturas</small></div>
         <div class="us-kpi"><span>Lecturas de la empresa</span><strong>{{ data.total.readings | number }}</strong><small>{{ fmt(data.total.bytes) }} · {{ data.total.sensors }} sensores</small></div>
         <div class="us-kpi"><span>Últimas 24 h</span><strong>{{ data.total.readings_24h | number }}</strong><small>≈ {{ fmt(data.total.bytes_per_day) }} por día</small></div>
-        <div class="us-kpi"><span>Peso por lectura</span><strong>{{ data.database.row_bytes }} B</strong><small>dato + índices</small></div>
+        <div class="us-kpi"><span>Peso por lectura</span><strong>{{ data.database?.row_bytes }} B</strong><small>dato + índices</small></div>
       </div>
 
       <div class="us-bar">

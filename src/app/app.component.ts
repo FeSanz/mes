@@ -2,7 +2,7 @@ import { SESSION_CHANGED, SessionSyncService } from './services/session-sync.ser
 import { DashboardShareComponent } from './widgets/dashboard-share/dashboard-share.component';
 import { DashboardAiComponent } from './widgets/dashboard-ai/dashboard-ai.component';
 import { AiSetupComponent } from './widgets/dashboard-ai/ai-setup.component';
-import { sparklesOutline, appsOutline } from 'ionicons/icons';
+import { sparklesOutline, appsOutline, personAddOutline } from 'ionicons/icons';
 import { DashboardListService } from './services/dashboard-list.service';
 import { refreshOutline, shareSocialOutline } from 'ionicons/icons';
 import { dashNumericId, dashPath, learnDashIds } from './models/dashboard-ids';
@@ -160,6 +160,22 @@ export class AppComponent implements OnInit {
   }
   user: any = {}
   showMenu = false;
+  /** Solicitudes de acceso pendientes (2026-12-08). null = no es de la plataforma (no ve la opción). */
+  accessPending: number | null = null;
+  private accessCheckedAt = 0;
+  /** Cuenta las pendientes (como mucho cada minuto, salvo `force`) y avisa si llegaron nuevas. */
+  async refreshAccessRequests(force = false) {
+    if (localStorage.getItem('isLogged') !== 'true' || !this.permissions.isSuperAdmin() || this.sharedView) { this.accessPending = null; return; }
+    if (!force && Date.now() - this.accessCheckedAt < 60000) return;
+    this.accessCheckedAt = Date.now();
+    const r = await this.api.GetRequestRenderQuiet('admin/access-requests/count');
+    const before = this.accessPending;
+    this.accessPending = r && r.status === 200 ? Number(r.data?.pending) || 0 : null;
+    if (before !== null && this.accessPending !== null && this.accessPending > before) {
+      this.alerts.Info(this.accessPending - before === 1 ? 'Nueva solicitud de acceso' : (this.accessPending - before) + ' solicitudes de acceso nuevas');
+    }
+    this.changeDetector.detectChanges();
+  }
   sharedView = false;
   // Interruptor por compañia del asistente IA (mes_settings -> AI_FLAG).
   // Se recalcula al navegar, que es cuando puede haber cambiado la sesion.
@@ -184,7 +200,7 @@ export class AppComponent implements OnInit {
     private session: SessionSyncService,
     private dashList: DashboardListService,
   ) {
-    addIcons({ shareSocialOutline, refreshOutline, sparklesOutline, appsOutline,
+    addIcons({ personAddOutline, shareSocialOutline, refreshOutline, sparklesOutline, appsOutline,
       serverOutline, ellipsisVerticalOutline, settingsOutline, powerOutline, pieChartOutline, pencilOutline, closeOutline, statsChartOutline,
       reorderTwoOutline, trashOutline, addOutline, cubeOutline, hardwareChipOutline, hammerOutline, warningOutline, podiumOutline,
       timeOutline, peopleOutline, gitNetworkOutline, checkmark, reorderThreeOutline, personOutline, barChartOutline,
@@ -244,7 +260,7 @@ export class AppComponent implements OnInit {
       if (event instanceof NavigationEnd) {
         // Tablero compartido por enlace (/dashboard/<uuid>): sin menú ni asistente
         this.sharedView = !!shareTokenFromUrl(event.url);
-        this.showMenu = !event.url.includes('login') && !event.url.includes('reset-password') && !this.sharedView;
+        this.showMenu = !event.url.includes('login') && !event.url.includes('reset-password') && !event.url.includes('solicitar-acceso') && !this.sharedView;
         if (this.sharedView) { this.aiHabilitado = false; return; }
         this.aiHabilitado = this.ai.habilitado();
         // Y se le pregunta al servidor, que es el que sabe: AI_FLAG puede
@@ -256,8 +272,11 @@ export class AppComponent implements OnInit {
           this.aiHabilitado = si;
           this.changeDetector.detectChanges();
         });
+        if (this.showMenu) this.refreshAccessRequests();
       }
     });
+    window.addEventListener('access-requests:changed', () => this.refreshAccessRequests(true));
+    setInterval(() => this.refreshAccessRequests(true), 120000);
     // Encender desde "Agregar widget" no navega: el aviso llega por aqui para
     // que la burbuja aparezca sin recargar ni cambiar de pantalla.
     this.ai.cambio.subscribe((si) => {

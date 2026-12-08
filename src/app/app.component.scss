@@ -742,3 +742,7 @@ ion-accordion .accordion-content:has(.dash-add-btn)::before { bottom: 64px; }
 /* Botón «Volver a cargar» de Tableros: gira mientras carga */
 .dash-spin { animation: dash-spin .7s linear infinite; }
 @keyframes dash-spin { to { transform: rotate(360deg); } }
+
+/* Solicitudes de acceso pendientes (2026-12-08) */
+.menu-pending { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; display: inline-grid; place-items: center;
+  font-size: .72rem; font-weight: 700; color: #fff; background: var(--ion-color-danger, #eb445a); }

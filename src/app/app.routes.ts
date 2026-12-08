@@ -78,6 +78,19 @@ export const routes: Routes = [
     loadComponent: () => import('./login/login.page').then(m => m.LoginPage)
   },
   {
+    path: 'solicitar-acceso', // solicitud de acceso pública (2026-12-08), sin sesión
+    loadComponent: () => import('./request-access/request-access.page').then(m => m.RequestAccessPage)
+  },
+  {
+    path: 'solicitar-acceso/:token', // enlace del correo para confirmar la solicitud
+    loadComponent: () => import('./request-access/request-access.page').then(m => m.RequestAccessPage)
+  },
+  {
+    path: 'settings/access-requests', // solicitudes de acceso (solo plataforma; el backend lo valida)
+    loadComponent: () => import('./settings/access-requests/access-requests.page').then(m => m.AccessRequestsPage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'reset-password/:token', // enlace del correo: crear o cambiar la contraseña (sin sesión)
     loadComponent: () => import('./reset-password/reset-password.page').then(m => m.ResetPasswordPage)
   },

@@ -1,0 +1,14 @@
+// Solicitar acceso (2026-12-08): usa la tarjeta de vidrio del login (login.page.scss) con estos ajustes.
+.ra-card { max-width: 440px; gap: 10px; }
+.ra-state { text-align: center; .lg-sub { margin: 0; line-height: 1.5; } }
+.lg-avatar.ok ion-icon { color: #86efac; }
+.lg-avatar.bad ion-icon { color: #fca5a5; }
+.ra-bad { border-color: rgba(248, 113, 113, .8); }
+.ra-err { margin: -6px 0 0 6px; font-size: .8rem; color: #fca5a5; }
+.ra-error { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: .9rem; text-align: center; color: #fff;
+  background: rgba(248, 113, 113, .18); border: 1px solid rgba(248, 113, 113, .45); }
+.ra-notes { height: auto; min-height: 52px; align-items: flex-start; padding-top: 6px; padding-bottom: 6px;
+  > ion-icon { margin-top: 12px; }
+  ion-textarea { flex: 1; --color: #fff; --placeholder-color: rgba(255, 255, 255, .55); --placeholder-opacity: 1; --background: transparent;
+    --padding-start: 0; --padding-end: 0; --highlight-color: transparent; font-size: 1rem; } }
+.ra-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
