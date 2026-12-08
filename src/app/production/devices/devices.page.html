@@ -205,7 +205,7 @@
   </ion-modal>
 
   <!-- ======================= Editor de dispositivo ======================= -->
-  <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false" class="dv-modal">
+  <ion-modal [isOpen]="isModalOpen" (ionModalWillDismiss)="isModalOpen = false" [focusTrap]="false" class="dv-modal" [class.dv-modal-split]="splitMap">
     <ng-template>
       <ion-header>
         <ion-toolbar>
@@ -219,7 +219,10 @@
           </ion-buttons>
         </ion-toolbar>
       </ion-header>
-      <ion-content class="ed-content">
+      <ion-content class="ed-content" [class.split]="splitMap" [scrollY]="!splitMap">
+        <!-- Pantalla ancha (2026-12-08): datos y sensores a la izquierda, mapa a todo lo alto a la derecha -->
+        <div class="ed-cols" [class.split]="splitMap">
+        <div class="ed-main">
         <!-- Datos + token -->
         <section class="ed-card">
           <div class="ed-top">
@@ -279,21 +282,17 @@
               <ion-icon name="copy-outline"></ion-icon></button>
           </div>
 
-          <!-- Ubicación -->
+          <!-- Ubicación (2026-12-08): mapa grande con buscador y satélite; punto gris = la planta -->
           <div class="ed-loc">
             <ion-icon name="location-outline"></ion-icon>
             <span class="ed-token-label">Ubicación</span>
-            <input type="number" step="any" placeholder="Latitud" aria-label="Latitud" [ngModel]="machine.latitude"
-              (ngModelChange)="setLocation($event, machine.longitude)" [disabled]="!canEdit">
-            <input type="number" step="any" placeholder="Longitud" aria-label="Longitud" [ngModel]="machine.longitude"
-              (ngModelChange)="setLocation(machine.latitude, $event)" [disabled]="!canEdit">
-            <button type="button" class="ed-mini" [class.on]="lookPanel === 'map'" (click)="toggleLook('map')">
-              <ion-icon name="map-outline"></ion-icon><span>{{ lookPanel === 'map' ? 'Ocultar mapa' : 'Mapa' }}</span></button>
-            <button type="button" class="ed-mini danger" *ngIf="hasLocation && canEdit" (click)="setLocation(null, null)" aria-label="Quitar ubicación">
-              <ion-icon name="close-outline"></ion-icon></button>
+            <small class="ed-loc-state">{{ hasLocation ? (machine.latitude | number:'1.5-6') + ', ' + (machine.longitude | number:'1.5-6') : 'Sin punto' }}</small>
+            <span class="spacer"></span>
+            <button type="button" class="ed-mini" [class.on]="showMap" (click)="toggleMap()">
+              <ion-icon name="map-outline"></ion-icon><span>{{ showMap ? 'Ocultar mapa' : 'Ver mapa' }}</span></button>
           </div>
-          <app-map-picker *ngIf="lookPanel === 'map'" [lat]="machine.latitude" [lng]="machine.longitude" [readonly]="!canEdit" [height]="260"
-            (picked)="setLocation($event.lat, $event.lng)"></app-map-picker>
+          <app-location-field *ngIf="showMap && !splitMap" [value]="locValue" (valueChange)="setLocation($event?.lat ?? null, $event?.lng ?? null)"
+            [readonly]="!canEdit" [height]="440" [ref]="orgRef.point" [refLabel]="orgRef.label"></app-location-field>
         </section>
 
         <!-- Sensores -->
@@ -397,6 +396,12 @@
         <button type="button" class="ed-add" (click)="addNewSensor()" *ngIf="canEdit">
           <ion-icon name="add-outline"></ion-icon>Agregar sensor
         </button>
+        </div>
+        <aside class="ed-map" *ngIf="splitMap">
+          <app-location-field [value]="locValue" (valueChange)="setLocation($event?.lat ?? null, $event?.lng ?? null)"
+            [readonly]="!canEdit" [height]="0" [ref]="orgRef.point" [refLabel]="orgRef.label"></app-location-field>
+        </aside>
+        </div>
       </ion-content>
       <ion-footer class="ed-footer">
         <ion-toolbar>

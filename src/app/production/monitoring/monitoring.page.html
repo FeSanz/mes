@@ -108,7 +108,7 @@
       <ion-action-sheet [isOpen]="backupSheetOpen" header="Restaurar respaldo" [buttons]="backupSheetButtons" (didDismiss)="backupSheetOpen = false"></ion-action-sheet>
       <ion-action-sheet [isOpen]="rangeSheetOpen" header="Fechas del tablero" [buttons]="rangeSheetButtons" (didDismiss)="rangeSheetOpen = false"></ion-action-sheet>
     </ion-buttons>
-    <ion-title [class.shared-title]="shared" [class.tb-title-narrow]="narrow">{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>
+    <ion-title [class.shared-title]="shared" [class.tb-title-narrow]="narrow"><span class="tb-org-logo" *ngIf="orgBrand?.image" [title]="orgBrand?.name"><img [src]="orgBrand!.image" alt=""></span>{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>
     <ion-buttons slot="end" class="tb-theme" *ngIf="allows('theme')"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -134,7 +134,7 @@
   </div>
   <!-- Modo TV: nombre del tablero y salida (visibles al pasar el mouse) -->
   <div class="kiosk-bar no-export" *ngIf="kiosk">
-    <span>{{ dashboardData?.group_name }}</span>
+    <span><img class="kiosk-logo" *ngIf="orgBrand?.image" [src]="orgBrand!.image" alt="">{{ dashboardData?.group_name }}</span>
     <ion-button size="small" fill="solid" color="dark" (click)="exitKiosk()"><ion-icon name="close-outline" slot="start"></ion-icon>Salir</ion-button>
   </div>
   <div class="busy-chip no-export" *ngIf="busy === 'png' || busy === 'pdf'" role="status">

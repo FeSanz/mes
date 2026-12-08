@@ -23,7 +23,9 @@ import { ToggleMenu } from 'src/app/models/design';
 import { CustomTooltipDirective } from 'app-tooltip.directive';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { WebSocketService } from 'src/app/services/web-socket.service';
-import { MapPickerComponent } from 'src/app/components/map-picker/map-picker.component';
+
+import { LocationFieldComponent, LatLng } from 'src/app/components/map-picker/location-field.component';
+import { parseCoordinates } from 'src/app/settings/users/org-map.component';
 import { resizeImageFile } from 'src/app/models/image-resize';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 import { SENSOR_ICONS, SENSOR_ICON_GROUPS, SensorIcon, norm, sensorIconLabel, suggestSensorIcon } from 'src/app/models/sensor-icons';
@@ -43,7 +45,7 @@ import { gridOutline, listOutline } from 'ionicons/icons';
   templateUrl: './devices.page.html',
   styleUrls: ['./devices.page.scss'],
   standalone: true,
-  imports: [DevicesMapComponent, MapPickerComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
+  imports: [DevicesMapComponent, LocationFieldComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
     CustomTooltipDirective, DragDropModule, IonSpinner, IonRefresher, IonRefresherContent, IonCard, IonMenuButton, IonPopover, IonList, IonModal, IonInput, IonSelect, IonSelectOption],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -145,6 +147,7 @@ export class DevicesPage implements OnInit {
     }, 10);
   }
   ngOnInit() {
+    this.wideMq.addEventListener('change', this.onWide);
   }
   ionViewDidEnter() {
     this.getMachines()
@@ -382,6 +385,33 @@ export class DevicesPage implements OnInit {
     const a = lat === '' || lat === null || lat === undefined ? null : Number(lat), b = lng === '' || lng === null || lng === undefined ? null : Number(lng);
     this.machine.latitude = a !== null && Number.isFinite(a) ? a : null;
     this.machine.longitude = b !== null && Number.isFinite(b) ? b : null;
+  }
+
+  /** Mapa del editor abierto o cerrado (se recuerda). */
+  showMap = localStorage.getItem('deviceMapOpen') !== '0';
+  toggleMap() { this.showMap = !this.showMap; localStorage.setItem('deviceMapOpen', this.showMap ? '1' : '0'); }
+  /** Pantalla ancha: el mapa va en una columna a la derecha del editor, a todo lo alto. */
+  private wideMq = window.matchMedia('(min-width: 1000px)');
+  wideEditor = this.wideMq.matches;
+  private onWide = (e: MediaQueryListEvent) => { this.wideEditor = e.matches; this.changeDetector.detectChanges(); };
+  get splitMap(): boolean { return this.showMap && this.wideEditor; }
+  ngOnDestroy() { this.wideMq.removeEventListener('change', this.onWide); }
+  /** Mismo objeto mientras no cambie el punto (el campo de ubicación no se reinicia en cada ciclo). */
+  private locMemo: { key: string; v: LatLng | null } = { key: '', v: null };
+  get locValue(): LatLng | null {
+    const key = this.hasLocation ? this.machine.latitude + ',' + this.machine.longitude : '';
+    if (key !== this.locMemo.key) this.locMemo = { key, v: key ? { lat: Number(this.machine.latitude), lng: Number(this.machine.longitude) } : null };
+    return this.locMemo.v;
+  }
+  /** Planta del dispositivo como referencia en el mapa. */
+  private refMemo: { id: any; v: { point: LatLng | null; label: string } } = { id: undefined, v: { point: null, label: '' } };
+  get orgRef(): { point: LatLng | null; label: string } {
+    const id = this.machine?.organization_id;
+    if (id !== this.refMemo.id) {
+      const o = (this.user?.Company?.Organizations || []).find((x: any) => x.OrganizationId === id);
+      this.refMemo = { id, v: { point: parseCoordinates(o?.Coordinates), label: o?.Name || '' } };
+    }
+    return this.refMemo.v;
   }
   get hasLocation(): boolean { return this.machine.latitude !== null && this.machine.latitude !== undefined && this.machine.longitude !== null && this.machine.longitude !== undefined; }
 

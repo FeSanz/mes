@@ -136,146 +136,61 @@
     </div>
   </div>
 
-  <p-dialog [modal]="true" [(visible)]="isModalOpen" [style]="{ height: '60vh', 'max-height': '90vh' }"
-    [draggable]="true" [resizable]="true" [maximizable]="true" appendTo="body">
+  <p-dialog [modal]="true" [(visible)]="isModalOpen" styleClass="org-dialog" [style]="{ width: 'min(1400px, 96vw)', height: '94vh' }"
+    [draggable]="false" [resizable]="false" [maximizable]="true" appendTo="body">
 
-    <!-- Header personalizado-->
     <ng-template pTemplate="header">
       <div class="dialog-header">
-        <span>
-          {{ isNewFlag ? 'Nueva organización' : 'Editar organización' }}
-        </span>
+        <span>{{ isNewFlag ? 'Nueva organización' : 'Editar organización' }}</span>
       </div>
     </ng-template>
 
-    <!-- Contenido principal del diálogo -->
-    <div class="dialog-content-wrapper">
-      <ion-item>
-        <ion-input placeholder="Código" [(ngModel)]="org.Code" name="Code" required>
-          <div slot="label"><ion-text color="primary">Código:</ion-text></div>
-        </ion-input>
-      </ion-item>
-      <ion-item>
-        <ion-input placeholder="Nombre" [(ngModel)]="org.Name" name="Name" required>
-          <div slot="label"><ion-text color="primary">Nombre:</ion-text></div>
-        </ion-input>
-      </ion-item>
-      <ion-item>
-        <ion-input 
-          placeholder="Ubicación"           
-          [(ngModel)]="org.Location" 
-          (click)="openLocationSelector()" 
-          name="Location" 
-          required 
-          readonly>
-          <div slot="label"><ion-text color="primary">Ubicación:</ion-text></div>
-        </ion-input>
-      </ion-item>
-      <ion-item>
-        <ion-label color="primary">
-          Método de trabajo:
-        </ion-label>
-        <p-select
-          slot="end"
-          [options]="types"
-          [(ngModel)]="org.WorkMethod"
-          placeholder="Seleccione una opción"
-          [showClear]="true"
-          appendTo="body">
-        </p-select>
-      </ion-item>
-
-      <div class="coordinates-section">
-        <ion-text color="primary" class="coordinates-title">Coordenadas:</ion-text>
-        <div class="coordinates-row">
-          <ion-item class="coordinates-input">
-            <ion-input type="number" placeholder="Latitud" [(ngModel)]="manualLat" name="manualLat">
-              <div slot="label"><ion-text color="medium">Lat.</ion-text></div>
-            </ion-input>
-          </ion-item>
-          <ion-item class="coordinates-input">
-            <ion-input type="number" placeholder="Longitud" [(ngModel)]="manualLng" name="manualLng">
-              <div slot="label"><ion-text color="medium">Lng.</ion-text></div>
-            </ion-input>
-          </ion-item>
-          <p-button
-            icon="pi pi-check"
-            [outlined]="true"
-            severity="info"
-            label="Fijar"
-            (click)="ApplyManualCoordinates()" />
-          <p-button
-            icon="pi pi-map"
-            [outlined]="true"
-            severity="secondary"
-            label="Mapa"
-            (click)="openLocationSelector()" />
+    <div class="org-form">
+      <div class="org-side">
+      <!-- Logo o imagen (encabezado de tableros y PDF) -->
+      <div class="org-look">
+        <span class="org-logo" [class.has-img]="org.Image">
+          <img *ngIf="org.Image" [src]="org.Image" alt="">
+          <span *ngIf="!org.Image">{{ (org.Name || org.Code || '?').trim().charAt(0).toUpperCase() }}</span>
+        </span>
+        <div class="org-look-txt">
+          <b>Logo</b>
+          <small>Sale en el encabezado de los tableros y del PDF.</small>
+          <div class="org-look-btns">
+            <label class="org-chip"><ion-icon name="image-outline"></ion-icon>{{ org.Image ? 'Cambiar' : 'Subir imagen' }}
+              <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="onOrgImage($event)"></label>
+            <button type="button" class="org-chip danger" *ngIf="org.Image" (click)="org.Image = null; imageChanged = true">
+              <ion-icon name="trash-outline"></ion-icon>Quitar</button>
+          </div>
         </div>
-        <small *ngIf="isCoordinatesValid" class="coordinates-status coordinates-status-ok">
-          Coordenadas fijadas: {{ org.Coordinates.lat | number:'1.4-6' }}, {{ org.Coordinates.lng | number:'1.4-6' }}
-        </small>
-        <small *ngIf="!isCoordinatesValid" class="coordinates-status coordinates-status-warn">
-          Sin coordenadas: ingréselas manualmente o selecciónelas en el mapa
-        </small>
+      </div>
+
+      <div class="org-grid">
+        <ion-input label="Código" labelPlacement="stacked" fill="outline" placeholder="PLANTA_1" [(ngModel)]="org.Code" name="Code"></ion-input>
+        <ion-input label="Nombre" labelPlacement="stacked" fill="outline" placeholder="Planta 1" [(ngModel)]="org.Name" name="Name"></ion-input>
+        <ion-input class="span2" label="Dirección" labelPlacement="stacked" fill="outline" placeholder="Se llena al fijar el punto"
+          [(ngModel)]="org.Location" (ionInput)="autoLocation = false" name="Location"></ion-input>
+        <div class="org-select">
+          <small>Método de trabajo</small>
+          <p-select [options]="types" [(ngModel)]="org.WorkMethod" placeholder="Seleccione una opción" [showClear]="true" appendTo="body"></p-select>
+        </div>
+      </div>
+      </div>
+
+      <div class="org-map">
+        <div class="org-loc-head">
+          <b><ion-icon name="location-outline"></ion-icon> Ubicación en el mapa</b>
+          <small [class.ok]="isCoordinatesValid">{{ isCoordinatesValid ? 'Punto fijado' : 'Toca el mapa, busca un lugar o escribe las coordenadas' }}</small>
+        </div>
+        <app-location-field [value]="isCoordinatesValid ? org.Coordinates : null" (valueChange)="onCoords($event)" [height]="0"></app-location-field>
       </div>
     </div>
 
-    <!-- Footer con botones -->
     <ng-template pTemplate="footer">
-
-      <p-button label="Cancelar" severity="danger" (click)="isModalOpen = false; RefreshTables();" />
-
+      <p-button label="Cancelar" severity="secondary" [text]="true" (click)="isModalOpen = false" />
       <p-button [disabled]="!org?.Code?.trim() || !org?.Name?.trim() || !org?.Location?.trim() ||
           !org?.WorkMethod?.trim() || !isCoordinatesValid" label="Guardar" severity="success"
         (click)="AddOrEditOrganization()" />
-
-    </ng-template>
-  </p-dialog>
-
-  <p-dialog 
-    [modal]="true" 
-    [(visible)]="isMapOpen" 
-    [style]="{ height: '60vh', 'max-height': '90vh' }"
-    [draggable]="true" 
-    [resizable]="true" 
-    [maximizable]="true" 
-    appendTo="body"
-    (onHide)="onMapDialogHide()">
-    
-    <ng-template pTemplate="header">
-        <div class="dialog-header">
-            <span>Seleccionar Ubicación en el Mapa</span>
-        </div>
-    </ng-template>
-
-    <div class="map-dialog-content">
-        <div id="map" style="height: 100%; width: 100%;"></div>
-    </div>
-
-    <ng-template pTemplate="footer">
-        <div class="flex justify-between align-center w-full">
-            <div>
-                <small *ngIf="selectedCoords" class="text-color-secondary">
-                    Coordenadas: {{ selectedCoords.lat | number:'1.4-4' }}, {{ selectedCoords.lng | number:'1.4-4' }}
-                </small>
-                <small *ngIf="!selectedCoords" class="text-color-secondary">
-                    Haz clic en el mapa para seleccionar coordenadas
-                </small>              
-            </div>
-            <div>
-                <p-button 
-                    label="Cancelar" 
-                    severity="danger" 
-                    (click)="isMapOpen = false;" 
-                    class="ion-margin-end" />
-
-                <p-button 
-                    label="Confirmar" 
-                    severity="success" 
-                    (click)="confirmSelection()" 
-                    [disabled]="!selectedCoords" />
-            </div>
-        </div>
     </ng-template>
   </p-dialog>
 </ion-content>

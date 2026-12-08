@@ -2,6 +2,21 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-08 — Organizaciones y dispositivos: logo y mapa grande; logo en tableros y PDF
+
+- Mapa para fijar puntos (`components/map-picker`): buscador de lugares o coordenadas («19.43, -99.13»), vista Mapa/Satélite (se recuerda), «mi ubicación» y pin arrastrable. Nuevo `app-location-field`: latitud y longitud escritas + mapa de 420–440 px.
+- Registros → Organizaciones: un solo modal con logo (subir, cambiar, quitar), datos y mapa grande; ya no abre un segundo diálogo. La dirección se llena sola al fijar el punto mientras no la escriban. El logo se guarda con `PUT admin/organizations/:id` (solo Super Administrador). Se corrigió que al editar el método de trabajo siempre quedara «Procesos».
+- Usuarios → Organizaciones: el modal suma «Ubicación en el mapa» (antes remitía a Registros).
+- Los dos modales de organización son grandes (hasta 1400 px × 94 % del alto) y en dos columnas: datos a la izquierda y el mapa a todo lo alto a la derecha, sin scroll. En pantallas angostas pasan a una columna con el mapa de 60 vh. `app-location-field` / `app-map-picker` con `[height]="0"` llenan el alto disponible.
+- Dispositivos: el editor muestra el mapa grande abierto (se puede ocultar y se recuerda); punto gris = la planta del dispositivo.
+- Dispositivos en pantalla ancha (≥ 1000 px): el editor crece (hasta 1500 px × 94 % del alto) y pasa a dos columnas: datos y sensores a la izquierda (con su propio scroll), el mapa a todo lo alto a la derecha. «Ocultar mapa» lo regresa a una columna; en pantallas angostas el mapa sigue debajo de la ubicación.
+- Tableros: logo de la organización junto al título (también en modo TV y enlace compartido). PDF: encabezado con logo, nombre de la organización, tablero y fecha.
+- Archivos: `components/map-picker/*`, `settings/registros/organizations/*`, `settings/users/users.page.*`, `production/devices/devices.page.*`, `production/monitoring/monitoring.page.*`, `widgets/dashboard-snapshot.ts`.
+
+## 2026-12-08 — Exportar PNG/PDF: fondo del tablero correcto
+
+- El fondo salía negro (parecía tema oscuro) en tableros con fondo degradado o con manchas: el lienzo solo acepta colores sólidos y ignoraba el CSS (`radial-gradient(...)`). Ahora `paintBackground` (`widgets/dashboard-snapshot.ts`) dibuja ese fondo con un div del mismo tamaño; si falla, usa el último color sólido o blanco.
+
 ## 2026-12-07 — Tableros: vista previa de tablero vacío
 
 - «Sin widgets» pasa a un estado vacío: esqueleto punteado de un tablero y, al centro, un «+» con «Aún sin widgets · Ábrelo para agregar el primero».

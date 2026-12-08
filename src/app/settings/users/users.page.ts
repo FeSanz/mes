@@ -23,6 +23,7 @@ import {
 } from 'ionicons/icons';
 import { resizeImageFile } from 'src/app/models/image-resize';
 import { OrgMapComponent, parseCoordinates } from './org-map.component';
+import { LocationFieldComponent } from 'src/app/components/map-picker/location-field.component';
 import { EmailTemplatesComponent } from './email-templates.component';
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
 import { ApiService } from 'src/app/services/api.service';
@@ -47,6 +48,8 @@ interface OrgForm {
   mode: 'new' | 'members' | 'edit';
   icon?: string | null;
   image?: string | null;
+  /** Coordenadas (2026-12-08) */
+  coords?: { lat: number; lng: number } | null;
   organization_id?: number;
   code: string;
   name: string;
@@ -60,7 +63,7 @@ interface OrgForm {
   templateUrl: './users.page.html',
   styleUrls: ['./users.page.scss'],
   standalone: true,
-  imports: [SessionsListComponent, ThemeToggleComponent, OrgMapComponent, EmailTemplatesComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
+  imports: [LocationFieldComponent, SessionsListComponent, ThemeToggleComponent, OrgMapComponent, EmailTemplatesComponent, CommonModule, FormsModule, RouterLink, TableModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons,
     IonMenuButton, IonButton, IonIcon, IonModal, IonInput, IonSelect, IonSelectOption, IonToggle, IonCheckbox, IonFooter, IonInputPasswordToggle, IonSpinner]
 })
 export class UsersPage implements OnInit {
@@ -462,7 +465,8 @@ export class UsersPage implements OnInit {
 
   openEditOrg(org: any) {
     this.orgForm = { mode: 'edit', organization_id: org.OrganizationId, code: org.Code, name: org.Name, location: org.Location || '',
-      work_method: org.WorkMethod || '', icon: org.Icon || null, image: org.Image || null, userIds: [...(org.UserIds || [])] };
+      work_method: org.WorkMethod || '', icon: org.Icon || null, image: org.Image || null, coords: parseCoordinates(org.Coordinates),
+      userIds: [...(org.UserIds || [])] };
     this.openOrgModal();
   }
 
@@ -495,7 +499,7 @@ export class UsersPage implements OnInit {
     if (Object.keys(this.orgErrors).length || this.saving) return;
     this.saving = true;
     const f = this.orgForm;
-    const look = { icon: f.image ? null : (f.icon || null), image: f.image || null };
+    const look = { icon: f.image ? null : (f.icon || null), image: f.image || null, coordinates: f.coords || null };
     const r = f.mode === 'new'
       ? await this.api.PostRequestRenderQuiet('admin/organizations', {
         code: f.code, name: f.name, location: f.location, work_method: f.work_method, user_ids: f.userIds, ...look })

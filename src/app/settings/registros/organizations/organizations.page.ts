@@ -2,7 +2,7 @@ import { ChangeDetectorRef, CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, ViewChild
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { addIcons } from 'ionicons';
-import { ellipsisVerticalOutline, chevronForwardOutline, checkmarkOutline, addOutline, trashOutline, pencilOutline, menuOutline, timeOutline, optionsOutline } from 'ionicons/icons';
+import { ellipsisVerticalOutline, chevronForwardOutline, checkmarkOutline, addOutline, trashOutline, pencilOutline, menuOutline, timeOutline, optionsOutline, imageOutline, locationOutline } from 'ionicons/icons';
 import {
   IonContent, IonHeader, IonTitle, IonToolbar, IonButton, IonButtons, IonIcon, IonMenuButton, IonItem,
   IonInput, IonText, IonLabel
@@ -23,9 +23,8 @@ import { PrimeTemplate } from "primeng/api";
 import { DialogModule } from 'primeng/dialog';
 import { IonBreadcrumb, IonBreadcrumbs } from '@ionic/angular/standalone';
 import { ConfirmationService } from "primeng/api";
-import { OpenStreetMapProvider, GeoSearchControl } from 'leaflet-geosearch';
-import 'leaflet-geosearch/dist/geosearch.css';
-import * as L from 'leaflet';
+import { resizeImageFile } from 'src/app/models/image-resize';
+import { LocationFieldComponent } from 'src/app/components/map-picker/location-field.component';
 
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 
@@ -36,7 +35,7 @@ import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-togg
   standalone: true,
   imports: [ThemeToggleComponent, IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonButtons, IonMenuButton,
     IonButton, IonIcon, IonBreadcrumbs, IonBreadcrumb, SelectModule, PrimeTemplate, TableModule, ButtonModule,
-    IonText, IonItem, DialogModule, Dialog, InputIconModule, IconFieldModule, IonInput, InputTextModule, IonLabel    
+    DialogModule, Dialog, InputIconModule, IconFieldModule, IonInput, InputTextModule, LocationFieldComponent
   ]
 })
 export class OrganizationsPage implements OnInit {
@@ -57,7 +56,9 @@ export class OrganizationsPage implements OnInit {
   selectedOrg: any[] = [];
   isNewFlag: boolean = true;
   isModalOpen: boolean = false;
-  isMapOpen: boolean = false;
+  /** Imagen tocada en el modal: se guarda aparte (admin/organizations). La dirección se llena sola mientras no la escriban. */
+  imageChanged = false;
+  autoLocation = true;
 
   org: any = {    
     OrganizationId: null,
@@ -75,12 +76,6 @@ export class OrganizationsPage implements OnInit {
     { label: 'Manufactura discreta', value: 'DISCRETE_MANUFACTURING'}
   ]  
   
-  selectedCoords: any = null;
-  manualLat: number | null = null;
-  manualLng: number | null = null;
-  private map: any;
-  private marker: any;
-  private isMapInitialized: boolean = false;
 
   constructor(
     private apiService: ApiService,
@@ -88,7 +83,7 @@ export class OrganizationsPage implements OnInit {
     private changeDetector: ChangeDetectorRef,
     private confirmationService: ConfirmationService    
   ) {
-    addIcons({menuOutline,pencilOutline,optionsOutline,checkmarkOutline,addOutline,ellipsisVerticalOutline,chevronForwardOutline,trashOutline,timeOutline});
+    addIcons({imageOutline,locationOutline,menuOutline,pencilOutline,optionsOutline,checkmarkOutline,addOutline,ellipsisVerticalOutline,chevronForwardOutline,trashOutline,timeOutline});
   }
 
   ngOnInit() {    
@@ -163,8 +158,8 @@ export class OrganizationsPage implements OnInit {
       BuId: null,
       Coordinates: null
     };
-    this.manualLat = null;
-    this.manualLng = null;
+    this.imageChanged = false;
+    this.autoLocation = true;
   }
 
   // Extrae {lat, lng} de los distintos formatos en los que puede venir Coordinates (objeto {lat,lng}, punto {x,y} de Postgres, o string "(x,y)")
@@ -196,26 +191,6 @@ export class OrganizationsPage implements OnInit {
     return coords?.lat != null && coords?.lng != null && !isNaN(coords.lat) && !isNaN(coords.lng);
   }
 
-  // Aplica las coordenadas capturadas manualmente en los inputs de latitud/longitud
-  async ApplyManualCoordinates() {
-    if (this.manualLat == null || this.manualLng == null || isNaN(this.manualLat) || isNaN(this.manualLng)) {
-      this.alerts.Warning('Ingrese una latitud y longitud válidas');
-      return;
-    }
-    if (this.manualLat < -90 || this.manualLat > 90 || this.manualLng < -180 || this.manualLng > 180) {
-      this.alerts.Warning('Las coordenadas están fuera de rango');
-      return;
-    }
-
-    this.org.Coordinates = { lat: this.manualLat, lng: this.manualLng };
-    this.org.Location = await this.getAddressFromCoords(this.manualLat, this.manualLng) as string;
-
-    if (this.isMapInitialized && this.map) {
-      this.placeMarker(this.manualLat, this.manualLng);
-      this.map.setView([this.manualLat, this.manualLng], 15);
-    }
-  }
-
   private normalizeCoordinates(org: any) {
     if (org.Coordinates && typeof org.Coordinates === 'object') {
       const lng = org.Coordinates.lng;
@@ -236,8 +211,10 @@ export class OrganizationsPage implements OnInit {
       return;
     }
     this.normalizeCoordinates(this.org);
-    const itemsArray = [this.org];
     this.org.WorkMethod = this.WorkMethodFormat(this.org.WorkMethod);
+    const { Image, ...data } = this.org;      // el logo va aparte (saveImage)
+    const itemsArray = [data];
+    const code = data.Code;
     if (this.isNewFlag) {
         const payload = {
           items: itemsArray
@@ -248,6 +225,7 @@ export class OrganizationsPage implements OnInit {
             this.alerts.Info(response.message);
           } else {
             this.alerts.Success(response.message);
+            await this.saveImage(null, code);
 
             setTimeout(() => {
               this.RefreshTables();
@@ -257,12 +235,13 @@ export class OrganizationsPage implements OnInit {
         });
         this.isModalOpen = false
     } else {
-      const orgForUpdate = this.org;
+      const orgForUpdate = data;
       this.apiService.PutRequestRender('organizations/' + this.org.OrganizationId, orgForUpdate).then(async (response: any) => {
         if (response.errorsExistFlag) {
           this.alerts.Info(response.message);
         } else {
           this.alerts.Success(response.message);
+          await this.saveImage(orgForUpdate.OrganizationId, code);
           this.isNewFlag = true
           this.isModalOpen = false
           this.RefreshTables()
@@ -320,16 +299,52 @@ export class OrganizationsPage implements OnInit {
     this.org = { ...org };
     const coords = this.parseCoordinates(org.Coordinates);
     this.org.Coordinates = coords;
-    this.manualLat = coords?.lat ?? null;
-    this.manualLng = coords?.lng ?? null;
+    this.org.Image = null;
+    this.imageChanged = false;
+    this.autoLocation = !org.Location;
     this.isNewFlag = false
     this.isModalOpen = true
+    this.org.WorkMethod = org.WorkMethod === 'PROCESOS' ? 'PROCESS_MANUFACTURING' : org.WorkMethod === 'DISCRETA' ? 'DISCRETE_MANUFACTURING' : org.WorkMethod;
     this.changeDetector.detectChanges()
-    if (this.org.WorkMethod = 'PROCESOS') {
-      this.org.WorkMethod = 'PROCESS_MANUFACTURING'
-    } else if (this.org.WorkMethod = 'DISCRETA'){
-      this.org.WorkMethod = 'DISCRETE_MANUFACTURING'
+    // El logo no viene en la lista: se pide a la organización
+    this.apiService.GetRequestRenderQuiet('organizations/' + org.OrganizationId + '/dashboard-settings').then((r: any) => {
+      if (r?.status === 200 && !this.imageChanged && this.org.OrganizationId === org.OrganizationId) {
+        this.org.Image = r.data?.brand?.image || null;
+        this.changeDetector.detectChanges();
+      }
+    });
+  }
+
+  /** Punto elegido en el mapa o escrito; la dirección se completa sola si no la escribieron. */
+  async onCoords(v: { lat: number, lng: number } | null) {
+    this.org.Coordinates = v;
+    if (!v || !this.autoLocation) return;
+    const addr = await this.getAddressFromCoords(v.lat, v.lng);
+    if (addr && this.org.Coordinates === v) { this.org.Location = String(addr); this.changeDetector.detectChanges(); }
+  }
+
+  async onOrgImage(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try { this.org.Image = await resizeImageFile(file, 256); this.imageChanged = true; }
+    catch (e: any) { this.alerts.Info(e?.message || 'No se pudo usar la imagen'); }
+    this.changeDetector.detectChanges();
+  }
+
+  /** Guarda el logo con admin/organizations (la organización nueva se busca por código tras crearla). */
+  private async saveImage(orgId: any, code: string) {
+    if (!this.imageChanged) return;
+    const image = this.org.Image || null;
+    this.imageChanged = false;
+    if (!orgId) {
+      const r: any = await this.apiService.GetRequestRenderQuiet('organizations/' + this.companyId);
+      orgId = (r?.data?.items || []).find((o: any) => String(o.Code).toUpperCase() === String(code).toUpperCase())?.OrganizationId;
+      if (!orgId) return;
     }
+    const r: any = await this.apiService.PutRequestRenderQuiet('admin/organizations/' + orgId, { image, ...(image ? { icon: null } : {}) });
+    if (!r || r.status >= 300) this.alerts.Info(r?.status === 403 ? 'El logo solo lo cambia un Super Administrador' : 'No se pudo guardar el logo');
   }
 
   formatPoint(point: any): string {
@@ -353,141 +368,6 @@ export class OrganizationsPage implements OnInit {
     return point.toString();
   }
   
-  openLocationSelector() {
-    this.isMapOpen = true;
-    // Esperar a que el diálogo esté completamente renderizado
-    setTimeout(() => {
-      this.initializeMap();
-    }, 300);
-  }
-
-  // Inicializar el mapa
-  initializeMap() {
-    const existingCoords = this.parseCoordinates(this.org.Coordinates);
-
-    // Verificar si el mapa ya está inicializado
-    if (this.isMapInitialized && this.map) {
-      // Si ya está inicializado, solo actualizar el tamaño y la vista
-      setTimeout(() => {
-        this.map.invalidateSize();
-        if (existingCoords) {
-          this.placeMarker(existingCoords.lat, existingCoords.lng);
-          this.map.setView([existingCoords.lat, existingCoords.lng], 15);
-        } else {
-          this.map.setView([19.4326, -99.1332], 10);
-        }
-      }, 100);
-      return;
-    }
-
-    // Verificar que el contenedor del mapa existe
-    const mapContainer = document.getElementById('map');
-    if (!mapContainer) {
-      console.error('Map container not found');
-      return;
-    }
-
-    // Limpiar cualquier mapa existente
-    if (this.map) {
-      this.map.remove();
-      this.map = null;
-    }
-
-    try {
-      // Configuración inicial del mapa: si la organización ya tiene coordenadas, centrar ahí
-      this.map = existingCoords
-        ? L.map('map').setView([existingCoords.lat, existingCoords.lng], 15)
-        : L.map('map').setView([19.4326, -99.1332], 10);
-
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors'
-      }).addTo(this.map);
-
-      // Evento para capturar clics en el mapa
-      this.map.on('click', (e: any) => {
-        this.handleMapClick(e);
-      });
-
-      this.isMapInitialized = true;
-
-      if (existingCoords) {
-        this.placeMarker(existingCoords.lat, existingCoords.lng);
-      }
-
-      const mapContainer = document.getElementById('map');
-      if (mapContainer) {
-        this.resizeObserver = new ResizeObserver(() => {
-          setTimeout(() => {
-            if (this.map) {
-              this.map.invalidateSize();
-            }
-          }, 100);
-        });
-
-        this.resizeObserver.observe(mapContainer);
-      }
-
-    } catch (error) {
-      console.error('Error initializing map:', error);
-    }
-
-  }
-
-  // Coloca (o reemplaza) el marcador en el mapa
-  private placeMarker(lat: number, lng: number) {
-    if (this.marker) {
-      this.map.removeLayer(this.marker);
-    }
-
-    this.marker = L.marker([lat, lng])
-      .addTo(this.map)
-      .bindPopup(`Coordenadas: ${lat.toFixed(6)}, ${lng.toFixed(6)}`)
-      .openPopup();
-  }
-
-  // Manejar clic en el mapa
-  async handleMapClick(e: any) {
-    const { lat, lng } = e.latlng;
-
-    // Guardar coordenadas seleccionadas
-    this.selectedCoords = { lat, lng };
-    this.manualLat = lat;
-    this.manualLng = lng;
-
-    this.placeMarker(lat, lng);
-
-    // Actualizar la ubicación en el formulario
-    this.org.Location = await this.getAddressFromCoords(lat, lng);
-    this.org.Coordinates = {
-      lng: lng,
-      lat: lat
-    }
-  }
-
-  // Confirmar selección del mapa
-  async confirmSelection() {
-    if (this.selectedCoords) {
-      this.org.Location = await this.getAddressFromCoords(this.selectedCoords.lat, this.selectedCoords.lng);
-      this.org.Coordinates = {
-        lng: this.selectedCoords.lng,
-        lat: this.selectedCoords.lat
-      }
-      this.manualLat = this.selectedCoords.lat;
-      this.manualLng = this.selectedCoords.lng;
-      this.isMapOpen = false;
-    }
-  }
-
-  // Método para cuando se cierra el diálogo del mapa
-  onMapDialogHide() {    
-    if (this.marker) {
-      this.map.removeLayer(this.marker);
-      this.marker = null;
-    }
-    this.selectedCoords = null;
-
-  }
-
   async getAddressFromCoords(lat: number, lng: number): Promise<String | null> {
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`;
 

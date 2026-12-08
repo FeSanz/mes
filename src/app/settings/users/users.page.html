@@ -659,7 +659,7 @@
   </ion-modal>
 
   <!-- ============================== Modal: organización ============================== -->
-  <ion-modal class="um-modal" [isOpen]="orgModalOpen" (ionModalDidDismiss)="orgModalOpen = false" [focusTrap]="false">
+  <ion-modal class="um-modal" [class.um-modal-org]="orgForm.mode !== 'members'" [isOpen]="orgModalOpen" (ionModalDidDismiss)="orgModalOpen = false" [focusTrap]="false">
     <ng-template>
       <ion-header>
         <ion-toolbar>
@@ -670,7 +670,9 @@
         </ion-toolbar>
       </ion-header>
       <ion-content class="um-form">
-        <fieldset *ngIf="orgForm.mode !== 'members'">
+        <!-- Datos (y usuarios) a la izquierda, mapa a todo lo alto a la derecha (2026-12-08) -->
+        <div class="um-org-cols" [class.on]="orgForm.mode !== 'members'">
+        <fieldset class="um-f-data" *ngIf="orgForm.mode !== 'members'">
           <legend><ion-icon name="business-outline"></ion-icon> Datos</legend>
           <!-- Icono o imagen de la organización -->
           <div class="um-look">
@@ -702,10 +704,14 @@
               <ion-select-option value="DISCRETA">Discreta</ion-select-option>
             </ion-select>
           </div>
-          <p class="um-hint">Coordenadas y demás datos: Registros → Organizaciones.</p>
         </fieldset>
 
-        <fieldset *ngIf="orgForm.mode !== 'edit'">
+        <fieldset class="um-f-map" *ngIf="orgForm.mode !== 'members'">
+          <legend><ion-icon name="location-outline"></ion-icon> Ubicación en el mapa <small>{{ orgForm.coords ? 'Fijada' : 'Sin punto' }}</small></legend>
+          <app-location-field [value]="orgForm.coords || null" (valueChange)="orgForm.coords = $event" [height]="0"></app-location-field>
+        </fieldset>
+
+        <fieldset class="um-f-members" *ngIf="orgForm.mode !== 'edit'">
           <legend>
             <ion-icon name="people-outline"></ion-icon> Usuarios con acceso
             <small>{{ orgForm.userIds.length }} de {{ users.length }}</small>
@@ -724,6 +730,7 @@
           </div>
           <p class="um-hint">Tú siempre quedas dentro. Para dar de alta a alguien nuevo usa “Nuevo usuario”.</p>
         </fieldset>
+        </div>
       </ion-content>
       <ion-footer class="um-footer">
         <ion-toolbar>

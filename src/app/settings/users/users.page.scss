@@ -603,3 +603,27 @@ ion-modal.um-modal {
   border: 1px solid color-mix(in srgb, var(--ion-color-danger) 40%, transparent);
   ion-icon { font-size: 14px; color: inherit; } }
 .um-devlist .um-here { flex: none; font-size: .7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--ion-color-success); color: #fff; }
+
+/* Modal de organización (2026-12-08): grande, en dos columnas; el mapa usa todo el alto y no hay scroll */
+ion-modal.um-modal.um-modal-org {
+  --width: min(1400px, 96vw);
+  --height: 94vh;
+}
+.um-org-cols.on {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) 1fr;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: "data map" "members map";
+  column-gap: 18px;
+  .um-f-data { grid-area: data; }
+  .um-f-members { grid-area: members; min-height: 0; overflow: auto; }
+  .um-f-map { grid-area: map; margin: 0; min-height: 0; display: flex; flex-direction: column;
+    app-location-field { flex: 1 1 auto; min-height: 0; } }
+  .um-grid { grid-template-columns: 1fr; }
+}
+/* Pantalla angosta: una columna con scroll y mapa de alto fijo */
+@media (max-width: 900px) {
+  .um-org-cols.on { height: auto; display: block;
+    .um-f-map { display: block; margin: 0 0 14px; app-location-field { height: 60vh; } } }
+}

@@ -693,3 +693,11 @@ app-dashboard-grid {
     span { display: flex; flex-direction: column; font-size: 14px; }
     small { color: var(--ion-color-medium); font-size: 12px; }
 }
+
+/* Logo de la organización junto al título del tablero (2026-12-08) */
+.tb-org-logo {
+  display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: 8px; vertical-align: -7px;
+  border-radius: 7px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(127, 127, 127, .2);
+  img { width: 100%; height: 100%; object-fit: contain; }
+}
+.kiosk-logo { width: 22px; height: 22px; object-fit: contain; border-radius: 5px; background: #fff; margin-right: 8px; vertical-align: -5px; }

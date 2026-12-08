@@ -1,69 +1,41 @@
-/* Asegurar que el mapa se expanda correctamente */
-#map {
-    height: 100%;
-    width: 100%;
-    border-radius: 8px;
+/* Modal de organización (2026-12-08): logo, datos y mapa grande en un solo lugar. El diálogo va en <body>. */
+/* Dos columnas (2026-12-08): datos a la izquierda, mapa a todo lo alto a la derecha; sin scroll en pantallas normales. */
+::ng-deep .org-dialog .p-dialog-content { overflow: auto; padding: 4px 20px 16px; display: flex; flex-direction: column; }
+
+.org-form { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 20px; }
+.org-side { display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow: auto; padding: 2px 4px 2px 0; }
+.org-map { display: flex; flex-direction: column; gap: 8px; min-height: 0;
+    app-location-field { flex: 1 1 auto; min-height: 0; } }
+/* Pantalla angosta: una columna, el mapa con alto propio y el diálogo hace scroll */
+@media (max-width: 900px) {
+    .org-form { display: flex; flex-direction: column; flex: none; height: auto; }
+    .org-side, .org-map { flex: none; overflow: visible; }
+    .org-map app-location-field { flex: none; height: 62vh; }
 }
 
-.map-dialog-content {
-    height: 100%;
-    position: relative;
+.org-look { display: flex; gap: 14px; align-items: center; }
+.org-logo {
+    width: 72px; height: 72px; flex: 0 0 72px; border-radius: 16px; display: grid; place-items: center; overflow: hidden;
+    background: color-mix(in srgb, var(--ion-color-primary) 14%, transparent); color: var(--ion-color-primary);
+    font-size: 30px; font-weight: 700; border: 1px solid var(--ion-color-step-150, #ddd);
+    &.has-img { background: #fff; }
+    img { width: 100%; height: 100%; object-fit: contain; }
+}
+.org-look-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    small { color: var(--ion-color-medium); font-size: 12.5px; } }
+.org-look-btns { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.org-chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--ion-color-step-200, #ccc); background: none; color: var(--ion-text-color); font-size: 13px;
+    &:hover { border-color: var(--ion-color-primary); }
+    &.danger { color: var(--ion-color-danger); }
 }
 
-/* Forzar el redimensionamiento del contenedor del diálogo */
-:host ::ng-deep .p-dialog .p-dialog-content {
-    padding: 0;
-    overflow: hidden;
-    height: 100%;
-}
+.org-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.org-select { display: flex; flex-direction: column; gap: 4px; justify-content: flex-end;
+    small { font-size: 12px; color: var(--ion-color-medium); }
+    p-select { width: 100%; } }
 
-:host ::ng-deep .p-dialog {
-    transition: all 0.3s ease;
-}
-
-/* Asegurar que el diálogo maximizado use todo el espacio disponible */
-:host ::ng-deep .p-dialog-maximized {
-    width: 100vw !important;
-    height: 100vh !important;
-}
-
-:host ::ng-deep .p-dialog-maximized .p-dialog-content {
-    height: calc(100vh - 150px) !important;
-}
-
-.coordinates-section {
-    margin-top: 8px;
-    padding: 8px 4px 4px;
-}
-
-.coordinates-title {
-    display: block;
-    font-size: 0.85rem;
-    margin-bottom: 4px;
-}
-
-.coordinates-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-}
-
-.coordinates-input {
-    flex: 1 1 120px;
-    min-width: 110px;
-}
-
-.coordinates-status {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.8rem;
-}
-
-.coordinates-status-ok {
-    color: var(--ion-color-success, #2dd36f);
-}
-
-.coordinates-status-warn {
-    color: var(--ion-color-warning, #ffc409);
-}
+.org-loc-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    b { display: inline-flex; align-items: center; gap: 6px; }
+    small { color: var(--ion-color-warning-shade, #b88a00); font-size: 12.5px; &.ok { color: var(--ion-color-success); } } }

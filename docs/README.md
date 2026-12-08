@@ -17,6 +17,7 @@
 | [plan-dashboards.md](plan-dashboards.md) | **Plan de acción** para dashboards configurables (estilo enfoque Ubidots) |
 | [plan-scada.md](plan-scada.md) | Widget SCADA: modelo, símbolos, editor visual y fases (1 y 2 hechas) |
 | [plan-roles.md](plan-roles.md) | Roles y permisos por área y tablero (propuesta) |
+| [plan-distribucion-clientes.md](plan-distribucion-clientes.md) | **Estructura para distribuir al cliente final**: plataforma → cliente → plantas → usuarios, prueba de 7 días, límites y pagos (propuesta) |
 | [plan-lote-2026-12-04.md](plan-lote-2026-12-04.md) | **Lote en curso** (dispositivos, fórmulas, eventos, histórico, SCADA, widgets, consola limpia): lista para retomar |
 | [plan-lote-2026-12-04b.md](plan-lote-2026-12-04b.md) | **Lote en curso** (dispositivos, fórmulas, eventos, histórico, SCADA, widgets, consola limpia): lista para retomar |
 | [ia-sugerencias.md](ia-sugerencias.md) | **Propuesta** de IA: tableros por instrucción, fallas/anomalías, API, privacidad y costo |

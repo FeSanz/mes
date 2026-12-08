@@ -103,8 +103,7 @@ export async function captureBlocks(blocks: HTMLElement[], background: string, o
   canvas.width = Math.round(width * ratio);
   canvas.height = Math.round(height * ratio);
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = background;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  await paintBackground(ctx, background, width, height, ratio, toCanvas);
   onProgress?.(0, items.length);
   // Las fuentes se incrustan una vez para todos (por bloque era lo más lento).
   const fontEmbedCSS = await getFontEmbedCSS(items[0].el).catch(() => '');
@@ -130,6 +129,33 @@ export async function captureBlocks(blocks: HTMLElement[], background: string, o
   }
   await nextFrame();
   return { dataUrl: '', width, height, canvas };
+}
+
+/**
+ * Fondo del lienzo (2026-12-08). Un color se pinta directo; un fondo CSS con degradados o manchas
+ * (p. ej. `radial-gradient(...), #fbf4f4`) no lo acepta el lienzo —quedaba negro— y se dibuja
+ * con un div del mismo tamaño. Si eso falla, se usa el último color sólido del fondo (o blanco).
+ */
+async function paintBackground(ctx: CanvasRenderingContext2D, background: string, width: number, height: number, ratio: number,
+  toCanvas: typeof import('html-to-image').toCanvas) {
+  const bg = (background || '').trim() || '#ffffff';
+  const solid = (c: string) => typeof CSS !== 'undefined' && CSS.supports?.('color', c);
+  const fill = (c: string) => { ctx.fillStyle = c; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); };
+  if (solid(bg)) { fill(bg); return; }
+  const colors = bg.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/gi) || [];
+  fill(colors.length && solid(colors[colors.length - 1]) ? colors[colors.length - 1] : '#ffffff');
+  const div = document.createElement('div');
+  div.style.cssText = `position:fixed;left:-${width + 1000}px;top:0;width:${width}px;height:${height}px;pointer-events:none;`;
+  div.style.background = bg;
+  document.body.appendChild(div);
+  try {
+    const c = await toCanvas(div, { width, height, pixelRatio: ratio, style: { left: '0', top: '0', position: 'static' } });
+    ctx.drawImage(c, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  } catch (e) {
+    console.warn('[export] fondo con degradado omitido', e);
+  } finally {
+    div.remove();
+  }
 }
 
 /** PNG del lienzo como archivo (Blob, no data URL: más ligero en tableros grandes). */
@@ -177,21 +203,63 @@ function toJpeg(dataUrl: string, quality = 0.9): Promise<string> {
   });
 }
 
-/** PDF de una página del tamaño de la captura, con título opcional. */
-export async function snapshotToPdf(snap: Snapshot, fileName: string, title?: string) {
+/** Encabezado del PDF (2026-12-08): logo y nombre de la organización, tablero y fecha. */
+export interface PdfHeader { title: string; org?: string; logo?: string | null; date?: string }
+
+/** PDF de una página del tamaño de la captura, con encabezado opcional (texto o logo + organización). */
+export async function snapshotToPdf(snap: Snapshot, fileName: string, header?: string | PdfHeader) {
   const { jsPDF } = await import('jspdf');
+  const h0: PdfHeader | null = !header ? null : typeof header === 'string' ? { title: header } : header;
   const margin = 24;
-  const header = title ? 30 : 0;
+  const k = Math.max(1, snap.width / 900);               // el texto crece con capturas anchas
+  const logo = h0?.logo ? await logoPng(h0.logo) : null;
+  const headH = !h0 ? 0 : Math.round((h0.org || logo ? 58 : 30) * k);
   const w = snap.width + margin * 2;
-  const h = snap.height + margin * 2 + header;
+  const h = snap.height + margin * 2 + headH;
   const pdf = new jsPDF({ orientation: w >= h ? 'landscape' : 'portrait', unit: 'pt', format: [w, h] });
-  if (title) {
-    pdf.setFontSize(16);
-    pdf.text(title, margin, margin + 16);
+  if (h0) {
+    let x = margin;
+    const box = 44 * k;
+    if (logo) {
+      const r = Math.min(box / logo.w, box / logo.h);
+      pdf.addImage(logo.data, 'PNG', x, margin + (box - logo.h * r) / 2, logo.w * r, logo.h * r);
+      x += box + 12 * k;
+    }
+    pdf.setTextColor(20, 24, 31);
+    if (h0.org) {
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(17 * k);
+      pdf.text(h0.org, x, margin + 17 * k);
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(12 * k); pdf.setTextColor(90, 98, 110);
+      pdf.text(h0.title, x, margin + 36 * k);
+    } else {
+      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(16 * k);
+      pdf.text(h0.title, x, margin + (logo ? 28 : 16) * k);
+    }
+    if (h0.date) {
+      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10 * k); pdf.setTextColor(120, 128, 140);
+      pdf.text(h0.date, w - margin, margin + 17 * k, { align: 'right' });
+    }
+    pdf.setDrawColor(220, 224, 230); pdf.setLineWidth(1);
+    pdf.line(margin, margin + headH - 8 * k, w - margin, margin + headH - 8 * k);
   }
   const jpeg = snap.canvas ? snap.canvas.toDataURL('image/jpeg', 0.9) : await toJpeg(snap.dataUrl);
-  pdf.addImage(jpeg, 'JPEG', margin, margin + header, snap.width, snap.height);
+  pdf.addImage(jpeg, 'JPEG', margin, margin + headH, snap.width, snap.height);
   const url = URL.createObjectURL(pdf.output('blob'));
   downloadDataUrl(url, fileName);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Logo a PNG (jsPDF no lee webp) con su tamaño; null si no carga. */
+function logoPng(src: string): Promise<{ data: string; w: number; h: number } | null> {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || 1; c.height = img.naturalHeight || 1;
+      c.getContext('2d')!.drawImage(img, 0, 0);
+      try { resolve({ data: c.toDataURL('image/png'), w: c.width, h: c.height }); } catch { resolve(null); }
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }

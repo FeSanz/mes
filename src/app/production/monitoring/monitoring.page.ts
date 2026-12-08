@@ -43,7 +43,7 @@ import { GRID_COLUMNS, PreviewBox, defaultWidth, nextFreeLayout, readLayout, sam
  * pintan al instante con el último valor y se actualizan en segundo plano. Evita ver los widgets primero
  * sin estilo y luego con estilo.
  */
-const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; settings?: any }>();
+const SETTINGS_CACHE = new Map<string, { ok: boolean; available?: boolean; settings?: any; brand?: any }>();
 
 /** Ancho inicial (de 12) de los widgets de contenido al crearlos. */
 import { OrgDashboardSettings, resolveTheme, withOrgDefaults } from 'src/app/widgets/widget-appearance';
@@ -170,6 +170,8 @@ export class MonitoringPage {
   private savedOrgSettings: OrgDashboardSettings = {};
   orgSettingsDraft = withOrgDefaults(null);
   orgSettingsAvailable = true;
+  /** Nombre y logo de la organización del tablero (encabezado y PDF), 2026-12-08. */
+  orgBrand: { name: string; image?: string | null; icon?: string | null } | null = null;
   savingOrgSettings = false;
   id: any = null
   availableIcons = [
@@ -292,6 +294,7 @@ export class MonitoringPage {
     this.savedDashboardSettings = this.parseGroupSettings(d.settings);
     this.resetDashboardSettings();
     this.savedOrgSettings = d.orgSettings || {};
+    this.orgBrand = { name: d.dashboardData.organization_name || '', image: d.dashboardData.organization_image || null, icon: d.dashboardData.organization_icon || null };
     this.resetOrgSettingsDraft();
     this.sectionsAvailable = false;                      // sin edición de secciones
     this.sections = sortSections(d.sections || []);
@@ -1058,10 +1061,10 @@ export class MonitoringPage {
   }
 
   /** GET con memoria: si hay valor guardado se usa ya y se refresca en segundo plano (re-aplica solo si cambió). */
-  private async cachedSettings(key: string, url: string, apply: (v: { ok: boolean; available?: boolean; settings?: any }) => void) {
+  private async cachedSettings(key: string, url: string, apply: (v: { ok: boolean; available?: boolean; settings?: any; brand?: any }) => void) {
     const fetched = this.api.GetRequestRenderQuiet(url).then(res => {
       const v = res && res.status === 200 && !res.data?.errorsExistFlag
-        ? { ok: true, available: res.data.available !== false, settings: res.data.settings }
+        ? { ok: true, available: res.data.available !== false, settings: res.data.settings, brand: res.data.brand }
         : { ok: false };
       if (v.ok) SETTINGS_CACHE.set(key, v);
       return v;
@@ -1135,6 +1138,7 @@ export class MonitoringPage {
       // Backend sin el endpoint (no desplegado) → valores por defecto, sin guardar.
       this.orgSettingsAvailable = v.ok && v.available !== false;
       this.savedOrgSettings = (v.ok && v.settings) || {};
+      this.orgBrand = (v.ok && v.brand) || null;
       this.resetOrgSettingsDraft();
     });
   }
@@ -2017,7 +2021,12 @@ export class MonitoringPage {
       });
       const name = `${fileSafe(this.dashboardData?.group_name)}_${new Date().toISOString().slice(0, 10)}`;
       if (kind === 'png') await downloadCanvas(snap.canvas!, name + '.png');
-      else await snapshotToPdf(snap, name + '.pdf', `${this.dashboardData?.group_name} - ${new Date().toLocaleString()}`);
+      else await snapshotToPdf(snap, name + '.pdf', {
+        title: this.dashboardData?.group_name || 'Tablero',
+        org: this.orgBrand?.name || this.dashboardData?.organization_name || '',
+        logo: this.orgBrand?.image || null,
+        date: new Date().toLocaleString(),
+      });
       this.exportProgress = 100;
     } catch (e) {
       console.error('[export]', e);
