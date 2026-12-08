@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Históricos: explicar «Agrupar»
+
+- «Cada lectura (dato crudo)», hasta 5 000 por sensor; el backend pone tope de 50 000.
+- Al pasar el puntero sobre «Agrupar» se explica la opción; «Automático» dice el lapso que usa.
+
 ## 2026-12-07 — API para equipos: librerías y errores por protocolo
 
 - Sección «Librerías» (ESP32 Arduino/IDF, Python, JS, terminal) para HTTP y MQTT.

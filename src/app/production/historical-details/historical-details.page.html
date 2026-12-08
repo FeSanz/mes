@@ -75,7 +75,7 @@
         </ng-container>
         <label class="hx-field">
           <span>Agrupar</span>
-          <ion-select interface="popover" [(ngModel)]="grouping" (ionChange)="load()" aria-label="Agrupar">
+          <ion-select interface="popover" [(ngModel)]="grouping" (ionChange)="load()" aria-label="Agrupar" [appCustomTooltip]="groupingHint">
             <ion-select-option *ngFor="let g of groupings" [value]="g.value">{{ g.label }}</ion-select-option>
           </ion-select>
         </label>

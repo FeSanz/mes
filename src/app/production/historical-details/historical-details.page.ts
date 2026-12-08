@@ -89,7 +89,7 @@ export class HistoricalDetailsPage implements OnDestroy {
     { value: 'last_month_calendar', label: 'Mes pasado' }, { value: 'last_6_months', label: 'Últimos 6 meses' }, { value: 'custom', label: 'Personalizado' },
   ];
   readonly groupings: { value: Grouping; label: string }[] = [
-    { value: 'auto', label: 'Automático' }, { value: 'raw', label: 'Cada lectura' }, { value: 'minute', label: '1 minuto' }, { value: '5_minutes', label: '5 minutos' },
+    { value: 'auto', label: 'Automático' }, { value: 'raw', label: 'Cada lectura (dato crudo)' }, { value: 'minute', label: '1 minuto' }, { value: '5_minutes', label: '5 minutos' },
     { value: '15_minutes', label: '15 minutos' }, { value: '30_minutes', label: '30 minutos' }, { value: 'hour', label: '1 hora' },
     { value: '5_hours', label: '5 horas' }, { value: 'day', label: '1 día' },
   ];
@@ -305,6 +305,12 @@ export class HistoricalDetailsPage implements OnDestroy {
   get aggregationLabel(): string { return this.aggregations.find(a => a.value === this.aggregation)?.label || ''; }
   /** Con «Cada lectura» no hay cálculo. */
   get usesAggregation(): boolean { return this.grouping !== 'raw'; }
+  /** Qué hace la opción de «Agrupar» elegida (2026-12-07). */
+  get groupingHint(): string {
+    if (this.grouping === 'auto') return `Junta las lecturas en lapsos según el periodo${this.bucketLabel ? ' (ahora ' + this.bucketLabel + ')' : ''}, para que la gráfica sea ligera.`;
+    if (this.grouping === 'raw') return `Cada lectura sin agrupar; hasta ${RAW_LIMIT.toLocaleString('es-MX')} más recientes por sensor.`;
+    return 'Junta las lecturas en lapsos fijos.';
+  }
 
   // ================================================================ datos
   private loadSeq = 0;
