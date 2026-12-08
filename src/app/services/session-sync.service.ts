@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { ApiService } from './api.service';
 import { PermissionsService } from './permissions.service';
+import { ThemeService } from './theme.service';
 import { shareTokenFromUrl } from '../models/share-link';
 
 /** Aviso (en `window`) de que cambiaron los datos de la sesión; `detail.orgs` = cambiaron las organizaciones. */
@@ -33,7 +34,7 @@ export class SessionSyncService {
   /** Backend sin /session/me: se sigue con /permissions/me (solo rol y permisos). */
   private legacy = false;
 
-  constructor(private api: ApiService, private permissions: PermissionsService) { }
+  constructor(private api: ApiService, private permissions: PermissionsService, private theme: ThemeService) { }
 
   private get logged(): boolean {
     return localStorage.getItem('isLogged') === 'true' && !!localStorage.getItem('tk') && !shareTokenFromUrl();
@@ -75,8 +76,11 @@ export class SessionSyncService {
     this.permissions.reloadUserData();
     const cur = this.permissions.user || {};
     if (cur.UserId !== undefined && items.UserId !== undefined && String(cur.UserId) !== String(items.UserId)) return false;   // otra sesión
-    // Las preferencias (tema) las maneja ThemeService en este equipo: no se pisan desde aquí
-    const next = { ...cur, ...items, Preferences: cur.Preferences ?? items.Preferences };
+    // Las preferencias (tema) las maneja ThemeService en este equipo: no se pisan desde aquí,
+    // salvo un tema que asignó un Master (2026-12-07: trae `assigned`, distinto del que ya se aplicó)
+    const sp = items.Preferences, assigned = !!sp?.assigned && sp.assigned !== cur.Preferences?.assigned && !this.theme.recentlyChanged();
+    if (assigned) this.theme.applyPreferences(sp);
+    const next = { ...cur, ...items, Preferences: assigned ? sp : (cur.Preferences ?? items.Preferences) };
     if (stable(next) === stable(cur)) return false;
     localStorage.setItem('userData', JSON.stringify(next));
     this.permissions.reloadUserData();

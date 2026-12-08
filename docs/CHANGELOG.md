@@ -2,6 +2,25 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Usuarios: actividad, equipos y tema (solo Master)
+
+- Solo el rol **Master** ve esto. El servidor lo confirma con `master: true` en `GET /users`. Los demás roles no reciben estos datos ni pueden cambiar temas.
+- **Resumen**: tarjetas «En línea», «Sin su contraseña» y «Con la app». Al tocarlas, filtran la tabla.
+- **Filtros**: contraseña (ya creó la suya o debe crearla), último ingreso (en línea, 7 días, 30 días, más de 30, nunca), equipos (con la app, solo navegador, sin registro) y tema.
+- **Columnas**:
+  - Último ingreso: relativo, con el número de ingresos y la fecha completa al pasar el cursor. Se puede ordenar.
+  - Equipos: celulares y navegadores.
+  - Tema: muestra el tema y lo cambia.
+- **Editar usuario**: bloque «Actividad y tema» con:
+  - Último ingreso, última actividad, ingresos, contraseña (con fecha), alta y tema.
+  - La lista de equipos: modelo, sistema, versión de la app, última vez e ingresos.
+- **Temas**:
+  - El modal de tema define el tema de un usuario o el **tema por defecto** de la compañía, con la opción «aplicar a todos».
+  - El tema asignado se aplica en la app del usuario en ≤ 1 min (`session-sync` + `assigned`). Su propio cambio reciente no se pisa.
+- **Equipos**: `services/client-device.service.ts` reporta el equipo al entrar y al abrir con sesión (`POST /session/device`).
+- Archivos: `settings/users/users.page.*`, `settings/users/user-activity.ts`, `services/session-sync.service.ts`, `services/theme.service.ts`, `services/client-device.service.ts`, `app.component.ts`.
+- Notas de la revisión con Ángel: `docs/revision-angel-2026-12-07.md` (sin corregir aún).
+
 ## 2026-12-07 — Tema claro/oscuro en Tableros y esquinas del menú
 
 - Página «Tableros»: botón de tema (`app-theme-toggle`) a la derecha de «Nuevo», como en las demás pantallas. `production/dashboards/dashboards.page.ts`.

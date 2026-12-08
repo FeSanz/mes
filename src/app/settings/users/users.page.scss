@@ -18,7 +18,7 @@ ion-modal.um-modal {
 /* ---------- Resumen ---------- */
 .um-stats {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: clamp(8px, 1vw, 16px);
 }
 
@@ -51,6 +51,16 @@ ion-modal.um-modal {
   &.ok { --tone: var(--ion-color-success); }
   &.adm { --tone: var(--ion-color-danger); }
   &.org { --tone: var(--ion-color-tertiary); }
+  &.pend { --tone: var(--ion-color-warning); }
+  &.on-line { --tone: var(--ion-color-success); }
+  &.app { --tone: var(--ion-color-secondary); }
+}
+/* Resumen de Master (2026-12-07): en línea y sin contraseña; filtran la tabla */
+button.um-stat {
+  font: inherit; color: inherit; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s;
+  &:hover { border-color: var(--tone); }
+  &.sel { border-color: var(--tone); box-shadow: 0 0 0 1px var(--tone) inset; }
+  > .um-dot { width: 14px; height: 14px; margin: 0 12px; box-shadow: 0 0 0 6px color-mix(in srgb, var(--ion-color-success) 18%, transparent); }
 }
 
 /* Pestañas (2026-12-04): botones con ícono y conteo; caben las tres y en pantalla chica se desplazan */
@@ -532,3 +542,44 @@ ion-modal.um-modal {
   :host ::ng-deep .um-table .p-datatable-tbody > tr > td { padding-left: 6px; padding-right: 2px; }
   .um-user-txt { min-width: 0; b, > span:not(.um-mrow) { overflow-wrap: anywhere; } }
 }
+
+/* ---------- Actividad y tema (solo Master, 2026-12-07) ---------- */
+.um-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--ion-color-success); vertical-align: middle; flex: none; }
+.um-act { display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap;
+  b { font-weight: 500; font-size: .86rem; }
+  small { font-size: .72rem; color: var(--um-muted); } }
+.um-seen { display: block; margin-top: 2px; font-size: .72rem; color: var(--um-muted); }
+.um-theme {
+  display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 10px; border: 1px solid var(--um-border); border-radius: 999px;
+  background: transparent; color: inherit; font: inherit; font-size: .8rem; cursor: pointer; white-space: nowrap;
+  &:hover { border-color: var(--ion-color-primary); }
+  ion-icon { font-size: 14px; color: var(--um-muted); }
+}
+.sw { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(127, 127, 127, .35) inset; }
+.um-facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 16px; margin: 0;
+  dt { font-size: .72rem; color: var(--um-muted); }
+  dd { margin: 2px 0 0; font-size: .88rem; display: flex; align-items: center; }
+}
+.um-themes {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin: 12px 0;
+  button {
+    display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--um-border); border-radius: 10px;
+    background: transparent; color: inherit; font: inherit; font-size: .86rem; cursor: pointer;
+    &.on { border-color: var(--ion-color-primary); box-shadow: 0 0 0 1px var(--ion-color-primary) inset; font-weight: 600; }
+  }
+}
+.um-seg { display: flex; margin: 0 0 10px; button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; } }
+
+/* Equipos (auditoría, 2026-12-07) */
+.um-devs { display: flex; gap: 6px; align-items: center; white-space: nowrap;
+  span { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; font-size: .76rem;
+    background: color-mix(in srgb, var(--ion-color-medium) 12%, transparent); }
+  span.app { background: color-mix(in srgb, var(--ion-color-secondary) 16%, transparent); }
+  small { color: var(--um-muted); } }
+.um-sub { margin: 14px 0 6px; font-size: .8rem; font-weight: 600; small { font-weight: 400; color: var(--um-muted); margin-left: 4px; } }
+.um-devlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;
+  li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--um-border); border-radius: 10px; }
+  ion-icon { font-size: 18px; color: var(--um-muted); flex: none; &.app { color: var(--ion-color-secondary); } }
+  span { display: flex; flex-direction: column; min-width: 0; flex: 1; b { font-size: .86rem; font-weight: 500; } small { font-size: .72rem; color: var(--um-muted); } }
+  span.r { flex: none; align-items: flex-end; } }
