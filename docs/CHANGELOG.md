@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Perfil: cuánto dura la sesión
+
+- «Sesiones abiertas» dice «Se cierra sola tras 30 días sin uso; cada uso renueva el plazo» (plazo del servidor).
+- Cada sesión muestra «Vence el … si no se usa».
+
 ## 2026-12-07 — Sesiones: 48 h sin uso, cerrar por equipo y conteo
 
 - La sesión se cierra tras 48 h sin actividad (antes 8 h desde que se entró).

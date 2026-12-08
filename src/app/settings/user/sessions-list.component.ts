@@ -18,6 +18,7 @@ import { ago, fullDate } from 'src/app/settings/users/user-activity';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="sl">
+      <p class="sl-rule" *ngIf="idleText">Se cierra sola tras {{ idleText }} sin uso; cada uso renueva el plazo.</p>
       <div class="sl-empty" *ngIf="loading"><ion-spinner name="crescent"></ion-spinner></div>
       <p class="sl-empty" *ngIf="!loading && !items.length && tracked">Sin sesiones abiertas</p>
       <p class="sl-empty" *ngIf="!loading && !tracked">Tu sesión actual es anterior a este registro: sal y vuelve a entrar para verla aquí.</p>
@@ -26,6 +27,7 @@ import { ago, fullDate } from 'src/app/settings/users/user-activity';
         <div class="sl-txt">
           <b>{{ label(s) }}<span class="sl-here" *ngIf="s.current">Este equipo</span></b>
           <small [title]="'Inició ' + date(s.created_at)">Activa {{ when(s.last_seen) }} · inició {{ date(s.created_at) }}</small>
+          <small *ngIf="s.expires_at">Vence el {{ day(s.expires_at) }} si no se usa</small>
         </div>
         <button type="button" class="sl-close" *ngIf="!s.current" [disabled]="busy" (click)="close(s)" title="Cerrar esta sesión">
           <ion-icon name="log-out-outline"></ion-icon>Cerrar</button>
@@ -36,6 +38,7 @@ import { ago, fullDate } from 'src/app/settings/users/user-activity';
   `,
   styles: [`
     .sl { display: flex; flex-direction: column; gap: 6px; }
+    .sl-rule { margin: 0 0 2px; font-size: .8rem; color: var(--ion-color-medium); }
     .sl-empty { margin: 0; padding: 6px 0; font-size: .85rem; color: var(--ion-color-medium); text-align: center; }
     .sl-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px;
       background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .04); }
@@ -62,6 +65,15 @@ export class SessionsListComponent implements OnInit, OnChanges {
   @Output() changed = new EventEmitter<void>();
   /** false: la sesión de este navegador es anterior al registro de sesiones y no aparece. */
   tracked = true;
+  /** Plazo sin uso tras el que se cierra (del servidor). */
+  idleHours = 0;
+  get idleText(): string {
+    const h = this.idleHours;
+    if (!h) return '';
+    if (h % 24 === 0) return h / 24 === 1 ? '1 día' : `${h / 24} días`;
+    return h === 1 ? '1 hora' : `${h} horas`;
+  }
+  day(v: any): string { return v ? new Date(v).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : ''; }
 
   items: any[] = [];
   loading = true;
@@ -93,6 +105,7 @@ export class SessionsListComponent implements OnInit, OnChanges {
     const r: any = await this.api.GetRequestRenderQuiet(this.userId ? this.base : 'session/list');
     this.items = r?.status === 200 && !r.data?.errorsExistFlag ? (r.data.items || []) : [];
     this.tracked = this.userId ? true : r?.data?.tracked !== false;
+    this.idleHours = Number(r?.data?.idleHours) || 0;
     this.loading = false;
     this.count.emit(this.items.length);
     this.cdr.markForCheck();
