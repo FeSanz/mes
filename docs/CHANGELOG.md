@@ -2,6 +2,13 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — PNG/PDF del tablero sin congelar, con avance
+
+- La captura va widget por widget sobre un lienzo y cede el hilo entre cada uno; el aviso muestra % y barra.
+- Incluye las secciones y sus encabezados (antes solo la cuadrícula principal).
+- Se omiten overlays cerrados (calendario de las gráficas): tablero de prueba de 19 s con trabas de 6.6 s a 6 s y trabas < 1 s.
+- Las fuentes se incrustan una sola vez; el PNG se descarga como Blob.
+
 ## 2026-12-07 — Restaurar respaldo toma el último guardado
 
 - Al salir de «Organizar» se crea un respaldo (el servidor no duplica si nada cambió).

@@ -137,7 +137,10 @@
     <span>{{ dashboardData?.group_name }}</span>
     <ion-button size="small" fill="solid" color="dark" (click)="exitKiosk()"><ion-icon name="close-outline" slot="start"></ion-icon>Salir</ion-button>
   </div>
-  <div class="busy-chip no-export" *ngIf="busy === 'png' || busy === 'pdf'">Generando {{ busy | uppercase }}…</div>
+  <div class="busy-chip no-export" *ngIf="busy === 'png' || busy === 'pdf'" role="status">
+    Generando {{ busy | uppercase }}… <b *ngIf="exportProgress">{{ exportProgress }}%</b>
+    <span class="busy-bar"><span [style.width.%]="exportProgress"></span></span>
+  </div>
   <ng-container *ngIf="useGrid">
     <div class="layout-bar" *ngIf="editLayout">
       <ion-icon name="move-outline"></ion-icon>

@@ -58,7 +58,7 @@ import { DASHBOARD_RANGES, isDashboardRange, supportsDashboardRange } from 'src/
 import {
   DashboardExport, TransferRef, applyMapping, bottomOf, buildExport, collectRefs, fileSafe, initialMapping, parseExport,
 } from 'src/app/widgets/dashboard-transfer';
-import { captureElement, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
+import { captureBlocks, captureElement, downloadCanvas, downloadDataUrl, downloadText, snapshotToPdf } from 'src/app/widgets/dashboard-snapshot';
 import { WIDGET_PNG_EVENT, WidgetPngRequest } from 'src/app/widgets/widget-png';
 import {
   DENSITY_OPTIONS, DashboardView, FIT_OPTIONS, REFRESH_OPTIONS, ZOOM_MAX, ZOOM_MIN, ZOOM_STEP, compactAppearance, densityMargin, mergeAppearance, sanitizeView,
@@ -1996,19 +1996,29 @@ export class MonitoringPage {
   }
 
   // ---------------------------------------------------------------- PNG / PDF (Fase 6)
+  /** Avance de la descarga PNG/PDF (0–100). */
+  exportProgress = 0;
+
   async exportImage(kind: 'png' | 'pdf') {
-    // Dentro de esta página: Ionic puede conservar otra página de tablero oculta en el DOM.
-    const el = this.hostEl.nativeElement.querySelector('.dashboard-grid') as HTMLElement | null;
-    if (!el || this.busy) return;
+    if (this.busy) return;
     this.busy = kind;
+    this.exportProgress = 0;
     const wasEditing = this.editLayout;
     this.editLayout = false;
     this.changeDetector.detectChanges();
+    await new Promise(r => setTimeout(r, 300));   // que la cuadrícula salga del modo edición
     try {
-      const snap = await captureElement(el, this.captureBackground());
+      // Dentro de esta página (Ionic puede conservar otro tablero oculto): widgets y encabezados de sección, en orden.
+      const blocks = Array.from(this.hostEl.nativeElement.querySelectorAll(
+        'app-dashboard-grid .grid-stack-item > .grid-stack-item-content, .dash-section > .sec-head')) as HTMLElement[];
+      const snap = await captureBlocks(blocks, this.captureBackground(), (done, total) => {
+        this.exportProgress = Math.round(done / total * (kind === 'pdf' ? 90 : 95));
+        this.changeDetector.detectChanges();
+      });
       const name = `${fileSafe(this.dashboardData?.group_name)}_${new Date().toISOString().slice(0, 10)}`;
-      if (kind === 'png') downloadDataUrl(snap.dataUrl, name + '.png');
+      if (kind === 'png') await downloadCanvas(snap.canvas!, name + '.png');
       else await snapshotToPdf(snap, name + '.pdf', `${this.dashboardData?.group_name} - ${new Date().toLocaleString()}`);
+      this.exportProgress = 100;
     } catch (e) {
       console.error('[export]', e);
       this.alerts.Error('No se pudo generar el archivo');
