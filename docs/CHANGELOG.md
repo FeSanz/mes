@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Contador: «Suma 1 por cada dato»
+
+- «Cómo cuenta»: suma el valor de cada dato / suma 1 por cada dato (nuevo, `countMode: count`) / el dispositivo manda el total.
+- El modo nuevo usa la agregación `count` del backend y en vivo suma 1 por lectura.
+
 ## 2026-12-07 — PNG/PDF del tablero sin congelar, con avance
 
 - La captura va widget por widget sobre un lienzo y cede el hilo entre cada uno; el aviso muestra % y barra.

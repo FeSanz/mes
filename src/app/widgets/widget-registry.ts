@@ -243,8 +243,10 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     load: () => import('../components/counter/counter.component').then(m => m.CounterComponent),
     fields: [
       sensorsField('Sensor', { multiple: false, uom: true, color: true }),
-      { kind: 'select', key: 'countMode', label: 'El sensor envía', tab: 'datos', options: [
-        { value: 'sum', label: 'Piezas por lectura (se suman)' }, { value: 'cumulative', label: 'Total acumulado (contador del equipo)' }] },
+      { kind: 'select', key: 'countMode', label: 'Cómo cuenta', tab: 'datos', options: [
+        { value: 'sum', label: 'Suma el valor de cada dato' },
+        { value: 'count', label: 'Suma 1 por cada dato' },
+        { value: 'cumulative', label: 'El dispositivo manda el total' }] },
       { kind: 'number', key: 'goal', label: 'Meta (opcional)', tab: 'datos', min: 0 },
       { kind: 'number', key: 'decimals', label: 'Decimales', tab: 'apariencia', min: 0, max: 3 },
       { kind: 'toggle', key: 'showRate', label: 'Ritmo por hora', tab: 'apariencia' },

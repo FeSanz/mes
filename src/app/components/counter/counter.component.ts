@@ -29,7 +29,7 @@ const ROLLING_RELOAD_MS = 5 * 60 * 1000;
  *
  * Parámetros (los anteriores siguen igual): `sensors[0]` (sensor, uom, color), columna `date_range`
  * (ventana; 'current'/'custom' de la versión anterior se leen como 'today') y opcionales nuevos:
- * `countMode` ('sum' | 'cumulative'), `goal`, `decimals`, `showRate`, `showBars`.
+ * `countMode` ('sum' | 'cumulative' | 'count'), `goal`, `decimals`, `showRate`, `showBars`.
  */
 @Component({
   selector: 'app-counter',
@@ -149,7 +149,7 @@ export class CounterComponent implements OnInit, AfterViewInit, OnDestroy {
     const d = this.data || {};
     this.windowKey = WINDOW_LABELS[d['dateRange']] ? d['dateRange'] : 'today';
     this.windowLabel = WINDOW_LABELS[this.windowKey];
-    this.mode = d['countMode'] === 'cumulative' ? 'cumulative' : 'sum';
+    this.mode = d['countMode'] === 'cumulative' || d['countMode'] === 'count' ? d['countMode'] : 'sum';
     this.goal = Math.max(0, Number(d['goal']) || 0);
     this.decimals = Math.min(3, Math.max(0, Number(d['decimals']) || 0));
     this.showRate = d['showRate'] !== 'N';
@@ -194,7 +194,7 @@ export class CounterComponent implements OnInit, AfterViewInit, OnDestroy {
         buckets = cumulativeBuckets(toBuckets(mn?.items?.[0]?.data), maxs);
         this.lastRaw = maxs.length ? maxs[maxs.length - 1].value : null;
       } else {
-        const res: any = await this.dataSvc.series([id], s, e, { maxPoints: BARS, aggregation: 'sum' });
+        const res: any = await this.dataSvc.series([id], s, e, { maxPoints: BARS, aggregation: this.mode === 'count' ? 'count' : 'sum' });
         buckets = toBuckets(res?.items?.[0]?.data);
       }
       if (token !== this.loadToken) return;
