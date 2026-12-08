@@ -18,7 +18,7 @@ import { dashPath } from 'src/app/models/dashboard-ids';
 import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
 import { AlertsService } from 'src/app/services/alerts.service';
-import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDragPlaceholder, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { getWidgetDefinition } from 'src/app/widgets/widget-registry';
 import { CATEGORY_LABELS, WidgetCategory } from 'src/app/widgets/widget-types';
 import { DashPreview, DashThumbComponent } from './dash-thumb.component';
@@ -44,7 +44,7 @@ const SORTS: { id: SortKey; label: string }[] = [
 @Component({
   selector: 'app-dashboards',
   standalone: true,
-  imports: [CommonModule, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, CdkDragPlaceholder, DashThumbComponent, ThemeToggleComponent, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
+  imports: [CommonModule, FormsModule, CdkDropList, CdkDrag, CdkDragHandle, DashThumbComponent, ThemeToggleComponent, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
     IonMenuButton, IonPopover, IonSpinner, IonTitle, IonToolbar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -103,12 +103,10 @@ const SORTS: { id: SortKey; label: string }[] = [
         <div [class.dl-grid]="view === 'grid'" [class.dl-list]="view === 'list'"
           cdkDropList [cdkDropListOrientation]="view === 'grid' ? 'mixed' : 'vertical'" [cdkDropListDisabled]="!canReorder" (cdkDropListDropped)="dropped($event)">
           <div class="dl-card" role="button" tabindex="0" *ngFor="let d of shown; trackBy: trackById" (click)="open(d)" (keydown.enter)="open(d)"
-            [attr.aria-label]="'Abrir ' + d.group_name" cdkDrag [cdkDragData]="d">
+            [attr.aria-label]="'Abrir ' + d.group_name" cdkDrag [cdkDragData]="d" cdkDragPreviewContainer="parent">
             <!-- Asa 3×2 (2026-12-07): aparece al pasar el mouse; arrastra para cambiar el orden -->
             <span class="dl-grip" *ngIf="canReorder" cdkDragHandle title="Arrastra para reordenar" aria-label="Reordenar"
-              (click)="$event.stopPropagation()"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-            <div class="dl-card dl-ph" *cdkDragPlaceholder></div>
-            <span class="dl-info">
+              (click)="$event.stopPropagation()"><i></i><i></i><i></i><i></i><i></i><i></i></span>            <span class="dl-info">
               <span class="dl-head">
                 <span class="dl-icon"><ion-icon [name]="d.icon || 'stats-chart-outline'" aria-hidden="true"></ion-icon></span>
                 <span class="dl-text">
@@ -205,10 +203,15 @@ const SORTS: { id: SortKey; label: string }[] = [
     .dl-grip:hover i { background: var(--ion-color-primary); }
     .dl-grip:active { cursor: grabbing; }
     @media (hover: none) { .dl-grip { opacity: .55; } }
-    .dl-ph { opacity: .5; border: 2px dashed rgba(var(--ion-color-primary-rgb), .6); background: rgba(var(--ion-color-primary-rgb), .06); box-shadow: none; }
-    .cdk-drag-preview.dl-card { box-shadow: 0 14px 34px rgba(15, 23, 42, .25); border-color: rgba(var(--ion-color-primary-rgb), .7); }
+    /* Arrastre (2026-12-07): la tarjeta completa sigue al cursor sin retraso (sin transición en la copia que se mueve);
+       en su lugar queda la misma tarjeta tenue y punteada. La copia vive dentro de la cuadrícula para conservar su diseño. */
+    .dl-card.cdk-drag-preview { transition: none !important; cursor: grabbing; box-shadow: 0 16px 38px rgba(15, 23, 42, .28);
+      border-color: rgba(var(--ion-color-primary-rgb), .7); z-index: 1000; }
     .cdk-drag-preview .dl-grip { opacity: 1; cursor: grabbing; }
-    .cdk-drop-list-dragging .dl-card:not(.cdk-drag-placeholder) { transition: transform .2s cubic-bezier(0, 0, .2, 1); }
+    .dl-card.cdk-drag-placeholder { opacity: .35; border-style: dashed; border-color: rgba(var(--ion-color-primary-rgb), .7); box-shadow: none; transition: none; }
+    .cdk-drop-list-dragging .dl-card:not(.cdk-drag-placeholder):not(.cdk-drag-preview) { transition: transform .18s cubic-bezier(0, 0, .2, 1); }
+    .cdk-drop-list-dragging .dl-card:hover { box-shadow: 0 1px 3px rgba(15, 23, 42, .06); }
+    .dl-card.cdk-drag-animating { transition: transform .2s cubic-bezier(0, 0, .2, 1) !important; }
     .dl-more:hover, .dl-more:focus-visible { background: rgba(var(--ion-text-color-rgb, 0, 0, 0), .08); color: var(--ion-text-color); outline: none; }
 
     /* Cuadrícula: ocupa todo el ancho (2K/4K incluidos); crecen las columnas, no el margen */

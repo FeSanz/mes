@@ -2,6 +2,11 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+## 2026-12-07 — Tableros: arrastre sin retraso
+
+- La tarjeta completa sigue al cursor: la copia que se arrastra vive dentro de la cuadrícula (`cdkDragPreviewContainer="parent"`) para conservar su diseño, y sin la transición de `transform` que la hacía ir detrás del mouse.
+- En su lugar queda la misma tarjeta tenue y punteada; las demás se acomodan con una transición corta.
+
 ## 2026-12-07 — Tableros: asa para reordenar; pausa más grande; escala de un color
 
 - Vista Tableros: asa de 3×2 puntos arriba al centro de cada tarjeta, visible al pasar el mouse (en táctil, tenue). Se arrastra para cambiar el orden; guarda con `PUT dashboardsGroup/order` (el mismo de «Ordenar» del menú) y el menú se actualiza. Solo con «Orden del menú», sin filtros y con permiso de edición. Prueba para usarla luego en los widgets.
