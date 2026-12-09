@@ -2,6 +2,23 @@
 
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
+
+## 2026-12-09 — Formulario de eventos más simple
+
+- Sin tarjetas ni bordes extra: nombre y estado arriba, severidad como opción neutra con un punto de color, descripción solo si se pide. Dos secciones: «Se dispara si» y «Avisar por».
+- Tiempo único del evento «Durante al menos (min)» (antes un «Por (min)» por condición que el servidor no respetaba por separado) y nuevo «Se resuelve tras (min)».
+- Operadores «entre» y «fuera de» con mínimo y máximo. Debajo del valor se ve el último dato («Ahora: 21.1»).
+- Correo: «Para» sirve para ambos correos; botones para insertar `{valor}` `{variable}` `{dispositivo}` `{limite}` `{hora}` `{evento}`. Repetir en una línea («cada 30 min»).
+- Grupos: «+ Condición» dentro de cada grupo; quitar la última condición quita el grupo. Validación con mensaje concreto (máximo ≥ mínimo, minutos ≥ 0, repetir ≥ 1).
+- Archivos: `integrations/modules/events/events.page.*`, `models/event-rule.ts`.
+## 2026-12-08 — Consumo de datos como tablero
+
+- Ocupa todo el ancho (antes tope de 1400 px) y se acomoda en 2K, escritorio y móvil.
+- Filtros: empresa (solo la plataforma), plantas (una, varias o todas) y periodo (Hoy por hora, 7 / 30 / 90 días o fechas, máx. 92 días). Se recuerdan en el equipo.
+- Indicadores del periodo (lecturas, promedio por día u hora, tráfico guardado estimado, sensores con datos, guardado total, último dato; BD completa solo plataforma).
+- Gráfica de tráfico por planta (barras apiladas en SVG propio, sin librería; promedio y detalle al pasar el cursor), dispositivos y sensores con más tráfico, tarjeta por planta con mini serie y su parte del periodo. El detalle en tabla sigue abajo, filtrado por las plantas elegidas, con columna «En el periodo».
+- Archivos: `settings/usage/usage.page.*`.
+
 ## 2026-12-08 — Tableros: los números cargan sin esperar a las gráficas
 
 - Causa: todos los widgets pedían sus datos en UNA sola petición (`POST dashboards/data`, 47 consultas en el catálogo) y el contador, la métrica, etc. esperaban a la gráfica más lenta: ~6 s.

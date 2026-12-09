@@ -16,27 +16,142 @@
 
 <ion-content [fullscreen]="true">
   <div class="us" *ngIf="allowed; else denied">
+
+    <!-- Filtros -->
+    <div class="us-filters">
+      <label class="us-company" *ngIf="companies.length > 1">
+        <ion-icon name="business-outline"></ion-icon>
+        <select [ngModel]="companyId" (ngModelChange)="pickCompany($event)" aria-label="Empresa">
+          <option *ngFor="let c of companies" [ngValue]="c.id">{{ c.name }}</option>
+        </select>
+      </label>
+      <div class="us-seg" role="radiogroup" aria-label="Periodo">
+        <button type="button" role="radio" *ngFor="let p of presets" [class.on]="preset === p.v" [attr.aria-checked]="preset === p.v" (click)="setPreset(p.v)">{{ p.l }}</button>
+      </div>
+      <div class="us-dates" *ngIf="preset === 'custom'">
+        <input type="date" [(ngModel)]="from" [max]="today" (change)="setDates()" aria-label="Desde">
+        <span>a</span>
+        <input type="date" [(ngModel)]="to" [max]="today" (change)="setDates()" aria-label="Hasta">
+      </div>
+      <span class="us-range"><ion-icon name="calendar-outline"></ion-icon>{{ rangeText }}</span>
+    </div>
+
+    <div class="us-plants" *ngIf="orgs.length" role="group" aria-label="Plantas">
+      <button type="button" class="us-chip" [class.on]="selected.size === 0" (click)="allOrgs()">Todas <i>{{ orgs.length }}</i></button>
+      <button type="button" class="us-chip" *ngFor="let o of orgs; trackBy: trackId" [class.on]="selected.size > 0 && selected.has(o.id)"
+        [attr.aria-pressed]="selected.has(o.id)" (click)="toggleOrg(o.id)" [title]="o.code">
+        <b [style.background]="o.color"></b>{{ o.name }}</button>
+    </div>
+
     <div class="us-state" *ngIf="loading && !data"><ion-spinner name="crescent"></ion-spinner><span>Calculando… puede tardar medio minuto</span></div>
     <div class="us-state err" *ngIf="error && !loading">{{ error }} <button type="button" (click)="load(false)">Reintentar</button></div>
 
     <ng-container *ngIf="data">
+      <!-- Indicadores -->
       <div class="us-kpis">
-        <div class="us-kpi" *ngIf="data.database?.bytes != null"><span>Base de datos</span><strong>{{ fmt(data.database.bytes) }}</strong><small>{{ fmt(data.database.readings_bytes) }} son lecturas</small></div>
-        <div class="us-kpi"><span>Lecturas de la empresa</span><strong>{{ data.total.readings | number }}</strong><small>{{ fmt(data.total.bytes) }} · {{ data.total.sensors }} sensores</small></div>
-        <div class="us-kpi"><span>Últimas 24 h</span><strong>{{ data.total.readings_24h | number }}</strong><small>≈ {{ fmt(data.total.bytes_per_day) }} por día</small></div>
-        <div class="us-kpi"><span>Peso por lectura</span><strong>{{ data.database?.row_bytes }} B</strong><small>dato + índices</small></div>
+        <div class="us-kpi main"><span>Lecturas en el periodo</span><strong>{{ cnt(periodTotal) }}</strong>
+          <small>{{ periodTotal | number }} · {{ rangeText }}</small><ion-spinner *ngIf="trafficLoading" name="dots"></ion-spinner></div>
+        <div class="us-kpi"><span>Promedio por {{ unitLabel }}</span><strong>{{ cnt(perBucket) }}</strong><small>≈ {{ fmt(perBucket * (traffic?.row_bytes || 0)) }}</small></div>
+        <div class="us-kpi"><span>Tráfico guardado</span><strong>{{ fmt(periodBytes) }}</strong><small>estimado en el periodo</small></div>
+        <div class="us-kpi"><span>Sensores con datos</span><strong>{{ sensorsActive }}<em>/ {{ sensorsTotal }}</em></strong><small>{{ devicesTotal }} dispositivos</small></div>
+        <div class="us-kpi"><span>Guardado total</span><strong>{{ fmt(stored) }}</strong><small>{{ cnt(storedReadings) }} lecturas</small></div>
+        <div class="us-kpi"><span>Último dato</span><strong class="sm">{{ lastData ? (lastData | date: 'dd/MM HH:mm') : '—' }}</strong><small>{{ boardsTotal }} tableros</small></div>
+        <div class="us-kpi" *ngIf="data.database?.bytes != null"><span>Base de datos</span><strong>{{ fmt(data.database.bytes) }}</strong>
+          <small>{{ fmt(data.database.readings_bytes) }} son lecturas</small></div>
       </div>
 
+      <div class="us-grid">
+        <!-- Tráfico -->
+        <section class="us-card us-traffic">
+          <header>
+            <h3>Tráfico de datos <small>lecturas por {{ unitLabel }}</small></h3>
+            <div class="us-legend">
+              <span *ngFor="let o of visibleOrgs | slice:0:8"><b [style.background]="o.color"></b>{{ o.name }}</span>
+              <span *ngIf="visibleOrgs.length > 8">+{{ visibleOrgs.length - 8 }}</span>
+              <span *ngIf="avgY !== null" class="avg"><b></b>Promedio</span>
+            </div>
+          </header>
+          <div class="us-chart" [class.dim]="trafficLoading" (mouseleave)="hover = null">
+            <svg [attr.viewBox]="'0 0 ' + CW + ' ' + CH" preserveAspectRatio="none" role="img" aria-label="Lecturas por periodo">
+              <g class="grid">
+                <line *ngFor="let t of ticks" [attr.x1]="PAD_L" [attr.x2]="CW" [attr.y1]="t.y" [attr.y2]="t.y"></line>
+              </g>
+              <g *ngFor="let b of bars; let i = index" (mouseenter)="hover = i" [class.hi]="hover === i">
+                <rect class="hit" [attr.x]="b.x - 2" y="0" [attr.width]="b.w + 4" [attr.height]="CH - PAD_B"></rect>
+                <rect *ngFor="let s of b.segs" [attr.x]="b.x" [attr.y]="s.y" [attr.width]="b.w" [attr.height]="s.h" [attr.fill]="s.color" rx="1.5"></rect>
+              </g>
+              <line *ngIf="avgY !== null" class="avg" [attr.x1]="PAD_L" [attr.x2]="CW" [attr.y1]="avgY" [attr.y2]="avgY"></line>
+            </svg>
+            <div class="us-yl"><span *ngFor="let t of ticks" [style.top.%]="t.y / CH * 100">{{ t.v }}</span></div>
+            <div class="us-xl"><span *ngFor="let l of xLabels" [style.left.%]="l.x / CW * 100">{{ l.t }}</span></div>
+            <div class="us-tip" *ngIf="hover !== null && bars[hover]" [style.left.%]="hoverLeft" [class.right]="hoverLeft > 50">
+              <b>{{ labelText(bars[hover].label) }}</b>
+              <span class="tot">{{ bars[hover].total | number }} lecturas</span>
+              <span *ngFor="let r of hoverRows(hover) | slice:0:6"><i [style.background]="r.color"></i>{{ r.name }}<em>{{ r.v | number }}</em></span>
+            </div>
+            <div class="us-empty-chart" *ngIf="!trafficLoading && traffic && !periodTotal">Sin lecturas en este periodo</div>
+            <div class="us-empty-chart err" *ngIf="trafficError && !trafficLoading">{{ trafficError }} <button type="button" (click)="loadTraffic()">Reintentar</button></div>
+            <div class="us-empty-chart" *ngIf="trafficLoading && !traffic"><ion-spinner name="crescent"></ion-spinner></div>
+          </div>
+        </section>
+
+        <!-- Top dispositivos / sensores -->
+        <section class="us-card us-top">
+          <header><h3>Dispositivos <small>más tráfico en el periodo</small></h3></header>
+          <ol>
+            <li *ngFor="let d of topDevices() as list">
+              <span class="n">{{ d.name }}<small>{{ orgName(d.organization_id) }}</small></span>
+              <span class="b"><i [style.width.%]="pct(d.period, list)" [style.background]="orgColor(d.organization_id)"></i></span>
+              <em>{{ cnt(d.period) }}</em>
+            </li>
+            <li class="none" *ngIf="!topDevices().length">Sin tráfico</li>
+          </ol>
+        </section>
+        <section class="us-card us-top">
+          <header><h3>Sensores <small>más tráfico en el periodo</small></h3></header>
+          <ol>
+            <li *ngFor="let s of topSensors() as list">
+              <span class="n">{{ s.name }}<small>{{ s.machine }}</small></span>
+              <span class="b"><i [style.width.%]="pct(s.period, list)" [style.background]="orgColor(s.organization_id)"></i></span>
+              <em>{{ cnt(s.period) }}</em>
+            </li>
+            <li class="none" *ngIf="!topSensors().length">Sin tráfico</li>
+          </ol>
+        </section>
+      </div>
+
+      <!-- Plantas -->
+      <h2 class="us-h">Plantas <small>{{ visibleOrgs.length }}</small></h2>
+      <div class="us-plantgrid">
+        <article class="us-card us-plant" *ngFor="let o of visibleOrgs; trackBy: trackId" [style.--c]="o.color">
+          <header><b></b><h4>{{ o.name }}</h4><code>{{ o.code }}</code></header>
+          <div class="big"><strong>{{ cnt(o.period) }}</strong><span>lecturas · {{ rangeText }}</span></div>
+          <svg class="spark" viewBox="0 0 100 32" preserveAspectRatio="none" *ngIf="spark(o.id) as d"><path [attr.d]="d"></path></svg>
+          <div class="spark none" *ngIf="!spark(o.id)">{{ trafficLoading ? '' : 'Sin serie' }}</div>
+          <dl>
+            <div><dt>Guardado</dt><dd>{{ fmt(o.bytes) }}</dd></div>
+            <div><dt>Dispositivos</dt><dd>{{ o.devices }}</dd></div>
+            <div><dt>Sensores</dt><dd>{{ o.sensors }}</dd></div>
+            <div><dt>Tableros</dt><dd>{{ o.dashboards }}</dd></div>
+            <div><dt>Últimas 24 h</dt><dd>{{ cnt(o.readings_24h) }}</dd></div>
+            <div><dt>Último dato</dt><dd>{{ o.last ? (o.last | date: 'dd/MM HH:mm') : '—' }}</dd></div>
+          </dl>
+          <div class="share" *ngIf="periodTotal"><i [style.width.%]="(o.period / periodTotal) * 100"></i><span>{{ (o.period / periodTotal) | percent:'1.0-1' }} del periodo</span></div>
+        </article>
+      </div>
+
+      <!-- Detalle -->
+      <h2 class="us-h">Detalle</h2>
       <div class="us-bar">
         <div class="us-tabs" role="tablist">
           <button type="button" role="tab" *ngFor="let t of tabs" [class.on]="tab === t.v" [attr.aria-selected]="tab === t.v" (click)="setTab(t.v)">
-            {{ t.l }} <i>{{ (data[t.v] || []).length }}</i></button>
+            {{ t.l }} <i>{{ count(t.v) }}</i></button>
         </div>
         <label class="us-search"><ion-icon name="search-outline"></ion-icon>
           <input type="search" placeholder="Buscar" [(ngModel)]="search" aria-label="Buscar"></label>
       </div>
 
-      <div class="us-card" [class.dim]="loading">
+      <div class="us-card us-table" [class.dim]="loading">
         <table>
           <thead><tr>
             <th *ngFor="let c of cols" [class.num]="c.kind && c.kind !== 'text'" (click)="sortBy(c)" [class.on]="sortKey === c.key">
@@ -59,8 +174,8 @@
         <button type="button" class="us-more" *ngIf="rows.length > limit" (click)="limit = limit + 100">Ver más ({{ rows.length - limit }})</button>
       </div>
 
-      <p class="us-note">Estimado: peso de la tabla de lecturas ÷ filas × lecturas. Calculado {{ data.computed_at | date: 'dd/MM HH:mm' }}{{ data.cached ? ' (guardado)' : '' }}.
-        No se mide el tráfico por usuario.</p>
+      <p class="us-note">Estimado: peso de la tabla de lecturas ÷ filas × lecturas ({{ traffic?.row_bytes || data.database?.row_bytes }} B por lectura).
+        Calculado {{ data.computed_at | date: 'dd/MM HH:mm' }}{{ data.cached ? ' (guardado)' : '' }}.</p>
     </ng-container>
   </div>
   <ng-template #denied>

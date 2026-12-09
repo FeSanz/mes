@@ -1,4 +1,4 @@
-export type ComparisonOperator = '>' | '<' | '>=' | '<=' | '==' | '!=';
+export type ComparisonOperator = '>' | '<' | '>=' | '<=' | '==' | '!=' | 'between' | 'outside';
 export type LogicalOperator = 'AND' | 'OR';
 export type EventSeverity = 'info' | 'warning' | 'critical';
 
@@ -12,6 +12,9 @@ export interface EventCondition {
   machine_name?: string;
   operator: ComparisonOperator;
   threshold: number | null;
+  /** Máximo del rango (solo 'between' / 'outside'). */
+  threshold_max?: number | null;
+  /** Minutos que debe mantenerse; el formulario pone el mismo valor en todas (es del evento). */
   delay_minutes: number;
 }
 
@@ -32,6 +35,8 @@ export interface EventRuleActions {
   recoverySubject: string;
   recoveryBody: string;
   repeat: RepeatConfig;
+  /** Minutos seguidos sin cumplirse antes de darlo por resuelto (0 = de inmediato). */
+  resolveMinutes?: number;
 }
 
 export interface EventRule {
@@ -68,19 +73,30 @@ export const OPERATOR_OPTIONS: { label: string; value: ComparisonOperator; symbo
   { label: 'mayor o igual a', value: '>=', symbol: '≥' },
   { label: 'menor o igual a', value: '<=', symbol: '≤' },
   { label: 'igual a', value: '==', symbol: '=' },
-  { label: 'distinto de', value: '!=', symbol: '≠' }
+  { label: 'distinto de', value: '!=', symbol: '≠' },
+  { label: 'entre', value: 'between', symbol: '∈' },
+  { label: 'fuera de', value: 'outside', symbol: '∉' }
 ];
+
+export const RANGE_OPERATORS: ComparisonOperator[] = ['between', 'outside'];
 
 /** Texto de un operador: "mayor que". */
 export function operatorLabel(op: string): string {
   return OPERATOR_OPTIONS.find(o => o.value === op)?.label || op;
 }
 
-/** Una condición en palabras: "Temperatura (Horno 1) mayor que 80 por 5 min". */
+/** Una condición en palabras: "Temperatura (Horno 1) mayor que 80" o "… entre 10 y 20". */
 export function conditionText(c: EventCondition, unit = ''): string {
   const who = c.sensor_name ? (c.machine_name ? `${c.sensor_name} (${c.machine_name})` : c.sensor_name) : `Sensor ${c.sensor_id ?? ''}`.trim();
-  const wait = Number(c.delay_minutes) > 0 ? ` por ${Number(c.delay_minutes)} min` : '';
-  return `${who} ${operatorLabel(c.operator)} ${c.threshold ?? '—'}${unit ? ' ' + unit : ''}${wait}`;
+  const u = unit ? ' ' + unit : '';
+  if (c.operator === 'between') return `${who} entre ${c.threshold ?? '—'} y ${c.threshold_max ?? '—'}${u}`;
+  if (c.operator === 'outside') return `${who} fuera de ${c.threshold ?? '—'} a ${c.threshold_max ?? '—'}${u}`;
+  return `${who} ${operatorLabel(c.operator)} ${c.threshold ?? '—'}${u}`;
+}
+
+/** Minutos que debe mantenerse el evento (el servidor usa el mayor de las condiciones). */
+export function holdMinutesOf(conditions: EventCondition[]): number {
+  return Math.max(0, ...(conditions || []).map(c => Number(c.delay_minutes) || 0));
 }
 
 /** La regla completa en palabras, respetando grupos: "(A y B) o C". */
@@ -91,7 +107,8 @@ export function ruleText(rule: Pick<EventRule, 'conditions' | 'logical_operator'
     const t = g.conditions.map(c => conditionText(c)).join(g.operator === 'OR' ? ' o ' : ' y ');
     return groups.length > 1 && g.conditions.length > 1 ? `(${t})` : t;
   });
-  return parts.join(rule.logical_operator === 'OR' ? ' o ' : ' y ');
+  const hold = holdMinutesOf(rule.conditions || []);
+  return parts.join(rule.logical_operator === 'OR' ? ' o ' : ' y ') + (hold > 0 ? ` durante ${hold} min` : '');
 }
 
 export function emptyActions(): EventRuleActions {
@@ -104,7 +121,8 @@ export function emptyActions(): EventRuleActions {
     sendRecoveryEmail: false,
     recoverySubject: '',
     recoveryBody: '',
-    repeat: { enabled: false, frequency: 30, unit: 'minutes' }
+    repeat: { enabled: false, frequency: 30, unit: 'minutes' },
+    resolveMinutes: 0
   };
 }
 
@@ -116,6 +134,7 @@ export function emptyCondition(): EventCondition {
     machine_id: null,
     operator: '>',
     threshold: null,
+    threshold_max: null,
     delay_minutes: 0
   };
 }

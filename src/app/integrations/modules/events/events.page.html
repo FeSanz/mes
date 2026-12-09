@@ -157,55 +157,55 @@
       </ion-toolbar>
     </ion-header>
     <ion-content class="ed-content">
-      <!-- 1. Qué es -->
-      <section class="ed-card">
-        <div class="ed-row">
-          <ion-input class="grow" label="Nombre" labelPlacement="stacked" fill="outline" placeholder="Temperatura alta en horno"
-            maxlength="120" [(ngModel)]="formModel.name" [disabled]="!canEdit"></ion-input>
-          <label class="ed-switch">
-            <ion-toggle [(ngModel)]="formModel.is_enabled" [disabled]="!canEdit" aria-label="Activo"></ion-toggle>
-            <span>{{ formModel.is_enabled ? 'Activo' : 'En pausa' }}</span>
-          </label>
-        </div>
-        <div class="ed-sev">
-          <button type="button" *ngFor="let opt of severityOptions" [ngClass]="'sev-' + opt.value"
+      <!-- Qué es -->
+      <div class="ed-row">
+        <ion-input class="grow" label="Nombre" labelPlacement="stacked" fill="outline" placeholder="Temperatura alta en horno"
+          maxlength="120" [(ngModel)]="formModel.name" [disabled]="!canEdit"></ion-input>
+        <label class="ed-switch">
+          <ion-toggle [(ngModel)]="formModel.is_enabled" [disabled]="!canEdit" aria-label="Activo"></ion-toggle>
+          <span>{{ formModel.is_enabled ? 'Activo' : 'En pausa' }}</span>
+        </label>
+      </div>
+      <div class="ed-meta">
+        <div class="ed-pill" role="radiogroup" aria-label="Severidad">
+          <button type="button" *ngFor="let opt of severityOptions" [ngClass]="'sev-' + opt.value" role="radio"
+            [attr.aria-checked]="formModel.severity === opt.value"
             [class.active]="formModel.severity === opt.value" (click)="canEdit && (formModel.severity = opt.value)">
-            <ion-icon [name]="severityIcon(opt.value)"></ion-icon>{{ opt.label }}
+            <i class="sev-dot"></i>{{ opt.label }}
           </button>
         </div>
-        <ion-textarea label="Descripción" labelPlacement="stacked" fill="outline" placeholder="Opcional" [autoGrow]="true" rows="1"
-          [(ngModel)]="formModel.description" [disabled]="!canEdit"></ion-textarea>
-      </section>
+        <button type="button" class="ed-link" *ngIf="!showDescription && canEdit" (click)="showDescription = true">
+          <ion-icon name="add-outline"></ion-icon>Descripción
+        </button>
+      </div>
+      <ion-textarea *ngIf="showDescription" label="Descripción" labelPlacement="stacked" fill="outline" [autoGrow]="true" rows="1"
+        [(ngModel)]="formModel.description" [disabled]="!canEdit"></ion-textarea>
 
-      <!-- 2. Cuándo se dispara -->
-      <div class="ed-title"><ion-icon name="options-outline"></ion-icon>Se dispara si</div>
+      <!-- Cuándo -->
+      <h3 class="ed-title">Se dispara si</h3>
       <ng-container *ngFor="let group of formGroups; let groupIndex = index">
         <div class="ed-join" *ngIf="groupIndex > 0">
           <div class="ed-pill">
-            <button type="button" [class.active]="formModel.logical_operator === 'AND'" (click)="formModel.logical_operator = 'AND'">Y</button>
-            <button type="button" [class.active]="formModel.logical_operator === 'OR'" (click)="formModel.logical_operator = 'OR'">O</button>
+            <button type="button" [class.active]="formModel.logical_operator === 'AND'" (click)="canEdit && (formModel.logical_operator = 'AND')">y</button>
+            <button type="button" [class.active]="formModel.logical_operator === 'OR'" (click)="canEdit && (formModel.logical_operator = 'OR')">o</button>
           </div>
         </div>
-        <section class="ed-card ed-group">
-          <div class="ed-group-head" *ngIf="group.conditions.length > 1 || formGroups.length > 1">
+        <div class="ed-group" [class.multi]="formGroups.length > 1">
+          <div class="ed-group-head" *ngIf="group.conditions.length > 1">
             <span>Se cumplen</span>
             <div class="ed-pill">
-              <button type="button" [class.active]="group.operator === 'AND'" (click)="group.operator = 'AND'">todas</button>
-              <button type="button" [class.active]="group.operator === 'OR'" (click)="group.operator = 'OR'">cualquiera</button>
+              <button type="button" [class.active]="group.operator === 'AND'" (click)="canEdit && (group.operator = 'AND')">todas</button>
+              <button type="button" [class.active]="group.operator === 'OR'" (click)="canEdit && (group.operator = 'OR')">cualquiera</button>
             </div>
-            <span class="spacer"></span>
-            <button type="button" class="ev-ico danger" *ngIf="formGroups.length > 1" (click)="removeGroup(groupIndex)"
-              title="Quitar grupo" aria-label="Quitar grupo"><ion-icon name="trash-outline"></ion-icon></button>
           </div>
 
-          <div class="ed-cond" *ngFor="let condition of group.conditions; let conditionIndex = index">
-            <ion-select class="c-dev" label="Dispositivo" labelPlacement="stacked" fill="outline" interface="popover" placeholder="Elegir equipo"
+          <div class="ed-cond" *ngFor="let condition of group.conditions; let conditionIndex = index" [class.range]="isRange(condition)">
+            <ion-select class="c-dev" label="Dispositivo" labelPlacement="stacked" fill="outline" interface="popover" placeholder="Elegir"
               [(ngModel)]="condition.machine_id" (ionChange)="onConditionMachineChange(condition)" [disabled]="!canEdit">
               <ion-select-option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }}</ion-select-option>
             </ion-select>
             <ion-select class="c-sen" label="Variable" labelPlacement="stacked" fill="outline" interface="popover"
-              [placeholder]="!condition.machine_id ? 'Primero el dispositivo' : getSensorsForMachine(condition.machine_id).length ? 'Elegir variable' : 'Sin variables aún'"
-              [title]="condition.machine_id && !getSensorsForMachine(condition.machine_id).length ? 'Las variables aparecen con el primer dato del dispositivo' : ''"
+              [placeholder]="!condition.machine_id ? 'Primero el dispositivo' : getSensorsForMachine(condition.machine_id).length ? 'Elegir' : 'Sin variables aún'"
               [(ngModel)]="condition.sensor_id" [disabled]="!condition.machine_id || !canEdit">
               <ion-select-option *ngFor="let s of getSensorsForMachine(condition.machine_id)" [value]="s.sensor_id">{{ s.sensor_name }}</ion-select-option>
             </ion-select>
@@ -213,67 +213,87 @@
               [(ngModel)]="condition.operator" [disabled]="!canEdit">
               <ion-select-option *ngFor="let op of operatorOptions" [value]="op.value">{{ op.label }}</ion-select-option>
             </ion-select>
-            <ion-input class="c-val" type="number" label="Valor" labelPlacement="stacked" fill="outline" placeholder="0"
-              [(ngModel)]="condition.threshold" [disabled]="!canEdit"></ion-input>
-            <ion-input class="c-wait" type="number" min="0" label="Por (min)" labelPlacement="stacked" fill="outline" placeholder="0"
-              [(ngModel)]="condition.delay_minutes" [disabled]="!canEdit"></ion-input>
+            <ion-input class="c-val" type="number" [label]="isRange(condition) ? 'Mínimo' : 'Valor'" labelPlacement="stacked" fill="outline"
+              placeholder="0" [(ngModel)]="condition.threshold" [disabled]="!canEdit"
+              [helperText]="currentText(condition)">
+              <span slot="end" class="c-unit" *ngIf="sensorUnit(condition)">{{ sensorUnit(condition) }}</span>
+            </ion-input>
+            <ion-input class="c-max" *ngIf="isRange(condition)" type="number" label="Máximo" labelPlacement="stacked" fill="outline"
+              placeholder="0" [(ngModel)]="condition.threshold_max" [disabled]="!canEdit">
+              <span slot="end" class="c-unit" *ngIf="sensorUnit(condition)">{{ sensorUnit(condition) }}</span>
+            </ion-input>
             <button type="button" class="ev-ico danger c-del" *ngIf="canEdit" (click)="removeCondition(group, conditionIndex)"
               [disabled]="group.conditions.length === 1 && formGroups.length === 1" title="Quitar" aria-label="Quitar condición">
               <ion-icon name="close-outline"></ion-icon></button>
           </div>
-
-          <button type="button" class="ed-add" *ngIf="canEdit" (click)="addConditionToGroup(group)">
-            <ion-icon name="add-outline"></ion-icon>Condición
-          </button>
-        </section>
+          <div class="ed-links" *ngIf="canEdit && formGroups.length > 1">
+            <button type="button" class="ed-link" (click)="addConditionToGroup(group)"><ion-icon name="add-outline"></ion-icon>Condición</button>
+          </div>
+        </div>
       </ng-container>
-      <button type="button" class="ed-add wide" *ngIf="canEdit" (click)="addGroup()">
-        <ion-icon name="add-outline"></ion-icon>Otro grupo de condiciones
-      </button>
+      <div class="ed-links" *ngIf="canEdit">
+        <button type="button" class="ed-link" *ngIf="formGroups.length === 1" (click)="addConditionToGroup(formGroups[0])">
+          <ion-icon name="add-outline"></ion-icon>Condición
+        </button>
+        <button type="button" class="ed-link" (click)="addGroup()">
+          <ion-icon name="add-outline"></ion-icon>Grupo
+        </button>
+      </div>
+      <div class="ed-times">
+        <label>Durante al menos
+          <input type="number" min="0" step="1" [(ngModel)]="holdMinutes" [disabled]="!canEdit" aria-label="Minutos para disparar"> min
+        </label>
+        <label *ngIf="formModel.actions">Se resuelve tras
+          <input type="number" min="0" step="1" [(ngModel)]="formModel.actions.resolveMinutes" [disabled]="!canEdit" aria-label="Minutos para resolver"> min
+        </label>
+      </div>
 
-      <!-- 3. Avisos -->
-      <div class="ed-title"><ion-icon name="mail-outline"></ion-icon>Avisos</div>
-      <section class="ed-card" *ngIf="formModel.actions">
-        <label class="ed-line">
-          <span>Notificación en la app</span>
-          <ion-toggle [(ngModel)]="formModel.actions.sendPush" [disabled]="!canEdit" aria-label="Notificación en la app"></ion-toggle>
-        </label>
-        <label class="ed-line">
-          <span>Correo al dispararse</span>
-          <ion-toggle [(ngModel)]="formModel.actions.sendEmail" [disabled]="!canEdit" aria-label="Correo al dispararse"></ion-toggle>
-        </label>
-        <ng-container *ngIf="formModel.actions.sendEmail">
+      <!-- Avisos -->
+      <ng-container *ngIf="formModel.actions">
+        <h3 class="ed-title">Avisar por</h3>
+        <div class="ed-checks">
+          <label><ion-toggle [(ngModel)]="formModel.actions.sendPush" [disabled]="!canEdit"></ion-toggle>Notificación en la app</label>
+          <label><ion-toggle [(ngModel)]="formModel.actions.sendEmail" [disabled]="!canEdit"></ion-toggle>Correo</label>
+        </div>
+
+        <div class="ed-mail" *ngIf="formModel.actions.sendEmail || formModel.actions.sendRecoveryEmail">
           <ion-input label="Para" labelPlacement="stacked" fill="outline" placeholder="Vacío = usuarios de la organización"
             helperText="Correos separados por coma" [(ngModel)]="formModel.actions.emailList" [disabled]="!canEdit"></ion-input>
-          <ion-input label="Asunto" labelPlacement="stacked" fill="outline" [(ngModel)]="formModel.actions.emailSubject" [disabled]="!canEdit"></ion-input>
-          <ion-textarea label="Mensaje" labelPlacement="stacked" fill="outline" [autoGrow]="true" rows="2"
-            [(ngModel)]="formModel.actions.emailBody" [disabled]="!canEdit"></ion-textarea>
-        </ng-container>
-        <ng-container *ngIf="formModel.actions.sendEmail || formModel.actions.sendPush">
-          <label class="ed-line" *ngIf="formModel.actions.repeat">
-            <span>Repetir mientras siga activo</span>
-            <ion-toggle [(ngModel)]="formModel.actions.repeat.enabled" [disabled]="!canEdit" aria-label="Repetir"></ion-toggle>
+          <ng-container *ngIf="formModel.actions.sendEmail">
+            <ion-input label="Asunto" labelPlacement="stacked" fill="outline" [placeholder]="'Evento: ' + (formModel.name || '{evento}')"
+              [(ngModel)]="formModel.actions.emailSubject" (ionFocus)="lastField = 'emailSubject'" [disabled]="!canEdit"></ion-input>
+            <ion-textarea label="Mensaje" labelPlacement="stacked" fill="outline" [autoGrow]="true" rows="2"
+              placeholder="{dispositivo} · {variable} = {valor} ({limite}) a las {hora}"
+              [(ngModel)]="formModel.actions.emailBody" (ionFocus)="lastField = 'emailBody'" [disabled]="!canEdit"></ion-textarea>
+          </ng-container>
+          <label class="ed-inline">
+            <ion-toggle [(ngModel)]="formModel.actions.sendRecoveryEmail" [disabled]="!canEdit"></ion-toggle>También al resolverse
           </label>
-          <div class="ed-row" *ngIf="formModel.actions.repeat?.enabled">
-            <ion-input type="number" min="1" label="Cada" labelPlacement="stacked" fill="outline"
-              [(ngModel)]="formModel.actions.repeat.frequency" [disabled]="!canEdit"></ion-input>
-            <ion-select label="Unidad" labelPlacement="stacked" fill="outline" interface="popover"
-              [(ngModel)]="formModel.actions.repeat.unit" [disabled]="!canEdit">
-              <ion-select-option value="minutes">Minutos</ion-select-option>
-              <ion-select-option value="hours">Horas</ion-select-option>
-            </ion-select>
+          <ng-container *ngIf="formModel.actions.sendRecoveryEmail">
+            <ion-input label="Asunto al resolverse" labelPlacement="stacked" fill="outline" [placeholder]="'Resuelto: ' + (formModel.name || '{evento}')"
+              [(ngModel)]="formModel.actions.recoverySubject" (ionFocus)="lastField = 'recoverySubject'" [disabled]="!canEdit"></ion-input>
+            <ion-textarea label="Mensaje al resolverse" labelPlacement="stacked" fill="outline" [autoGrow]="true" rows="2"
+              [(ngModel)]="formModel.actions.recoveryBody" (ionFocus)="lastField = 'recoveryBody'" [disabled]="!canEdit"></ion-textarea>
+          </ng-container>
+          <div class="ed-tags" *ngIf="canEdit">
+            <span>Insertar</span>
+            <button type="button" *ngFor="let t of tags" (mousedown)="$event.preventDefault()" (click)="insertTag(t.key)" [title]="t.hint">{{ t.label }}</button>
           </div>
-        </ng-container>
-        <label class="ed-line">
-          <span>Correo al resolverse</span>
-          <ion-toggle [(ngModel)]="formModel.actions.sendRecoveryEmail" [disabled]="!canEdit" aria-label="Correo al resolverse"></ion-toggle>
+        </div>
+
+        <label class="ed-inline" *ngIf="formModel.actions.repeat && (formModel.actions.sendEmail || formModel.actions.sendPush)">
+          <ion-toggle [(ngModel)]="formModel.actions.repeat.enabled" [disabled]="!canEdit"></ion-toggle>Repetir mientras siga activo
+          <ng-container *ngIf="formModel.actions.repeat.enabled">
+            <span class="ed-times inline">cada
+              <input type="number" min="1" step="1" [(ngModel)]="formModel.actions.repeat.frequency" [disabled]="!canEdit" aria-label="Frecuencia">
+              <select [(ngModel)]="formModel.actions.repeat.unit" [disabled]="!canEdit" aria-label="Unidad">
+                <option value="minutes">min</option>
+                <option value="hours">h</option>
+              </select>
+            </span>
+          </ng-container>
         </label>
-        <ng-container *ngIf="formModel.actions.sendRecoveryEmail">
-          <ion-input label="Asunto" labelPlacement="stacked" fill="outline" [(ngModel)]="formModel.actions.recoverySubject" [disabled]="!canEdit"></ion-input>
-          <ion-textarea label="Mensaje" labelPlacement="stacked" fill="outline" [autoGrow]="true" rows="2"
-            [(ngModel)]="formModel.actions.recoveryBody" [disabled]="!canEdit"></ion-textarea>
-        </ng-container>
-      </section>
+      </ng-container>
     </ion-content>
     <ion-footer class="ed-footer">
       <ion-toolbar>

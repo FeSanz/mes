@@ -21,7 +21,8 @@ import {
 import { ToggleMenu } from 'src/app/models/design';
 import {
   EventRule, EventCondition, ConditionGroup, SEVERITY_OPTIONS, OPERATOR_OPTIONS,
-  emptyActions, emptyCondition, emptyGroup, groupsFromConditions, conditionsFromGroups, ruleText
+  emptyActions, emptyCondition, emptyGroup, groupsFromConditions, conditionsFromGroups, ruleText,
+  RANGE_OPERATORS, holdMinutesOf
 } from 'src/app/models/event-rule';
 
 @Component({
@@ -50,6 +51,19 @@ export class EventsPage {
   editingRule: EventRule | null = null;
   formModel: Partial<EventRule> = {};
   formGroups: ConditionGroup[] = [emptyGroup()];
+  /** Minutos que debe mantenerse para dispararse (uno para todo el evento). */
+  holdMinutes = 0;
+  showDescription = false;
+  /** Último campo de correo enfocado: ahí se insertan las etiquetas. */
+  lastField: 'emailSubject' | 'emailBody' | 'recoverySubject' | 'recoveryBody' = 'emailBody';
+  readonly tags = [
+    { key: 'valor', label: 'Valor', hint: 'Valor que disparó el evento' },
+    { key: 'variable', label: 'Variable', hint: 'Nombre de la variable' },
+    { key: 'dispositivo', label: 'Dispositivo', hint: 'Nombre del dispositivo' },
+    { key: 'limite', label: 'Límite', hint: 'Ej. "> 80" o "entre 10 y 20"' },
+    { key: 'hora', label: 'Hora', hint: 'Fecha y hora del aviso' },
+    { key: 'evento', label: 'Evento', hint: 'Nombre del evento' },
+  ];
 
   /** Pestaña: eventos configurados o lo que ya se disparó. */
   tab: 'rules' | 'history' = 'rules';
@@ -203,6 +217,9 @@ export class EventsPage {
       actions: emptyActions()
     };
     this.formGroups = [emptyGroup()];
+    this.holdMinutes = 0;
+    this.showDescription = false;
+    this.lastField = 'emailBody';
     this.isEditModalOpen = true;
   }
 
@@ -224,12 +241,19 @@ export class EventsPage {
       severity: fullRule.severity,
       logical_operator: fullRule.logical_operator,
       is_enabled: fullRule.is_enabled,
-      actions: fullRule.actions?.sendEmail !== undefined ? fullRule.actions : emptyActions()
+      actions: fullRule.actions?.sendEmail !== undefined
+        ? { ...emptyActions(), ...fullRule.actions, repeat: { ...emptyActions().repeat, ...(fullRule.actions.repeat || {}) } }
+        : emptyActions()
     };
-    this.formGroups = groupsFromConditions(fullRule.conditions.map((c: any) => ({
+    const conditions = fullRule.conditions.map((c: any) => ({
       ...c,
-      threshold: c.threshold !== null ? Number(c.threshold) : null
-    })));
+      threshold: c.threshold !== null ? Number(c.threshold) : null,
+      threshold_max: c.threshold_max !== null && c.threshold_max !== undefined ? Number(c.threshold_max) : null
+    }));
+    this.formGroups = groupsFromConditions(conditions);
+    this.holdMinutes = holdMinutesOf(conditions);
+    this.showDescription = !!fullRule.description;
+    this.lastField = 'emailBody';
     this.isEditModalOpen = true;
   }
 
@@ -245,18 +269,59 @@ export class EventsPage {
   }
   removeCondition(group: ConditionGroup, conditionIndex: number) {
     group.conditions.splice(conditionIndex, 1);
-    if (group.conditions.length === 0) group.conditions.push(emptyCondition());
+    // Sin condiciones: el grupo se quita (si hay otros); si es el único, queda una vacía
+    if (group.conditions.length === 0) {
+      if (this.formGroups.length > 1) this.formGroups.splice(this.formGroups.indexOf(group), 1);
+      else group.conditions.push(emptyCondition());
+    }
   }
 
-  isFormValid(): boolean {
-    if (!this.formModel.name?.trim()) return false;
-    const conditions = conditionsFromGroups(this.formGroups);
-    return conditions.every(c => c.sensor_id && c.operator && c.threshold !== null && c.threshold !== undefined);
+  isRange(c: EventCondition): boolean { return RANGE_OPERATORS.includes(c.operator); }
+
+  /** "Ahora: 72.4" con el último dato de la variable elegida. */
+  currentText(c: EventCondition): string {
+    const s = this.getSensorsForMachine(c.machine_id).find((x: any) => x.sensor_id === c.sensor_id);
+    if (!s || s.last_value === null || s.last_value === undefined) return '';
+    const v = Number(s.last_value);
+    const unit = this.sensorUnit(c);
+    return `Ahora: ${Number.isFinite(v) ? Math.round(v * 100) / 100 : s.last_value}${unit ? ' ' + unit : ''}`;
+  }
+
+  /** Inserta {etiqueta} al final del último campo de correo enfocado. */
+  insertTag(key: string) {
+    const a: any = this.formModel.actions;
+    if (!a) return;
+    let field = this.lastField;
+    if (field.startsWith('recovery') && !a.sendRecoveryEmail) field = 'emailBody';
+    if (field.startsWith('email') && !a.sendEmail) field = 'recoveryBody';
+    const cur = String(a[field] || '');
+    a[field] = cur + (cur && !cur.endsWith(' ') ? ' ' : '') + `{${key}}`;
+  }
+
+  private isNum(v: any): boolean { return v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v)); }
+
+  /** Mensaje del primer problema del formulario, o null si se puede guardar. */
+  formError(): string | null {
+    if (!this.formModel.name?.trim()) return 'Falta el nombre';
+    for (const c of conditionsFromGroups(this.formGroups)) {
+      if (!c.sensor_id) return 'Elige la variable de cada condición';
+      if (!this.isNum(c.threshold)) return 'Falta el valor de una condición';
+      if (this.isRange(c)) {
+        if (!this.isNum(c.threshold_max)) return 'Falta el máximo del rango';
+        if (Number(c.threshold_max) < Number(c.threshold)) return 'El máximo debe ser mayor o igual al mínimo';
+      }
+    }
+    if (!this.isNum(this.holdMinutes || 0) || Number(this.holdMinutes) < 0) return 'Los minutos no pueden ser negativos';
+    const a = this.formModel.actions;
+    if (a && (!this.isNum(a.resolveMinutes || 0) || Number(a.resolveMinutes) < 0)) return 'Los minutos no pueden ser negativos';
+    if (a?.repeat?.enabled && (a.sendEmail || a.sendPush) && !(Number(a.repeat.frequency) >= 1)) return 'Repetir: al menos cada 1';
+    return null;
   }
 
   async SaveRule() {
-    if (!this.isFormValid()) {
-      this.alerts.Info('Falta el nombre o alguna condición (sensor y valor)');
+    const problem = this.formError();
+    if (problem) {
+      this.alerts.Info(problem);
       return;
     }
     if (this.saving) return;
@@ -264,7 +329,13 @@ export class EventsPage {
 
     const payload = {
       ...this.formModel,
-      conditions: conditionsFromGroups(this.formGroups),
+      actions: { ...this.formModel.actions!, resolveMinutes: Math.round(Number(this.formModel.actions?.resolveMinutes) || 0) },
+      // El tiempo es del evento: se guarda igual en todas las condiciones
+      conditions: conditionsFromGroups(this.formGroups).map(c => ({
+        ...c,
+        threshold_max: this.isRange(c) ? Number(c.threshold_max) : null,
+        delay_minutes: Math.round(Number(this.holdMinutes) || 0)
+      })),
       created_by: this.userData?.UserId || null
     };
 
