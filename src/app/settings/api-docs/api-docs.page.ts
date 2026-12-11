@@ -284,5 +284,5 @@ export class ApiDocsPage {
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
-  go(id: string) { document.getElementById('ad-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  go(id: string) { document.getElementById('apd-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }

@@ -4,6 +4,10 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 
 
+## 2026-12-11 — «API para equipos» en blanco con bloqueador de anuncios
+
+- La pantalla usaba clases `ad`, `ad-card`, `ad-side`… y los bloqueadores de anuncios (uBlock, AdBlock) las ocultan: en Chrome con bloqueador se veía vacía. Prefijo cambiado a `apd` (`settings/api-docs/*`). No usar clases que empiecen con `ad`/`ads` en ninguna pantalla.
+
 ## 2026-12-11 — Pantallas que no abrían en pestañas viejas
 
 - Una pestaña abierta antes de un despliegue pedía archivos de pantalla que ya no existen y el clic no hacía nada (visto con «API para equipos»). Ahora, si una pantalla no se puede descargar, se recarga esa dirección una vez (`withNavigationErrorHandler` en `main.ts`, marca en `sessionStorage` para no repetir).
