@@ -11,89 +11,210 @@
 </ion-header>
 
 <ion-content [fullscreen]="true">
-  <div class="ac" *ngIf="!loading">
-    <p class="ac-lead">Consulta tus datos de MES desde Claude, ChatGPT u otra IA. Solo lectura y solo lo que tu rol permite.</p>
+  <div class="cai" *ngIf="!loading">
+    <div class="cai-top">
+      <header class="cai-intro">
+        <ion-icon name="sparkles-outline"></ion-icon>
+        <div>
+          <h2>Pregúntale a tu IA por tu planta</h2>
+          <p>Claude u otra IA consulta tus datos de MES. Solo lectura y solo lo que tu rol permite.</p>
+        </div>
+      </header>
+      <!-- Empresa: encender o apagar (quien administra usuarios) -->
+      <div class="cai-card cai-admin" *ngIf="state?.canManage">
+        <label class="cai-switch">
+          <span><b>Acceso por IA en la empresa</b><small>Cada persona conecta su IA con su usuario.</small></span>
+          <ion-toggle [checked]="state.enabled" (ionChange)="setEnabled($event.detail.checked)" aria-label="Acceso por IA"></ion-toggle>
+        </label>
+        <div class="cai-limit" *ngIf="state.enabled">
+          <span><b>Consultas por día</b><small>Por conexión, desde las 00:00</small></span>
+          <input type="number" [min]="range[0]" [max]="range[1]" step="10" [(ngModel)]="limitInput" (keyup.enter)="saveLimit()" aria-label="Consultas por día por conexión">
+          <button type="button" (click)="saveLimit()" [disabled]="limitInput === state.daily_limit">Guardar</button>
+        </div>
+      </div>
+    </div>
 
-    <!-- Empresa: encender o apagar (quien administra usuarios) -->
-    <section class="ac-block" *ngIf="state?.canManage">
-      <label class="ac-line">
-        <span><b>Acceso por IA en la empresa</b><small>Cada persona conecta su propia IA con su usuario.</small></span>
-        <ion-toggle [checked]="state.enabled" (ionChange)="setEnabled($event.detail.checked)" aria-label="Acceso por IA"></ion-toggle>
-      </label>
-    </section>
-
-    <div class="ac-note" *ngIf="!state">No se pudo cargar.</div>
-    <div class="ac-note" *ngIf="state && !state.enabled && !state.canManage">
+    <div class="cai-note" *ngIf="!state"><ion-icon name="warning-outline"></ion-icon>No se pudo cargar.</div>
+    <div class="cai-note" *ngIf="state && !state.enabled && !state.canManage">
       <ion-icon name="lock-closed-outline"></ion-icon>El acceso por IA está apagado en tu empresa. Pídelo a tu administrador.
     </div>
-    <div class="ac-note" *ngIf="state?.enabled && !state.canUse">
-      <ion-icon name="lock-closed-outline"></ion-icon>Tu rol no tiene «Acceso por IA».
+    <div class="cai-note" *ngIf="state && !state.enabled && state.canManage">
+      <ion-icon name="information-circle-outline"></ion-icon>Enciende el acceso para ver los pasos.
+    </div>
+    <div class="cai-note" *ngIf="state?.enabled && !state.canUse">
+      <ion-icon name="lock-closed-outline"></ion-icon>Tu rol no tiene «Acceso por IA». Pídelo a tu administrador.
     </div>
 
+    <div class="cai-main">
     <ng-container *ngIf="state?.enabled && state.canUse">
-      <!-- Nueva conexión -->
-      <h3 class="ac-title">Nueva conexión</h3>
-      <div class="ac-new">
-        <input type="text" maxlength="80" placeholder="Nombre (ej. Claude en mi laptop)" [(ngModel)]="name" aria-label="Nombre">
-        <select [(ngModel)]="days" aria-label="Vigencia">
-          <option *ngFor="let d of durations" [ngValue]="d.v">{{ d.l }}</option>
-        </select>
-        <ion-button fill="solid" shape="round" (click)="create()" [disabled]="busy">Crear</ion-button>
-      </div>
+      <ol class="cai-steps">
+        <!-- 1. Elegir la IA -->
+        <li class="cai-card">
+          <h3><span class="cai-n">1</span>Elige tu IA</h3>
+          <div class="cai-seg" role="tablist" aria-label="IA">
+            <button type="button" role="tab" *ngFor="let c of clients" [class.active]="client === c.v" [attr.aria-selected]="client === c.v"
+              (click)="client = c.v">{{ c.l }}</button>
+          </div>
+          <p class="cai-need"><ion-icon name="information-circle-outline"></ion-icon>
+            <span>Necesitas: {{ guide.need }}
+              <a *ngIf="guide.needLink" [href]="guide.needLink.href" target="_blank" rel="noopener">{{ guide.needLink.text }}<ion-icon name="open-outline"></ion-icon></a>
+            </span>
+          </p>
+        </li>
 
-      <div class="ac-token" *ngIf="newToken">
-        <div class="ac-token-row">
-          <code>{{ newToken }}</code>
-          <button type="button" (click)="copy('tk', newToken!)" aria-label="Copiar token">
-            <ion-icon [name]="copied === 'tk' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
-        </div>
-        <small><ion-icon name="warning-outline"></ion-icon>Cópialo ahora: no se vuelve a mostrar.</small>
-      </div>
+        <!-- 2. Crear la conexión -->
+        <li class="cai-card">
+          <h3><span class="cai-n">2</span>Crea tu conexión</h3>
+          <p class="cai-sub">Una por computadora. Genera un token personal.</p>
+          <div class="cai-new">
+            <input type="text" maxlength="80" [placeholder]="'Nombre (ej. ' + guide.l + ' en mi laptop)'" [(ngModel)]="name" aria-label="Nombre">
+            <select [(ngModel)]="days" aria-label="Vigencia">
+              <option *ngFor="let d of durations" [ngValue]="d.v">{{ d.l }}</option>
+            </select>
+            <ion-button fill="solid" shape="round" (click)="create()" [disabled]="busy">Crear</ion-button>
+          </div>
+          <div class="cai-token" *ngIf="newToken">
+            <ion-icon name="checkmark-outline" class="ok"></ion-icon>
+            <div>
+              <b>Conexión creada</b>
+              <small><ion-icon name="warning-outline"></ion-icon>El token ya va en el paso 3. Solo se muestra ahora: no lo compartas.</small>
+            </div>
+          </div>
+        </li>
 
-      <!-- Cómo conectarla -->
-      <h3 class="ac-title">Cómo conectarla</h3>
-      <div class="ac-url">
-        <span>Dirección</span><code>{{ url }}</code>
-        <button type="button" (click)="copy('url', url)" aria-label="Copiar dirección">
-          <ion-icon [name]="copied === 'url' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
-      </div>
-      <div class="ac-seg" role="tablist">
-        <button type="button" *ngFor="let c of clients" [class.active]="client === c.v" (click)="client = c.v">{{ c.l }}</button>
-      </div>
-      <div class="ac-code">
-        <pre>{{ snippet() }}</pre>
-        <button type="button" (click)="copy('sn', snippet())" aria-label="Copiar configuración">
-          <ion-icon [name]="copied === 'sn' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
-      </div>
-      <small class="ac-hint" *ngIf="client === 'claude-desktop'">En el archivo de configuración de Claude Desktop; requiere Node.js.</small>
-      <small class="ac-hint" *ngIf="client === 'json'">Formato habitual de «mcpServers»; algunos clientes lo llaman distinto.</small>
+        <!-- 3. Pegar la configuración -->
+        <li class="cai-card">
+          <h3><span class="cai-n">3</span>Configura {{ guide.l }}</h3>
+          <div class="cai-quick">
+            <ion-icon name="sparkles-outline"></ion-icon>
+            <span><b>Atajo: que la IA lo haga</b>
+              <small *ngIf="newToken">Pega el prompt en la pestaña Code de Claude Desktop, Claude Code o Cursor.</small>
+              <small class="cai-need-tk" *ngIf="!newToken"><ion-icon name="lock-closed-outline"></ion-icon>Primero crea tu conexión en el paso 2: el prompt lleva tu token.</small></span>
+            <button type="button" (click)="copy('pr', prompt(), 'Prompt copiado. Pégalo en tu IA.')" [disabled]="!newToken" aria-label="Copiar prompt">
+              <ion-icon [name]="copied === 'pr' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'pr' ? 'Copiado' : 'Copiar prompt' }}
+            </button>
+          </div>
+          <p class="cai-or"><span>o hazlo a mano</span></p>
+          <ol class="cai-list">
+            <li *ngFor="let s of guide.steps; let i = index"><span class="cai-step">{{ i + 1 }}</span><span>{{ s }}</span></li>
+          </ol>
+          <div class="cai-paths" *ngIf="guide.paths">
+            <div class="cai-kv" *ngFor="let p of guide.paths; let i = index">
+              <span>{{ p.l }}</span><code>{{ p.v }}</code>
+              <button type="button" class="cai-ico" (click)="copy('p' + i, p.v)" [attr.aria-label]="'Copiar ruta ' + p.l">
+                <ion-icon [name]="copied === 'p' + i ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+            </div>
+          </div>
+          <div class="cai-code">
+            <div class="cai-code-bar">
+              <span>{{ guide.file }}</span>
+              <button type="button" (click)="copy('sn', snippet())" aria-label="Copiar configuración">
+                <ion-icon [name]="copied === 'sn' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'sn' ? 'Copiado' : 'Copiar' }}
+              </button>
+            </div>
+            <pre><code>{{ snippet() }}</code></pre>
+          </div>
+          <div class="cai-merge" *ngIf="guide.merge">
+            <small>Si el archivo ya tenía algo, debe quedar así:</small>
+            <pre><code>{{ mergeExample }}</code></pre>
+          </div>
+          <p class="cai-warn" *ngIf="!newToken"><ion-icon name="warning-outline"></ion-icon>Crea la conexión del paso 2 para que «TU_TOKEN» se reemplace solo.</p>
+          <details class="cai-more" *ngIf="client === 'other'" open>
+            <summary>Dirección y cabecera</summary>
+            <div class="cai-kv">
+              <span>Dirección</span><code>{{ url }}</code>
+              <button type="button" class="cai-ico" (click)="copy('url', url)" aria-label="Copiar dirección">
+                <ion-icon [name]="copied === 'url' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+            </div>
+            <div class="cai-kv">
+              <span>Cabecera</span><code>Authorization: Bearer {{ newToken || 'TU_TOKEN' }}</code>
+            </div>
+          </details>
+        </li>
 
-      <h3 class="ac-title">Lo que tu IA puede consultar</h3>
-      <div class="ac-chips">
-        <span *ngFor="let t of tools">{{ t }}</span>
-        <span class="mute" *ngIf="!tools.length">Nada: tu rol no tiene manufactura, mantenimiento ni histórico.</span>
-      </div>
+        <!-- 4. Probar -->
+        <li class="cai-card">
+          <h3><span class="cai-n">4</span>Pruébalo</h3>
+          <p class="cai-sub">Escribe en tu IA, por ejemplo (acepta el permiso para usar «mes» la primera vez):</p>
+          <div class="cai-ask">
+            <button type="button" *ngFor="let q of examples; let i = index" (click)="copy('q' + i, q, 'Pregunta copiada. Pégala en tu IA.')" [attr.aria-label]="'Copiar: ' + q">
+              <ion-icon [name]="copied === 'q' + i ? 'checkmark-outline' : 'chatbubble-ellipses-outline'"></ion-icon>{{ q }}
+            </button>
+          </div>
+          <p class="cai-sub">Tu IA puede consultar:</p>
+          <div class="cai-chips">
+            <span *ngFor="let t of tools">{{ t }}</span>
+            <span class="mute" *ngIf="!tools.length">Nada: tu rol no tiene manufactura, mantenimiento ni histórico.</span>
+          </div>
+        </li>
+      </ol>
 
-      <!-- Mis conexiones -->
-      <h3 class="ac-title">Mis conexiones</h3>
-      <div class="ac-list">
-        <div class="ac-row" *ngFor="let t of state.items">
-          <div class="ac-row-main"><b>{{ t.name }}</b><small>{{ t.prefix }}… · creada {{ date(t.created_at) }} · último uso {{ date(t.last_used_at) }} · vence {{ t.expires_at ? date(t.expires_at) : 'nunca' }}</small></div>
-          <button type="button" class="ac-del" (click)="revoke(t)" aria-label="Revocar"><ion-icon name="trash-outline"></ion-icon></button>
-        </div>
-        <p class="ac-empty" *ngIf="!state.items?.length">Aún no tienes conexiones.</p>
-      </div>
     </ng-container>
 
-    <!-- Conexiones de otras personas (quien administra usuarios) -->
-    <ng-container *ngIf="state?.canManage && others.length">
-      <h3 class="ac-title">Conexiones de la empresa</h3>
-      <div class="ac-list">
-        <div class="ac-row" *ngFor="let t of others">
-          <div class="ac-row-main"><b>{{ t.user_name }} · {{ t.name }}</b><small>último uso {{ date(t.last_used_at) }} · vence {{ t.expires_at ? date(t.expires_at) : 'nunca' }}</small></div>
-          <button type="button" class="ac-del" (click)="revoke(t)" aria-label="Revocar"><ion-icon name="trash-outline"></ion-icon></button>
+    <div class="cai-conns">
+      <!-- Conexiones: las mías; quien administra usuarios ve las de todos -->
+      <section class="cai-card" *ngIf="(state?.enabled && state.canUse) || (state?.canManage && conns.length)">
+        <div class="cai-conns-head">
+          <h3>{{ state.canManage ? 'Conexiones de la empresa' : 'Mis conexiones' }}</h3>
+          <small>{{ state.canManage ? 'Cada IA conectada, de quién es y qué consultó hoy.' : 'Lo que tu IA consultó hoy.' }} Solo lectura: la IA no modifica nada.</small>
+          <div class="cai-view">
+            <div class="cai-view-seg" role="group" aria-label="Colorear la barra por">
+              <button type="button" [class.on]="view === 'tema'" (click)="view = 'tema'">Por tema</button>
+              <button type="button" [class.on]="view === 'accion'" (click)="view = 'accion'">Por acción</button>
+            </div>
+            <div class="cai-legend">
+              <span *ngFor="let c of legend"><i [style.background]="c.c"></i>{{ c.l }}</span>
+            </div>
+          </div>
         </div>
-      </div>
-    </ng-container>
+
+        <article class="cai-conn" *ngFor="let t of conns">
+          <header>
+            <div class="cai-conn-name">
+              <b>{{ t.name }}</b>
+              <em class="cai-who" *ngIf="state.canManage" [class.me]="isMine(t)">{{ isMine(t) ? 'Tú' : t.user_name }}</em>
+            </div>
+            <span class="cai-lim" title="Límite de consultas por día">{{ t.daily_limit }}/día</span>
+            <button type="button" class="cai-ico del" (click)="revoke(t)" aria-label="Revocar" title="Revocar"><ion-icon name="trash-outline"></ion-icon></button>
+          </header>
+
+          <div class="cai-meter" [class.low]="left(t) <= t.daily_limit * .1" [attr.aria-label]="'Hoy ' + t.calls_today + ' de ' + t.daily_limit">
+            <i *ngFor="let g of segs(t, view)" [style.width.%]="g.pct" [style.background]="g.c" [title]="g.l + ': ' + g.n"></i>
+          </div>
+          <div class="cai-meter-txt">
+            <span><b>{{ t.calls_today }}</b> de {{ t.daily_limit }} hoy</span>
+            <span class="cai-left" [class.low]="left(t) <= t.daily_limit * .1">quedan {{ left(t) }}</span>
+          </div>
+          <div class="cai-split" *ngIf="segs(t, view).length">
+            <span *ngFor="let g of segs(t, view)"><i [style.background]="g.c"></i>{{ g.l }} <b>{{ g.n }}</b></span>
+          </div>
+
+          <footer>
+            <small>Último uso {{ date(t.last_used_at) }} · vence {{ t.expires_at ? date(t.expires_at) : 'nunca' }}</small>
+            <button type="button" class="cai-act-btn" (click)="toggleActivity(t)" [attr.aria-expanded]="!!open[t.token_id]">
+              <ion-icon name="time-outline"></ion-icon>{{ open[t.token_id] ? 'Ocultar actividad' : 'Ver actividad' }}
+            </button>
+          </footer>
+
+          <!-- Línea de tiempo: últimas consultas (7 días) -->
+          <div class="cai-tl" *ngIf="open[t.token_id]">
+            <p class="cai-empty" *ngIf="activity[t.token_id] === undefined">Cargando…</p>
+            <p class="cai-empty" *ngIf="activity[t.token_id]?.length === 0">Sin consultas en los últimos 7 días.</p>
+            <ng-container *ngFor="let a of activity[t.token_id] || []; let i = index; let list = ngForOf">
+              <div class="cai-tl-day" *ngIf="i === 0 || day(a.at) !== day(list[i - 1].at)">{{ day(a.at) }}</div>
+              <div class="cai-tl-item" [class.err]="!a.ok">
+                <i [style.background]="view === 'accion' ? act(a.tool).c : cat(a.tool).c"></i>
+                <time>{{ hour(a.at) }}</time>
+                <span class="cai-tl-what"><b>{{ label(a.tool) }}
+                  <em class="cai-act" [style.color]="act(a.tool).c" [style.borderColor]="act(a.tool).c">{{ act(a.tool).one }}</em></b><small>{{ a.ok ? argsText(a.args) : a.error }}</small></span>
+                <span class="cai-tl-ms">{{ a.ok ? (a.ms + ' ms') : 'falló' }}</span>
+              </div>
+            </ng-container>
+          </div>
+        </article>
+        <p class="cai-empty" *ngIf="!conns.length">Aún no hay conexiones.</p>
+      </section>
+    </div>
+    </div>
   </div>
 </ion-content>

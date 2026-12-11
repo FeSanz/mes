@@ -4,6 +4,21 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 
 
+## 2026-12-11 — Conectar IA: guía en 4 pasos y responsiva
+
+- La pantalla ahora guía sola: 1) elige tu IA (Claude Desktop, Claude Code, Cursor, VS Code u otra) con lo que necesitas instalado; 2) crea tu conexión; 3) pasos cortos para esa IA y la configuración en un bloque de código oscuro con «Copiar» (el token se pone solo); 4) preguntas de ejemplo para probar y lo que la IA puede consultar.
+- Configuración correcta por cliente: VS Code usa `servers` con `type: http`; Claude Code se agrega con `--scope user` (sirve en todos los proyectos).
+- Responsiva y a todo el ancho: desde 1100 px, pasos 1, 2 y 4 a la izquierda y la configuración (3) a la derecha; letra fluida (más grande en 2K). En celular los campos y botones van a lo ancho, las IAs se acomodan en dos renglones y el código hace salto de línea. Prefijo de estilos `cai-`.
+- Claude Desktop: la versión actual ya no trae «Desarrollador → Editar configuración». Los pasos dicen abrir la carpeta con Windows + R (rutas para copiar: `%LOCALAPPDATA%\Claude-Data`, `%APPDATA%\Claude`, Mac) y cómo agregar «mcpServers» si el archivo ya tiene contenido, con ejemplo.
+- «Copiar prompt» en el paso 3: un prompt por cliente para que una IA con acceso a archivos (pestaña Code de Claude Desktop, Claude Code, Cursor) haga respaldo, agregue el bloque «mes» sin borrar lo demás y valide el JSON.
+- Pantalla ancha sin huecos: la columna izquierda lleva pasos 1, 2, 4 y las conexiones; la derecha, la configuración.
+- Cupo diario: cada conexión muestra «Hoy N de M · quedan R» con barra (amarilla al 10 %). Quien administra usuarios fija las consultas por día de la empresa (junto al interruptor) y un límite propio por conexión (casilla en cada fila; vacía = el de la empresa).
+- Letra de 14 px (15 px en 2K), como las demás pantallas. Interruptor de la empresa y «Consultas por día» en el mismo renglón. Quien administra usuarios ve una sola lista «Conexiones de la empresa» (las suyas marcadas «Tú», las de otros con su nombre) y ajusta el límite por día de cada una; los demás ven «Mis conexiones».
+- Todo lo que se copia avisa con un toast («Copiado», «Pregunta copiada…», «Prompt copiado…»; si falla, «No se pudo copiar»). «Copiar prompt» se activa hasta crear la conexión del paso 2 (el prompt lleva el token). Los pasos a mano van en un recuadro con números marcados bajo «o hazlo a mano».
+- Conexiones: el límite por conexión queda de solo lectura (chip «200/día»). Barra de consumo a todo el ancho de la tarjeta, por colores según el tipo de consulta (Panorama y turno, Producción, Paros y OEE, Sensores) con leyenda y conteo. «Ver actividad» abre una línea de tiempo de los últimos 7 días (hora, consulta, filtros, ms o error), agrupada por día.
+- Selector «Por tema / Por acción» en la barra: por acción cuenta Consultas, Creaciones, Modificaciones y Eliminaciones (por el verbo de la herramienta: `crear_`, `pausar_`, `borrar_`…). Hoy todo es consulta; queda listo para acciones futuras. Cada renglón de la línea de tiempo lleva su etiqueta de acción.
+- Archivos: `settings/ai-connector/*`.
+
 ## 2026-12-11 — «API para equipos» en blanco con bloqueador de anuncios
 
 - La pantalla usaba clases `ad`, `ad-card`, `ad-side`… y los bloqueadores de anuncios (uBlock, AdBlock) las ocultan: en Chrome con bloqueador se veía vacía. Prefijo cambiado a `apd` (`settings/api-docs/*`). No usar clases que empiecen con `ad`/`ads` en ninguna pantalla.
