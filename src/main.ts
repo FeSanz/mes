@@ -1,5 +1,5 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { RouteReuseStrategy, provideRouter, withPreloading, PreloadAllModules } from '@angular/router';
+import { RouteReuseStrategy, provideRouter, withPreloading, PreloadAllModules, withNavigationErrorHandler } from '@angular/router';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalone';
 
 //Para PrimeNG
@@ -38,7 +38,16 @@ bootstrapApplication(AppComponent, {
   providers: [
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
-    provideRouter(routes, withPreloading(PreloadAllModules)),
+    // Pestaña abierta antes de un despliegue: los archivos de cada pantalla cambian de nombre y ya no existen.
+    // Si una pantalla no se puede descargar, se recarga esa dirección una vez (2026-12-11).
+    provideRouter(routes, withPreloading(PreloadAllModules), withNavigationErrorHandler((e) => {
+      const msg = String((e.error as any)?.message || e.error || '');
+      if (!/dynamically imported module|Importing a module script failed|ChunkLoadError|Loading chunk/i.test(msg)) return;
+      const key = 'chunkReload:' + e.url;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      window.location.assign(e.url);
+    })),
     provideHttpClient(),
     provideAnimationsAsync(), //Para PrimeNG
     ConfirmationService,

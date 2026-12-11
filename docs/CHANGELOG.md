@@ -4,6 +4,11 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 
 
+## 2026-12-11 — Pantallas que no abrían en pestañas viejas
+
+- Una pestaña abierta antes de un despliegue pedía archivos de pantalla que ya no existen y el clic no hacía nada (visto con «API para equipos»). Ahora, si una pantalla no se puede descargar, se recarga esa dirección una vez (`withNavigationErrorHandler` en `main.ts`, marca en `sessionStorage` para no repetir).
+- Revisado: permisos de «API para equipos» correctos (Administrador, Integrador y Master tienen `api`).
+
 ## 2026-12-11 — Redimensionar solo desde las esquinas, estilo «recortar»
 
 - Sin línea alrededor del widget: al pasar el mouse solo aparecen 4 escuadras finas en las esquinas (azules al tomarlas) y el asa de 6 puntos. Ya no hay asas en los lados.
