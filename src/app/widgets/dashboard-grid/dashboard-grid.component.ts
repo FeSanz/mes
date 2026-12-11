@@ -188,8 +188,8 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
         staticGrid: !this.movable,
         animate: this.editMode,   // solo al organizar: al cargar, los widgets aparecen ya en su sitio y tamaño
         columnOpts: { breakpoints: [{ w: 768, c: 1 }], layout: 'list' },
-        // Esquinas y lados; arriba al centro queda el asa de mover (solo desde ahí se arrastra).
-        resizable: { handles: 'nw,ne,e,se,s,sw,w' },
+        // Solo las 4 esquinas (como «recortar»); arriba al centro queda el asa de mover (solo desde ahí se arrastra).
+        resizable: { handles: 'nw,ne,se,sw' },
         draggable: { handle: '.dg-grip' },
       }, this.gridEl.nativeElement);
       if (!grid) return;

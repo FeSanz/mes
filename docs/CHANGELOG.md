@@ -4,6 +4,11 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 
 
+## 2026-12-11 — Redimensionar solo desde las esquinas, estilo «recortar»
+
+- Sin línea alrededor del widget: al pasar el mouse solo aparecen 4 escuadras finas en las esquinas (azules al tomarlas) y el asa de 6 puntos. Ya no hay asas en los lados.
+- Archivos: `widgets/dashboard-grid/dashboard-grid.component.ts/scss` (asas `nw,ne,se,sw`).
+
 ## 2026-12-11 — Tablero: mover y redimensionar al pasar el mouse; barra en nuevo orden
 
 - **Sin botón «Organizar»**: con mouse (pantalla de 12 columnas) y permiso de editar tableros, al pasar por un widget se ve una línea alrededor, el asa de 6 puntos arriba al centro (para moverlo) y cuadros en las esquinas. Se redimensiona desde las 4 esquinas y los lados. El acomodo se guarda solo, como antes.

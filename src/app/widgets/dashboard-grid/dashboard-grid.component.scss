@@ -136,31 +136,27 @@
 .dashboard-grid .dg-grip:hover > i { background: var(--ion-color-primary, #3880ff); }
 .dashboard-grid.dg-movable > .grid-stack-item.ui-draggable-dragging .dg-grip { cursor: grabbing; }
 
-.dashboard-grid.dg-movable > .grid-stack-item > .grid-stack-item-content {
-  outline: 1px solid transparent;
-  outline-offset: -1px;
-  transition: outline-color .12s;
-}
-.dashboard-grid.dg-movable > .grid-stack-item:is(:hover, .ui-draggable-dragging, .ui-resizable-resizing) > .grid-stack-item-content {
-  outline-color: var(--ion-color-primary, #3880ff);
-}
+/* Esquinas tipo «recortar» (2026-12-11): sin recuadro; solo 4 escuadras finas al pasar el mouse */
 .dashboard-grid.dg-movable > .grid-stack-item:is(:hover, .ui-draggable-dragging) > .grid-stack-item-content > .dg-grip,
 .dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content > .dg-grip { opacity: 1; }
 
-/* Asas de tamaño: invisibles hasta pasar el mouse; las esquinas son cuadros pequeños */
 .dashboard-grid > .grid-stack-item > .ui-resizable-handle { opacity: 0; transition: opacity .12s; }
 .dashboard-grid.dg-movable > .grid-stack-item:is(:hover, .ui-resizable-resizing) > .ui-resizable-handle,
 .dashboard-grid.dg-edit > .grid-stack-item > .ui-resizable-handle { opacity: 1; }
 .dashboard-grid > .grid-stack-item > :is(.ui-resizable-nw, .ui-resizable-ne, .ui-resizable-sw, .ui-resizable-se) {
-  width: 10px;
-  height: 10px;
-  margin: -3px;
+  width: 16px;
+  height: 16px;
   transform: none;
-  background-image: none;
-  background: var(--ion-background-color, #fff);
-  border: 2px solid var(--ion-color-primary, #3880ff);
-  border-radius: 2px;
+  background: none;
+  border: 0 solid var(--ion-color-step-600, #6b7280);
+  border-radius: 0;
 }
+.dashboard-grid > .grid-stack-item > .ui-resizable-nw { border-width: 3px 0 0 3px; border-top-left-radius: 4px; }
+.dashboard-grid > .grid-stack-item > .ui-resizable-ne { border-width: 3px 3px 0 0; border-top-right-radius: 4px; }
+.dashboard-grid > .grid-stack-item > .ui-resizable-sw { border-width: 0 0 3px 3px; border-bottom-left-radius: 4px; }
+.dashboard-grid > .grid-stack-item > .ui-resizable-se { border-width: 0 3px 3px 0; border-bottom-right-radius: 4px; }
+.dashboard-grid > .grid-stack-item > .ui-resizable-handle:hover,
+.dashboard-grid > .grid-stack-item.ui-resizable-resizing > .ui-resizable-handle { border-color: var(--ion-color-primary, #3880ff); }
 
 .dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content > app-widget-host {
   pointer-events: auto;
