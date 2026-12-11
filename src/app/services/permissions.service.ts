@@ -2,10 +2,10 @@ import { Injectable } from '@angular/core';
 import { shareTokenFromUrl } from '../models/share-link';
 
 /** Áreas y niveles de permiso (fase 1 de roles, 2026-12-04; ver docs/plan-roles.md). */
-export type PermArea = 'dashboards' | 'control' | 'devices' | 'history' | 'events' | 'maintenance' | 'manufacturing' | 'users' | 'api';
+export type PermArea = 'dashboards' | 'control' | 'devices' | 'history' | 'events' | 'maintenance' | 'manufacturing' | 'users' | 'api' | 'ai';
 export type PermLevel = 'none' | 'view' | 'edit' | 'admin';
 const LEVELS: PermLevel[] = ['none', 'view', 'edit', 'admin'];
-const AREAS: PermArea[] = ['dashboards', 'control', 'devices', 'history', 'events', 'maintenance', 'manufacturing', 'users', 'api'];
+const AREAS: PermArea[] = ['dashboards', 'control', 'devices', 'history', 'events', 'maintenance', 'manufacturing', 'users', 'api', 'ai'];
 
 /**
  * Rol viejo → matriz que reproduce el menú y las pantallas de hoy (si el usuario no tiene `role_id`).

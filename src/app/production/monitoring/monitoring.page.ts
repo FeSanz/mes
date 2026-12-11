@@ -520,6 +520,11 @@ export class MonitoringPage {
   get canEditLayout(): boolean {
     return !this.shared && this.permissions.can('dashboards', 'edit');
   }
+  /** Mover y redimensionar al pasar el mouse (sin «Organizar»): con mouse y cuadrícula de 12 columnas. (2026-12-11) */
+  private hoverMq = window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 769px)');
+  get hoverEdit(): boolean {
+    return this.useGrid && this.canEditLayout && !this.kiosk && !this.picking && this.hoverMq.matches;
+  }
   toggleEditLayout() {
     this.editLayout = !this.editLayout;
     if (!this.editLayout) this.flushLayout().then(() => this.saveBackup());

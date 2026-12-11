@@ -13,6 +13,7 @@ export const AREA_LABELS: { area: PermArea; label: string; icon: string }[] = [
   { area: 'manufacturing', label: 'Manufactura', icon: 'cube-outline' },
   { area: 'users', label: 'Usuarios y roles', icon: 'people-outline' },
   { area: 'api', label: 'API para equipos', icon: 'code-slash-outline' },
+  { area: 'ai', label: 'Acceso por IA', icon: 'sparkles-outline' },
 ];
 
 export const LEVEL_LABELS: { level: PermLevel; label: string }[] = [
@@ -29,6 +30,7 @@ export const AREA_HINTS: Partial<Record<PermArea, string>> = {
   control: 'Editar: opera interruptores y deslizadores · Ver: solo con «Permitir a operadores»',
   devices: 'Admin: borrar máquinas y sensores',
   users: 'Admin: crear y editar roles',
+  ai: 'Ver: conecta su propia IA (solo lectura)',
 };
 
 export type Perms = Record<PermArea, PermLevel>;
@@ -104,7 +106,7 @@ export function summary(perms: Partial<Perms>): { label: string; level: PermLeve
 /** Áreas agrupadas para el formulario del usuario. */
 export const AREA_GROUPS: { label: string; areas: PermArea[] }[] = [
   { label: 'Tableros', areas: ['dashboards', 'control'] },
-  { label: 'Equipos y datos', areas: ['devices', 'history', 'api'] },
+  { label: 'Equipos y datos', areas: ['devices', 'history', 'api', 'ai'] },
   { label: 'Planta', areas: ['events', 'maintenance', 'manufacturing'] },
   { label: 'Administración', areas: ['users'] },
 ];

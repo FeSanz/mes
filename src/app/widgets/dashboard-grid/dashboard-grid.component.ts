@@ -67,12 +67,14 @@ const FIT_CACHE_MS = 24 * 3600 * 1000;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   encapsulation: ViewEncapsulation.None,
   template: `
-    <div class="grid-stack dashboard-grid" [class.dg-edit]="editMode" [class.dg-main]="sectionId === null" #gridEl>
+    <div class="grid-stack dashboard-grid" [class.dg-edit]="editMode" [class.dg-movable]="movable" [class.dg-main]="sectionId === null" #gridEl>
       <div class="grid-stack-item" *ngFor="let w of widgets; trackBy: trackById" #item
         [attr.gs-id]="w.id" [attr.gs-x]="layoutOf(w).x" [attr.gs-y]="layoutOf(w).y"
         [attr.gs-w]="layoutOf(w).w" [attr.gs-h]="layoutOf(w).h" [attr.gs-min-w]="minW" [attr.gs-min-h]="minH"
         [attr.data-sticky]="isSticky(w) ? '' : null">
         <div class="grid-stack-item-content" [style.--wz]="zoomOf(w)">
+          <!-- Asa para mover (6 puntos, arriba al centro): aparece al pasar el mouse. Siempre en el DOM: gridstack la busca al crear el widget. -->
+          <div class="dg-grip no-export" title="Mover" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
           <div class="dg-tools no-export" *ngIf="editMode">
             <select class="dg-move" *ngIf="moveTargets.length > 1" title="Mover a otra sección" aria-label="Sección"
               (change)="onMove(w, $any($event.target))">
@@ -98,6 +100,9 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
   /** Widgets de la página (normalizeLegacy). */
   @Input() widgets: any[] = [];
   @Input() editMode = false;
+  /** Mover (asa de 6 puntos) y redimensionar (esquinas y lados) al pasar el mouse, sin modo «Organizar». (2026-12-11) */
+  @Input() hoverEdit = false;
+  get movable(): boolean { return this.editMode || this.hoverEdit; }
   @Input() refreshData = false;
   @Input() interceptEdit = true;
   @Input() orgSettings: OrgDashboardSettings | null = null;
@@ -151,8 +156,8 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
 
   ngOnChanges(changes: SimpleChanges) {
     if (changes['widgets']) this.computeLayouts();
-    if (changes['editMode'] && this.grid) {
-      this.grid.setStatic(!this.editMode); this.grid.setAnimation(this.editMode);
+    if ((changes['editMode'] || changes['hoverEdit']) && this.grid) {
+      this.grid.setStatic(!this.movable); this.grid.setAnimation(this.editMode);
       // El espacio libre de «organizar» (CSS) entra o sale de la cuadrícula cuando Angular ya cambió la clase
       setTimeout(() => (this.grid as any)?._updateContainerHeight?.());
     }
@@ -180,10 +185,12 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
         // Colocación libre (2026-12-07): cada widget se queda donde se suelta (con huecos arriba o a los lados);
         // si cae sobre otro, ese baja en lugar de intercambiarse. Antes ('top') todo subía al primer hueco.
         mode: 'float',
-        staticGrid: !this.editMode,
+        staticGrid: !this.movable,
         animate: this.editMode,   // solo al organizar: al cargar, los widgets aparecen ya en su sitio y tamaño
         columnOpts: { breakpoints: [{ w: 768, c: 1 }], layout: 'list' },
-        resizable: { handles: 'e,se,s,sw,w' },
+        // Esquinas y lados; arriba al centro queda el asa de mover (solo desde ahí se arrastra).
+        resizable: { handles: 'nw,ne,e,se,s,sw,w' },
+        draggable: { handle: '.dg-grip' },
       }, this.gridEl.nativeElement);
       if (!grid) return;
       this.grid = grid;
@@ -486,7 +493,7 @@ export class DashboardGridComponent implements AfterViewInit, OnChanges, OnDestr
 
   private onGridChange() {
     // lastColumn distinto de 12 = gridstack acaba de cambiar de columnas (no es un cambio del usuario).
-    if (this.syncing || this.lastColumn !== GRID_COLUMNS || !this.editMode || !this.grid || this.grid.getColumn() !== GRID_COLUMNS) return;
+    if (this.syncing || this.lastColumn !== GRID_COLUMNS || !this.movable || !this.grid || this.grid.getColumn() !== GRID_COLUMNS) return;
     this.captureLayouts();
     const snap = this.snapshot();
     this.zone.run(() => this.layoutChange.emit(snap));

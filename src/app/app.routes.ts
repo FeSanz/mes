@@ -198,6 +198,11 @@ export const routes: Routes = [
     canActivate: [AuthGuard]
   },
   {
+    path: 'settings/ai-connector', // conector MCP de solo lectura (2026-12-10); la página y el backend validan permisos
+    loadComponent: () => import('./settings/ai-connector/ai-connector.page').then(m => m.AiConnectorPage),
+    canActivate: [AuthGuard]
+  },
+  {
     path: 'api-docs',
     loadComponent: () => import('./settings/api-docs/api-docs.page').then(m => m.ApiDocsPage),
     canActivate: [AuthGuard],

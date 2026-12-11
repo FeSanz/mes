@@ -1,0 +1,54 @@
+ion-toolbar { padding-left: .5rem; }
+
+.ac { width: 100%; max-width: 860px; margin: 0 auto; padding: 16px 20px 48px; }
+.ac-lead { margin: 4px 0 18px; color: var(--ion-color-medium); font-size: .95rem; }
+.ac-title { margin: 26px 0 10px; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--ion-color-medium); }
+
+.ac-block { padding: 4px 0 14px; border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .12); }
+.ac-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer;
+  span { display: flex; flex-direction: column; gap: 2px; }
+  small { color: var(--ion-color-medium); font-size: .82rem; } }
+
+.ac-note { display: flex; align-items: center; gap: 8px; margin: 14px 0; color: var(--ion-color-medium); font-size: .92rem;
+  ion-icon { font-size: 18px; flex-shrink: 0; } }
+
+.ac-new { display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  input, select { height: 40px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: .92rem; color: var(--ion-text-color);
+    border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .25); background: transparent;
+    &:focus { outline: 0; border-color: var(--ion-color-primary); } }
+  input { flex: 1 1 240px; min-width: 0; }
+  ion-button { text-transform: none; letter-spacing: 0; font-weight: 600; height: 40px; margin: 0; } }
+
+.ac-token { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .07);
+  small { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: .82rem; color: var(--ion-color-warning-shade, #b88a00); } }
+.ac-token-row, .ac-url { display: flex; align-items: center; gap: 8px; min-width: 0;
+  code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: .86rem; } }
+.ac-url { margin-bottom: 10px; span { font-size: .84rem; color: var(--ion-color-medium); flex-shrink: 0; } }
+
+button[aria-label^="Copiar"], .ac-del {
+  width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--ion-color-medium); cursor: pointer;
+  display: grid; place-items: center; font-size: 17px; flex-shrink: 0;
+  &:hover { background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .1); color: var(--ion-text-color); } }
+.ac-del:hover { color: var(--ion-color-danger); }
+
+.ac-seg { display: inline-flex; flex-wrap: wrap; padding: 3px; gap: 2px; border-radius: 20px; margin-bottom: 8px;
+  background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .08);
+  button { border: 0; background: transparent; color: var(--ion-text-color); cursor: pointer; font: inherit; font-size: .84rem; font-weight: 600;
+    padding: 6px 12px; border-radius: 16px;
+    &.active { background: var(--ion-card-background, var(--ion-background-color, #fff)); box-shadow: 0 1px 4px rgba(0, 0, 0, .18); } } }
+.ac-code { position: relative; border-radius: 10px; background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .07);
+  pre { margin: 0; padding: 12px 44px 12px 14px; font-size: .82rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  button { position: absolute; top: 6px; right: 6px; } }
+.ac-hint { display: block; margin-top: 6px; color: var(--ion-color-medium); font-size: .8rem; }
+
+.ac-chips { display: flex; flex-wrap: wrap; gap: 6px;
+  span { padding: 4px 10px; border-radius: 12px; font-size: .82rem; background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .09); }
+  .mute { background: transparent; padding: 0; color: var(--ion-color-medium); } }
+
+.ac-list { display: flex; flex-direction: column; }
+.ac-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .1); }
+.ac-row-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0;
+  small { color: var(--ion-color-medium); font-size: .8rem; } }
+.ac-empty { margin: 4px 0; color: var(--ion-color-medium); font-size: .9rem; }
+
+@media (max-width: 640px) { .ac { padding: 12px 14px 40px; } }

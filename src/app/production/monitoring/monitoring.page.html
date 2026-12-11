@@ -9,33 +9,19 @@
     </ion-buttons>
     <ion-buttons slot="end">
       <ng-container *ngIf="!narrow">
-      <!-- Rango global del tablero (Fase 6): solo si hay widgets que usan rango -->
-      <div class="range-pick" *ngIf="hasRangeWidgets && allows('range')" title="Rango de fechas del tablero">
-        <ion-icon name="calendar-outline"></ion-icon>
-        <ion-select interface="popover" aria-label="Rango del tablero" [value]="dashRange" (ionChange)="setDashRange($event.detail.value)">
-          <ion-select-option *ngFor="let r of dashboardRanges" [value]="r.value">{{ r.label }}</ion-select-option>
-        </ion-select>
-      </div>
+      <!-- Orden (2026-12-11): agregar · fechas · en vivo · tema · ajustes · tres puntos. Sin «Organizar»: se mueve y redimensiona al pasar el mouse. -->
       <!-- Otro cliente cambió el tablero mientras aquí se editaba -->
       <ion-button *ngIf="remotePending" fill="solid" color="warning" shape="round" class="tb-btn" title="Otro usuario cambió este tablero"
         aria-label="Actualizar tablero" (click)="applyRemoteChanges()">
         <ion-icon name="sync-outline" slot="start"></ion-icon><span class="tb-label">Actualizar</span>
       </ion-button>
-      <!-- Pausar / reanudar la llegada de datos en vivo -->
-      <ion-button *ngIf="allows('live')" [fill]="livePaused ? 'solid' : 'outline'" [color]="livePaused ? 'warning' : undefined" shape="round" class="tb-btn live-btn"
-        [title]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" [attr.aria-pressed]="livePaused"
-        [attr.aria-label]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" (click)="toggleLive()">
-        <ion-icon [name]="livePaused ? 'play-outline' : 'pause-outline'" slot="start"></ion-icon>
-        <span class="tb-label">{{ livePaused ? 'Reanudar' : 'En vivo' }}</span>
-      </ion-button>
-      <!-- Fase 3: cuadrícula 2D. Interruptor: localStorage.dashboardLayout = 'legacy' -->
       <ng-container *ngIf="useGrid && canEditLayout">
         <ion-button fill="solid" color="primary" shape="round" title="Agregar widget" aria-label="Agregar widget" class="tb-btn add-widget-btn"
           (click)="useNewEditor ? openCreator() : setOpen(true)">
           <ion-icon name="add" slot="start"></ion-icon>
           <span class="tb-label">Agregar widget</span>
         </ion-button>
-        <!-- Al organizar: tamaño de todos los widgets, de 10 en 10 % -->
+        <!-- Secciones y tamaño (desde los tres puntos): tamaño de todos los widgets, de 10 en 10 % -->
         <label class="zoom-ctl" *ngIf="editLayout" title="Tamaño de todos los widgets">
           <ion-icon name="resize-outline"></ion-icon>
           <span class="zoom-steps">
@@ -49,14 +35,25 @@
             <ion-icon name="refresh-outline"></ion-icon>
           </button>
         </label>
-        <!-- Organizar: mover y cambiar tamaño de los widgets -->
-        <ion-button [fill]="editLayout ? 'solid' : 'outline'" [color]="editLayout ? 'success' : undefined" shape="round" class="tb-btn organize-btn"
-          [title]="editLayout ? 'Terminar de organizar' : 'Organizar widgets (mover y cambiar tamaño)'"
-          [attr.aria-pressed]="editLayout" aria-label="Organizar widgets" (click)="toggleEditLayout()">
-          <ion-icon [name]="editLayout ? 'checkmark' : 'move-outline'" slot="start"></ion-icon>
-          <span class="tb-label">{{ editLayout ? 'Listo' : 'Organizar' }}</span>
+        <ion-button *ngIf="editLayout" fill="solid" color="success" shape="round" class="tb-btn" aria-label="Terminar de organizar" (click)="toggleEditLayout()">
+          <ion-icon name="checkmark" slot="start"></ion-icon><span class="tb-label">Listo</span>
         </ion-button>
       </ng-container>
+      <!-- Rango global del tablero (Fase 6): solo si hay widgets que usan rango -->
+      <div class="range-pick" *ngIf="hasRangeWidgets && allows('range')" title="Rango de fechas del tablero">
+        <ion-icon name="calendar-outline"></ion-icon>
+        <ion-select interface="popover" aria-label="Rango del tablero" [value]="dashRange" (ionChange)="setDashRange($event.detail.value)">
+          <ion-select-option *ngFor="let r of dashboardRanges" [value]="r.value">{{ r.label }}</ion-select-option>
+        </ion-select>
+      </div>
+      <!-- Pausar / reanudar la llegada de datos en vivo -->
+      <ion-button *ngIf="allows('live')" [fill]="livePaused ? 'solid' : 'outline'" [color]="livePaused ? 'warning' : undefined" shape="round" class="tb-btn live-btn"
+        [title]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" [attr.aria-pressed]="livePaused"
+        [attr.aria-label]="livePaused ? 'Reanudar datos en vivo' : 'Pausar datos en vivo'" (click)="toggleLive()">
+        <ion-icon [name]="livePaused ? 'play-outline' : 'pause-outline'" slot="start"></ion-icon>
+        <span class="tb-label">{{ livePaused ? 'Reanudar' : 'En vivo' }}</span>
+      </ion-button>
+      <app-theme-toggle class="tb-theme" *ngIf="allows('theme')"></app-theme-toggle>
       <ion-button *ngIf="!shared" size="large" title="Configuración del tablero" aria-label="Configuración del tablero" (click)="openGeneralSettings()">
         <ion-icon name="settings-outline" slot="icon-only"></ion-icon>
       </ion-button>
@@ -72,6 +69,7 @@
         <ion-button *ngIf="editLayout" fill="solid" color="success" shape="round" class="tb-btn" aria-label="Terminar de organizar" (click)="toggleEditLayout()">
           <ion-icon name="checkmark" slot="start"></ion-icon>Listo
         </ion-button>
+        <app-theme-toggle class="tb-theme" *ngIf="allows('theme')"></app-theme-toggle>
       </ng-container>
       <ion-button *ngIf="narrow || !shared || shareHasMore" size="large" title="Más opciones" aria-label="Más opciones" (click)="moreEvent = $event; moreOpen = true">
         <ion-icon name="ellipsis-vertical" slot="icon-only"></ion-icon>
@@ -89,6 +87,8 @@
               </ng-container>
               <ion-item button [detail]="false" *ngIf="!shared" (click)="openGeneralSettings()" class="more-sep"><ion-icon name="settings-outline" slot="start"></ion-icon>Configuración</ion-item>
             </ng-container>
+            <ion-item button [detail]="false" *ngIf="!narrow && useGrid && canEditLayout" (click)="toggleEditLayout()"><ion-icon [name]="editLayout ? 'checkmark' : 'albums-outline'" slot="start"></ion-icon>{{ editLayout ? 'Terminar secciones y tamaño' : 'Secciones y tamaño' }}</ion-item>
+            <ion-item button [detail]="false" *ngIf="!narrow && useGrid && canRestructure" (click)="openGeneralSettings('ai')"><ion-icon name="sparkles-outline" slot="start"></ion-icon>Reorganizar con IA</ion-item>
             <ion-item button [detail]="false" *ngIf="allows('hideBar')" (click)="setToolbarHidden(true)"><ion-icon name="eye-off-outline" slot="start"></ion-icon>Ocultar barra<span class="kbd" slot="end">F9</span></ion-item>
             <ion-item button [detail]="false" *ngIf="allows('tv')" (click)="openKioskModal()"><ion-icon name="tv-outline" slot="start"></ion-icon>Modo TV</ion-item>
              <ion-item button [detail]="false" *ngIf="allows('png')" (click)="exportImage('png')" [disabled]="!!busy"><ion-icon name="image-outline" slot="start"></ion-icon>Descargar PNG</ion-item>
@@ -109,7 +109,6 @@
       <ion-action-sheet [isOpen]="rangeSheetOpen" header="Fechas del tablero" [buttons]="rangeSheetButtons" (didDismiss)="rangeSheetOpen = false"></ion-action-sheet>
     </ion-buttons>
     <ion-title [class.shared-title]="shared" [class.tb-title-narrow]="narrow"><span class="tb-org-logo" *ngIf="orgBrand?.image" [title]="orgBrand?.name"><img [src]="orgBrand!.image" alt=""></span>{{dashboardData?.group_name}}<ng-container *ngIf="dashboardData?.organization_name"> - {{dashboardData?.organization_name}}</ng-container></ion-title>
-    <ion-buttons slot="end" class="tb-theme" *ngIf="allows('theme')"><app-theme-toggle></app-theme-toggle></ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -147,7 +146,7 @@
       Modo edición
       <span class="layout-status">{{ layoutStatus }}</span>
     </div>
-    <app-dashboard-grid #grid [widgets]="mainWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
+    <app-dashboard-grid #grid [widgets]="mainWidgets" [editMode]="editLayout" [hoverEdit]="hoverEdit" [refreshData]="shouldRefresh"
       [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
       [margin]="gridMargin" [cellHeight]="gridCellHeight" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="null"
       [style.display]="!mainWidgets.length && !editLayout && (sections.length || !widgets.length) ? 'none' : null"
@@ -182,7 +181,7 @@
       </header>
       <ng-container *ngIf="!s.collapsed">
         <app-dashboard-grid *ngIf="sectionWidgets.get(s.section_id)?.length"
-          [widgets]="sectionWidgets.get(s.section_id) || noWidgets" [editMode]="editLayout" [refreshData]="shouldRefresh"
+          [widgets]="sectionWidgets.get(s.section_id) || noWidgets" [editMode]="editLayout" [hoverEdit]="hoverEdit" [refreshData]="shouldRefresh"
           [interceptEdit]="useNewEditor" [orgSettings]="pageAppearance" [dashboardStyle]="dashboardStyle" [rangeOverride]="dashRange"
           [margin]="gridMargin" [cellHeight]="gridCellHeight" [reloadKey]="reloadKey" [moveTargets]="moveTargets" [sectionId]="s.section_id"
           (layoutChange)="onLayoutChange($event)" (resized)="pulseRefresh()" (move)="moveToSection($event)" (scaleChange)="onScaleChange($event)"

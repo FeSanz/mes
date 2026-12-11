@@ -267,7 +267,7 @@
                 </ion-accordion>
 
                 <!-- Configuraciones -->
-                <ion-accordion value="settings" *ngIf="permissions.can('users') || permissions.can('api') || permissions.can('manufacturing') || permissions.isAccessManager()">
+                <ion-accordion value="settings" *ngIf="permissions.can('users') || permissions.can('api') || permissions.can('ai') || permissions.can('manufacturing') || permissions.isAccessManager()">
                   <ion-item slot="header" lines="none" button class="menu-header-item">
                     <ion-icon slot="start" name="settings-outline" class="menu-icon"></ion-icon>
                     <ion-label class="menu-label">Configuraciones</ion-label>
@@ -294,6 +294,13 @@
                           lines="none" class="submenu-item">
                           <ion-icon slot="start" name="document-text-outline"></ion-icon>
                           <ion-label>API para equipos</ion-label>
+                        </ion-item>
+                      </ion-menu-toggle>
+                      <ion-menu-toggle auto-hide="false" *ngIf="permissions.can('ai') || permissions.can('users', 'admin')">
+                        <ion-item [routerLink]="['/settings/ai-connector']" routerLinkActive="selected" routerDirection="root" detail="false" button
+                          lines="none" class="submenu-item">
+                          <ion-icon slot="start" name="sparkles-outline"></ion-icon>
+                          <ion-label>Conectar IA</ion-label>
                         </ion-item>
                       </ion-menu-toggle>
                       <ion-menu-toggle auto-hide="false">

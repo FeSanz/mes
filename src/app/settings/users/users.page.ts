@@ -16,7 +16,7 @@ import {
   shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
   personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
   gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
-  codeSlashOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
+  codeSlashOutline, sparklesOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
   cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
   schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline,
   colorPaletteOutline, timeOutline, sunnyOutline, moonOutline, phonePortraitOutline, desktopOutline
@@ -125,7 +125,7 @@ export class UsersPage implements OnInit {
       shieldCheckmarkOutline, businessOutline, searchOutline, closeOutline, checkmarkOutline, checkmarkCircleOutline,
       personAddOutline, locationOutline, refreshOutline, openOutline, pauseCircleOutline, copyOutline, keyOutline, eyeOutline, eyeOffOutline,
       gridOutline, toggleOutline, hardwareChipOutline, podiumOutline, notificationsOutline, hammerOutline, cubeOutline,
-      codeSlashOutline, add, warningOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
+      codeSlashOutline, sparklesOutline, add, warningOutline, mapOutline, imageOutline, storefrontOutline, constructOutline, flaskOutline, leafOutline, waterOutline, flashOutline,
       cogOutline, earthOutline, layersOutline, homeOutline, restaurantOutline, medkitOutline, carOutline, airplaneOutline, boatOutline, serverOutline,
       schoolOutline, snowOutline, flameOutline, shirtOutline, beakerOutline, buildOutline, archiveOutline,
       colorPaletteOutline, timeOutline, sunnyOutline, moonOutline, phonePortraitOutline, desktopOutline

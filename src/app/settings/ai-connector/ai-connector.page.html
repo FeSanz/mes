@@ -1,0 +1,99 @@
+<ion-header [translucent]="true" style="box-shadow: none !important;">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button autoHide="false">
+        <ion-button size="large" (click)="ToggleMenu()"><ion-icon name="menu-outline" slot="icon-only"></ion-icon></ion-button>
+      </ion-menu-button>
+    </ion-buttons>
+    <ion-title>Conectar IA</ion-title>
+    <ion-buttons slot="end" class="tb-theme"><app-theme-toggle></app-theme-toggle></ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="ac" *ngIf="!loading">
+    <p class="ac-lead">Consulta tus datos de MES desde Claude, ChatGPT u otra IA. Solo lectura y solo lo que tu rol permite.</p>
+
+    <!-- Empresa: encender o apagar (quien administra usuarios) -->
+    <section class="ac-block" *ngIf="state?.canManage">
+      <label class="ac-line">
+        <span><b>Acceso por IA en la empresa</b><small>Cada persona conecta su propia IA con su usuario.</small></span>
+        <ion-toggle [checked]="state.enabled" (ionChange)="setEnabled($event.detail.checked)" aria-label="Acceso por IA"></ion-toggle>
+      </label>
+    </section>
+
+    <div class="ac-note" *ngIf="!state">No se pudo cargar.</div>
+    <div class="ac-note" *ngIf="state && !state.enabled && !state.canManage">
+      <ion-icon name="lock-closed-outline"></ion-icon>El acceso por IA está apagado en tu empresa. Pídelo a tu administrador.
+    </div>
+    <div class="ac-note" *ngIf="state?.enabled && !state.canUse">
+      <ion-icon name="lock-closed-outline"></ion-icon>Tu rol no tiene «Acceso por IA».
+    </div>
+
+    <ng-container *ngIf="state?.enabled && state.canUse">
+      <!-- Nueva conexión -->
+      <h3 class="ac-title">Nueva conexión</h3>
+      <div class="ac-new">
+        <input type="text" maxlength="80" placeholder="Nombre (ej. Claude en mi laptop)" [(ngModel)]="name" aria-label="Nombre">
+        <select [(ngModel)]="days" aria-label="Vigencia">
+          <option *ngFor="let d of durations" [ngValue]="d.v">{{ d.l }}</option>
+        </select>
+        <ion-button fill="solid" shape="round" (click)="create()" [disabled]="busy">Crear</ion-button>
+      </div>
+
+      <div class="ac-token" *ngIf="newToken">
+        <div class="ac-token-row">
+          <code>{{ newToken }}</code>
+          <button type="button" (click)="copy('tk', newToken!)" aria-label="Copiar token">
+            <ion-icon [name]="copied === 'tk' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+        </div>
+        <small><ion-icon name="warning-outline"></ion-icon>Cópialo ahora: no se vuelve a mostrar.</small>
+      </div>
+
+      <!-- Cómo conectarla -->
+      <h3 class="ac-title">Cómo conectarla</h3>
+      <div class="ac-url">
+        <span>Dirección</span><code>{{ url }}</code>
+        <button type="button" (click)="copy('url', url)" aria-label="Copiar dirección">
+          <ion-icon [name]="copied === 'url' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+      </div>
+      <div class="ac-seg" role="tablist">
+        <button type="button" *ngFor="let c of clients" [class.active]="client === c.v" (click)="client = c.v">{{ c.l }}</button>
+      </div>
+      <div class="ac-code">
+        <pre>{{ snippet() }}</pre>
+        <button type="button" (click)="copy('sn', snippet())" aria-label="Copiar configuración">
+          <ion-icon [name]="copied === 'sn' ? 'checkmark-outline' : 'copy-outline'"></ion-icon></button>
+      </div>
+      <small class="ac-hint" *ngIf="client === 'claude-desktop'">En el archivo de configuración de Claude Desktop; requiere Node.js.</small>
+      <small class="ac-hint" *ngIf="client === 'json'">Formato habitual de «mcpServers»; algunos clientes lo llaman distinto.</small>
+
+      <h3 class="ac-title">Lo que tu IA puede consultar</h3>
+      <div class="ac-chips">
+        <span *ngFor="let t of tools">{{ t }}</span>
+        <span class="mute" *ngIf="!tools.length">Nada: tu rol no tiene manufactura, mantenimiento ni histórico.</span>
+      </div>
+
+      <!-- Mis conexiones -->
+      <h3 class="ac-title">Mis conexiones</h3>
+      <div class="ac-list">
+        <div class="ac-row" *ngFor="let t of state.items">
+          <div class="ac-row-main"><b>{{ t.name }}</b><small>{{ t.prefix }}… · creada {{ date(t.created_at) }} · último uso {{ date(t.last_used_at) }} · vence {{ t.expires_at ? date(t.expires_at) : 'nunca' }}</small></div>
+          <button type="button" class="ac-del" (click)="revoke(t)" aria-label="Revocar"><ion-icon name="trash-outline"></ion-icon></button>
+        </div>
+        <p class="ac-empty" *ngIf="!state.items?.length">Aún no tienes conexiones.</p>
+      </div>
+    </ng-container>
+
+    <!-- Conexiones de otras personas (quien administra usuarios) -->
+    <ng-container *ngIf="state?.canManage && others.length">
+      <h3 class="ac-title">Conexiones de la empresa</h3>
+      <div class="ac-list">
+        <div class="ac-row" *ngFor="let t of others">
+          <div class="ac-row-main"><b>{{ t.user_name }} · {{ t.name }}</b><small>último uso {{ date(t.last_used_at) }} · vence {{ t.expires_at ? date(t.expires_at) : 'nunca' }}</small></div>
+          <button type="button" class="ac-del" (click)="revoke(t)" aria-label="Revocar"><ion-icon name="trash-outline"></ion-icon></button>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>

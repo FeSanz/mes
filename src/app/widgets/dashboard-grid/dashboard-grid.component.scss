@@ -105,7 +105,61 @@
 .dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content {
   outline: 2px dashed var(--ion-color-primary-tint, #4c8dff);
   outline-offset: -2px;
-  cursor: move;
+}
+
+/* Mover y redimensionar al pasar el mouse (2026-12-11): línea alrededor, asa de 6 puntos arriba y cuadros en las esquinas */
+.dashboard-grid .dg-grip { display: none; }
+.dashboard-grid.dg-movable > .grid-stack-item > .grid-stack-item-content > .dg-grip {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(3, 4px);
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--ion-background-color, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  cursor: grab;
+  opacity: 0;
+  transition: opacity .12s;
+  touch-action: none;
+}
+.dashboard-grid .dg-grip > i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ion-color-medium, #92949c);
+}
+.dashboard-grid .dg-grip:hover > i { background: var(--ion-color-primary, #3880ff); }
+.dashboard-grid.dg-movable > .grid-stack-item.ui-draggable-dragging .dg-grip { cursor: grabbing; }
+
+.dashboard-grid.dg-movable > .grid-stack-item > .grid-stack-item-content {
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  transition: outline-color .12s;
+}
+.dashboard-grid.dg-movable > .grid-stack-item:is(:hover, .ui-draggable-dragging, .ui-resizable-resizing) > .grid-stack-item-content {
+  outline-color: var(--ion-color-primary, #3880ff);
+}
+.dashboard-grid.dg-movable > .grid-stack-item:is(:hover, .ui-draggable-dragging) > .grid-stack-item-content > .dg-grip,
+.dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content > .dg-grip { opacity: 1; }
+
+/* Asas de tamaño: invisibles hasta pasar el mouse; las esquinas son cuadros pequeños */
+.dashboard-grid > .grid-stack-item > .ui-resizable-handle { opacity: 0; transition: opacity .12s; }
+.dashboard-grid.dg-movable > .grid-stack-item:is(:hover, .ui-resizable-resizing) > .ui-resizable-handle,
+.dashboard-grid.dg-edit > .grid-stack-item > .ui-resizable-handle { opacity: 1; }
+.dashboard-grid > .grid-stack-item > :is(.ui-resizable-nw, .ui-resizable-ne, .ui-resizable-sw, .ui-resizable-se) {
+  width: 10px;
+  height: 10px;
+  margin: -3px;
+  transform: none;
+  background-image: none;
+  background: var(--ion-background-color, #fff);
+  border: 2px solid var(--ion-color-primary, #3880ff);
+  border-radius: 2px;
 }
 
 .dashboard-grid.dg-edit > .grid-stack-item > .grid-stack-item-content > app-widget-host {
@@ -118,13 +172,6 @@
   border-radius: 12px;
 }
 
-.dashboard-grid .ui-resizable-se {
-  opacity: 0;
-}
-
-.dashboard-grid.dg-edit .ui-resizable-se {
-  opacity: 1;
-}
 
 /* Herramientas del modo edición (abajo a la izquierda): tamaño del contenido y sección */
 .dashboard-grid .grid-stack-item-content > .dg-tools {

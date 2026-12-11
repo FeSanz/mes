@@ -3,6 +3,21 @@
 Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos clave.
 
 
+
+## 2026-12-11 — Tablero: mover y redimensionar al pasar el mouse; barra en nuevo orden
+
+- **Sin botón «Organizar»**: con mouse (pantalla de 12 columnas) y permiso de editar tableros, al pasar por un widget se ve una línea alrededor, el asa de 6 puntos arriba al centro (para moverlo) y cuadros en las esquinas. Se redimensiona desde las 4 esquinas y los lados. El acomodo se guarda solo, como antes.
+- Secciones y tamaño de todos los widgets siguen en ⋮ → «Secciones y tamaño» (con «Listo» para terminar). En celular y táctil no cambia: «Organizar» sigue en ⋮.
+- **Barra del tablero**: Agregar widget · fechas · en vivo · tema · configuración · ⋮.
+- Archivos: `widgets/dashboard-grid/dashboard-grid.component.ts/scss` (`hoverEdit`, asa `.dg-grip`, asas `nw,ne,e,se,s,sw,w`), `production/monitoring/monitoring.page.html/ts` (`hoverEdit`).
+
+## 2026-12-10 — Conectar IA (conector MCP de solo lectura)
+
+- Pantalla nueva **Ajustes → Conectar IA** (`settings/ai-connector`): encender el acceso de la empresa (con `users·admin`), crear conexiones con nombre y vigencia (el token se ve una sola vez), configuración lista para Claude Code, Claude Desktop y Cursor/VS Code, lo que la IA puede consultar según el rol, mis conexiones y las de la empresa con «Revocar».
+- Área de permiso nueva **Acceso por IA** (`ai`) en roles y permisos por usuario (grupo «Equipos y datos»).
+- Menú: «Conectar IA» si el rol tiene `ai` o administra usuarios.
+- Archivos: `settings/ai-connector/*`, `services/permissions.service.ts`, `settings/users/role-admin.ts`, `app.routes.ts`, `app.component.html`.
+
 ## 2026-12-09 — Formulario de eventos más simple
 
 - Sin tarjetas ni bordes extra: nombre y estado arriba, severidad como opción neutra con un punto de color, descripción solo si se pide. Dos secciones: «Se dispara si» y «Avisar por».
