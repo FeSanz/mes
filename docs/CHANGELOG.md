@@ -4,6 +4,10 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 
 
+## 2026-12-12 — Selector y vista previa con fondo sólido en oscuro
+
+- En modo oscuro el tema define `--ion-card-background` transparente; el desplegable de `pick-select` y la vista previa de la guía (API para equipos) lo heredaban y se veían transparentes. Ahora llevan fondo sólido propio (claro #fff, oscuro #33374a / #2f3344).
+
 ## 2026-12-12 — Dispositivos, selector propio, API para equipos e iconos de sensores
 
 - Dispositivos: tarjetas sin contorno ni franja, con sombra suave y esquinas de 16 px; el estado va en una píldora de color suave. Mosaicos de sensores sin borde; «Sin sensores» con borde punteado; pie con botones grises que se pintan al pasar el mouse. En oscuro la tarjeta toma el tono de la pantalla. Lista con el mismo tono y sombra.

@@ -43,10 +43,12 @@ export interface PickOption { value: any; label: string; sub?: string; }
     </div>
   `,
   styles: [`
-    :host { position: relative; display: inline-flex; min-width: 0; }
+    /* Fondos sólidos: en oscuro --ion-card-background es transparente (2026-12-12) */
+    :host { position: relative; display: inline-flex; min-width: 0; --ps-solid: #fff; }
+    :host-context(body.dark) { --ps-solid: #33374a; }
     .ps-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: var(--ps-h, 44px); padding: 0 12px 0 14px;
       border-radius: var(--ps-radius, 22px); border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .18);
-      background: var(--ps-bg, var(--ion-card-background, var(--ion-color-back-shade, #fff))); color: var(--ion-text-color);
+      background: var(--ps-bg, var(--ps-solid)); color: var(--ion-text-color);
       font: inherit; font-size: .88rem; text-align: left; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
     .ps-btn:hover:not(:disabled) { border-color: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .55); }
     .ps-btn.open, .ps-btn:focus-visible { outline: 0; border-color: var(--ion-color-primary); box-shadow: 0 0 0 3px rgba(var(--ion-color-primary-rgb, 56, 128, 255), .15); }
@@ -58,7 +60,7 @@ export interface PickOption { value: any; label: string; sub?: string; }
     .open .ps-chev { transform: rotate(180deg); }
 
     .ps-panel { position: absolute; z-index: 1000; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: min(420px, 92vw);
-      padding: 6px; border-radius: 14px; background: var(--ps-panel, var(--ion-card-background, #fff)); color: var(--ion-text-color);
+      padding: 6px; border-radius: 14px; background: var(--ps-panel, var(--ps-solid)); color: var(--ion-text-color);
       border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .12);
       box-shadow: 0 12px 32px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .08); animation: ps-in .12s ease-out; }
     .ps-panel.up { top: auto; bottom: calc(100% + 6px); }
