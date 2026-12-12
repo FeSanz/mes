@@ -27,7 +27,7 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 | `fusion_production`, `costs` | Monitoreo de producción y costos | ERP |
 | `dispatch_transaction`, `movil` | Transacciones de despacho (web / móvil) | ERP |
 | `settings`, `settings/users`, `settings/user`, `verification-codes` | Configuración, usuarios, perfil, códigos | Admin |
-| `settings/ai-connector` | Conectar IA: conexiones MCP de solo lectura por usuario (token una vez, configuración por cliente, revocar); encender el acceso de la empresa | `ai·view` o `users·admin` |
+| `settings/ai-connector` | Conectar IA: conexiones MCP por usuario (token una vez, configuración por cliente, revocar; permisos de cambio por conexión para tableros/widgets y dispositivos); encender el acceso de la empresa | `ai·view` o `users·admin` |
 | `api-docs` | API para equipos: cómo mandar valores (HTTP/MQTT), comandos y errores, con ejemplos de la máquina elegida; índice lateral fijo en pantallas anchas | Admin (`canEdit`) |
 
 **Usuarios (`settings/users`)**: resumen, filtros por rol/estado, tabla y formulario por secciones (Datos · Acceso · Organizaciones). Pestaña *Organizaciones* (solo SuperAdmin): crear organización y elegir miembros (`/admin/organizations`); tras guardar refresca `userData.Company` con `/admin/company`. Lógica pura en `settings/users/user-admin.ts` (+ spec). Al editar, contraseña vacía = no cambia (se manda vacía; el backend guarda hashes). Tu propio usuario: sin cambiar rol, estado ni eliminar.

@@ -4,6 +4,14 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 
 
+## 2026-12-12 — Conectar IA: permisos de cambio por conexión
+
+- Al crear la conexión: «También puede cambiar: Tableros y widgets · Dispositivos y sensores» (solo las áreas que tu rol edita). Sin marcar = solo consulta.
+- Cada conexión muestra «Solo consulta» o «Puede cambiar» con fichas para dar o quitar el permiso (dar: solo el dueño, con confirmación; quitar: dueño o quien administra usuarios).
+- Paso 4: ejemplos de cambio («Crea un tablero con los sensores de mi dispositivo») y la lista de lo que puede cambiar. Barra de consumo con temas Tableros y Dispositivos; deshacer cuenta como modificación.
+- `scripts/gen-widget-catalog.mjs` (nuevo): genera `iot-services-rd/services/ai/widget_catalog.json` desde el registro de widgets (tipos, campos, presets con sus parámetros, valores por defecto) para que el backend arme widgets igual que la app. Correrlo al cambiar widgets: `node scripts/gen-widget-catalog.mjs ../iot-services-rd/services/ai/widget_catalog.json`.
+- Archivos: `settings/ai-connector/*`. Backend: `services/ai/mcp_write.js`.
+
 ## 2026-12-12 — Selector y vista previa con fondo sólido en oscuro
 
 - En modo oscuro el tema define `--ion-card-background` transparente; el desplegable de `pick-select` y la vista previa de la guía (API para equipos) lo heredaban y se veían transparentes. Ahora llevan fondo sólido propio (claro #fff, oscuro #33374a / #2f3344).

@@ -7,7 +7,7 @@ import {
 import { addIcons } from 'ionicons';
 import {
   checkmarkOutline, copyOutline, menuOutline, sparklesOutline, trashOutline, warningOutline, lockClosedOutline,
-  informationCircleOutline, chatbubbleEllipsesOutline, openOutline, timeOutline,
+  informationCircleOutline, chatbubbleEllipsesOutline, openOutline, timeOutline, gridOutline, hardwareChipOutline, eyeOutline,
 } from 'ionicons/icons';
 import { Clipboard } from '@capacitor/clipboard';
 import { ToggleMenu } from 'src/app/models/design';
@@ -39,34 +39,44 @@ const CATS = [
   { k: 'prod', l: 'Producción', c: '#3b82f6', tools: ['listar_ordenes', 'resumen_produccion', 'detalle_orden', 'cumplimiento_vs_plan', 'comparar_periodos', 'top_items'] },
   { k: 'mant', l: 'Paros y OEE', c: '#f59e0b', tools: ['paros_de_maquina', 'oee'] },
   { k: 'sens', l: 'Sensores', c: '#14b8a6', tools: ['estado_sensores', 'historico_sensor', 'tendencia_sensor'] },
+  { k: 'tab', l: 'Tableros', c: '#ec4899', tools: ['listar_tableros', 'ver_tablero', 'catalogo_widgets', 'crear_tablero', 'editar_tablero', 'agregar_widgets', 'editar_widget', 'quitar_widget', 'deshacer_cambio'] },
+  { k: 'disp', l: 'Dispositivos', c: '#64748b', tools: ['listar_dispositivos', 'iconos_sensores', 'crear_dispositivo', 'editar_dispositivo', 'editar_sensor'] },
 ];
 const OTROS = { k: 'otros', l: 'Otros', c: '#94a3b8', tools: [] as string[] };
 
-/**
- * Tipo de acción de cada herramienta. Hoy el conector es de solo lectura (todo es
- * consulta); las de escritura que se agreguen se reconocen por su verbo.
- */
+/** Tipo de acción de cada herramienta: se reconoce por su verbo (lo demás es consulta). */
 const ACTS = [
   { k: 'consulta', l: 'Consultas', one: 'Consulta', c: '#3b82f6', re: /.*/ },
   { k: 'creacion', l: 'Creaciones', one: 'Creación', c: '#22c55e', re: /^(crear|agregar|registrar|alta|programar|generar)_/ },
-  { k: 'modificacion', l: 'Modificaciones', one: 'Modificación', c: '#f59e0b', re: /^(actualizar|modificar|editar|cambiar|pausar|reanudar|cerrar|asignar|postear|publicar)_/ },
+  { k: 'modificacion', l: 'Modificaciones', one: 'Modificación', c: '#f59e0b', re: /^(actualizar|modificar|editar|cambiar|pausar|reanudar|cerrar|asignar|postear|publicar|deshacer)_/ },
   { k: 'eliminacion', l: 'Eliminaciones', one: 'Eliminación', c: '#ef4444', re: /^(borrar|eliminar|quitar|cancelar)_/ },
 ];
 const actDe = (tool: string) => ACTS.slice(1).find(a => a.re.test(tool)) || ACTS[0];
 
-/** Nombre corto de cada herramienta del conector (las del bot, solo lectura). */
+/** Nombre corto de cada herramienta del conector. */
 const TOOL_LABELS: Record<string, string> = {
   panorama_planta: 'Panorama de planta', listar_ordenes: 'Órdenes', resumen_produccion: 'Producción',
   detalle_orden: 'Detalle de orden', cumplimiento_vs_plan: 'Cumplimiento del plan', comparar_periodos: 'Comparar periodos',
   top_items: 'Artículos más producidos', turno_vigente: 'Turno actual', paros_de_maquina: 'Paros',
   oee: 'OEE y MTBF', estado_sensores: 'Estado de sensores', historico_sensor: 'Histórico de sensor', tendencia_sensor: 'Tendencia de sensor',
+  listar_tableros: 'Tableros', ver_tablero: 'Ver tablero', catalogo_widgets: 'Tipos de widget', crear_tablero: 'Crear tablero',
+  editar_tablero: 'Renombrar tablero', agregar_widgets: 'Agregar widgets', editar_widget: 'Editar widget', quitar_widget: 'Quitar widget',
+  deshacer_cambio: 'Deshacer cambio', listar_dispositivos: 'Dispositivos', iconos_sensores: 'Iconos de sensores',
+  crear_dispositivo: 'Alta de dispositivo', editar_dispositivo: 'Editar dispositivo', editar_sensor: 'Editar sensor',
 };
 
+/** Permisos de cambio que puede tener una conexión (write_scopes del backend). */
+const SCOPES = [
+  { v: 'dashboards', l: 'Tableros y widgets', icon: 'grid-outline' },
+  { v: 'devices', l: 'Dispositivos y sensores', icon: 'hardware-chip-outline' },
+];
+
 /**
- * Conectar IA (2026-12-10): conector MCP de solo lectura. Cada usuario crea su propia conexión (token);
+ * Conectar IA (2026-12-10): conector MCP. Cada usuario crea su propia conexión (token);
  * la IA ve solo lo que su rol permite. Quien administra usuarios enciende el acceso de la empresa y
  * puede revocar cualquier conexión. Backend: services/ai/mcp.js.
  * 2026-12-11: guía en 4 pasos (elegir IA, crear conexión, pegar configuración, probar) e instrucciones por cliente.
+ * 2026-12-12: permisos de cambio por conexión (tableros y widgets, dispositivos); sin ellos la IA solo consulta.
  */
 @Component({
   selector: 'app-ai-connector',
@@ -82,6 +92,8 @@ export class AiConnectorPage {
   state: any = null;
   name = '';
   days = 90;
+  /** Permisos de cambio elegidos para la conexión nueva. */
+  scopes: string[] = [];
   readonly durations = [{ v: 30, l: '30 días' }, { v: 90, l: '90 días' }, { v: 365, l: '1 año' }, { v: 0, l: 'Sin vencimiento' }];
   /** Token recién creado: solo vive en esta pantalla. */
   newToken: string | null = null;
@@ -144,18 +156,27 @@ export class AiConnectorPage {
       file: 'Configuración',
     },
   ];
-  readonly examples = [
+  readonly readExamples = [
     'Dame un panorama de la planta hoy',
     '¿Qué sensores no han reportado?',
     '¿Qué paros hubo esta semana?',
   ];
+  readonly writeExamples: Record<string, string> = {
+    dashboards: 'Crea un tablero con los sensores de mi dispositivo',
+    devices: 'Ponle icono y color a los sensores de mi dispositivo',
+  };
+  /** Ejemplos: si la conexión nueva cambia cosas, uno de cada permiso al principio. */
+  get examples(): string[] {
+    const w = this.scopes.map(s => this.writeExamples[s]).filter(Boolean);
+    return w.concat(this.readExamples).slice(0, 4);
+  }
   copied: string | null = null;
   busy = false;
 
   constructor(private api: ApiService, private alerts: AlertsService, private cdr: ChangeDetectorRef) {
     addIcons({
       menuOutline, copyOutline, checkmarkOutline, sparklesOutline, trashOutline, warningOutline, lockClosedOutline,
-      informationCircleOutline, chatbubbleEllipsesOutline, openOutline, timeOutline,
+      informationCircleOutline, chatbubbleEllipsesOutline, openOutline, timeOutline, gridOutline, hardwareChipOutline, eyeOutline,
     });
   }
 
@@ -164,6 +185,24 @@ export class AiConnectorPage {
   get url(): string { return `${this.api.getRenderBaseUrl()}/mcp`; }
   get guide(): ClientGuide { return this.clients.find(c => c.v === this.client) || this.clients[0]; }
   get tools(): string[] { return (this.state?.tools || []).map((t: string) => TOOL_LABELS[t] || t); }
+  /** Permisos de cambio que este usuario puede dar (su rol edita esa área). */
+  get scopeOptions() { return SCOPES.filter(s => (this.state?.write_scopes || []).includes(s.v)); }
+  scopeLabel(v: string): string { return SCOPES.find(s => s.v === v)?.l || v; }
+  /** Opciones a mostrar en una conexión: las que puedo dar más las que ya tiene. */
+  connScopes(t: any) { return SCOPES.filter(s => (this.state?.write_scopes || []).includes(s.v) || (t.write_scopes || []).includes(s.v)); }
+  hasScope(t: any, v: string): boolean { return (t.write_scopes || []).includes(v); }
+  toggleNew(v: string) { this.scopes = this.scopes.includes(v) ? this.scopes.filter(x => x !== v) : this.scopes.concat(v); }
+
+  /** Dar o quitar un permiso de cambio a una conexión existente (dar: solo el dueño). */
+  async toggleScope(t: any, v: string) {
+    const on = this.hasScope(t, v);
+    if (!on && !this.isMine(t)) return;
+    if (!on && !(await this.alerts.ShowAlert(`¿Permitir que «${t.name}» cambie ${this.scopeLabel(v).toLowerCase()}?`, 'Conectar IA', 'Atrás', 'Permitir'))) return;
+    const next = on ? t.write_scopes.filter((x: string) => x !== v) : (t.write_scopes || []).concat(v);
+    const r: any = await this.api.PutRequestRender(`mcp/tokens/${t.token_id}`, { write_scopes: next });
+    if (r && !r.errorsExistFlag) { t.write_scopes = r.write_scopes; this.alerts.Success(r.message); this.cdr.markForCheck(); }
+    else this.alerts.Error(r?.message);
+  }
   /** Las mías; con users·admin, las de toda la empresa (las mías primero). */
   get conns(): any[] {
     const mias = this.state?.items || [];
@@ -260,7 +299,10 @@ export class AiConnectorPage {
     if (this.busy) return;
     this.busy = true;
     const label = this.name.trim() || `${this.guide.l} · ${new Date().toLocaleDateString('es-MX')}`;
-    const r: any = await this.api.PostRequestRender('mcp/tokens', { name: label, days: Number(this.days), company_id: this.state?.company_id });
+    const r: any = await this.api.PostRequestRender('mcp/tokens', {
+      name: label, days: Number(this.days), company_id: this.state?.company_id,
+      write_scopes: this.scopes.filter(v => this.scopeOptions.some(o => o.v === v)),
+    });
     this.busy = false;
     if (r && !r.errorsExistFlag && r.token) {
       this.newToken = r.token;

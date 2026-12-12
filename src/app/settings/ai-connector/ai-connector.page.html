@@ -17,7 +17,7 @@
         <ion-icon name="sparkles-outline"></ion-icon>
         <div>
           <h2>Pregúntale a tu IA por tu planta</h2>
-          <p>Claude u otra IA consulta tus datos de MES. Solo lectura y solo lo que tu rol permite.</p>
+          <p>Claude u otra IA consulta tus datos de MES, y si le das permiso, arma tableros y ajusta dispositivos. Solo lo que tu rol permite.</p>
         </div>
       </header>
       <!-- Empresa: encender o apagar (quien administra usuarios) -->
@@ -72,6 +72,14 @@
               <option *ngFor="let d of durations" [ngValue]="d.v">{{ d.l }}</option>
             </select>
             <ion-button fill="solid" shape="round" (click)="create()" [disabled]="busy">Crear</ion-button>
+          </div>
+          <div class="cai-perm" *ngIf="scopeOptions.length" role="group" aria-label="Permisos de cambio">
+            <span class="cai-perm-l">También puede cambiar:</span>
+            <button type="button" *ngFor="let o of scopeOptions" class="cai-scope" [class.on]="scopes.includes(o.v)"
+              [attr.aria-pressed]="scopes.includes(o.v)" (click)="toggleNew(o.v)">
+              <ion-icon [name]="scopes.includes(o.v) ? 'checkmark-outline' : o.icon"></ion-icon>{{ o.l }}
+            </button>
+            <small *ngIf="!scopes.length">Sin marcar: solo consulta.</small>
           </div>
           <div class="cai-token" *ngIf="newToken">
             <ion-icon name="checkmark-outline" class="ok"></ion-icon>
@@ -146,6 +154,12 @@
             <span *ngFor="let t of tools">{{ t }}</span>
             <span class="mute" *ngIf="!tools.length">Nada: tu rol no tiene manufactura, mantenimiento ni histórico.</span>
           </div>
+          <ng-container *ngIf="scopes.length">
+            <p class="cai-sub cai-sub-w">Y cambiar (en tableros se puede deshacer):</p>
+            <div class="cai-chips w">
+              <span *ngFor="let v of scopes">{{ scopeLabel(v) }}</span>
+            </div>
+          </ng-container>
         </li>
       </ol>
 
@@ -156,7 +170,7 @@
       <section class="cai-card" *ngIf="(state?.enabled && state.canUse) || (state?.canManage && conns.length)">
         <div class="cai-conns-head">
           <h3>{{ state.canManage ? 'Conexiones de la empresa' : 'Mis conexiones' }}</h3>
-          <small>{{ state.canManage ? 'Cada IA conectada, de quién es y qué consultó hoy.' : 'Lo que tu IA consultó hoy.' }} Solo lectura: la IA no modifica nada.</small>
+          <small>{{ state.canManage ? 'Cada IA conectada, de quién es y qué consultó hoy.' : 'Lo que tu IA consultó hoy.' }} Sin permisos de cambio, la IA solo consulta.</small>
           <div class="cai-view">
             <div class="cai-view-seg" role="group" aria-label="Colorear la barra por">
               <button type="button" [class.on]="view === 'tema'" (click)="view = 'tema'">Por tema</button>
@@ -177,6 +191,16 @@
             <span class="cai-lim" title="Límite de consultas por día">{{ t.daily_limit }}/día</span>
             <button type="button" class="cai-ico del" (click)="revoke(t)" aria-label="Revocar" title="Revocar"><ion-icon name="trash-outline"></ion-icon></button>
           </header>
+
+          <div class="cai-perm sm" *ngIf="connScopes(t).length" role="group" aria-label="Permisos de cambio">
+            <span class="cai-perm-l" *ngIf="!t.write_scopes?.length"><ion-icon name="eye-outline"></ion-icon>Solo consulta</span>
+            <span class="cai-perm-l" *ngIf="t.write_scopes?.length">Puede cambiar:</span>
+            <button type="button" *ngFor="let o of connScopes(t)" class="cai-scope" [class.on]="hasScope(t, o.v)"
+              [attr.aria-pressed]="hasScope(t, o.v)" [disabled]="!hasScope(t, o.v) && !isMine(t)"
+              [title]="hasScope(t, o.v) ? 'Quitar permiso' : 'Dar permiso'" (click)="toggleScope(t, o.v)">
+              <ion-icon [name]="hasScope(t, o.v) ? 'checkmark-outline' : o.icon"></ion-icon>{{ o.l }}
+            </button>
+          </div>
 
           <div class="cai-meter" [class.low]="left(t) <= t.daily_limit * .1" [attr.aria-label]="'Hoy ' + t.calls_today + ' de ' + t.daily_limit">
             <i *ngFor="let g of segs(t, view)" [style.width.%]="g.pct" [style.background]="g.c" [title]="g.l + ': ' + g.n"></i>
