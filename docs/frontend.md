@@ -16,8 +16,8 @@ Comandos: ver `CLAUDE.md` (`npm start`, `npm run build`, `npx cap sync`).
 |---|---|---|
 | `login`, `setup-page`, `select-location-modal` | Login, alta inicial (código de verificación), selección de ubicación | Acceso (sin guard) |
 | `dashboard/:groupId` | `MonitoringPage` — dashboard de widgets. Con un uuid en vez del número es el **enlace compartido** de solo lectura, sin sesión (`DashboardGuard`). `monitoring/:groupId` redirige aquí | IoT / Dashboards |
-| `devices` | Máquinas y sensores con último valor; filtros por estado, buscador; tocar un sensor abre su histórico | IoT |
-| `historical-details` | Histórico de **varios sensores** (hasta 12) o dispositivo completo: resumen exacto por sensor, gráfica junta/separada, tabla por lapso, export Excel/CSV/PDF/imagen; acepta `?org=&machine=&sensor=` | IoT |
+| `devices` | Máquinas y sensores con último valor; filtros por estado y organización (cuadrícula, lista y mapa), buscador; tocar un sensor abre su histórico | IoT |
+| `historical-details` | Histórico de **varios sensores** (hasta 12) o dispositivo completo: resumen exacto por sensor, gráfica junta/separada con barra de navegación, tabla por lapso, export Excel/CSV/PDF/imagen; acepta `?org=&machine=&sensor=` (solo `machine`: marca sus primeros 10 sensores) | IoT |
 | `alerts`, `alert-history`, `failures` | Andon/mantenimiento: alertas activas (tarjetas por paso, en vivo), histórico, catálogo de fallas (lista + modal). Rehechas 2026-12-05 sin PrimeNG | Mantenimiento |
 | `events` | Reglas de eventos (WIP) | IoT |
 | `kpis` | KPIs de paros con plantilla fija (disponibilidad, MTBF, MTTR, MTTA, tendencia, fallas, línea de tiempo) desde `GET /kpis/summary`; formatos en `kpi-format.ts`; widget de tablero en `widgets/kpi` | Mantenimiento |

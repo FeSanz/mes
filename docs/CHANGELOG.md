@@ -4,6 +4,18 @@ Formato: `## AAAA-MM-DD — título` · qué cambió · por qué · archivos cla
 
 
 
+## 2026-12-12 — Dispositivos, selector propio, API para equipos e iconos de sensores
+
+- Dispositivos: tarjetas sin contorno ni franja, con sombra suave y esquinas de 16 px; el estado va en una píldora de color suave. Mosaicos de sensores sin borde; «Sin sensores» con borde punteado; pie con botones grises que se pintan al pasar el mouse. En oscuro la tarjeta toma el tono de la pantalla. Lista con el mismo tono y sombra.
+- Dispositivos: filtro por organización (cuadrícula, lista, mapa y conteos), con el número de equipos por organización; se recuerda en el equipo (`localStorage.devicesOrg`). En el mapa, «Ningún dispositivo tiene ubicación» es una etiqueta legible.
+- Dispositivos: en cada mosaico manda el icono, dentro de una insignia con el color del sensor o, si no tiene, el de su tipo (temperatura naranja, humedad azul, luz ámbar, sonido morado…); el valor va debajo, más chico.
+- Dispositivos → «Histórico»: abre el histórico con los primeros 10 sensores del dispositivo marcados (antes solo el primero); se pueden agregar más a mano hasta 12. Tocar un mosaico sigue abriendo solo ese sensor.
+- Histórico de datos: barra de navegación bajo la gráfica (la misma de los tableros) para acercar o recorrer el periodo; sigue al zoom de la gráfica y se conserva al cambiar de vista. Tarjetas con sombra y tono propio, y la gráfica en un panel aparte para que no se confunda con el fondo (también en oscuro). Tabla de un solo tono: la fecha ya no tiene otro fondo, encabezado discreto, fecha en gris con la hora marcada.
+- Nuevo `components/pick-select`: selector con el estilo de la app (botón redondeado, lista con búsqueda desde 8 opciones, teclado). Sustituye al `<select>` nativo en Dispositivos y en API para equipos.
+- API para equipos: «Vista previa» de la guía para IA antes de copiarla o descargarla (con o sin token); avisos al copiar.
+- API para equipos: sección «Iconos de sensores» con tabla buscable (icono, uso, nombre para `icon`, variables que lo eligen); también en la guía Markdown. Al crear una variable nueva el equipo puede mandar `name` e `icon` (backend 2026-12-12).
+- Catálogo de iconos: palabras nuevas (accel/acelerómetro, intervalo, pantalla/display, micrófono).
+
 ## 2026-12-11 — Conectar IA: guía en 4 pasos y responsiva
 
 - La pantalla ahora guía sola: 1) elige tu IA (Claude Desktop, Claude Code, Cursor, VS Code u otra) con lo que necesitas instalado; 2) crea tu conexión; 3) pasos cortos para esa IA y la configuración en un bloque de código oscuro con «Copiar» (el token se pone solo); 4) preguntas de ejemplo para probar y lo que la IA puede consultar.

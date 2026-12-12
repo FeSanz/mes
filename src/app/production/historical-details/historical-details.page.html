@@ -154,6 +154,9 @@
         </div>
         <div class="hx-empty" *ngIf="!splitCharts.length">Todos los sensores están ocultos</div>
       </div>
+      <div class="hx-nav" *ngIf="navVersion && (mainChart || splitCharts.length)">
+        <app-chart-navigator [series]="navSeries" [version]="navVersion" [range]="zoomRange" (rangeChange)="onNavigatorRange($event)"></app-chart-navigator>
+      </div>
     </div>
 
     <!-- ================= Tabla ================= -->
@@ -180,7 +183,7 @@
         </ng-template>
         <ng-template pTemplate="body" let-r>
           <tr>
-            <td>{{ r.t | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td class="date-cell"><span>{{ r.t | date: 'dd/MM/yyyy' }}</span> {{ r.t | date: 'HH:mm:ss' }}</td>
             <td><span class="dot" [style.background]="r.color"></span>{{ r.sensor }}</td>
             <td class="muted">{{ r.machine }}</td>
             <td class="ion-text-end val-cell">{{ fmt(r.value) }}</td>
@@ -207,7 +210,7 @@
         </ng-template>
         <ng-template pTemplate="body" let-r>
           <tr>
-            <td pFrozenColumn>{{ r.t | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+            <td pFrozenColumn class="date-cell"><span>{{ r.t | date: 'dd/MM/yyyy' }}</span> {{ r.t | date: 'HH:mm:ss' }}</td>
             <td *ngFor="let c of tableCols" class="ion-text-end val-cell">{{ fmt(r[c.field]) }}</td>
           </tr>
         </ng-template>

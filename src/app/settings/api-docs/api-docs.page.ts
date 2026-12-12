@@ -6,12 +6,16 @@ import { addIcons } from 'ionicons';
 import {
   alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
   keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline, libraryOutline,
+  closeOutline, hardwareChipOutline, colorPaletteOutline, searchOutline,
 } from 'ionicons/icons';
 import { Clipboard } from '@capacitor/clipboard';
 import { ToggleMenu } from 'src/app/models/design';
 import { ApiService } from 'src/app/services/api.service';
 import { PermissionsService } from 'src/app/services/permissions.service';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
+import { PickOption, PickSelectComponent } from 'src/app/components/pick-select/pick-select.component';
+import { AlertsService } from 'src/app/services/alerts.service';
+import { norm, SENSOR_ICONS, SensorIcon } from 'src/app/models/sensor-icons';
 
 type Lang = 'curl' | 'js' | 'python' | 'esp32';
 
@@ -27,7 +31,7 @@ type Lang = 'curl' | 'js' | 'python' | 'esp32';
   styleUrls: ['./api-docs.page.scss'],
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonButton, IonIcon, IonMenuButton],
+  imports: [PickSelectComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonButton, IonIcon, IonMenuButton],
 })
 export class ApiDocsPage {
   ToggleMenu = ToggleMenu;
@@ -40,6 +44,7 @@ export class ApiDocsPage {
   readonly sections = [
     { id: 'auth', l: 'Autorización', icon: 'key-outline' }, { id: 'http', l: 'Enviar por HTTP', icon: 'globe-outline' },
     { id: 'mqtt', l: 'Enviar por MQTT', icon: 'radio-outline' }, { id: 'cmd', l: 'Recibir comandos', icon: 'git-pull-request-outline' },
+    { id: 'ico', l: 'Iconos', icon: 'color-palette-outline' },
     { id: 'lib', l: 'Librerías', icon: 'library-outline' }, { id: 'err', l: 'Errores', icon: 'alert-circle-outline' },
   ];
   /** Librerías recomendadas por plataforma (2026-12-07). */
@@ -67,10 +72,11 @@ export class ApiDocsPage {
     { c: 'Sin aviso', k: 'warn', t: 'Cuerpo no JSON, variable inexistente o valor no válido: el dato se descarta. Revísalo en Históricos' },
   ];
 
-  constructor(private api: ApiService, public permissions: PermissionsService, private cdr: ChangeDetectorRef) {
+  constructor(private api: ApiService, public permissions: PermissionsService, private cdr: ChangeDetectorRef, private alerts: AlertsService) {
     addIcons({
       alertCircleOutline, checkmarkOutline, copyOutline, eyeOffOutline, eyeOutline, gitPullRequestOutline, globeOutline, informationCircleOutline,
       keyOutline, menuOutline, radioOutline, shieldCheckmarkOutline, sparklesOutline, downloadOutline, libraryOutline,
+      closeOutline, hardwareChipOutline, colorPaletteOutline, searchOutline,
     });
   }
 
@@ -169,7 +175,10 @@ export class ApiDocsPage {
   }
 
   async copy(id: string, text: string) {
-    try { await Clipboard.write({ string: text }); } catch { try { await navigator.clipboard.writeText(text); } catch { return; } }
+    try { await Clipboard.write({ string: text }); } catch {
+      try { await navigator.clipboard.writeText(text); } catch { this.alerts.Error('No se pudo copiar'); return; }
+    }
+    this.alerts.Success(id === 'tk' ? 'Token copiado' : id === 'ai' ? 'Guía copiada' : 'Copiado al portapapeles', 'Copiado', 1800);
     this.copied = id;
     this.cdr.markForCheck();
     setTimeout(() => { if (this.copied === id) { this.copied = null; this.cdr.markForCheck(); } }, 1500);
@@ -180,6 +189,32 @@ export class ApiDocsPage {
 
   // ------------------------------------------------------------ guía en Markdown (para un agente de IA)
   aiWithToken = false;
+  // ------------------------------------------------------------ iconos de sensores (2026-12-12)
+  /** Catálogo para la tabla y la guía (sin «Sin tipo»). */
+  readonly icons: SensorIcon[] = SENSOR_ICONS.filter(i => i.name !== 'help-outline');
+  iconQuery = '';
+  get iconRows(): SensorIcon[] {
+    const q = norm(this.iconQuery).trim();
+    return q ? this.icons.filter(i => norm(`${i.label} ${i.group} ${i.name} ${i.kw.join(' ')}`).includes(q)) : this.icons;
+  }
+  trackIcon = (_: number, i: SensorIcon) => i.name;
+  get iconSample(): string {
+    return `{ "token": "…", "items": [\n  { "sensor_var": "luz", "value": 12, "name": "Luz", "icon": "sunny-outline" },\n  { "sensor_var": "accel_x", "value": 0.13, "name": "Aceleración X", "icon": "mes-vibration" }\n] }`;
+  }
+
+  /** Vista previa de la guía antes de copiarla o descargarla. */
+  preview = false;
+  get guideLines(): number { return this.guide(this.aiWithToken).split('\n').length; }
+  /** Opciones del selector de dispositivo. */
+  private machOptsSrc: any = null;
+  private machOpts: PickOption[] = [];
+  get machineOptions(): PickOption[] {
+    if (this.machOptsSrc !== this.machines) {
+      this.machOptsSrc = this.machines;
+      this.machOpts = this.machines.map((m: any) => ({ value: String(m.machine_id), label: m.machine_name, sub: 'ID ' + m.machine_id }));
+    }
+    return this.machOpts;
+  }
 
   /** Todo lo que puede hacer el dispositivo, en un solo texto con sus datos reales. */
   guide(withToken: boolean): string {
@@ -204,6 +239,13 @@ export class ApiDocsPage {
       sensors ? '| Variable | Nombre | Unidad |\n|---|---|---|\n' + sensors : `Variables de ejemplo: ${this.vars.join(', ')}`,
       '',
       'En `/sensorsData` y en el lote MQTT, una variable nueva crea el sensor.',
+      '',
+      '## Iconos de sensores',
+      'Al crear una variable nueva, en `items` se puede mandar su `name` (máx. 60) e `icon` (solo la primera vez; luego se ignoran). Elige el icono según lo que mide el sensor, con esta tabla. Sin `icon` se elige por el nombre de la variable; si nada coincide queda `help-outline` (sin icono).',
+      F + 'json', this.iconSample.replace('…', t), F,
+      '| icon | Uso | Variables que lo eligen |',
+      '|---|---|---|',
+      ...this.icons.map(i => `| \`${i.name}\` | ${i.label} (${i.group}) | ${i.kw.slice(0, 6).join(', ')} |`),
       '',
       '## Autorización',
       '- HTTP: el token va en el cuerpo JSON (`token`) o en la cabecera `X-Device-Token` (también `Authorization: Bearer <token>`).',

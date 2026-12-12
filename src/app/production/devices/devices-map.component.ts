@@ -25,7 +25,7 @@ export interface DeviceMapPoint { id: number; name: string; sub: string; lat: nu
     :host { display: block; }
     .dm { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid rgba(var(--ion-text-color-rgb, 128, 128, 128), .14); }
     .dm-map { height: min(68vh, 720px); min-height: 320px; background: rgba(var(--ion-text-color-rgb, 128, 128, 128), .08); z-index: 0; }
-    .dm-empty { position: absolute; inset: 0; z-index: 500; display: grid; place-items: center; color: var(--ion-color-medium); background: var(--ion-background-color); font-size: .9rem; }
+    .dm-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 500; padding: 10px 18px; border-radius: 999px; font-size: .9rem; font-weight: 600; color: var(--ion-text-color, #111); background: var(--ion-card-background, #fff); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); white-space: nowrap; }
     .dm-note { position: absolute; left: 10px; bottom: 10px; z-index: 500; padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 600;
       background: rgba(15, 23, 42, .78); color: #fff; }
   `],

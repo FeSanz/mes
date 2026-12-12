@@ -28,7 +28,8 @@ import { LocationFieldComponent, LatLng } from 'src/app/components/map-picker/lo
 import { parseCoordinates } from 'src/app/settings/users/org-map.component';
 import { resizeImageFile } from 'src/app/models/image-resize';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
-import { SENSOR_ICONS, SENSOR_ICON_GROUPS, SensorIcon, norm, sensorIconLabel, suggestSensorIcon } from 'src/app/models/sensor-icons';
+import { PickOption, PickSelectComponent } from 'src/app/components/pick-select/pick-select.component';
+import { SENSOR_ICONS, SENSOR_ICON_GROUPS, SensorIcon, SensorKind, norm, sensorIconLabel, sensorKind, suggestSensorIcon } from 'src/app/models/sensor-icons';
 import {
   FORMULA_FN_GROUPS, FORMULA_FUNCTIONS, FORMULA_OPERATORS, FormulaFn, FormulaIssue, FormulaToken, checkFormula, cleanVarInput, exportSensors,
   parseSensorImport, slugVar, tokenLabel, tokenizeFormula, tokensToFormula, uniqueVar
@@ -45,7 +46,7 @@ import { gridOutline, listOutline } from 'ionicons/icons';
   templateUrl: './devices.page.html',
   styleUrls: ['./devices.page.scss'],
   standalone: true,
-  imports: [DevicesMapComponent, LocationFieldComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
+  imports: [PickSelectComponent, DevicesMapComponent, LocationFieldComponent, ThemeToggleComponent, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonFooter, IonButtons, IonButton, IonIcon, IonItem, IonToggle,
     CustomTooltipDirective, DragDropModule, IonSpinner, IonRefresher, IonRefresherContent, IonCard, IonMenuButton, IonPopover, IonList, IonModal, IonInput, IonSelect, IonSelectOption],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -74,6 +75,8 @@ export class DevicesPage implements OnInit {
   loaded = false;
   search = '';
   statusFilter: DeviceStatusKey | 'all' = 'all';
+  /** Organización elegida (null = todas). Aplica a cuadrícula, lista y mapa; se recuerda en este equipo. */
+  orgFilter: number | null = (() => { const v = parseInt(localStorage.getItem('devicesOrg') || '', 10); return Number.isInteger(v) ? v : null; })();
   stats: Record<string, number> = { all: 0, online: 0, nosignal: 0, off: 0 };
   readonly statusFilters: { value: DeviceStatusKey | 'all'; label: string }[] = [
     { value: 'all', label: 'Todos' }, { value: 'online', label: 'En línea' },
@@ -186,6 +189,25 @@ export class DevicesPage implements OnInit {
       this.changeDetector.detectChanges();
     })
   }
+  /** Opciones del selector: «Todas» y cada organización con su número de dispositivos. */
+  // Se arma una vez por lista de organizaciones: un arreglo nuevo en cada ciclo rehace el desplegable sin parar.
+  private orgOptsSrc: any = null;
+  private orgOpts: PickOption[] = [];
+  get orgOptions(): PickOption[] {
+    if (this.orgOptsSrc !== this.organizations) {
+      this.orgOptsSrc = this.organizations;
+      const orgs = this.organizations || [];
+      const total = orgs.reduce((a: number, o: any) => a + o.devices.length, 0);
+      this.orgOpts = [{ value: null, label: 'Todas las organizaciones', sub: String(total) } as PickOption]
+        .concat(orgs.map((o: any) => ({ value: o.organization_id, label: o.organization_name, sub: String(o.devices.length) })));
+    }
+    return this.orgOpts;
+  }
+  setOrgFilter(v: number | null) {
+    this.orgFilter = v;
+    if (v === null) localStorage.removeItem('devicesOrg'); else localStorage.setItem('devicesOrg', String(v));
+    this.applyFilter();
+  }
   setStatusFilter(v: DeviceStatusKey | 'all') {
     this.statusFilter = this.statusFilter === v ? 'all' : v;
     this.applyFilter();
@@ -196,7 +218,9 @@ export class DevicesPage implements OnInit {
     const stats: Record<string, number> = { all: 0, online: 0, nosignal: 0, off: 0 };
     const matches = (m: any) => !q || [m.machine_name, m.machine_code, m.token, ...(m.sensors || []).flatMap((s: any) => [s.sensor_name, s.sensor_var])]
       .some((t: any) => String(t ?? '').toLowerCase().includes(q));
-    this.visibleOrgs = (this.organizations || []).map((org: any) => {
+    // Si la organización guardada ya no existe (otro usuario, se borró), se vuelve a «todas»
+    if (this.orgFilter !== null && !(this.organizations || []).some((o: any) => o.organization_id === this.orgFilter)) this.orgFilter = null;
+    this.visibleOrgs = (this.organizations || []).filter((org: any) => this.orgFilter === null || org.organization_id === this.orgFilter).map((org: any) => {
       const devices = org.devices.filter((m: any) => {
         const k = this.deviceStatus(m).key;
         stats['all']++; stats[k]++;
@@ -235,6 +259,21 @@ export class DevicesPage implements OnInit {
   }
   private layouts = new WeakMap<any, { n: number; v: any }>();
   /** Igual que tileLayout pero sin crear objetos nuevos en cada ciclo de detección. */
+  /** Color de la insignia del icono (2026-12-12): el del sensor o, si no tiene, el de su tipo de medición. */
+  private static readonly KIND_COLORS: Partial<Record<SensorKind, string>> = {
+    temperature: '#f97316', humidity: '#0ea5e9', pressure: '#6366f1', level: '#0891b2', flow: '#06b6d4', energy: '#eab308',
+    power: '#f59e0b', voltage: '#eab308', current: '#f59e0b', frequency: '#a855f7', speed: '#10b981', vibration: '#14b8a6',
+    weight: '#64748b', counter: '#3b82f6', onoff: '#22c55e', alarm: '#ef4444', light: '#f59e0b', gas: '#84cc16', sound: '#8b5cf6',
+    position: '#ec4899', distance: '#d946ef', time: '#6366f1', battery: '#22c55e', signal: '#0ea5e9', percent: '#3b82f6',
+  };
+  private tileColors = new Map<string, string>();
+  tileColor(sensor: any): string {
+    if (sensor.sensor_color) return sensor.sensor_color;
+    const key = `${sensor.sensor_icon}|${sensor.sensor_name}|${sensor.sensor_var}`;
+    let c = this.tileColors.get(key);
+    if (!c) { c = DevicesPage.KIND_COLORS[sensorKind(sensor)] || 'var(--ion-color-primary)'; this.tileColors.set(key, c); }
+    return c;
+  }
   tiles(machine: any) {
     const n = machine.sensors?.length || 0, c = this.layouts.get(machine);
     if (c && c.n === n) return c.v;
@@ -253,13 +292,15 @@ export class DevicesPage implements OnInit {
     this.sensorsModal.open = false;
     setTimeout(() => this.goHistory(m, sensor), 150);
   }
-  /** Abre el histórico con el dispositivo (y sensor) ya elegidos. */
+  /**
+   * Abre el histórico con el dispositivo ya elegido. Con sensor: solo ese; sin sensor (botón «Histórico»):
+   * el histórico marca los primeros 10 sensores del dispositivo (2026-12-12).
+   */
   goHistory(machine: any, sensor?: any) {
-    const sensorId = sensor?.sensor_id ?? machine.sensors?.[0]?.sensor_id;
-    if (!sensorId) return;
-    this.router.navigate(['/historical-details'], {
-      queryParams: { org: machine.organization_id, machine: machine.machine_id, sensor: sensorId },
-    });
+    if (!machine.sensors?.length) return;
+    const queryParams: any = { org: machine.organization_id, machine: machine.machine_id };
+    if (sensor?.sensor_id) queryParams.sensor = sensor.sensor_id;
+    this.router.navigate(['/historical-details'], { queryParams });
   }
   async copyToken(machine: any) {
     await Clipboard.write({ string: machine.token });

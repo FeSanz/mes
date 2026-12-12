@@ -46,12 +46,10 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
 // ---------------------------------------------------------------- máquina e índice
 .apd-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .9em; }
-.apd-pick label { display: flex; flex-direction: column; gap: .35em; min-width: min(220px, 100%); flex: 1; }
+.apd-pick .apd-pick-l { display: flex; flex-direction: column; gap: .35em; min-width: min(220px, 100%); flex: 1; }
 .apd-token { min-width: 0; max-width: 100%; }
-.apd-pick label > span, .apd-token > span, .apd-vars > span { font-size: .8em; font-weight: 600; color: var(--ad-muted); }
-.apd-pick select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; height: 2.6em; padding: 0 .7em; border-radius: 10px; border: 1px solid var(--ad-line); background: var(--ion-background-color, #fff);
-  color: var(--ad-text); font: inherit; }
-.apd-pick select:focus-visible { outline: 2px solid var(--ad-accent); outline-offset: 1px; }
+.apd-pick .apd-pick-l > span, .apd-token > span, .apd-vars > span { font-size: .8em; font-weight: 600; color: var(--ad-muted); }
+.apd-pick app-pick-select { width: 100%; --ps-h: 2.7em; --ps-radius: 12px; --ps-bg: var(--ad-card); }
 .apd-token { display: flex; align-items: center; gap: .4em; flex-wrap: wrap; }
 .apd-token code { font-size: .9em; padding: .45em .7em; border-radius: 8px; }
 .apd-token button { display: inline-flex; align-items: center; justify-content: center; width: 2.3em; height: 2.3em; padding: 0; border: 1px solid var(--ad-line);
@@ -75,7 +73,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 .apd-ai-btns { display: flex; gap: .4em; margin-left: auto; }
 .apd-ai-btns button { display: inline-flex; align-items: center; gap: .35em; height: 2.3em; padding: 0 .8em; border-radius: 9px; border: 1px solid var(--ad-line);
   background: transparent; color: var(--ad-text); font: inherit; font-size: .9em; font-weight: 600; cursor: pointer; }
-.apd-ai-btns button:first-child { background: var(--ad-accent); border-color: var(--ad-accent); color: var(--ion-color-primary-contrast, #fff); }
+.apd-ai-btns button:nth-child(2) { background: var(--ad-accent); border-color: var(--ad-accent); color: var(--ion-color-primary-contrast, #fff); }
 .apd-ai-btns button:hover { filter: brightness(1.08); }
 
 // ---------------------------------------------------------------- tablas
@@ -148,7 +146,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
   .apd-nav button { justify-content: flex-start; border: 0; border-radius: 10px; height: 2.6em; background: transparent; }
   .apd-nav button:hover { background: rgba(var(--ad-accent-rgb), .08); }
   .apd-pick { flex-direction: column; align-items: stretch; }
-  .apd-pick label { min-width: 0; }
+  .apd-pick .apd-pick-l { min-width: 0; }
 }
 // Anchas (Full HD+): los dos endpoints lado a lado
 @media (min-width: 1700px) {
@@ -177,3 +175,45 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
   .tag.opt { --t: #94a3b8; }
   .apd-steps li::before { color: #7dd3fc; }
 }
+
+// ---------------------------------------------------------------- vista previa de la guía (2026-12-12)
+.apd-prev { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .45);
+  animation: apd-fade .15s ease-out; }
+@keyframes apd-fade { from { opacity: 0; } }
+.apd-prev-box { width: min(860px, 100%); max-height: min(86vh, 900px); display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
+  background: var(--ad-card); color: var(--ad-text); box-shadow: 0 24px 60px rgba(0, 0, 0, .3);
+  header { display: flex; align-items: center; gap: .6em; padding: .9em 1em .6em 1.2em;
+    > ion-icon { color: var(--ad-accent); font-size: 1.2em; }
+    small { color: var(--ad-muted); font-size: .82em; flex: 1; } }
+  footer { display: flex; justify-content: flex-end; gap: .5em; padding: .8em 1.2em; border-top: 1px solid var(--ad-line);
+    button { display: inline-flex; align-items: center; gap: .4em; height: 2.4em; padding: 0 1em; border-radius: 10px; border: 1px solid var(--ad-line);
+      background: transparent; color: var(--ad-text); font: inherit; font-size: .9em; font-weight: 600; cursor: pointer;
+      &.pri { background: var(--ad-accent); border-color: var(--ad-accent); color: var(--ion-color-primary-contrast, #fff); }
+      &:hover { filter: brightness(1.06); } } } }
+.apd-x { margin-left: auto; width: 2.2em; height: 2.2em; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent;
+  color: var(--ad-muted); font-size: 1.2em; cursor: pointer; &:hover { background: var(--ad-head); color: var(--ad-text); } }
+.apd-prev-opts { display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1em; padding: 0 1.2em .7em; }
+.apd-prev-tk { display: inline-flex; align-items: center; gap: .35em; font-size: .82em; color: var(--ad-muted);
+  &.on { color: var(--ion-color-warning-shade, #b88a00); font-weight: 600; } }
+.apd-prev-md { flex: 1; min-height: 0; overflow: auto; margin: 0 1.2em 1em; padding: 1em 1.1em; border-radius: 12px; background: #0f172a; color: #e2e8f0;
+  font-size: .82em; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: none; padding: 0; border-radius: 0; color: inherit; font-size: 1em; } }
+@media (max-width: 600px) { .apd-prev { padding: 0; place-items: stretch; } .apd-prev-box { max-height: 100vh; border-radius: 0; } }
+
+// ---------------------------------------------------------------- iconos de sensores (2026-12-12)
+.c-ico { --c: #8b5cf6; }
+.apd-mini { margin: .4em 0 .8em; padding: .8em 1em; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-size: .8em; line-height: 1.5;
+  white-space: pre-wrap; overflow-wrap: anywhere; code { background: none; padding: 0; color: inherit; font-family: ui-monospace, Consolas, monospace; } }
+.apd-ico-q { display: flex; align-items: center; gap: .5em; height: 2.5em; padding: 0 .9em; border-radius: 999px; border: 1px solid var(--ad-line);
+  background: var(--ad-card); max-width: 420px;
+  ion-icon { color: var(--ad-muted); } small { color: var(--ad-muted); font-size: .8em; }
+  input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ad-text); font: inherit; font-size: .9em; }
+  &:focus-within { border-color: var(--ad-accent); } }
+.apd-ico-tw { max-height: 460px; overflow-y: auto; }
+.apd-ico-tw th { position: sticky; top: 0; z-index: 1; }
+.apd-ico-cell { width: 2.6em; text-align: center; vertical-align: middle !important;
+  ion-icon { font-size: 1.35em; color: var(--ad-accent); } }
+.apd-ico-g { display: block; font-size: .78em; color: var(--ad-muted); }
+.apd-ico-name { border: 0; padding: .2em .5em; border-radius: 6px; background: var(--ad-head); color: var(--ad-text); cursor: pointer;
+  font-family: ui-monospace, Consolas, monospace; font-size: .88em; &:hover { color: var(--ad-accent); } }
+.apd-ico-kw { color: var(--ad-muted); font-size: .9em; }

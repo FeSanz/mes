@@ -15,13 +15,11 @@
     <!-- Lateral: máquina de los ejemplos + índice (fijo en pantallas grandes) -->
     <aside class="apd-side">
       <section class="apd-card apd-pick">
-        <label>
+        <div class="apd-pick-l">
           <span>Dispositivo de los ejemplos</span>
-          <select [(ngModel)]="machineId">
-            <option *ngIf="!machines.length" value="">Sin dispositivos con token</option>
-            <option *ngFor="let m of machines" [value]="m.machine_id">{{ m.machine_name }} · ID {{ m.machine_id }}</option>
-          </select>
-        </label>
+          <app-pick-select icon="hardware-chip-outline" ariaLabel="Dispositivo de los ejemplos" placeholder="Sin dispositivos con token"
+            [options]="machineOptions" [value]="machineId" (valueChange)="machineId = $event" [disabled]="!machines.length"></app-pick-select>
+        </div>
         <div class="apd-token">
           <span>Token</span>
           <code>{{ shownToken }}</code>
@@ -39,6 +37,7 @@
         <div class="apd-ai-head"><ion-icon name="sparkles-outline"></ion-icon><b>Guía para IA</b></div>
         <label class="apd-check"><input type="checkbox" [(ngModel)]="aiWithToken"> Incluir el token</label>
         <div class="apd-ai-btns">
+          <button type="button" class="apd-prev-btn" (click)="preview = true"><ion-icon name="eye-outline"></ion-icon>Vista previa</button>
           <button type="button" (click)="copyGuide()"><ion-icon [name]="copied === 'ai' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'ai' ? 'Copiada' : 'Copiar' }}</button>
           <button type="button" (click)="downloadGuide()"><ion-icon name="download-outline"></ion-icon>.md</button>
         </div>
@@ -178,6 +177,29 @@
         <p class="apd-note"><ion-icon name="shield-checkmark-outline"></ion-icon><span>Un dispositivo no puede escuchar comandos de otro ni publicar en <code>comandos/</code>.</span></p>
       </section>
 
+      <!-- Iconos de sensores (2026-12-12) -->
+      <section class="apd-card" id="apd-ico">
+        <h2><span class="apd-ico c-ico"><ion-icon name="color-palette-outline"></ion-icon></span>Iconos de sensores</h2>
+        <p>Una variable nueva se crea sola. En <code>items</code> puedes mandar su <code>name</code> e <code>icon</code> (solo la primera vez). Sin <code>icon</code> se elige por el nombre de la variable.</p>
+        <pre class="apd-mini"><code>{{ iconSample }}</code></pre>
+        <label class="apd-ico-q">
+          <ion-icon name="search-outline"></ion-icon>
+          <input type="search" [(ngModel)]="iconQuery" placeholder="Buscar: luz, presión, accel..." aria-label="Buscar icono">
+          <small>{{ iconRows.length }}</small>
+        </label>
+        <div class="apd-tw apd-ico-tw">
+          <table class="apd-table small">
+            <tr><th></th><th>Uso</th><th><code>icon</code></th><th>Variables que lo eligen</th></tr>
+            <tr *ngFor="let i of iconRows; trackBy: trackIcon">
+              <td class="apd-ico-cell"><ion-icon [name]="i.name"></ion-icon></td>
+              <td><b>{{ i.label }}</b><small class="apd-ico-g">{{ i.group }}</small></td>
+              <td><button type="button" class="apd-ico-name" (click)="copy('ic-' + i.name, i.name)" [title]="'Copiar ' + i.name">{{ i.name }}</button></td>
+              <td class="apd-ico-kw">{{ i.kw.slice(0, 6).join(', ') }}</td>
+            </tr>
+          </table>
+        </div>
+      </section>
+
       <!-- Librerías -->
       <section class="apd-card" id="apd-lib">
         <h2><span class="apd-ico c-http"><ion-icon name="library-outline"></ion-icon></span>Librerías</h2>
@@ -210,7 +232,32 @@
         </div>
       </section>
     </div>
+
+    <!-- Vista previa de lo que se copia: exactamente el mismo texto -->
+    <div class="apd-prev" *ngIf="preview" (click)="preview = false" (keydown.escape)="preview = false">
+      <section class="apd-prev-box" role="dialog" aria-modal="true" aria-label="Vista previa de la guía" (click)="$event.stopPropagation()">
+        <header>
+          <ion-icon name="sparkles-outline"></ion-icon>
+          <b>Guía para IA</b>
+          <small>{{ machine?.machine_name || 'Sin dispositivo' }} · {{ guideLines }} líneas</small>
+          <button type="button" class="apd-x" (click)="preview = false" aria-label="Cerrar"><ion-icon name="close-outline"></ion-icon></button>
+        </header>
+        <div class="apd-prev-opts">
+          <label class="apd-check"><input type="checkbox" [(ngModel)]="aiWithToken"> Incluir el token</label>
+          <span class="apd-prev-tk" [class.on]="aiWithToken">
+            <ion-icon [name]="aiWithToken ? 'key-outline' : 'shield-checkmark-outline'"></ion-icon>
+            <ng-container *ngIf="aiWithToken">Lleva el token real: no la compartas.</ng-container>
+            <ng-container *ngIf="!aiWithToken">El token va como <code>&lt;TOKEN_DEL_DISPOSITIVO&gt;</code>.</ng-container></span>
+        </div>
+        <pre class="apd-prev-md"><code>{{ guide(aiWithToken) }}</code></pre>
+        <footer>
+          <button type="button" (click)="downloadGuide()"><ion-icon name="download-outline"></ion-icon>Descargar .md</button>
+          <button type="button" class="pri" (click)="copyGuide()"><ion-icon [name]="copied === 'ai' ? 'checkmark-outline' : 'copy-outline'"></ion-icon>{{ copied === 'ai' ? 'Copiada' : 'Copiar' }}</button>
+        </footer>
+      </section>
+    </div>
   </div>
+
 
   <ng-template #denied>
     <div class="apd-denied">Sin permiso.</div>

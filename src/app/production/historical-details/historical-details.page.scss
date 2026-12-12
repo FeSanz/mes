@@ -189,3 +189,37 @@ ion-toolbar { padding-left: .5rem; }
 :host ::ng-deep .hx-table .p-datatable-table-container { overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 /* Ya hay 12: los que no caben se ven apagados (se quitan otros primero) */
 .pk-sensor.full { opacity: .45; }
+
+/* =====================================================================
+   2026-12-12: tarjetas que se distinguen del fondo, gráfica en su panel,
+   barra de navegación y tabla de un solo tono.
+   ===================================================================== */
+:host { --hx-card: #fff; --hx-panel: #f8fafc; --hx-line: rgba(15, 23, 42, .08); --hx-head: rgba(15, 23, 42, .035); --hx-hover: rgba(var(--ion-color-primary-rgb, 56, 128, 255), .06); }
+:host-context(body.dark) .page {
+  --hx-page: var(--background, var(--ion-background-color, #121212));
+  --hx-card: color-mix(in srgb, var(--hx-page) 90%, #fff 10%);
+  --hx-panel: color-mix(in srgb, var(--hx-page) 82%, #fff 18%);
+  --hx-line: rgba(255, 255, 255, .08); --hx-head: rgba(255, 255, 255, .04);
+}
+.hx-card { background: var(--hx-card); border: 0; border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 6px 18px rgba(15, 23, 42, .06); }
+:host-context(body.dark) .hx-card { box-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 8px 22px rgba(0, 0, 0, .28); }
+.hx-chart-body, .hx-split { margin: 0 12px; padding: 6px 4px 2px; border-radius: 12px; background: var(--hx-panel); border: 1px solid var(--hx-line); }
+.hx-split { gap: 4px; }
+.hx-nav { margin: 8px 12px 12px; padding: 2px 6px; border-radius: 10px; background: var(--hx-panel); border: 1px solid var(--hx-line); }
+.hx-chart .hx-split:last-child, .hx-chart .hx-chart-body:last-child { margin-bottom: 12px; }
+
+/* Tabla: fecha y valores con el mismo fondo; encabezado discreto */
+:host ::ng-deep .hx-table {
+  .p-datatable-thead > tr > th { background: var(--hx-head) !important; color: var(--ion-color-medium); font-size: .72rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em; border-color: var(--hx-line); padding-top: 10px; padding-bottom: 10px; }
+  .p-datatable-tbody > tr { background: transparent !important; color: var(--ion-text-color); }
+  .p-datatable-tbody > tr > td { background: transparent; border-color: var(--hx-line); }
+  .p-datatable-tbody > tr:hover > td { background: var(--hx-hover) !important; }
+  .p-datatable-frozen-column { background: var(--hx-card) !important; }
+  .p-datatable-thead > tr > th.p-datatable-frozen-column { background: color-mix(in srgb, var(--hx-card) 96%, var(--ion-text-color, #000) 4%) !important; }
+  .p-datatable-tbody > tr:hover > td.p-datatable-frozen-column { background: color-mix(in srgb, var(--hx-card) 94%, var(--ion-color-primary, #3880ff) 6%) !important; }
+  .p-paginator { background: transparent; border: 0; }
+}
+.date-cell { font-variant-numeric: tabular-nums; font-weight: 600; span { color: var(--ion-color-medium); font-weight: 500; margin-right: 4px; } }
+.val-cell { font-weight: 700; }

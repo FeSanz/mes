@@ -24,6 +24,8 @@ import { PermissionsService } from 'src/app/services/permissions.service';
 import { CustomTooltipDirective } from 'app-tooltip.directive';
 import { ThemeToggleComponent } from 'src/app/components/theme-toggle/theme-toggle.component';
 import { norm } from 'src/app/models/sensor-icons';
+import { ChartNavigatorComponent } from 'src/app/widgets/chart-navigator/chart-navigator.component';
+import { NavRange, NavSeries, extent } from 'src/app/widgets/chart-navigator/chart-navigator';
 
 /** Sensor elegido para ver su histórico. */
 interface Picked {
@@ -37,6 +39,8 @@ type Grouping = 'auto' | 'raw' | 'minute' | '5_minutes' | '15_minutes' | '30_min
 type ChartKind = 'line' | 'area' | 'bar' | 'step';
 
 const MAX_SENSORS = 12;
+/** Sensores que se marcan solos al llegar desde un dispositivo (luego se pueden agregar más a mano). */
+const FROM_DEVICE = 10;
 const RAW_LIMIT = 5000;
 /** Colores para las series que no tienen color propio (distinguibles en claro y oscuro). */
 const PALETTE = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#14b8a6', '#6366f1', '#a3a3a3'];
@@ -52,7 +56,7 @@ const PREFS_KEY = 'hx.v2';
   styleUrls: ['./historical-details.page.scss'],
   standalone: true,
   imports: [ThemeToggleComponent, NgApexchartsModule, CommonModule, FormsModule, IonContent, IonHeader, IonTitle, IonToolbar, IonButtons, IonMenuButton,
-    IonIcon, IonButton, IonList, IonItem, IonSelectOption, IonSelect, IonModal, IonPopover, IonFooter, IonSpinner, TableModule, Select, CustomTooltipDirective]
+    IonIcon, IonButton, IonList, IonItem, IonSelectOption, IonSelect, IonModal, IonPopover, IonFooter, IonSpinner, TableModule, Select, CustomTooltipDirective, ChartNavigatorComponent]
 })
 export class HistoricalDetailsPage implements OnDestroy {
   userData: any = {};
@@ -105,6 +109,11 @@ export class HistoricalDetailsPage implements OnDestroy {
   // ---- lo que se pinta
   mainChart: any = null;
   splitCharts: { id: number; options: any }[] = [];
+  // ------------------------------------------------ barra de navegación (2026-12-12), como en los tableros
+  /** Ventana visible (null = todo el periodo). */
+  zoomRange: NavRange | null = null;
+  navSeries: NavSeries[] = [];
+  navVersion = 0;
   tableCols: { field: string; header: string; color?: string }[] = [];
   tableRows: any[] = [];
   /** La tabla muestra lecturas sueltas (se pueden borrar) o lapsos. */
@@ -164,7 +173,7 @@ export class HistoricalDetailsPage implements OnDestroy {
     const all = this.allSensors();
     let ids: number[] = [];
     if (sensorId) ids = [Number(sensorId)];
-    else if (machineId) ids = (this.machines.find(m => String(m.machine_id) === String(machineId))?.sensors || []).slice(0, MAX_SENSORS).map((s: any) => s.sensor_id);
+    else if (machineId) ids = (this.machines.find(m => String(m.machine_id) === String(machineId))?.sensors || []).slice(0, FROM_DEVICE).map((s: any) => s.sensor_id);
     if (!ids.length) ids = (this.prefs().orgs?.[this.organizationSelected.OrganizationId] || []).filter((id: number) => all.has(id));
     if (!ids.length && this.machines.length) ids = this.machines[0].sensors.slice(0, Math.min(4, MAX_SENSORS)).map((s: any) => s.sensor_id);
     this.setPicked(ids.filter(id => all.has(id)));
@@ -319,6 +328,7 @@ export class HistoricalDetailsPage implements OnDestroy {
     const range = this.computeRange();
     if (!range) { this.alerts.Info('Revisa las fechas: «Hasta» debe ser posterior a «Desde»'); return; }
     this.range = range;
+    this.zoomRange = null;
     if (!this.picked.length) { this.series.clear(); this.render(); return; }
     const seq = ++this.loadSeq;
     this.loading = true;
@@ -399,6 +409,8 @@ export class HistoricalDetailsPage implements OnDestroy {
       chart: {
         type: kind === 'step' ? 'line' : kind, height, background: 'transparent', foreColor: text, fontFamily: 'inherit',
         animations: { enabled: false }, zoom: { enabled: true, type: 'x', autoScaleYaxis: true },
+        // La barra de navegación sigue al zoom/desplazamiento de la gráfica (y al botón de inicio)
+        events: { zoomed: (_c: any, e: any) => this.onChartZoom(e?.xaxis) },
         toolbar: { show: true, autoSelected: 'zoom', tools: { download: false, selection: true, zoom: true, zoomin: true, zoomout: true, pan: true, reset: true } },
       },
       theme: { mode: this.dark ? 'dark' : 'light' },
@@ -447,7 +459,28 @@ export class HistoricalDetailsPage implements OnDestroy {
         return { id: p.id, options: o };
       });
     }
+    this.navSeries = shown.map(p => ({ color: p.color, data: (this.series.get(p.id) || []).map(x => ({ x: x.t, y: x.v })) }));
+    this.navVersion++;
+    // Las gráficas se rehacen: se conserva el acercamiento elegido
+    if (this.zoomRange) setTimeout(() => this.applyZoom(), 80);
     this.buildTable();
+    this.changeDetector.detectChanges();
+  }
+
+  onNavigatorRange(r: NavRange | null) { this.zoomRange = r; this.applyZoom(); }
+  private applyZoom() {
+    const e = extent(this.navSeries);
+    if (!e) return;
+    const r = this.zoomRange;
+    const ids = this.view === 'together' ? ['hx-main'] : this.splitCharts.map(c => 'hx-' + c.id);
+    for (const id of ids) { try { ApexCharts.exec(id, 'zoomX', r ? r.min : e.x0, r ? r.max : e.x1); } catch { } }
+  }
+  private onChartZoom(x: { min?: number; max?: number } | null) {
+    const e = extent(this.navSeries);
+    const r = x && Number.isFinite(x.min) && Number.isFinite(x.max) ? { min: x.min!, max: x.max! } : null;
+    const next = r && e && (r.min > e.x0 || r.max < e.x1) ? r : null;
+    if (next?.min === this.zoomRange?.min && next?.max === this.zoomRange?.max) return;
+    this.zoomRange = next;
     this.changeDetector.detectChanges();
   }
 

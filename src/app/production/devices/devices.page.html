@@ -39,6 +39,8 @@
         <input type="search" placeholder="Buscar nombre, código o sensor" [(ngModel)]="search" (ngModelChange)="applyFilter()"
           aria-label="Buscar dispositivo" />
       </div>
+      <app-pick-select class="dv-org" *ngIf="(organizations?.length || 0) > 1" icon="business-outline" ariaLabel="Organización"
+        [options]="orgOptions" [value]="orgFilter" (valueChange)="setOrgFilter($event)"></app-pick-select>
       <div class="dv-views" role="group" aria-label="Vista">
         <button *ngFor="let v of viewModes" type="button" [class.active]="viewMode === v.value" (click)="setView(v.value)"
           [attr.aria-label]="v.label" [attr.aria-pressed]="viewMode === v.value" [appCustomTooltip]="v.label"><ion-icon [name]="v.icon"></ion-icon></button>
@@ -87,7 +89,7 @@
 
       <div class="dv-grid" *ngIf="viewMode === 'grid'">
         <ion-card *ngFor="let machine of org.devices; trackBy: trackMachine" class="dv-card"
-          [class.off]="machine.is_active === 'N'">
+          [class.off]="machine.is_active === 'N'" [ngClass]="'st-' + deviceStatus(machine).key">
           <ng-container *ngIf="deviceStatus(machine) as status">
             <div class="dv-head">
               <div class="dv-icon" [ngClass]="'st-' + status.key" [class.has-img]="machine.machine_image">
@@ -129,8 +131,9 @@
               <div class="dv-tiles" *ngIf="tiles(machine) as lay" [ngClass]="'sz-' + lay.size" [style.--rows]="lay.rows">
                 <button type="button" class="dv-tile" *ngFor="let sensor of lay.items"
                   (click)="goHistory(machine, sensor)" [class.has-formula]="sensor.formula && sensor.formula_enabled !== false"
-                  [appCustomTooltip]="(sensor.sensor_name || sensor.sensor_var) + ' · ' + (sensor.last_date_time ? (sensor.last_date_time | date: 'dd/MM HH:mm') : 'sin datos')">
-                  <ion-icon [name]="sensor.sensor_icon || 'pulse-outline'" [style.color]="sensor.sensor_color || null"></ion-icon>
+                  [appCustomTooltip]="(sensor.sensor_name || sensor.sensor_var) + ' · ' + (sensor.last_date_time ? (sensor.last_date_time | date: 'dd/MM HH:mm') : 'sin datos')"
+                  [style.--ic]="tileColor(sensor)">
+                  <span class="dv-tile-ico"><ion-icon [name]="sensor.sensor_icon || 'pulse-outline'"></ion-icon></span>
                   <span class="dv-tile-val">{{ fmt(sensor.last_value) }}</span>
                   <span class="dv-tile-label">{{ sensor.sensor_name || sensor.sensor_var }}</span>
                 </button>
@@ -168,8 +171,8 @@
 
     <div class="dv-none" *ngIf="loaded && !visibleOrgs.length">
       <ion-icon name="hardware-chip-outline"></ion-icon>
-      <span>{{ search || statusFilter !== 'all' ? 'Sin resultados' : 'Aún no hay dispositivos' }}</span>
-      <ion-button *ngIf="!search && statusFilter === 'all' && canEdit" shape="round" (click)="openAsNewMachine()">
+      <span>{{ search || statusFilter !== 'all' || orgFilter !== null ? 'Sin resultados' : 'Aún no hay dispositivos' }}</span>
+      <ion-button *ngIf="!search && statusFilter === 'all' && orgFilter === null && canEdit" shape="round" (click)="openAsNewMachine()">
         <ion-icon name="add" slot="start"></ion-icon>Agregar dispositivo
       </ion-button>
     </div>
